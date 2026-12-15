@@ -68,6 +68,17 @@ public class RuntimeConfigUiSettingsStore {
     rememberUiScalar("accentStrength", normalized, "accentStrength");
   }
 
+  public synchronized void rememberAccentMode(String mode) {
+    // Without a mode, a stored default cobalt reads as "never chosen", so an explicit choice of
+    // the default colour needs the mode beside it to survive a restart.
+    String normalized = RuntimeConfigUiSettingsCodec.normalizeAccentMode(mode);
+    if (normalized.isEmpty()) {
+      removeUiValue("accentMode", "accentMode");
+    } else {
+      rememberUiScalar("accentMode", normalized, "accentMode");
+    }
+  }
+
   public synchronized void rememberDockLayoutWidths(
       Integer serverDockWidthPx, Integer userDockWidthPx) {
     uiSection.mutateMap(

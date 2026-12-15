@@ -565,7 +565,10 @@ public final class ChatTopicCoordinator {
       text.setLineWrap(true);
       text.setWrapStyleWord(true);
       text.setOpaque(false);
-      text.setBorder(null);
+      // Nimbus paints a framed field behind non-opaque text areas, and reinstalls its padded
+      // border over a null one, which clips the topic. Both stay away from explicit values.
+      text.setBackground(new Color(0, 0, 0, 0));
+      text.setBorder(BorderFactory.createEmptyBorder());
 
       notificationsButton.setIcon(SvgIcons.quiet("bell", 16));
       notificationsButton.setBorderPainted(false);

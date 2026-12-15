@@ -16,6 +16,16 @@ final class RuntimeConfigUiSettingsCodec {
     return Objects.toString(value, "").trim();
   }
 
+  static String normalizeAccentMode(String mode) {
+    String normalized = normalizeString(mode).toLowerCase(Locale.ROOT);
+    if (normalized.equals("automatic")
+        || normalized.equals("theme")
+        || normalized.equals("custom")) {
+      return normalized;
+    }
+    return "";
+  }
+
   static String normalizeDensity(String density) {
     String normalized = normalizeString(density).toLowerCase(Locale.ROOT);
     if (normalized.isEmpty()) return "";

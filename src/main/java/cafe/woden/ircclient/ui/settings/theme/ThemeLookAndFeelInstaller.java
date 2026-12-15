@@ -188,14 +188,25 @@ class ThemeLookAndFeelInstaller {
       return;
     }
 
-    applyLegacySystemLookAndFeelOrFallback(NIMBUS_LAF_CLASS);
+    LookAndFeel nimbus = newInstalledLookAndFeel(NIMBUS_LAF_CLASS);
+    if (nimbus == null) {
+      UIManager.setLookAndFeel(new FlatDarculaLaf());
+    } else {
+      // Seed before installing: listeners that react to the look-and-feel change may build
+      // components, and Nimbus caches whatever colours it resolves for them at that moment.
+      nimbusOverrides.seedLookAndFeelDefaults(nimbus.getDefaults());
+      UIManager.setLookAndFeel(nimbus);
+    }
 
     LookAndFeel laf = UIManager.getLookAndFeel();
     if (laf != null && NIMBUS_LAF_CLASS.equals(laf.getClass().getName())) {
-      nimbusOverrides.applyVariant(themeId);
+      // Do not replay the variant here. Nimbus derives its colours from the overrides that were
+      // already in place when it was installed. Replaying walks through the base dark palette
+      // first, and Nimbus stops tracking a shared derived colour as soon as one of its keys is
+      // overridden, so selection and surface colours would freeze on the base palette's values.
       nimbusOverrides.synchronizeLookAndFeelDefaults();
       if (ThemeLookAndFeelUtils.isNimbusDebugEnabled()) {
-        nimbusDebug("[ircafe][nimbus] re-applied '" + themeId + "' after Nimbus LAF install");
+        nimbusDebug("[ircafe][nimbus] synchronized '" + themeId + "' after Nimbus LAF install");
       }
     } else if (ThemeLookAndFeelUtils.isNimbusDebugEnabled()) {
       nimbusDebug(
@@ -254,6 +265,16 @@ class ThemeLookAndFeelInstaller {
     if (className == null || className.isBlank()) return false;
     return ThemeLookAndFeelUtils.installedLookAndFeelClassNames()
         .contains(className.toLowerCase(Locale.ROOT));
+  }
+
+  private static LookAndFeel newInstalledLookAndFeel(String className) {
+    if (!isLookAndFeelInstalled(className)) return null;
+    try {
+      Object instance = Class.forName(className).getDeclaredConstructor().newInstance();
+      return instance instanceof LookAndFeel laf ? laf : null;
+    } catch (ReflectiveOperationException | LinkageError e) {
+      return null;
+    }
   }
 
   private boolean trySetLookAndFeelByClassName(String className) {

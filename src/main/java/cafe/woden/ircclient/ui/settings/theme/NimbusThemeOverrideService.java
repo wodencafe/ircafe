@@ -217,16 +217,43 @@ class NimbusThemeOverrideService {
     "TextField", "PasswordField", "FormattedTextField", "TextArea", "TextPane", "EditorPane"
   };
 
-  private static final String[] SELECTION_STATE_PREFIXES = {
-    "List[Selected]", "List:\"List.cellRenderer\"[Selected]", "Table[Enabled+Selected]"
+  private static final String[] LIST_SELECTION_FOREGROUND_KEYS = {
+    "List[Selected].textForeground", "List:\"List.cellRenderer\"[Selected].textForeground"
+  };
+  // The list's renderer label paints the selected row from its own "background" state colour.
+  private static final String[] LIST_SELECTION_BACKGROUND_KEYS = {
+    "List[Selected].textBackground",
+    "List[Disabled+Selected].textBackground",
+    "List:\"List.cellRenderer\"[Selected].background",
+    "List:\"List.cellRenderer\"[Disabled+Selected].background"
+  };
+  private static final String[] TABLE_SELECTION_FOREGROUND_KEYS = {
+    "Table[Enabled+Selected].textForeground"
+  };
+  private static final String[] TABLE_SELECTION_BACKGROUND_KEYS = {
+    "Table[Enabled+Selected].textBackground", "Table[Disabled+Selected].textBackground"
   };
 
+  private static Set<String> selectionStateKeys() {
+    Set<String> keys = new HashSet<>();
+    keys.addAll(java.util.List.of(LIST_SELECTION_FOREGROUND_KEYS));
+    keys.addAll(java.util.List.of(LIST_SELECTION_BACKGROUND_KEYS));
+    keys.addAll(java.util.List.of(TABLE_SELECTION_FOREGROUND_KEYS));
+    keys.addAll(java.util.List.of(TABLE_SELECTION_BACKGROUND_KEYS));
+    return keys;
+  }
+
   private static void applyTextSurfaceStates() {
-    for (String prefix : SELECTION_STATE_PREFIXES) {
-      UIManager.put(
-          prefix + ".textForeground", UIManager.getColor(UiColorKeys.NIMBUS_SELECTED_TEXT));
-      UIManager.put(
-          prefix + ".textBackground", UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND));
+    Color selectionFg = UIManager.getColor(UiColorKeys.NIMBUS_SELECTED_TEXT);
+    Color selectionBg = UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND);
+    for (String key : LIST_SELECTION_FOREGROUND_KEYS) UIManager.put(key, selectionFg);
+    for (String key : LIST_SELECTION_BACKGROUND_KEYS) UIManager.put(key, selectionBg);
+    // Synth table renderers ignore UIResource selection colours and paint the plain cell instead.
+    for (String key : TABLE_SELECTION_FOREGROUND_KEYS) {
+      UIManager.put(key, NimbusTableSelectionColor.of(selectionFg));
+    }
+    for (String key : TABLE_SELECTION_BACKGROUND_KEYS) {
+      UIManager.put(key, NimbusTableSelectionColor.of(selectionBg));
     }
     // Synth resolves state colors before component colors. Keep newly created editors in
     // sync with the palette used by existing windows during a theme switch.
@@ -640,16 +667,64 @@ class NimbusThemeOverrideService {
     return NIMBUS_TINT_VARIANTS.contains(themeIdLower.toLowerCase(Locale.ROOT));
   }
 
+  // UIManager is process-wide, so what a variant put there is tracked process-wide as well.
+  // Both collections are confined to the EDT and bounded by the fixed set of Nimbus keys.
+  private static final Map<String, Object> APPLIED_OVERRIDES = new java.util.HashMap<>();
+  private static final Set<String> EVER_APPLIED_KEYS = new HashSet<>();
+
   boolean applyVariant(String themeIdLower) {
     if (themeIdLower == null || themeIdLower.isBlank()) return false;
     NimbusVariantSpec spec = NIMBUS_VARIANTS.get(themeIdLower.toLowerCase(Locale.ROOT));
     if (spec == null) return false;
-    spec.applyOverrides().run();
-    applyTextSurfaceStates();
-    applyInputStates();
-    applyAuxiliaryPainters();
+    // Record what the variant really sets instead of trusting the hand-kept key lists, so
+    // seeding and clearing cannot drift from the palette code.
+    APPLIED_OVERRIDES.clear();
+    java.beans.PropertyChangeListener recorder =
+        event -> {
+          if (event.getNewValue() == null) {
+            APPLIED_OVERRIDES.remove(event.getPropertyName());
+          } else {
+            APPLIED_OVERRIDES.put(event.getPropertyName(), event.getNewValue());
+          }
+        };
+    var defaults = UIManager.getDefaults();
+    defaults.addPropertyChangeListener(recorder);
+    try {
+      spec.applyOverrides().run();
+      applyTextSurfaceStates();
+      applyInputStates();
+      applyAuxiliaryPainters();
+      if (spec.darkVariant()) NimbusDarkWidgetPainters.apply();
+    } finally {
+      defaults.removePropertyChangeListener(recorder);
+    }
+    EVER_APPLIED_KEYS.addAll(APPLIED_OVERRIDES.keySet());
     logNimbusSnapshot("applyVariant", themeIdLower);
     return true;
+  }
+
+  /** Whether a variant palette is in force, as opposed to stock Nimbus or another look and feel. */
+  static boolean variantActive() {
+    return !APPLIED_OVERRIDES.isEmpty();
+  }
+
+  /** Keys set by the most recently applied variant. */
+  Set<String> appliedOverrideKeys() {
+    return Set.copyOf(APPLIED_OVERRIDES.keySet());
+  }
+
+  /**
+   * Copies the applied variant into a Nimbus defaults table that is not installed yet.
+   *
+   * <p>Nimbus compiles a widget style from both the look-and-feel table and the developer
+   * overrides, in hash order. Any listener that touches a component while the look and feel is
+   * being installed can compile a style at that moment, and whichever value wins is cached for the
+   * life of that look and feel. Making the two tables agree before installation removes the race,
+   * so stock colours cannot be baked into a style.
+   */
+  void seedLookAndFeelDefaults(javax.swing.UIDefaults lookAndFeelDefaults) {
+    if (lookAndFeelDefaults == null) return;
+    APPLIED_OVERRIDES.forEach(lookAndFeelDefaults::put);
   }
 
   void synchronizeLookAndFeelDefaults() {
@@ -666,10 +741,8 @@ class NimbusThemeOverrideService {
       keys.add(prefix + "[Selected].textForeground");
       keys.add(prefix + "[Selected].textBackground");
     }
-    for (String prefix : SELECTION_STATE_PREFIXES) {
-      keys.add(prefix + ".textForeground");
-      keys.add(prefix + ".textBackground");
-    }
+    keys.addAll(selectionStateKeys());
+    keys.addAll(APPLIED_OVERRIDES.keySet());
     var defaults = UIManager.getLookAndFeelDefaults();
     for (String key : keys) {
       Object value = UIManager.get(key);
@@ -1201,9 +1274,9 @@ class NimbusThemeOverrideService {
     // Keep text input surfaces visibly tinted and clearly separated from panel chrome.
     // Bias more strongly toward accent/base hues so dark variants don't collapse into neutral gray.
     Color fieldTint = mix(mix(nimbusBase, focus, 0.56), nimbusBlueGrey, 0.22);
-    Color fieldBase = mix(bg, fieldTint, 0.62);
+    Color fieldBase = mix(bg, fieldTint, 0.40);
     Color fieldSurface =
-        ThemeColorUtils.ensureContrastAgainstBackground(lighten(fieldBase, 0.07), panelBase, 1.22);
+        ThemeColorUtils.ensureContrastAgainstBackground(lighten(fieldBase, 0.04), panelBase, 1.22);
     ColorUIResource fieldBg =
         toUiResource(ThemeColorUtils.ensureContrastAgainstBackground(fieldSurface, text, 5.0));
 
@@ -1278,7 +1351,10 @@ class NimbusThemeOverrideService {
 
     UIManager.put(UiColorKeys.TEXT_AREA_BACKGROUND, areaBg);
     UIManager.put(UiColorKeys.TEXT_AREA_FOREGROUND, text);
-    UIManager.put(UiColorKeys.TEXT_PANE_BACKGROUND, areaBg);
+    // Nimbus fills a text pane from its own painter, in nimbusLightBackground (bg here), and
+    // ignores this key. Name the colour that is painted: the transcript picks every text colour
+    // by its contrast against TextPane.background, and the tinted areaBg is far lighter.
+    UIManager.put(UiColorKeys.TEXT_PANE_BACKGROUND, bg);
     UIManager.put(UiColorKeys.TEXT_PANE_FOREGROUND, text);
     UIManager.put(UiColorKeys.EDITOR_PANE_BACKGROUND, areaBg);
     UIManager.put(UiColorKeys.EDITOR_PANE_FOREGROUND, text);
@@ -1805,6 +1881,10 @@ class NimbusThemeOverrideService {
     menuSelectionBg = selectionBg;
     disabledText =
         toUiResource(ThemeColorUtils.ensureContrastAgainstBackground(disabledText, control, 3.0));
+    // Nimbus draws the progress bar from nimbusOrange. Give it the variant's hue so the bar
+    // belongs to the theme, at the brightness the palette already chose so its label stays
+    // readable.
+    nimbusOrange = toUiResource(ThemeColorUtils.withHueOf(focus, nimbusOrange));
 
     UIManager.put(UiColorKeys.CONTROL, control);
     UIManager.put(UiColorKeys.INFO, bg);
@@ -2002,12 +2082,13 @@ class NimbusThemeOverrideService {
   }
 
   private static void clearNimbusDarkOverrides() {
+    // Also covers keys a variant set that the lists below do not name; left behind, they would
+    // leak into the next look and feel and never be recorded as changed again.
+    for (String key : EVER_APPLIED_KEYS) UIManager.put(key, null);
+    APPLIED_OVERRIDES.clear();
     for (String key : inputOverrideKeys()) UIManager.put(key, null);
     for (String key : auxiliaryPainterKeys()) UIManager.put(key, null);
-    for (String prefix : SELECTION_STATE_PREFIXES) {
-      UIManager.put(prefix + ".textForeground", null);
-      UIManager.put(prefix + ".textBackground", null);
-    }
+    for (String key : selectionStateKeys()) UIManager.put(key, null);
     for (String prefix : TEXT_SURFACE_PREFIXES) {
       UIManager.put(prefix + "[Enabled].background", null);
       UIManager.put(prefix + "[Enabled].textForeground", null);

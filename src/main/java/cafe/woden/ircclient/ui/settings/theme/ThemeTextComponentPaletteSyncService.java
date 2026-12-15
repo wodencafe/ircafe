@@ -126,9 +126,14 @@ class ThemeTextComponentPaletteSyncService {
       JTextComponent c, Color bg, Color fg, Color selectionBg, Color selectionFg) {
     // Wrapping preference labels and the compose editor let their parent paint the surface.
     // Preserve that intentional transparency across theme changes.
+    // A see-through background is the only way to stop Nimbus painting a non-opaque text
+    // surface, so a component that asked for one (the selectable topic text) keeps it too.
+    Color current = c.getBackground();
     boolean transparentSurface =
         !c.isOpaque()
-            && (c instanceof SingleLineEmojiTextPane || (!c.isEditable() && !c.isFocusable()));
+            && (c instanceof SingleLineEmojiTextPane
+                || (!c.isEditable() && !c.isFocusable())
+                || (current != null && current.getAlpha() == 0));
     if (bg != null && !transparentSurface) c.setBackground(bg);
     if (fg != null) {
       c.setForeground(fg);

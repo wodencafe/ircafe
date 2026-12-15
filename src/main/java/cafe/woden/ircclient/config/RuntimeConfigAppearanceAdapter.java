@@ -33,6 +33,11 @@ public final class RuntimeConfigAppearanceAdapter
   }
 
   @Override
+  public void rememberAccentMode(String mode) {
+    runtimeConfig.rememberAccentMode(mode);
+  }
+
+  @Override
   public void rememberUiDensity(String density) {
     runtimeConfig.rememberUiDensity(density);
   }

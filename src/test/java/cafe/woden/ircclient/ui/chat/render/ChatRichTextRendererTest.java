@@ -142,7 +142,9 @@ class ChatRichTextRendererTest {
     }
     for (String token : new String[] {"red", "#other", "https://red.test"}) {
       var attrs = doc.getCharacterElement(text.indexOf(token, text.indexOf("red"))).getAttributes();
-      assertEquals(IrcFormatting.colorForCode(4), StyleConstants.getForeground(attrs));
+      assertEquals(
+          IrcFormatting.readableOn(IrcFormatting.colorForCode(4), Color.YELLOW),
+          StyleConstants.getForeground(attrs));
       assertEquals(Color.YELLOW, StyleConstants.getBackground(attrs));
     }
     int secondSelf = text.indexOf("Alice", text.indexOf("red"));

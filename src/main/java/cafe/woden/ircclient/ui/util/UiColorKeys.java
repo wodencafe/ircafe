@@ -12,6 +12,12 @@ public final class UiColorKeys {
   public static final String ACCENT_BASE_COLOR = "@accentBaseColor";
   public static final String ACCENT_BASE_2_COLOR = "@accentBase2Color";
 
+  /**
+   * The accent in force right now: the user's accent where it applies, otherwise the theme's own.
+   * Published by the theme layer on every theme or appearance change, for any look and feel.
+   */
+  public static final String EFFECTIVE_ACCENT_COLOR = "ircafe.effectiveAccentColor";
+
   public static final String CONTROL = "control";
   public static final String INFO = "info";
   public static final String MENU = "menu";

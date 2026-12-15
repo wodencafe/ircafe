@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import cafe.woden.ircclient.ui.util.UiDefaultKeys;
 import cafe.woden.ircclient.ui.util.UiFontKeys;
@@ -93,6 +94,80 @@ class ThemeAppearanceServiceTest {
           assertEquals(
               baselineSelection,
               UIManager.getColor(UiColorKeys.TEXT_COMPONENT_SELECTION_BACKGROUND));
+        });
+  }
+
+  @Test
+  void automaticAccentLeavesNimbusVariantsTheirOwnAccent() throws Exception {
+    NimbusThemeOverrideService overrides = new NimbusThemeOverrideService();
+    ThemeLookAndFeelInstaller installer =
+        new ThemeLookAndFeelInstaller(new ThemePresetRegistry(), overrides);
+    onEdt(
+        () -> {
+          try {
+            installer.install("nimbus-dark-amber");
+            Color themeFocus = UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR);
+            Color themeLink = UIManager.getColor(UiColorKeys.COMPONENT_LINK_COLOR);
+            Color themeSelection = UIManager.getColor(UiColorKeys.LIST_SELECTION_BACKGROUND);
+
+            service.applyAccentOverrides(ThemeAccentSettings.automaticDefault());
+
+            assertEquals(themeFocus, UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR));
+            assertEquals(themeLink, UIManager.getColor(UiColorKeys.COMPONENT_LINK_COLOR));
+            assertEquals(themeSelection, UIManager.getColor(UiColorKeys.LIST_SELECTION_BACKGROUND));
+            // What the theme calls its accent is what accent-coloured painters get.
+            Color themeAccent = UIManager.getColor(UiColorKeys.COMPONENT_ACCENT_COLOR);
+            assertEquals(
+                themeAccent.getRGB(),
+                UIManager.getColor(UiColorKeys.EFFECTIVE_ACCENT_COLOR).getRGB());
+
+            // The same cobalt, chosen on purpose, is honoured on any theme.
+            service.applyAccentOverrides(
+                new ThemeAccentSettings(
+                    UiProperties.DEFAULT_ACCENT_COLOR, UiProperties.DEFAULT_ACCENT_STRENGTH));
+
+            assertNotEquals(themeFocus, UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR));
+            assertNotEquals(themeLink, UIManager.getColor(UiColorKeys.COMPONENT_LINK_COLOR));
+            assertEquals(
+                new Color(0x2D, 0x6B, 0xFF).getRGB(),
+                UIManager.getColor(UiColorKeys.EFFECTIVE_ACCENT_COLOR).getRGB());
+
+            // Going back to automatic hands the theme its accent back.
+            service.applyAccentOverrides(ThemeAccentSettings.automaticDefault());
+
+            assertEquals(themeFocus, UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR));
+            assertEquals(themeLink, UIManager.getColor(UiColorKeys.COMPONENT_LINK_COLOR));
+          } finally {
+            overrides.clearDarkOverrides();
+            overrides.clearTintOverrides();
+          }
+        });
+  }
+
+  @Test
+  void automaticAccentStillAppliesWhereTheThemeHasNoneOfItsOwn() throws Exception {
+    ThemeLookAndFeelInstaller installer =
+        new ThemeLookAndFeelInstaller(new ThemePresetRegistry(), new NimbusThemeOverrideService());
+    onEdt(
+        () -> {
+          for (String theme : new String[] {"darcula", "nimbus"}) {
+            installer.install(theme);
+            Color baselineFocus = new Color(0x44, 0x55, 0x66);
+            UIManager.put(UiColorKeys.COMPONENT_FOCUS_COLOR, baselineFocus);
+
+            service.applyAccentOverrides(ThemeAccentSettings.automaticDefault());
+
+            assertNotEquals(
+                baselineFocus, UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR), theme);
+
+            assertEquals(
+                new Color(0x2D, 0x6B, 0xFF).getRGB(),
+                UIManager.getColor(UiColorKeys.EFFECTIVE_ACCENT_COLOR).getRGB(),
+                theme);
+
+            service.applyAccentOverrides(ThemeAppearanceSettingsTestFixtures.accentDefaults());
+            UIManager.put(UiColorKeys.COMPONENT_FOCUS_COLOR, null);
+          }
         });
   }
 

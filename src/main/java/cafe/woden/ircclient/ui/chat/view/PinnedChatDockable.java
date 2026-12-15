@@ -31,6 +31,7 @@ import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.beans.PropertyChangeEvent;
@@ -889,7 +890,10 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
       text.setLineWrap(true);
       text.setWrapStyleWord(true);
       text.setOpaque(false);
-      text.setBorder(null);
+      // Nimbus paints a framed field behind non-opaque text areas, and reinstalls its padded
+      // border over a null one, which clips the topic. Both stay away from explicit values.
+      text.setBackground(new Color(0, 0, 0, 0));
+      text.setBorder(BorderFactory.createEmptyBorder());
 
       JPanel top = new JPanel(new BorderLayout());
       top.setOpaque(false);

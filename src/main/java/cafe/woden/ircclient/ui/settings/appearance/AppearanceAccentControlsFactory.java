@@ -7,6 +7,7 @@ import cafe.woden.ircclient.ui.settings.PreferencesUiSupport;
 import cafe.woden.ircclient.ui.settings.SettingsColorPickerDialogSupport;
 import cafe.woden.ircclient.ui.settings.SettingsColorSupport;
 import cafe.woden.ircclient.ui.settings.SettingsDocumentListener;
+import cafe.woden.ircclient.ui.settings.theme.ThemeAccentPolicy;
 import cafe.woden.ircclient.ui.settings.theme.ThemeAccentSettings;
 import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
@@ -38,10 +39,7 @@ final class AppearanceAccentControlsFactory {
   }
 
   private static ThemeAccentSettings effectiveSettings(ThemeAccentSettings current) {
-    return current != null
-        ? current
-        : new ThemeAccentSettings(
-            UiProperties.DEFAULT_ACCENT_COLOR, UiProperties.DEFAULT_ACCENT_STRENGTH);
+    return current != null ? current : ThemeAccentSettings.automaticDefault();
   }
 
   private static JComboBox<AccentPreset> createPresetCombo() {
@@ -121,6 +119,7 @@ final class AppearanceAccentControlsFactory {
       case VIOLET -> MESSAGES.text("preferences.appearance.accent.chip.violet");
       case CUSTOM -> MESSAGES.text("preferences.appearance.accent.chip.custom");
       case THEME_DEFAULT -> MESSAGES.text("preferences.appearance.accent.chip.theme");
+      case AUTOMATIC -> MESSAGES.text("preferences.appearance.accent.chip.automatic");
     };
   }
 
@@ -138,7 +137,7 @@ final class AppearanceAccentControlsFactory {
 
     private AccentControlBuilder(ThemeAccentSettings settings) {
       enabled.setToolTipText(MESSAGES.text("preferences.appearance.accent.override.tooltip"));
-      enabled.setSelected(settings.enabled());
+      enabled.setSelected(settings.explicit());
       hex = createHexField(settings);
       strength = createStrengthSlider(settings);
       selectInitialPreset(settings);
@@ -164,11 +163,14 @@ final class AppearanceAccentControlsFactory {
     }
 
     private void selectInitialPreset(ThemeAccentSettings settings) {
-      AccentPreset initial =
-          settings.enabled()
-              ? AccentPreset.fromHexOrCustom(
-                  ThemeAccentSettings.normalizeHexOrNull(settings.accentColor()))
-              : AccentPreset.THEME_DEFAULT;
+      AccentPreset initial = AccentPreset.THEME_DEFAULT;
+      if (settings.automatic()) {
+        initial = AccentPreset.AUTOMATIC;
+      } else if (settings.enabled()) {
+        initial =
+            AccentPreset.fromHexOrCustom(
+                ThemeAccentSettings.normalizeHexOrNull(settings.accentColor()));
+      }
       preset.setSelectedItem(initial);
       lastPreset.set(initial);
     }
@@ -241,7 +243,7 @@ final class AppearanceAccentControlsFactory {
     private void applyPresetSelection(AccentPreset selected) {
       adjusting.set(true);
       try {
-        if (selected == AccentPreset.THEME_DEFAULT) {
+        if (selected == AccentPreset.THEME_DEFAULT || selected == AccentPreset.AUTOMATIC) {
           enabled.setSelected(false);
         } else if (selected == AccentPreset.CUSTOM) {
           enabled.setSelected(true);
@@ -310,7 +312,12 @@ final class AppearanceAccentControlsFactory {
     }
 
     private void updateChip() {
-      AccentPreview preview = enabled.isSelected() ? overridePreview() : themePreview();
+      AccentPreview preview = themePreview();
+      if (enabled.isSelected()) {
+        preview = overridePreview();
+      } else if (automaticSelected()) {
+        preview = automaticPreview();
+      }
       chip.setText(preview.text());
       // This is a swatch, not a LAF-managed surface. Nimbus replaces ColorUIResource
       // backgrounds while leaving the contrasting text, making the chip unreadable.
@@ -324,6 +331,22 @@ final class AppearanceAccentControlsFactory {
           fallbackAccentColor(),
           MESSAGES.text("preferences.appearance.accent.chip.theme"),
           MESSAGES.text("preferences.appearance.accent.tooltip.theme", strength.getValue()));
+    }
+
+    private AccentPreview automaticPreview() {
+      Color background =
+          ThemeAccentPolicy.activeThemeKeepsOwnAccent()
+              ? fallbackAccentColor()
+              : SettingsColorSupport.parseHexColorLenient(UiProperties.DEFAULT_ACCENT_COLOR);
+      if (background == null) background = fallbackAccentColor();
+      return new AccentPreview(
+          background,
+          MESSAGES.text("preferences.appearance.accent.chip.automatic"),
+          MESSAGES.text("preferences.appearance.accent.tooltip.automatic"));
+    }
+
+    private boolean automaticSelected() {
+      return !enabled.isSelected() && preset.getSelectedItem() == AccentPreset.AUTOMATIC;
     }
 
     private AccentPreview overridePreview() {
@@ -353,8 +376,13 @@ final class AppearanceAccentControlsFactory {
     private void syncPresetFromHex() {
       if (adjusting.get()) return;
       if (!enabled.isSelected()) {
-        setPresetAdjusting(AccentPreset.THEME_DEFAULT);
-        lastPreset.set(AccentPreset.THEME_DEFAULT);
+        // Automatic and theme default both leave the box unticked; keep whichever was chosen.
+        AccentPreset idle =
+            preset.getSelectedItem() == AccentPreset.AUTOMATIC
+                ? AccentPreset.AUTOMATIC
+                : AccentPreset.THEME_DEFAULT;
+        setPresetAdjusting(idle);
+        lastPreset.set(idle);
         return;
       }
 
@@ -391,6 +419,7 @@ final class AppearanceAccentControlsFactory {
 
   private static String labelFor(AccentPreset presetValue) {
     return switch (presetValue) {
+      case AUTOMATIC -> MESSAGES.text("preferences.appearance.accent.preset.automatic");
       case THEME_DEFAULT -> MESSAGES.text("preferences.appearance.accent.preset.themeDefault");
       case IRCAFE_COBALT -> MESSAGES.text("preferences.appearance.accent.preset.ircafeCobalt");
       case INDIGO -> MESSAGES.text("preferences.appearance.accent.preset.indigo");

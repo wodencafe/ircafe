@@ -21,6 +21,13 @@ public record UiProperties(
     String theme,
     String accentColor,
     Integer accentStrength,
+
+    /**
+     * How the accent is chosen: {@code automatic} (IRCafe cobalt, except on themes that bring an
+     * accent of their own), {@code theme} (never override) or {@code custom} (always use {@link
+     * #accentColor()}).
+     */
+    String accentMode,
     String density,
     Integer cornerRadius,
     Boolean uiFontOverrideEnabled,
@@ -218,6 +225,15 @@ public record UiProperties(
 
   /** 0..100 blend between theme accent and chosen accent. */
   public static final int DEFAULT_ACCENT_STRENGTH = 100;
+
+  /** The app picks the accent: cobalt, or the theme's own accent where it has one. */
+  public static final String ACCENT_MODE_AUTOMATIC = "automatic";
+
+  /** The theme's accent is never overridden. */
+  public static final String ACCENT_MODE_THEME = "theme";
+
+  /** The configured accent colour is used on every theme. */
+  public static final String ACCENT_MODE_CUSTOM = "custom";
 
   /**
    * System tray integration.
@@ -570,15 +586,16 @@ public record UiProperties(
       theme = DEFAULT_THEME;
     }
 
-    // Accent defaults to IRCafe cobalt. Users can disable the override explicitly by setting an
-    // empty string.
-    // (Runtime persistence removes the key when disabled.)
-    if (accentColor == null) {
+    // Accent defaults to automatic: IRCafe cobalt, except on themes that bring their own accent.
+    // An empty colour disables the override; a colour other than the default is always honoured.
+    accentMode = resolveAccentMode(accentMode, accentColor, accentStrength);
+    if (ACCENT_MODE_AUTOMATIC.equals(accentMode)) {
       accentColor = DEFAULT_ACCENT_COLOR;
-    } else if (accentColor.isBlank()) {
+      accentStrength = DEFAULT_ACCENT_STRENGTH;
+    } else if (ACCENT_MODE_THEME.equals(accentMode)) {
       accentColor = null;
     } else {
-      accentColor = normalizeHexOrNull(accentColor);
+      accentColor = accentColor == null ? DEFAULT_ACCENT_COLOR : normalizeHexOrNull(accentColor);
     }
 
     // Chat theme overrides (optional)
@@ -953,6 +970,29 @@ public record UiProperties(
     } catch (Exception ignored) {
       return fb;
     }
+  }
+
+  /**
+   * Works out the accent mode from what the configuration holds.
+   *
+   * <p>Builds that predate {@code accentMode} wrote the default cobalt back on every save, so a
+   * stored cobalt at full strength with no mode cannot be told apart from "never chosen" and is
+   * read as automatic. Any other colour or strength is a deliberate choice and stays custom, and a
+   * colour that contradicts a stored {@code automatic} wins over it.
+   */
+  static String resolveAccentMode(String mode, String color, Integer strength) {
+    String declared = mode == null ? "" : mode.trim().toLowerCase(Locale.ROOT);
+    if (ACCENT_MODE_THEME.equals(declared)) return ACCENT_MODE_THEME;
+
+    String hex = normalizeHexOrNull(color);
+    // Blank is the documented way to switch the override off; an unreadable colour does the same.
+    if (color != null && hex == null) return ACCENT_MODE_THEME;
+    if (ACCENT_MODE_CUSTOM.equals(declared)) return ACCENT_MODE_CUSTOM;
+    if (hex != null && !DEFAULT_ACCENT_COLOR.equalsIgnoreCase(hex)) return ACCENT_MODE_CUSTOM;
+    if (ACCENT_MODE_AUTOMATIC.equals(declared)) return ACCENT_MODE_AUTOMATIC;
+
+    boolean defaultStrength = strength == null || strength == DEFAULT_ACCENT_STRENGTH;
+    return defaultStrength ? ACCENT_MODE_AUTOMATIC : ACCENT_MODE_CUSTOM;
   }
 
   static String normalizeHexOrNull(String raw) {

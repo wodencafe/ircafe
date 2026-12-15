@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui.servertree.view;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy.IconSpec;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy.Presentation;
+import cafe.woden.ircclient.ui.settings.SettingsColorSupport;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import cafe.woden.ircclient.ui.util.UiFontKeys;
 import java.awt.AlphaComposite;
@@ -42,9 +43,9 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
   private static final int TREE_BADGE_MIN_HEIGHT = 12;
   private static final int TREE_BADGE_GAP = 3;
   private static final int TREE_BADGE_ARC = 8;
-  private static final Color TREE_UNREAD_BADGE_BG = new Color(31, 111, 255);
+  private static final Color TREE_UNREAD_BADGE_FALLBACK_BG = new Color(31, 111, 255);
   private static final Color TREE_HIGHLIGHT_BADGE_BG = new Color(205, 54, 54);
-  private static final Color TREE_BADGE_FG = Color.WHITE;
+  private static final double TREE_BADGE_MIN_WHITE_TEXT_CONTRAST = 3.5;
 
   private final String ircRootLabel;
   private final String applicationRootLabel;
@@ -344,7 +345,7 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
     if (unreadBadgeCount > 0) {
       String text = Integer.toString(unreadBadgeCount);
       int w = badgeWidthForText(fm, text);
-      paintBadge(g2, x, y, w, badgeHeight, TREE_UNREAD_BADGE_BG, text, fm, badgeFont);
+      paintBadge(g2, x, y, w, badgeHeight, unreadBadgeBackground(), text, fm, badgeFont);
       x += w + scaledBadgeGap();
     }
 
@@ -402,8 +403,25 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
     g2.setFont(badgeFont);
     int textX = x + Math.max(0, (width - fm.stringWidth(text)) / 2);
     int textY = y + Math.max(0, ((height - fm.getHeight()) / 2) + fm.getAscent());
-    g2.setColor(TREE_BADGE_FG);
+    g2.setColor(badgeForeground(bg));
     g2.drawString(text, textX, textY);
+  }
+
+  /** Unread counts wear the accent in force, so they match the theme instead of a fixed blue. */
+  static Color unreadBadgeBackground() {
+    Color accent = UIManager.getColor(UiColorKeys.EFFECTIVE_ACCENT_COLOR);
+    if (accent == null) accent = UIManager.getColor(UiColorKeys.ACCENT_COLOR);
+    if (accent == null) accent = UIManager.getColor(UiColorKeys.COMPONENT_ACCENT_COLOR);
+    if (accent == null) accent = TREE_UNREAD_BADGE_FALLBACK_BG;
+    return new Color(accent.getRGB());
+  }
+
+  /** White where it reads well, as on the blue and red badges; dark text on bright accents. */
+  static Color badgeForeground(Color badgeBackground) {
+    double white = SettingsColorSupport.contrastRatio(Color.WHITE, badgeBackground);
+    if (white >= TREE_BADGE_MIN_WHITE_TEXT_CONTRAST) return Color.WHITE;
+    double black = SettingsColorSupport.contrastRatio(Color.BLACK, badgeBackground);
+    return black > white ? Color.BLACK : Color.WHITE;
   }
 
   private Font badgeFont() {

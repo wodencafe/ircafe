@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui.chat.transcript.runtime;
 import cafe.woden.ircclient.model.FilterAction;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.NickColorService;
+import cafe.woden.ircclient.ui.chat.fold.SpoilerMessageComponent;
 import cafe.woden.ircclient.ui.chat.render.IrcFormatting;
 import cafe.woden.ircclient.ui.chat.transcript.line.ChatTranscriptLineMetaSupport;
 import cafe.woden.ircclient.ui.chat.transcript.style.ChatTranscriptAttrSupport;
@@ -94,6 +95,8 @@ public final class ChatTranscriptRestyleSupport {
       java.awt.Component component = StyleConstants.getComponent(old);
       if (component != null) {
         StyleConstants.setComponent(fresh, component);
+        // The row paints itself, so the attribute colours set here never reach it.
+        if (component instanceof SpoilerMessageComponent spoiler) spoiler.refreshThemeColors();
       }
 
       Object nickLower = old.getAttribute(NickColorService.ATTR_NICK);
@@ -148,18 +151,21 @@ public final class ChatTranscriptRestyleSupport {
       }
 
       boolean reverse = Boolean.TRUE.equals(ircReverse);
-      Color fgColor = (ircFg instanceof Integer i) ? IrcFormatting.colorForCode(i) : null;
-      Color bgColor = (ircBg instanceof Integer i) ? IrcFormatting.colorForCode(i) : null;
-
-      Color finalFg = fgColor != null ? fgColor : StyleConstants.getForeground(fresh);
-      Color finalBg = bgColor != null ? bgColor : ChatStyles.definedBackground(fresh);
-      if (reverse) {
-        Color tmp = finalFg;
-        finalFg = finalBg != null ? finalBg : ChatStyles.textSurfaceBackground(fresh);
-        finalBg = tmp;
-      }
+      IrcFormatting.SpanColors ircColors =
+          IrcFormatting.resolveColors(
+              ircFg instanceof Integer i ? i : null,
+              ircBg instanceof Integer i ? i : null,
+              reverse,
+              StyleConstants.getForeground(fresh),
+              ChatStyles.definedBackground(fresh),
+              ChatStyles.textSurfaceBackground(fresh));
+      Color finalFg = ircColors.foreground();
+      Color finalBg = ircColors.background();
       if (ruleBg != null) {
         finalBg = ruleBg;
+        if (ircFg instanceof Integer || reverse) {
+          finalFg = IrcFormatting.readableOn(finalFg, ruleBg);
+        }
       }
       if (finalFg != null) StyleConstants.setForeground(fresh, finalFg);
       if (finalBg != null) {

@@ -63,6 +63,27 @@ class AppearanceControlsSupportTest {
   }
 
   @Test
+  void readAccentSettingsKeepsTheAutomaticChoice() throws Exception {
+    AccentControls controls = accentControls(false, "#AABBCC", 25);
+    controls.preset.setSelectedItem(AccentPreset.AUTOMATIC);
+
+    ThemeAccentSettings settings = AppearanceControlsSupport.readAccentSettings(controls);
+
+    assertEquals(ThemeAccentSettings.automaticDefault(), settings);
+  }
+
+  @Test
+  void tickingTheOverrideBoxBeatsAStaleAutomaticPreset() throws Exception {
+    AccentControls controls = accentControls(true, "#AABBCC", 25);
+    controls.preset.setSelectedItem(AccentPreset.AUTOMATIC);
+
+    ThemeAccentSettings settings = AppearanceControlsSupport.readAccentSettings(controls);
+
+    assertFalse(settings.automatic());
+    assertEquals("#AABBCC", settings.accentColor());
+  }
+
+  @Test
   void readAccentSettingsReportsInvalidEnabledColorWithDialogTitle() {
     AccentControls controls = accentControls(true, "not-a-color", 25);
 
@@ -194,6 +215,7 @@ class AppearanceControlsSupportTest {
     AppearanceControlsSupport.rememberServerTreeSettings(
         serverTreeRuntimeConfig, dockLayoutRuntimeConfig, settings);
 
+    verify(themeRuntimeConfig).rememberAccentMode("custom");
     verify(themeRuntimeConfig).rememberAccentColor("#AABBCC");
     verify(themeRuntimeConfig).rememberAccentStrength(80);
     verify(themeRuntimeConfig).rememberUiDensity("compact");
@@ -241,9 +263,11 @@ class AppearanceControlsSupportTest {
   private static AccentControls accentControls(boolean enabled, String hex, int strength) {
     JCheckBox enabledBox = new JCheckBox();
     enabledBox.setSelected(enabled);
+    JComboBox<AccentPreset> preset = new JComboBox<>(AccentPreset.values());
+    preset.setSelectedItem(AccentPreset.THEME_DEFAULT);
     return new AccentControls(
         enabledBox,
-        new JComboBox<>(AccentPreset.values()),
+        preset,
         new JTextField(hex),
         new JButton(),
         new JButton(),

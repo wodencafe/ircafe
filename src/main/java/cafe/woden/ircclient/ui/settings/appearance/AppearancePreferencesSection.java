@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.settings.appearance;
 
-import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.ui.settings.PreferencesUiSupport;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -97,8 +96,7 @@ public record AppearancePreferencesSection(
   private static ThemeAccentSettings initialAccent(ThemeAccentSettingsBus accentSettingsBus) {
     return accentSettingsBus != null
         ? accentSettingsBus.get()
-        : new ThemeAccentSettings(
-            UiProperties.DEFAULT_ACCENT_COLOR, UiProperties.DEFAULT_ACCENT_STRENGTH);
+        : ThemeAccentSettings.automaticDefault();
   }
 
   private static ThemeTweakSettings initialTweaks(ThemeTweakSettingsBus tweakSettingsBus) {

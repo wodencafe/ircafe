@@ -45,6 +45,7 @@ class RuntimeConfigAppearancePortBoundaryTest {
         Set.of(
             "rememberAccentColor",
             "rememberAccentStrength",
+            "rememberAccentMode",
             "rememberUiDensity",
             "rememberUiFontOverrideEnabled",
             "rememberUiFontFamily",

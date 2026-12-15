@@ -56,4 +56,25 @@ class ThemeTextComponentPaletteSyncServiceTest {
           assertEquals(Color.ORANGE, field.getBackground());
         });
   }
+
+  @Test
+  void paletteRefreshKeepsSeeThroughSelectableText() throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> {
+          Color seeThrough = new Color(0, 0, 0, 0);
+          javax.swing.JTextArea topic = new javax.swing.JTextArea("topic");
+          topic.setEditable(false);
+          topic.setOpaque(false);
+          topic.setBackground(seeThrough);
+          JPanel panel = new JPanel();
+          panel.add(topic);
+
+          ThemeTextComponentPaletteSyncService.syncComponentTree(
+              panel, Color.ORANGE, Color.WHITE, Color.GRAY, Color.CYAN, Color.BLUE, Color.YELLOW);
+
+          assertTrue(topic.isFocusable(), "topic text stays selectable");
+          assertEquals(seeThrough, topic.getBackground());
+          assertEquals(Color.CYAN, topic.getForeground());
+        });
+  }
 }

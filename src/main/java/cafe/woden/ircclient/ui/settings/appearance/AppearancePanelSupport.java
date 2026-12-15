@@ -57,10 +57,9 @@ final class AppearancePanelSupport {
           theme.combo.setSelectedItem("darcula");
           fonts.fontFamily.setSelectedItem("Monospaced");
           fonts.fontSize.setValue(12);
-          accent.preset.setSelectedItem(AccentPreset.IRCAFE_COBALT);
-          accent.enabled.setSelected(true);
           accent.hex.setText(UiProperties.DEFAULT_ACCENT_COLOR);
           accent.strength.setValue(UiProperties.DEFAULT_ACCENT_STRENGTH);
+          accent.preset.setSelectedItem(AccentPreset.AUTOMATIC);
 
           for (int i = 0; i < tweaks.density.getItemCount(); i++) {
             DensityOption option = tweaks.density.getItemAt(i);
