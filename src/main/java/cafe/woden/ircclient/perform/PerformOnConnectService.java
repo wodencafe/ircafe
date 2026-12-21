@@ -3,7 +3,7 @@ package cafe.woden.ircclient.perform;
 import cafe.woden.ircclient.app.api.AvailableBackendIdsPort;
 import cafe.woden.ircclient.app.api.BackendAvailabilityReasonFormatter;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.commands.CommandParser;
+import cafe.woden.ircclient.app.commands.CommandParserPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
@@ -63,7 +63,7 @@ public class PerformOnConnectService {
   private final IrcBackendAvailabilityPort backendAvailability;
   private final AvailableBackendIdsPort backendMetadata;
   private final ServerCatalogPort serverCatalog;
-  private final CommandParser commandParser;
+  private final CommandParserPort commandParser;
   private final UiPort ui;
 
   private final ConcurrentHashMap<String, Disposable> activeRunsByServer =
@@ -82,7 +82,7 @@ public class PerformOnConnectService {
       @Qualifier("ircClientService") IrcBackendAvailabilityPort backendAvailability,
       ObjectProvider<AvailableBackendIdsPort> backendMetadataProvider,
       ServerCatalogPort serverCatalog,
-      CommandParser commandParser,
+      CommandParserPort commandParser,
       UiPort ui) {
     this(
         irc,
@@ -106,7 +106,7 @@ public class PerformOnConnectService {
       IrcBackendAvailabilityPort backendAvailability,
       AvailableBackendIdsPort backendMetadata,
       ServerCatalogPort serverCatalog,
-      CommandParser commandParser,
+      CommandParserPort commandParser,
       UiPort ui) {
     this.irc = Objects.requireNonNull(irc, "irc");
     this.membership = Objects.requireNonNull(membership, "membership");

@@ -9,7 +9,6 @@
       "ignore::api",
       "irc",
       "irc::backend",
-      "irc::enrichment",
       "irc::ircv3",
       "irc::ircv3-spi",
       "irc::playback",

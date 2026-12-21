@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.listener;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.config.properties.SojuProperties;
 import cafe.woden.ircclient.config.properties.ZncProperties;
 import cafe.woden.ircclient.irc.*;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Component;
 @InfrastructureLayer
 public class PircbotxBridgeListenerFactory {
 
-  @NonNull private final BouncerBackendRegistry bouncerBackends;
+  @NonNull private final BouncerBackendsPort bouncerBackends;
   private final BouncerDiscoveryEventPort bouncerDiscoveryEvents;
   @NonNull private final PlaybackCursorProvider playbackCursorProvider;
   @NonNull private final ServerIsupportStatePort serverIsupportState;
@@ -43,7 +43,7 @@ public class PircbotxBridgeListenerFactory {
 
   @Autowired
   public PircbotxBridgeListenerFactory(
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents,
       PlaybackCursorProvider playbackCursorProvider,
       ServerIsupportStatePort serverIsupportState,
@@ -66,7 +66,7 @@ public class PircbotxBridgeListenerFactory {
   }
 
   public PircbotxBridgeListenerFactory(
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents,
       PlaybackCursorProvider playbackCursorProvider,
       ServerIsupportStatePort serverIsupportState,
@@ -93,7 +93,7 @@ public class PircbotxBridgeListenerFactory {
   }
 
   private PircbotxBridgeListenerFactory(
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents,
       PlaybackCursorProvider playbackCursorProvider,
       ServerIsupportStatePort serverIsupportState,

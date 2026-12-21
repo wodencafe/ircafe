@@ -453,7 +453,7 @@ class ArchitectureGuardrailsTest {
               "cafe\\.woden\\.ircclient\\.app\\.(api\\.Ircv3(ReadMarker|ChatHistory|MessageRedaction)FeatureSupport"
                   + "|translation\\.(MessageTranslationSettingsBus|MessageTranslationDispatcher"
                   + "|OutboundMessageTranslationService)"
-                  + "|commands\\.SlashCommandPresentationCatalog)")
+                  + "|commands\\.(SlashCommandPresentationCatalog|CommandParser))")
           .because(
               "these app services have ports in app::api and app::commands that callers should use");
 
@@ -469,6 +469,28 @@ class ArchitectureGuardrailsTest {
           .resideInAPackage("cafe.woden.ircclient.config.servers..")
           .because(
               "the server catalog and registries are reached through their ports in config::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_bouncer_backends_through_the_port =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.bouncer..")
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("cafe.woden.ircclient.bouncer.BouncerBackendRegistry")
+          .because("callers look up bouncer backends through BouncerBackendsPort in bouncer::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_user_lookup_services_through_irc_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.irc\\.(enrichment\\.UserInfoEnrichmentService"
+                  + "|roster\\.UserhostQueryService)")
+          .because("WHO, WHOIS and USERHOST lookups are requested through their irc::port ports");
 
   @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =

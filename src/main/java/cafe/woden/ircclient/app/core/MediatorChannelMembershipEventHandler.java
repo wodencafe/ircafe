@@ -9,7 +9,7 @@ import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
-import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
+import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.JoinRoutingPort;
@@ -65,7 +65,7 @@ public class MediatorChannelMembershipEventHandler {
   private final ConnectionCoordinator connectionCoordinator;
   private final TargetCoordinator targetCoordinator;
   private final InboundModeEventHandler inboundModeEventHandler;
-  private final UserInfoEnrichmentService userInfoEnrichmentService;
+  private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
   private final JoinRoutingPort joinRoutingState;
   private final IrcSessionRuntimeConfigPort runtimeConfig;
   private final ServerRegistryPort serverRegistry;
@@ -76,7 +76,7 @@ public class MediatorChannelMembershipEventHandler {
       ConnectionCoordinator connectionCoordinator,
       TargetCoordinator targetCoordinator,
       InboundModeEventHandler inboundModeEventHandler,
-      UserInfoEnrichmentService userInfoEnrichmentService,
+      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
       JoinRoutingPort joinRoutingState,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ServerRegistryPort serverRegistry) {
@@ -98,7 +98,7 @@ public class MediatorChannelMembershipEventHandler {
       ConnectionCoordinator connectionCoordinator,
       TargetCoordinator targetCoordinator,
       InboundModeEventHandler inboundModeEventHandler,
-      UserInfoEnrichmentService userInfoEnrichmentService,
+      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
       JoinRoutingPort joinRoutingState,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ServerRegistryPort serverRegistry,

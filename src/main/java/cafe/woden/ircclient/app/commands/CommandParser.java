@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ApplicationLayer
-public class CommandParser {
+public class CommandParser implements CommandParserPort {
 
   private final FilterCommandParser filterCommandParser;
   private final CommandParsePipeline<ParsedInput> parsePipeline;
@@ -56,6 +56,7 @@ public class CommandParser {
         new SlashCommandParseStrategyCatalog(installedPlugins));
   }
 
+  @Override
   public ParsedInput parse(String raw) {
     return parsePipeline.parse(raw);
   }

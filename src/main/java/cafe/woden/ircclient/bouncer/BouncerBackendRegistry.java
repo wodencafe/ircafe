@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.bouncer;
 
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import java.util.List;
 import java.util.Objects;
@@ -13,7 +14,7 @@ import org.springframework.stereotype.Component;
 /** Registry of available bouncer backends and their metadata descriptors. */
 @Component
 @ApplicationLayer
-public class BouncerBackendRegistry {
+public class BouncerBackendRegistry implements BouncerBackendsPort {
 
   private final BouncerBackendCatalog catalog;
 
@@ -53,6 +54,7 @@ public class BouncerBackendRegistry {
     return catalog.descriptors();
   }
 
+  @Override
   public Set<String> backendIds() {
     return catalog.backendIds();
   }
@@ -66,6 +68,7 @@ public class BouncerBackendRegistry {
     return catalog.mappingStrategy(backendId);
   }
 
+  @Override
   public cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy mappingStrategyOrMissing(
       String backendId) {
     return catalog.mappingStrategyOrMissing(backendId);

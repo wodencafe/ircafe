@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.listener;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.irc.*;
 import cafe.woden.ircclient.irc.backend.*;
 import cafe.woden.ircclient.irc.ircv3.*;
@@ -75,7 +75,7 @@ final class PircbotxBridgeListener extends ListenerAdapter {
       boolean disconnectOnSaslFailure,
       boolean sojuDiscoveryEnabled,
       boolean zncDiscoveryEnabled,
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents,
       PlaybackCursorProvider playbackCursorProvider,
       ServerIsupportStatePort serverIsupportState,

@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.soju;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
 import cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
@@ -38,7 +38,7 @@ public class SojuEphemeralNetworkImporter implements BouncerBackendDiscoveryHand
       SojuAutoConnectStore autoConnect,
       BouncerDiscoveryConfigPort runtimeConfig,
       BouncerConnectionPort connectionPort,
-      BouncerBackendRegistry bouncerBackends) {
+      BouncerBackendsPort bouncerBackends) {
     this(
         mappingStrategy(bouncerBackends),
         serverRegistry,
@@ -67,7 +67,7 @@ public class SojuEphemeralNetworkImporter implements BouncerBackendDiscoveryHand
   }
 
   private static BouncerNetworkMappingStrategy mappingStrategy(
-      BouncerBackendRegistry bouncerBackends) {
+      BouncerBackendsPort bouncerBackends) {
     return Objects.requireNonNull(bouncerBackends, "bouncerBackends")
         .mappingStrategyOrMissing(BuiltInBouncerBackendIds.SOJU);
   }

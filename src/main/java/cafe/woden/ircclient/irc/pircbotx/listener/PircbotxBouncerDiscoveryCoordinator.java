@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.pircbotx.listener;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
 import cafe.woden.ircclient.bouncer.GenericBouncerDiscoveryLineParser;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.irc.*;
@@ -54,7 +54,7 @@ public final class PircbotxBouncerDiscoveryCoordinator {
       PircbotxConnectionState conn,
       boolean sojuDiscoveryEnabled,
       boolean zncDiscoveryEnabled,
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents) {
     this.serverId = Objects.requireNonNull(serverId, "serverId");
     this.conn = Objects.requireNonNull(conn, "conn");

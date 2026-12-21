@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.client;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
@@ -22,14 +22,14 @@ final class PircbotxDisconnectSupport {
   private final FlowableProcessor<ServerIrcEvent> bus;
   private final ServerIsupportStatePort serverIsupportState;
   private final PircbotxConnectionTimersRx timers;
-  private final BouncerBackendRegistry bouncerBackends;
+  private final BouncerBackendsPort bouncerBackends;
   private final BouncerDiscoveryEventPort bouncerDiscoveryEvents;
 
   PircbotxDisconnectSupport(
       FlowableProcessor<ServerIrcEvent> bus,
       ServerIsupportStatePort serverIsupportState,
       PircbotxConnectionTimersRx timers,
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents) {
     this.bus = Objects.requireNonNull(bus, "bus");
     this.serverIsupportState = Objects.requireNonNull(serverIsupportState, "serverIsupportState");

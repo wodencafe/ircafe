@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.client;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.CtcpReplyRuntimeConfigPort;
@@ -58,7 +58,7 @@ public class PircbotxIrcClientService
   @NonNull private final PircbotxBridgeListenerFactory bridgeListenerFactory;
   private final PircbotxConnectionTimersRx timers;
   @NonNull private final BouncerDiscoveryEventPort bouncerDiscoveryEvents;
-  @NonNull private final BouncerBackendRegistry bouncerBackends;
+  @NonNull private final BouncerBackendsPort bouncerBackends;
   private final CtcpReplyRuntimeConfigPort runtimeConfig;
   private final QuitMessageRuntimeConfigPort quitMessageRuntimeConfig;
   @NonNull private final ServerIsupportStatePort serverIsupportState;
@@ -88,7 +88,7 @@ public class PircbotxIrcClientService
       QuitMessageRuntimeConfigPort quitMessageRuntimeConfig,
       Ircv3StsPolicyService stsPolicies,
       Ircv3OutboundCommandRuntimeCatalog outboundCommandRuntimeCatalog,
-      BouncerBackendRegistry bouncerBackends,
+      BouncerBackendsPort bouncerBackends,
       BouncerDiscoveryEventPort bouncerDiscoveryEvents,
       PircbotxConnectionTimersRx timers,
       ServerIsupportStatePort serverIsupportState) {
