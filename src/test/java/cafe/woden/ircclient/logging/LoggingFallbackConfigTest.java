@@ -21,9 +21,9 @@ import cafe.woden.ircclient.logging.viewer.ChatLogViewerServiceConfig;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditRecord;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.model.TargetRef;
+import io.reactivex.rxjava3.core.Single;
 import java.util.List;
 import java.util.OptionalLong;
-import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
@@ -70,18 +70,15 @@ class LoggingFallbackConfigTest {
           TargetRef target = new TargetRef("srv", "#chan");
           assertFalse(history.canLoadOlder(target));
 
-          AtomicReference<LoadOlderResult> olderRef = new AtomicReference<>();
-          history.loadOlder(target, 50, olderRef::set);
-          LoadOlderResult older = olderRef.get();
+          LoadOlderResult older = history.loadOlder(target, 50).blockingGet();
           assertNotNull(older);
           assertTrue(older.linesOldestFirst().isEmpty());
           assertEquals(new LogCursor(0, 0), older.newOldestCursor());
           assertFalse(older.hasMore());
 
           ChatHistoryIngestor ingestor = ctx.getBean(ChatHistoryIngestor.class);
-          AtomicReference<ChatHistoryIngestResult> ingestRef = new AtomicReference<>();
-          ingestor.ingestAsync("srv", "#chan", "batch-1", List.of(), ingestRef::set);
-          ChatHistoryIngestResult ingest = ingestRef.get();
+          ChatHistoryIngestResult ingest =
+              ingestor.ingest("srv", "#chan", "batch-1", List.of()).blockingGet();
           assertNotNull(ingest);
           assertFalse(ingest.enabled());
           assertEquals(0, ingest.total());
@@ -198,10 +195,8 @@ class LoggingFallbackConfigTest {
           }
 
           @Override
-          public void loadOlder(
-              TargetRef target, int limit, java.util.function.Consumer<LoadOlderResult> callback) {
-            if (callback == null) return;
-            callback.accept(new LoadOlderResult(List.of(), new LogCursor(1, 1), true));
+          public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
+            return Single.just(new LoadOlderResult(List.of(), new LogCursor(1, 1), true));
           }
 
           @Override
@@ -209,10 +204,8 @@ class LoggingFallbackConfigTest {
         };
 
     static final ChatHistoryIngestor CHAT_HISTORY_INGESTOR =
-        (serverId, targetHint, batchId, entries, callback) -> {
-          if (callback == null) return;
-          callback.accept(new ChatHistoryIngestResult(true, 0, 0, 0, 0, 0, "ok"));
-        };
+        (serverId, targetHint, batchId, entries) ->
+            Single.just(new ChatHistoryIngestResult(true, 0, 0, 0, 0, 0, "ok"));
 
     static final PlaybackCursorProvider PLAYBACK_CURSOR_PROVIDER = serverId -> OptionalLong.of(42L);
 

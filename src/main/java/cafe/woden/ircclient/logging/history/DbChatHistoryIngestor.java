@@ -10,13 +10,13 @@ import cafe.woden.ircclient.logging.ChatLogRepository;
 import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
+import io.reactivex.rxjava3.core.Single;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
-import java.util.function.Consumer;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InfrastructureLayer;
@@ -52,45 +52,38 @@ public class DbChatHistoryIngestor implements ChatHistoryIngestor {
   private final ExecutorService exec;
 
   @Override
-  public void ingestAsync(
-      String serverId,
-      String targetHint,
-      String batchId,
-      List<ChatHistoryEntry> entries,
-      Consumer<ChatHistoryIngestResult> callback) {
-    if (callback == null) return;
+  public Single<ChatHistoryIngestResult> ingest(
+      String serverId, String targetHint, String batchId, List<ChatHistoryEntry> entries) {
     final List<ChatHistoryEntry> safeEntries = entries == null ? List.of() : List.copyOf(entries);
     final String sid = safe(serverId);
     final String hint = safe(targetHint);
     final String bid = safe(batchId);
 
-    exec.execute(
-        () -> {
-          try {
-            ChatHistoryIngestResult res =
-                tx.execute(status -> ingestNow(sid, hint, bid, safeEntries));
-            if (res == null) {
-              res =
-                  new ChatHistoryIngestResult(
-                      true, safeEntries.size(), 0, safeEntries.size(), 0L, 0L, "No result");
-            }
-            callback.accept(res);
-          } catch (Exception e) {
-            log.warn("[ircafe] chathistory ingest failed", e);
-            callback.accept(
-                new ChatHistoryIngestResult(
-                    true,
-                    safeEntries.size(),
-                    0,
-                    safeEntries.size(),
-                    0L,
-                    0L,
-                    "Persist failed: "
-                        + (e.getMessage() == null
-                            ? e.getClass().getSimpleName()
-                            : e.getMessage())));
-          }
-        });
+    return Single.create(
+        emitter ->
+            exec.execute(() -> emitter.onSuccess(ingestSafely(sid, hint, bid, safeEntries))));
+  }
+
+  private ChatHistoryIngestResult ingestSafely(
+      String serverId, String targetHint, String batchId, List<ChatHistoryEntry> entries) {
+    try {
+      ChatHistoryIngestResult res =
+          tx.execute(status -> ingestNow(serverId, targetHint, batchId, entries));
+      if (res != null) return res;
+      return new ChatHistoryIngestResult(
+          true, entries.size(), 0, entries.size(), 0L, 0L, "No result");
+    } catch (Exception e) {
+      log.warn("[ircafe] chathistory ingest failed", e);
+      return new ChatHistoryIngestResult(
+          true,
+          entries.size(),
+          0,
+          entries.size(),
+          0L,
+          0L,
+          "Persist failed: "
+              + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+    }
   }
 
   private ChatHistoryIngestResult ingestNow(

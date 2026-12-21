@@ -10,6 +10,8 @@ import cafe.woden.ircclient.logging.LogRow;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.util.SwingEdtScheduler;
+import io.reactivex.rxjava3.core.Single;
 import java.awt.Component;
 import java.awt.Point;
 import java.awt.Rectangle;
@@ -27,7 +29,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.text.BadLocationException;
@@ -136,120 +137,121 @@ public final class DbChatHistoryService implements ChatHistoryService {
   }
 
   @Override
-  public void loadOlder(TargetRef target, int limit, Consumer<LoadOlderResult> callback) {
-    if (callback == null) return;
+  public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
+    return Single.defer(() -> startLoadOlder(target, limit));
+  }
+
+  private Single<LoadOlderResult> startLoadOlder(TargetRef target, int limit) {
     if (target == null || limit <= 0) {
       LogCursor c = target != null ? oldestCursor.get(target) : null;
-      LogCursor safe = c != null ? c : new LogCursor(0, 0);
-      SwingUtilities.invokeLater(
-          () -> callback.accept(new LoadOlderResult(List.of(), safe, false)));
-      return;
+      return Single.just(emptyPage(c != null ? c : new LogCursor(0, 0), false));
     }
 
     LogCursor cursor = oldestCursor.get(target);
     if (cursor == null || Boolean.TRUE.equals(noMoreOlder.get(target))) {
-      LogCursor safe = cursor != null ? cursor : new LogCursor(0, 0);
-      SwingUtilities.invokeLater(
-          () -> callback.accept(new LoadOlderResult(List.of(), safe, false)));
-      return;
+      return Single.just(emptyPage(cursor != null ? cursor : new LogCursor(0, 0), false));
     }
 
     // Guard: one in-flight load per target.
     if (!loading.add(target)) {
-      SwingUtilities.invokeLater(
-          () -> callback.accept(new LoadOlderResult(List.of(), cursor, true)));
-      return;
+      return Single.just(emptyPage(cursor, true));
     }
 
+    return Single.create(
+        emitter -> {
+          try {
+            exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, cursor, limit)));
+          } catch (RuntimeException e) {
+            // The executor refused the task, so no worker will ever release the guard.
+            loading.remove(target);
+            emitter.onError(e);
+          }
+        });
+  }
+
+  /** Fetches one page and releases the in-flight guard before the result is handed on. */
+  private LoadOlderResult fetchOlderPageSafely(TargetRef target, LogCursor cursor, int limit) {
+    try {
+      return fetchOlderPage(target, cursor, limit);
+    } catch (Exception e) {
+      log.warn("Older-history fetch failed for {} / {}", target.serverId(), target.target(), e);
+      return emptyPage(cursor, true);
+    } finally {
+      loading.remove(target);
+    }
+  }
+
+  private LoadOlderResult fetchOlderPage(TargetRef target, LogCursor cursor, int limit) {
     final String serverId = target.serverId();
     final String tgt = target.target();
     final long beforeTs = cursor.tsEpochMs();
     final long beforeId = cursor.id();
-    final int limitFinal = limit;
 
-    exec.execute(
-        () -> {
-          try {
-            ArrayList<LogRow> rows = new ArrayList<>();
-            List<LogRow> first = repo.fetchOlderRows(serverId, tgt, beforeTs, beforeId, limitFinal);
-            if (first != null && !first.isEmpty()) rows.addAll(first);
+    ArrayList<LogRow> rows = new ArrayList<>();
+    List<LogRow> first = repo.fetchOlderRows(serverId, tgt, beforeTs, beforeId, limit);
+    if (first != null && !first.isEmpty()) rows.addAll(first);
 
-            // If nothing local, try a remote fill once, then re-query local.
-            if (rows.isEmpty()) {
-              boolean requested =
-                  requestRemoteHistoryAndWait(serverId, tgt, safeInstant(beforeTs), limitFinal);
-              if (requested) {
-                List<LogRow> after =
-                    repo.fetchOlderRows(serverId, tgt, beforeTs, beforeId, limitFinal);
-                if (after != null && !after.isEmpty()) rows.addAll(after);
-              }
-            }
+    // If nothing local, try a remote fill once, then re-query local.
+    if (rows.isEmpty()) {
+      boolean requested = requestRemoteHistoryAndWait(serverId, tgt, safeInstant(beforeTs), limit);
+      if (requested) {
+        List<LogRow> after = repo.fetchOlderRows(serverId, tgt, beforeTs, beforeId, limit);
+        if (after != null && !after.isEmpty()) rows.addAll(after);
+      }
+    }
 
-            if (rows.isEmpty()) {
-              noMoreOlder.put(target, Boolean.TRUE);
-              SwingUtilities.invokeLater(
-                  () -> callback.accept(new LoadOlderResult(List.of(), cursor, false)));
-              return;
-            }
+    if (rows.isEmpty()) {
+      noMoreOlder.put(target, Boolean.TRUE);
+      return emptyPage(cursor, false);
+    }
 
-            // Rows are newest-first. The oldest in this combined batch is the last.
-            LogRow batchOldest = rows.get(rows.size() - 1);
-            LogCursor newCursor = new LogCursor(batchOldest.line().tsEpochMs(), batchOldest.id());
+    // Rows are newest-first. The oldest in this combined batch is the last.
+    LogRow batchOldest = rows.get(rows.size() - 1);
+    LogCursor newCursor = new LogCursor(batchOldest.line().tsEpochMs(), batchOldest.id());
 
-            boolean hasMore = safeHasMore(serverId, tgt, newCursor);
+    boolean hasMore = safeHasMore(serverId, tgt, newCursor);
 
-            // If we hit the DB floor and still haven't filled the page, ask the bouncer for more.
-            if (!hasMore && rows.size() < limitFinal) {
-              int missing = Math.max(1, limitFinal - rows.size());
-              boolean requested =
-                  requestRemoteHistoryAndWait(
-                      serverId, tgt, safeInstant(newCursor.tsEpochMs()), missing);
-              if (requested) {
-                List<LogRow> more =
-                    repo.fetchOlderRows(
-                        serverId, tgt, newCursor.tsEpochMs(), newCursor.id(), missing);
-                if (more != null && !more.isEmpty()) {
-                  rows.addAll(more);
-                  LogRow combinedOldest = rows.get(rows.size() - 1);
-                  newCursor = new LogCursor(combinedOldest.line().tsEpochMs(), combinedOldest.id());
-                }
-                hasMore = safeHasMore(serverId, tgt, newCursor);
-              }
-            }
+    // If we hit the DB floor and still haven't filled the page, ask the bouncer for more.
+    if (!hasMore && rows.size() < limit) {
+      int missing = Math.max(1, limit - rows.size());
+      boolean requested =
+          requestRemoteHistoryAndWait(serverId, tgt, safeInstant(newCursor.tsEpochMs()), missing);
+      if (requested) {
+        List<LogRow> more =
+            repo.fetchOlderRows(serverId, tgt, newCursor.tsEpochMs(), newCursor.id(), missing);
+        if (more != null && !more.isEmpty()) {
+          rows.addAll(more);
+          LogRow combinedOldest = rows.get(rows.size() - 1);
+          newCursor = new LogCursor(combinedOldest.line().tsEpochMs(), combinedOldest.id());
+        }
+        hasMore = safeHasMore(serverId, tgt, newCursor);
+      }
+    }
 
-            // Advance cursor regardless of filtering, to avoid infinite loops.
-            oldestCursor.put(target, newCursor);
-            if (!hasMore) {
-              noMoreOlder.put(target, Boolean.TRUE);
-            } else {
-              noMoreOlder.remove(target);
-            }
+    // Advance cursor regardless of filtering, to avoid infinite loops.
+    oldestCursor.put(target, newCursor);
+    if (!hasMore) {
+      noMoreOlder.put(target, Boolean.TRUE);
+    } else {
+      noMoreOlder.remove(target);
+    }
 
-            // Convert to chronological order (oldest-first).
-            Collections.reverse(rows);
-            List<LogLine> lines = new ArrayList<>(rows.size());
-            for (LogRow r : rows) {
-              if (r == null) continue;
-              LogLine line = r.line();
-              if (line == null) continue;
-              if (!shouldIncludeInHistory(line)) continue;
-              lines.add(line);
-            }
+    // Convert to chronological order (oldest-first).
+    Collections.reverse(rows);
+    List<LogLine> lines = new ArrayList<>(rows.size());
+    for (LogRow r : rows) {
+      if (r == null) continue;
+      LogLine line = r.line();
+      if (line == null) continue;
+      if (!shouldIncludeInHistory(line)) continue;
+      lines.add(line);
+    }
 
-            final boolean hasMoreFinal = hasMore;
-            final LogCursor newCursorFinal = newCursor;
-            final List<LogLine> linesFinal = List.copyOf(lines);
-            SwingUtilities.invokeLater(
-                () ->
-                    callback.accept(new LoadOlderResult(linesFinal, newCursorFinal, hasMoreFinal)));
-          } catch (Exception e) {
-            log.warn("Older-history fetch failed for {} / {}", serverId, tgt, e);
-            SwingUtilities.invokeLater(
-                () -> callback.accept(new LoadOlderResult(List.of(), cursor, true)));
-          } finally {
-            loading.remove(target);
-          }
-        });
+    return new LoadOlderResult(List.copyOf(lines), newCursor, hasMore);
+  }
+
+  private static LoadOlderResult emptyPage(LogCursor cursor, boolean hasMore) {
+    return new LoadOlderResult(List.of(), cursor, hasMore);
   }
 
   private boolean safeHasMore(String serverId, String tgt, LogCursor cursor) {
@@ -842,52 +844,58 @@ public final class DbChatHistoryService implements ChatHistoryService {
           }
           final int limit = Math.max(1, pageSize);
 
-          loadOlder(
-              target,
-              limit,
-              res -> {
-                List<LogLine> lines =
-                    (res == null || res.linesOldestFirst() == null)
-                        ? List.of()
-                        : res.linesOldestFirst();
-                boolean hasMore = res != null && res.hasMore();
-                try {
-                  // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-                  // separate paging operations.
-                  transcripts.beginHistoryInsertBatch(target);
+          var unused =
+              loadOlder(target, limit)
+                  .observeOn(SwingEdtScheduler.edt())
+                  .subscribe(
+                      res -> {
+                        try {
+                          // Explicit batch boundary so filtered placeholders/hints don't "bridge"
+                          // across separate paging operations.
+                          transcripts.beginHistoryInsertBatch(target);
 
-                  int insertAt = transcripts.loadOlderInsertOffset(target);
-                  int chunkSize = configuredLoadOlderChunkSize();
-                  int chunkDelayMs = configuredLoadOlderChunkDelayMs();
-                  int chunkEdtBudgetMs = configuredLoadOlderChunkEdtBudgetMs();
-                  prependOlderLinesInChunks(
-                      target,
-                      lines,
-                      lines.size() - 1,
-                      insertAt,
-                      hasMore,
-                      control,
-                      fixedAnchor,
-                      lockViewportDuringLoad,
-                      chunkSize,
-                      chunkDelayMs,
-                      chunkEdtBudgetMs,
-                      1);
-                } catch (Exception e) {
-                  // Fail open: allow retry.
-                  transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
-                  try {
-                    transcripts.endHistoryInsertBatch(target);
-                  } catch (Exception ignored) {
-                  }
-                  if (lockViewportDuringLoad && fixedAnchor != null) {
-                    SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
-                  }
-                }
-              });
+                          List<LogLine> lines = res.linesOldestFirst();
+                          int insertAt = transcripts.loadOlderInsertOffset(target);
+                          int chunkSize = configuredLoadOlderChunkSize();
+                          int chunkDelayMs = configuredLoadOlderChunkDelayMs();
+                          int chunkEdtBudgetMs = configuredLoadOlderChunkEdtBudgetMs();
+                          prependOlderLinesInChunks(
+                              target,
+                              lines,
+                              lines.size() - 1,
+                              insertAt,
+                              res.hasMore(),
+                              control,
+                              fixedAnchor,
+                              lockViewportDuringLoad,
+                              chunkSize,
+                              chunkDelayMs,
+                              chunkEdtBudgetMs,
+                              1);
+                        } catch (Exception e) {
+                          failOpenAfterLoadOlder(target, lockViewportDuringLoad, fixedAnchor);
+                        }
+                      },
+                      err -> {
+                        log.warn("Older-history load could not start for {}", target, err);
+                        failOpenAfterLoadOlder(target, lockViewportDuringLoad, fixedAnchor);
+                      });
 
           return true;
         });
+  }
+
+  /** Leaves the paging control retryable after a load that could not be rendered. Runs on EDT. */
+  private void failOpenAfterLoadOlder(
+      TargetRef target, boolean lockViewportDuringLoad, ScrollAnchor fixedAnchor) {
+    transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
+    try {
+      transcripts.endHistoryInsertBatch(target);
+    } catch (Exception ignored) {
+    }
+    if (lockViewportDuringLoad && fixedAnchor != null) {
+      SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
+    }
   }
 
   private void prependOlderLinesInChunks(

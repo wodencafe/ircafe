@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.app.api;
 
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
+import io.reactivex.rxjava3.core.Single;
 import java.util.List;
-import java.util.function.Consumer;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
@@ -11,12 +11,15 @@ import org.jmolecules.architecture.layered.ApplicationLayer;
 @ApplicationLayer
 public interface ChatHistoryIngestionPort {
 
-  void ingestAsync(
-      String serverId,
-      String targetHint,
-      String batchId,
-      List<ChatHistoryEntry> entries,
-      Consumer<IngestResult> callback);
+  /**
+   * Persist a remote history batch off the calling thread.
+   *
+   * <p>Nothing is persisted until the returned {@link Single} is subscribed. It emits exactly one
+   * result, on a background thread; a failed persist is a result whose message says so, not an
+   * error.
+   */
+  Single<IngestResult> ingest(
+      String serverId, String targetHint, String batchId, List<ChatHistoryEntry> entries);
 
   record IngestResult(
       boolean enabled,

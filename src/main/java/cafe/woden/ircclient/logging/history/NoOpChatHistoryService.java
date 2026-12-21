@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.logging.history;
 
 import cafe.woden.ircclient.model.TargetRef;
+import io.reactivex.rxjava3.core.Single;
 import java.util.List;
-import java.util.function.Consumer;
 
 public final class NoOpChatHistoryService implements ChatHistoryService {
   @Override
@@ -21,9 +21,8 @@ public final class NoOpChatHistoryService implements ChatHistoryService {
   }
 
   @Override
-  public void loadOlder(TargetRef target, int limit, Consumer<LoadOlderResult> callback) {
-    if (callback == null) return;
-    callback.accept(new LoadOlderResult(List.of(), new LogCursor(0, 0), false));
+  public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
+    return Single.just(new LoadOlderResult(List.of(), new LogCursor(0, 0), false));
   }
 
   @Override

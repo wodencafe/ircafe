@@ -13,7 +13,9 @@ import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.util.SwingEdtScheduler;
 import io.reactivex.rxjava3.core.Completable;
+import io.reactivex.rxjava3.core.Single;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.time.Duration;
@@ -297,39 +299,56 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   }
 
   @Override
-  public void loadOlder(
-      TargetRef target, int limit, java.util.function.Consumer<LoadOlderResult> callback) {
-    if (callback == null) return;
+  public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
+    return Single.defer(() -> startLoadOlder(target, limit));
+  }
+
+  private Single<LoadOlderResult> startLoadOlder(TargetRef target, int limit) {
     if (target == null) {
-      callback.accept(new LoadOlderResult(List.of(), new LogCursor(0, 0), false));
-      return;
+      return Single.just(emptyPage(new LogCursor(0, 0), false));
     }
     if (!shouldOfferPaging(target)) {
-      callback.accept(
-          new LoadOlderResult(
-              List.of(), oldestCursor.getOrDefault(target, new LogCursor(0, 0)), false));
-      return;
+      return Single.just(emptyPage(currentCursorOrOrigin(target), false));
     }
 
     final int pageSize = Math.max(1, limit);
     if (Boolean.TRUE.equals(inFlight.putIfAbsent(target, Boolean.TRUE))) {
-      callback.accept(
-          new LoadOlderResult(
-              List.of(), oldestCursor.getOrDefault(target, new LogCursor(0, 0)), true));
-      return;
+      return Single.just(emptyPage(currentCursorOrOrigin(target), true));
     }
 
-    exec.execute(
-        () -> {
+    return Single.create(
+        emitter -> {
           try {
-            LoadOlderResult res = fetchRemote(target, pageSize);
-            oldestCursor.put(target, res.newOldestCursor());
-            if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
-            SwingUtilities.invokeLater(() -> callback.accept(res));
-          } finally {
+            exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, pageSize)));
+          } catch (RuntimeException e) {
+            // The executor refused the task, so no worker will ever release the guard.
             inFlight.remove(target);
+            emitter.onError(e);
           }
         });
+  }
+
+  /** Fetches one page and releases the in-flight guard before the result is handed on. */
+  private LoadOlderResult fetchOlderPageSafely(TargetRef target, int pageSize) {
+    try {
+      LoadOlderResult res = fetchRemote(target, pageSize);
+      oldestCursor.put(target, res.newOldestCursor());
+      if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
+      return res;
+    } catch (Exception e) {
+      log.warn("Remote older-history fetch failed for {}", target, e);
+      return emptyPage(currentCursorOrOrigin(target), true);
+    } finally {
+      inFlight.remove(target);
+    }
+  }
+
+  private LogCursor currentCursorOrOrigin(TargetRef target) {
+    return oldestCursor.getOrDefault(target, new LogCursor(0, 0));
+  }
+
+  private static LoadOlderResult emptyPage(LogCursor cursor, boolean hasMore) {
+    return new LoadOlderResult(List.of(), cursor, hasMore);
   }
 
   private void ensureLoadOlderControlAndHandler(TargetRef target) {
@@ -370,54 +389,60 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
           }
           final int limit = Math.max(1, pageSize);
 
-          loadOlder(
-              target,
-              limit,
-              res -> {
-                List<LogLine> lines =
-                    (res == null || res.linesOldestFirst() == null)
-                        ? List.of()
-                        : res.linesOldestFirst();
-                boolean hasMore = res != null && res.hasMore();
-                try {
-                  // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-                  // separate paging operations.
-                  transcripts.beginHistoryInsertBatch(target);
+          var unused =
+              loadOlder(target, limit)
+                  .observeOn(SwingEdtScheduler.edt())
+                  .subscribe(
+                      res -> {
+                        try {
+                          // Explicit batch boundary so filtered placeholders/hints don't "bridge"
+                          // across separate paging operations.
+                          transcripts.beginHistoryInsertBatch(target);
 
-                  int insertAt = transcripts.loadOlderInsertOffset(target);
-                  int chunkSize = configuredLoadOlderChunkSize();
-                  int chunkDelayMs = configuredLoadOlderChunkDelayMs();
-                  int chunkEdtBudgetMs = configuredLoadOlderChunkEdtBudgetMs();
-                  prependOlderLinesInChunks(
-                      target,
-                      lines,
-                      lines.size() - 1,
-                      insertAt,
-                      0,
-                      insertAt,
-                      hasMore,
-                      control,
-                      fixedAnchor,
-                      lockViewportDuringLoad,
-                      chunkSize,
-                      chunkDelayMs,
-                      chunkEdtBudgetMs,
-                      1);
-                } catch (Exception e) {
-                  // Fail open: allow retry.
-                  transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
-                  try {
-                    transcripts.endHistoryInsertBatch(target);
-                  } catch (Exception ignored) {
-                  }
-                  if (lockViewportDuringLoad && fixedAnchor != null) {
-                    SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
-                  }
-                }
-              });
+                          List<LogLine> lines = res.linesOldestFirst();
+                          int insertAt = transcripts.loadOlderInsertOffset(target);
+                          int chunkSize = configuredLoadOlderChunkSize();
+                          int chunkDelayMs = configuredLoadOlderChunkDelayMs();
+                          int chunkEdtBudgetMs = configuredLoadOlderChunkEdtBudgetMs();
+                          prependOlderLinesInChunks(
+                              target,
+                              lines,
+                              lines.size() - 1,
+                              insertAt,
+                              0,
+                              insertAt,
+                              res.hasMore(),
+                              control,
+                              fixedAnchor,
+                              lockViewportDuringLoad,
+                              chunkSize,
+                              chunkDelayMs,
+                              chunkEdtBudgetMs,
+                              1);
+                        } catch (Exception e) {
+                          failOpenAfterLoadOlder(target, lockViewportDuringLoad, fixedAnchor);
+                        }
+                      },
+                      err -> {
+                        log.warn("Older-history load could not start for {}", target, err);
+                        failOpenAfterLoadOlder(target, lockViewportDuringLoad, fixedAnchor);
+                      });
 
           return true;
         });
+  }
+
+  /** Leaves the paging control retryable after a load that could not be rendered. Runs on EDT. */
+  private void failOpenAfterLoadOlder(
+      TargetRef target, boolean lockViewportDuringLoad, ScrollAnchor fixedAnchor) {
+    transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
+    try {
+      transcripts.endHistoryInsertBatch(target);
+    } catch (Exception ignored) {
+    }
+    if (lockViewportDuringLoad && fixedAnchor != null) {
+      SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
+    }
   }
 
   private void prependOlderLinesInChunks(
