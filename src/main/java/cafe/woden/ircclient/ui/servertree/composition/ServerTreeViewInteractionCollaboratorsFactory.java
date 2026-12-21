@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
-import cafe.woden.ircclient.bouncer.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;

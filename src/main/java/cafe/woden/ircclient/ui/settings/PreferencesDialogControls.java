@@ -28,9 +28,9 @@ import cafe.woden.ircclient.net.NetTlsContext;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettings;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.chat.transcript.rebuild.TranscriptRebuildService;
@@ -522,8 +522,8 @@ record PreferencesDialogControls(
       ActiveTargetPort targetCoordinator,
       GnomeDbusNotificationBackend gnomeDbusBackend,
       TrayNotificationService trayNotificationService,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,

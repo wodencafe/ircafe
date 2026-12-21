@@ -43,9 +43,9 @@ import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
 import cafe.woden.ircclient.notify.api.sound.CustomSoundPluginProviders;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
@@ -143,8 +143,8 @@ public class PreferencesDialog {
   private final UpdateNotifierService updateNotifierService;
   private final LagIndicatorService lagIndicatorService;
   private final GnomeDbusNotificationBackend gnomeDbusBackend;
-  private final NotificationSoundSettingsBus notificationSoundSettingsBus;
-  private final PushySettingsBus pushySettingsBus;
+  private final NotificationSoundSettingsPort notificationSoundSettingsBus;
+  private final PushySettingsPort pushySettingsBus;
   private final PushyNotificationPort pushyNotificationService;
   private final IrcEventNotificationRulesPort ircEventNotificationRulesBus;
   private final UserCommandAliasesPort userCommandAliasesBus;
@@ -211,8 +211,8 @@ public class PreferencesDialog {
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       GnomeDbusNotificationBackend gnomeDbusBackend,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,
@@ -341,8 +341,8 @@ public class PreferencesDialog {
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       GnomeDbusNotificationBackend gnomeDbusBackend,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,

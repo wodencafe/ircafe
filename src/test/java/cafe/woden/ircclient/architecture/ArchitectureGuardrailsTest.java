@@ -387,6 +387,37 @@ class ArchitectureGuardrailsTest {
           .because("diagnostics services are reached through diagnostics::api ports");
 
   @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_notify_settings_buses =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.notify..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.notify.pushy..", "cafe.woden.ircclient.notify.sound..")
+          .because("pushy and sound settings are reached through the notify::api-* ports");
+
+  @ArchTest
+  static final ArchRule ui_should_not_depend_on_bouncer_module_internals =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient.ui..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.bouncer")
+          .because("the UI reaches bouncer auto-connect state through bouncer::api");
+
+  @ArchTest
+  static final ArchRule ui_should_resolve_proxy_plans_through_the_port =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient.ui..")
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("cafe.woden.ircclient.net.ServerProxyResolver")
+          .because("the UI only needs a server's proxy plan, which ServerProxyPlanPort provides");
+
+  @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =
       noClasses()
           .that()

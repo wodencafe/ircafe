@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.chat.embed;
 
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.util.RxVirtualSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import java.net.URI;
@@ -43,13 +43,13 @@ public class ImageFetchService {
   private final ImageFetchPlanningService planningService;
   private final ImageFetchDownloadService downloadService;
 
-  public ImageFetchService(ServerProxyResolver proxyResolver) {
+  public ImageFetchService(ServerProxyPlanPort proxyResolver) {
     this(proxyResolver, (InstalledPluginsPort) null);
   }
 
   @Autowired
   public ImageFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       ObjectProvider<InstalledPluginsPort> installedPluginsProvider,
       ImageFetchPlanningService planningService,
       ImageFetchDownloadPolicy downloadPolicy,
@@ -66,7 +66,7 @@ public class ImageFetchService {
         imageFetchHttpHeaders);
   }
 
-  ImageFetchService(ServerProxyResolver proxyResolver, InstalledPluginsPort installedPlugins) {
+  ImageFetchService(ServerProxyPlanPort proxyResolver, InstalledPluginsPort installedPlugins) {
     this(
         proxyResolver,
         installedPlugins,
@@ -78,7 +78,7 @@ public class ImageFetchService {
   }
 
   ImageFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       InstalledPluginsPort installedPlugins,
       ImageFetchDownloadPolicy downloadPolicy) {
     this(
@@ -92,7 +92,7 @@ public class ImageFetchService {
   }
 
   ImageFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       InstalledPluginsPort installedPlugins,
       ImageFetchPlanningService planningService,
       ImageFetchDownloadPolicy downloadPolicy,

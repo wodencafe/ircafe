@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.notify.pushy;
 
 import cafe.woden.ircclient.config.properties.PushyProperties;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -8,7 +9,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Lazy
 @ApplicationLayer
-public class PushySettingsBus {
+public class PushySettingsBus implements PushySettingsPort {
 
   private volatile PushyProperties current;
 
@@ -16,10 +17,12 @@ public class PushySettingsBus {
     this.current = sanitize(properties);
   }
 
+  @Override
   public PushyProperties get() {
     return current;
   }
 
+  @Override
   public void set(PushyProperties next) {
     this.current = sanitize(next);
   }

@@ -30,7 +30,7 @@ import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
@@ -157,7 +157,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   private final NickContextMenuFactory.NickContextMenu nickContextMenu;
 
-  private final ServerProxyResolver proxyResolver;
+  private final ServerProxyPlanPort proxyResolver;
 
   private final FlowableProcessor<PrivateMessageRequest> openPrivate =
       PublishProcessor.<PrivateMessageRequest>create().toSerialized();
@@ -252,7 +252,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       UserListPort userListStore,
       UserListDockable usersDock,
       NickContextMenuFactory nickContextMenuFactory,
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       ChatHistoryService chatHistoryService,
       MessageTranslationDispatcher messageTranslationDispatcher,
       MessageTranslationSettingsBus translationSettingsBus,

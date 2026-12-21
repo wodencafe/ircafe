@@ -1,8 +1,6 @@
-package cafe.woden.ircclient.notify.sound;
+package cafe.woden.ircclient.notify.api.sound;
 
 import cafe.woden.ircclient.model.BuiltInSound;
-import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPolicy;
-import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsValues;
 
 /**
  * Notification sound preferences.

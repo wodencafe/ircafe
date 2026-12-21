@@ -14,6 +14,7 @@ import cafe.woden.ircclient.notify.api.sound.NotificationSoundPathResolver;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundPlaybackPlan;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundPlaybackPlanner;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundPlaybackPolicy;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
 import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
 import jakarta.annotation.PreDestroy;
 import java.beans.PropertyChangeListener;

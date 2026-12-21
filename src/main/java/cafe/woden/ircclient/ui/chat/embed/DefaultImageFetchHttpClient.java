@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.chat.embed;
 
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.Proxy;
@@ -12,9 +12,9 @@ import java.util.Map;
 /** Root-owned adapter from the embed feature HTTP port to IRCafe's SOCKS-aware HttpLite client. */
 final class DefaultImageFetchHttpClient implements ImageFetchHttpClient {
 
-  private final ServerProxyResolver proxyResolver;
+  private final ServerProxyPlanPort proxyResolver;
 
-  DefaultImageFetchHttpClient(ServerProxyResolver proxyResolver) {
+  DefaultImageFetchHttpClient(ServerProxyPlanPort proxyResolver) {
     this.proxyResolver = proxyResolver;
   }
 

@@ -2,8 +2,7 @@ package cafe.woden.ircclient.ui.servertree;
 
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
-import cafe.woden.ircclient.bouncer.BouncerAutoConnectStore;
-import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
@@ -401,7 +400,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       ServerCatalog serverCatalog,
       ServerTreeRuntimeConfigPort runtimeConfig,
       LogProperties logProps,
-      GenericBouncerAutoConnectStore genericAutoConnect,
+      @org.springframework.beans.factory.annotation.Qualifier(
+              BouncerAutoConnectStore.GENERIC_BEAN_NAME)
+          BouncerAutoConnectStore genericAutoConnect,
       SojuAutoConnectStore sojuAutoConnect,
       ZncAutoConnectStore zncAutoConnect,
       ConnectButton connectBtn,
@@ -2061,7 +2062,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private static Map<String, BouncerAutoConnectStore> createAutoConnectStoreByBackendId(
-      GenericBouncerAutoConnectStore genericAutoConnect,
+      BouncerAutoConnectStore genericAutoConnect,
       SojuAutoConnectStore sojuAutoConnect,
       ZncAutoConnectStore zncAutoConnect) {
     Map<String, BouncerAutoConnectStore> stores = new LinkedHashMap<>();

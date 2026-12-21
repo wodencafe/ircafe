@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.servertree;
 
-import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
@@ -91,7 +91,7 @@ public final class ServerTreeExternalStreamBinder {
       InterceptorStorePort interceptorStore,
       SojuAutoConnectStore sojuAutoConnect,
       ZncAutoConnectStore zncAutoConnect,
-      GenericBouncerAutoConnectStore genericAutoConnect) {
+      BouncerAutoConnectStore genericAutoConnect) {
     Context in = Objects.requireNonNull(context, "context");
     if (serverCatalog != null) {
       in.syncServers(serverCatalog.entries());

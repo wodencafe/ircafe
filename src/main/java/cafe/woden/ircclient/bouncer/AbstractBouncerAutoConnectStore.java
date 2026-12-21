@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.bouncer;
 
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.BehaviorProcessor;
@@ -27,6 +28,7 @@ public abstract class AbstractBouncerAutoConnectStore implements BouncerAutoConn
     emit();
   }
 
+  @Override
   public Flowable<Map<String, Map<String, Boolean>>> updates() {
     return updates.onBackpressureLatest();
   }

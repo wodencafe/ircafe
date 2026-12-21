@@ -2,7 +2,9 @@ package cafe.woden.ircclient.notify.sound;
 
 import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.model.BuiltInSound;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPolicy;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsValues;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -13,7 +15,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Lazy
 @ApplicationLayer
-public class NotificationSoundSettingsBus {
+public class NotificationSoundSettingsBus implements NotificationSoundSettingsPort {
 
   public static final String PROP_NOTIFICATION_SOUND_SETTINGS = "notificationSoundSettings";
 
@@ -35,10 +37,12 @@ public class NotificationSoundSettingsBus {
             seed.enabled(), seed.soundId(), seed.useCustom(), seed.customPath());
   }
 
+  @Override
   public NotificationSoundSettings get() {
     return current;
   }
 
+  @Override
   public void set(NotificationSoundSettings next) {
     NotificationSoundSettings prev = this.current;
     this.current = next;

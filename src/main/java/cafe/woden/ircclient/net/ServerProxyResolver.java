@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public class ServerProxyResolver {
+public class ServerProxyResolver implements ServerProxyPlanPort {
 
   private final ServerCatalog serverCatalog;
 
@@ -42,7 +42,7 @@ public class ServerProxyResolver {
     return defaultProxy();
   }
 
-  /** Returns a resolved proxy plan for the given server id. */
+  @Override
   public ProxyPlan planForServer(String serverId) {
     return ProxyPlan.from(effectiveProxy(serverId));
   }
