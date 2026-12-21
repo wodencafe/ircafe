@@ -237,7 +237,9 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
       ChatThemeSettings liveChatTheme =
           chatThemeSettingsBus != null ? chatThemeSettingsBus.get() : null;
       String committedTheme = committedThemeId.get();
-      String liveTheme = ThemeIdUtils.normalizeThemeId(liveUi != null ? liveUi.theme() : null);
+      // A preview installs its theme without saving it, so the settings bus still names the
+      // committed theme. What is on screen is whatever the preview last installed.
+      String liveTheme = lastPreviewThemeId.get();
 
       RollbackPlan rollbackPlan =
           planRollback(
