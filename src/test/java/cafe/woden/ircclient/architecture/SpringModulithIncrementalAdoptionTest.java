@@ -545,6 +545,21 @@ class SpringModulithIncrementalAdoptionTest {
   }
 
   @Test
+  void everyModuleDeclaresItsAllowedDependencies() {
+    for (ApplicationModule module : ApplicationModules.of(IrcSwingApp.class)) {
+      var declaration =
+          module
+              .getBasePackage()
+              .getAnnotation(org.springframework.modulith.ApplicationModule.class);
+
+      assertThat(declaration).as("@ApplicationModule on %s", module.getIdentifier()).isPresent();
+      assertThat(declaration.get().allowedDependencies())
+          .as("allowedDependencies of %s", module.getIdentifier())
+          .doesNotContain(org.springframework.modulith.ApplicationModule.OPEN_TOKEN);
+    }
+  }
+
+  @Test
   void appAndUiModulesDeclareExplicitAllowedDependencies() {
     org.springframework.modulith.ApplicationModule appModuleAnnotation =
         cafe.woden.ircclient.app.ApplicationShutdownCoordinator.class

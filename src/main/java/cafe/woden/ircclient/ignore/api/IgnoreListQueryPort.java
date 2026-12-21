@@ -1,10 +1,12 @@
 package cafe.woden.ircclient.ignore.api;
 
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Read/query operations for ignore list state. */
 @ApplicationLayer
+@SecondaryPort
 public interface IgnoreListQueryPort {
 
   List<String> listMasks(String serverId);

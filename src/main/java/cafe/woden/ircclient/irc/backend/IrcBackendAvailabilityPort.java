@@ -1,8 +1,10 @@
 package cafe.woden.ircclient.irc.backend;
 
 import cafe.woden.ircclient.irc.IrcClientService;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /** Backend-specific availability diagnostics. */
+@SecondaryPort
 public interface IrcBackendAvailabilityPort {
 
   /**

@@ -1,6 +1,11 @@
 package cafe.woden.ircclient.config.api;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+import org.jmolecules.architecture.layered.ApplicationLayer;
+
 /** Stores USERHOST, WHOIS enrichment, and MONITOR/ISON lookup preferences. */
+@SecondaryPort
+@ApplicationLayer
 public interface UserLookupRuntimeConfigPort {
   void rememberUserhostDiscoveryEnabled(boolean enabled);
 
