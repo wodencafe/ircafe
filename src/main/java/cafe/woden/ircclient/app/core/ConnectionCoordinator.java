@@ -9,9 +9,9 @@ import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.ConnectionRuntimeConfigPort;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.backend.BackendNotAvailableException;
@@ -63,8 +63,8 @@ public class ConnectionCoordinator {
   private final IrcBackendAvailabilityPort backendAvailability;
   private final QuasselCoreControlPort quasselControl;
   private final UiPort ui;
-  private final ServerRegistry serverRegistry;
-  private final ServerCatalog serverCatalog;
+  private final ServerRegistryPort serverRegistry;
+  private final ServerCatalogPort serverCatalog;
   private final ConnectionRuntimeConfigPort runtimeConfig;
   private final LogProperties logProps;
   private final TrayNotificationsPort trayNotificationService;
@@ -111,8 +111,8 @@ public class ConnectionCoordinator {
       @Qualifier("ircClientService") IrcBackendAvailabilityPort backendAvailability,
       @Qualifier("ircClientService") QuasselCoreControlPort quasselControl,
       UiPort ui,
-      ServerRegistry serverRegistry,
-      ServerCatalog serverCatalog,
+      ServerRegistryPort serverRegistry,
+      ServerCatalogPort serverCatalog,
       ConnectionRuntimeConfigPort runtimeConfig,
       LogProperties logProps,
       TrayNotificationsPort trayNotificationService,

@@ -6,7 +6,6 @@
       "config",
       "config::execution",
       "config::properties",
-      "config::servers",
       "config::api",
       "net",
       "state::api",

@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.net;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ServerProxyResolver implements ServerProxyPlanPort {
 
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
 
   /** Returns the current default proxy settings (never null). */
   public IrcProperties.Proxy defaultProxy() {

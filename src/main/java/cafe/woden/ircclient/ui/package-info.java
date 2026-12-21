@@ -11,7 +11,6 @@
       "config",
       "config::execution",
       "config::properties",
-      "config::servers",
       "config::api",
       "dcc::api",
       "diagnostics::api",

@@ -4,6 +4,7 @@ import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
@@ -11,7 +12,6 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRoot
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
@@ -380,7 +380,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeExternalStreamBinder.Context externalStreamBinderContext;
 
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final BackendUiProfileProvider backendUiProfileProvider;
   private volatile ServerTreeTypingIndicatorStyle typingIndicatorStyle =
       ServerTreeTypingIndicatorStyle.DOTS;
@@ -395,7 +395,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   @org.springframework.beans.factory.annotation.Autowired
   public ServerTreeDockable(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       ServerTreeRuntimeConfigPort runtimeConfig,
       LogProperties logProps,
       List<BouncerAutoConnectStore> autoConnectStores,

@@ -1,9 +1,9 @@
 package cafe.woden.ircclient.ui.servers;
 
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.config.api.EphemeralServerRegistryPort;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
-import cafe.woden.ircclient.config.servers.EphemeralServerRegistry;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import java.awt.Window;
 import java.util.Objects;
@@ -20,14 +20,14 @@ import org.springframework.stereotype.Component;
 public class ServerDialogs {
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
-  private final ServerRegistry serverRegistry;
-  private final EphemeralServerRegistry ephemeralServers;
+  private final ServerRegistryPort serverRegistry;
+  private final EphemeralServerRegistryPort ephemeralServers;
   private final ServerAutoConnectRuntimeConfigPort runtimeConfig;
   private final ServerEditorBackendProfilesProvider backendProfilesProvider;
 
   public ServerDialogs(
-      ServerRegistry serverRegistry,
-      EphemeralServerRegistry ephemeralServers,
+      ServerRegistryPort serverRegistry,
+      EphemeralServerRegistryPort ephemeralServers,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,
       ServerEditorBackendProfilesProvider backendProfilesProvider) {
     this.serverRegistry = serverRegistry;

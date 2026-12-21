@@ -1,9 +1,9 @@
 package cafe.woden.ircclient.ui.servertree.coordinator;
 
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
@@ -275,7 +275,7 @@ public final class ServerTreeTargetLifecycleCoordinator {
 
   private final Map<String, ServerNodes> servers;
   private final Map<TargetRef, DefaultMutableTreeNode> leaves;
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
   private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
   private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
@@ -292,7 +292,7 @@ public final class ServerTreeTargetLifecycleCoordinator {
   public ServerTreeTargetLifecycleCoordinator(
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
       ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
       ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,

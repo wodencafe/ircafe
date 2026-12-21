@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.config.servers;
 
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import io.reactivex.rxjava3.core.Flowable;
 import java.util.ArrayList;
@@ -21,11 +22,12 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public class ServerCatalog {
+public class ServerCatalog implements ServerCatalogPort {
 
   @NonNull private final ServerRegistry serverRegistry;
   @NonNull private final EphemeralServerRegistry ephemeralServers;
 
+  @Override
   public Optional<IrcProperties.Server> find(String serverId) {
     String id = norm(serverId);
     if (id == null) return Optional.empty();
@@ -34,17 +36,20 @@ public class ServerCatalog {
     return ephemeralServers.find(id);
   }
 
+  @Override
   public IrcProperties.Server require(String serverId) {
     return find(serverId)
         .orElseThrow(() -> new IllegalArgumentException("Unknown server id: " + serverId));
   }
 
+  @Override
   public boolean containsId(String serverId) {
     String id = norm(serverId);
     if (id == null) return false;
     return serverRegistry.containsId(id) || ephemeralServers.containsId(id);
   }
 
+  @Override
   public Optional<ServerEntry> findEntry(String serverId) {
     String id = norm(serverId);
     if (id == null) return Optional.empty();
@@ -60,12 +65,14 @@ public class ServerCatalog {
     return Optional.of(ServerEntry.ephemeral(eph.get(), origin));
   }
 
+  @Override
   public ServerEntry requireEntry(String serverId) {
     return findEntry(serverId)
         .orElseThrow(() -> new IllegalArgumentException("Unknown server id: " + serverId));
   }
 
   /** Snapshot list of all servers (persisted + ephemeral). */
+  @Override
   public List<ServerEntry> entries() {
     List<IrcProperties.Server> persisted = serverRegistry.servers();
     List<ServerEntry> ephem = ephemeralServers.entries();
@@ -80,6 +87,7 @@ public class ServerCatalog {
   }
 
   /** Reactive stream of all servers (persisted + ephemeral). */
+  @Override
   public Flowable<List<ServerEntry>> updates() {
     Flowable<List<ServerEntry>> persisted =
         serverRegistry

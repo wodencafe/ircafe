@@ -7,7 +7,7 @@ import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
@@ -68,7 +68,7 @@ public class MediatorChannelMembershipEventHandler {
   private final UserInfoEnrichmentService userInfoEnrichmentService;
   private final JoinRoutingPort joinRoutingState;
   private final IrcSessionRuntimeConfigPort runtimeConfig;
-  private final ServerRegistry serverRegistry;
+  private final ServerRegistryPort serverRegistry;
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
 
   public MediatorChannelMembershipEventHandler(
@@ -79,7 +79,7 @@ public class MediatorChannelMembershipEventHandler {
       UserInfoEnrichmentService userInfoEnrichmentService,
       JoinRoutingPort joinRoutingState,
       IrcSessionRuntimeConfigPort runtimeConfig,
-      ServerRegistry serverRegistry) {
+      ServerRegistryPort serverRegistry) {
     this(
         ui,
         connectionCoordinator,
@@ -101,7 +101,7 @@ public class MediatorChannelMembershipEventHandler {
       UserInfoEnrichmentService userInfoEnrichmentService,
       JoinRoutingPort joinRoutingState,
       IrcSessionRuntimeConfigPort runtimeConfig,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       OutboundBackendCapabilityPolicy backendCapabilityPolicy) {
     this.ui = Objects.requireNonNull(ui, "ui");
     this.connectionCoordinator =

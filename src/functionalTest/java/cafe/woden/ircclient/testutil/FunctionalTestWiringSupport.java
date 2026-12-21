@@ -20,6 +20,8 @@ import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ConnectionRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
@@ -339,8 +341,8 @@ public final class FunctionalTestWiringSupport {
               IrcBackendAvailabilityPort.class,
               QuasselCoreControlPort.class,
               UiPort.class,
-              ServerRegistry.class,
-              ServerCatalog.class,
+              ServerRegistryPort.class,
+              ServerCatalogPort.class,
               ConnectionRuntimeConfigPort.class,
               LogProperties.class,
               TrayNotificationsPort.class,
@@ -366,8 +368,8 @@ public final class FunctionalTestWiringSupport {
                 IrcBackendAvailabilityPort.class,
                 QuasselCoreControlPort.class,
                 UiPort.class,
-                ServerRegistry.class,
-                ServerCatalog.class,
+                ServerRegistryPort.class,
+                ServerCatalogPort.class,
                 ConnectionRuntimeConfigPort.class,
                 LogProperties.class,
                 TrayNotificationsPort.class);
@@ -405,8 +407,8 @@ public final class FunctionalTestWiringSupport {
               IrcBackendAvailabilityPort.class,
               QuasselCoreControlPort.class,
               UiPort.class,
-              ServerRegistry.class,
-              ServerCatalog.class,
+              ServerRegistryPort.class,
+              ServerCatalogPort.class,
               ConnectionRuntimeConfigPort.class,
               LogProperties.class,
               TrayNotificationsPort.class,

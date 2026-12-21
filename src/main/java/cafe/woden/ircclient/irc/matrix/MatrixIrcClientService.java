@@ -9,7 +9,7 @@ import static cafe.woden.ircclient.irc.matrix.MatrixRoomTargetResolver.looksLike
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
@@ -65,7 +65,7 @@ public class MatrixIrcClientService implements IrcBackendRuntimeClientService {
   private final FlowableProcessor<ServerIrcEvent> bus =
       PublishProcessor.<ServerIrcEvent>create().toSerialized();
 
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final MatrixHomeserverProbe homeserverProbe;
   private final MatrixLoginClient loginClient;
   private final MatrixDisplayNameClient displayNameClient;
@@ -100,7 +100,7 @@ public class MatrixIrcClientService implements IrcBackendRuntimeClientService {
 
   @Autowired
   public MatrixIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       MatrixHomeserverProbe homeserverProbe,
       MatrixLoginClient loginClient,
       MatrixDisplayNameClient displayNameClient,

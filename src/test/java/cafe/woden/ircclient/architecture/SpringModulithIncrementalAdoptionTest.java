@@ -577,7 +577,6 @@ class SpringModulithIncrementalAdoptionTest {
             "config::api",
             "config::execution",
             "config::properties",
-            "config::servers",
             "dcc::api",
             "ignore::api",
             "irc",
@@ -607,7 +606,6 @@ class SpringModulithIncrementalAdoptionTest {
             "config::api",
             "config::execution",
             "config::properties",
-            "config::servers",
             "dcc::api",
             "diagnostics::api",
             "ignore::api",
@@ -783,13 +781,18 @@ class SpringModulithIncrementalAdoptionTest {
             config.getNamedInterfaces().stream()
                 .filter(NamedInterface::isNamed)
                 .map(NamedInterface::getName))
-        .containsExactlyInAnyOrder("api", "execution", "properties", "servers");
+        .containsExactlyInAnyOrder("api", "execution", "properties");
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerCatalog.class)).isFalse();
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerRegistry.class))
+        .isFalse();
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.EphemeralServerRegistry.class))
+        .isFalse();
     assertNamedInterfaceContains(
         config,
-        "servers",
-        cafe.woden.ircclient.config.servers.ServerCatalog.class,
-        cafe.woden.ircclient.config.servers.ServerRegistry.class,
-        cafe.woden.ircclient.config.servers.EphemeralServerRegistry.class);
+        "api",
+        cafe.woden.ircclient.config.api.ServerCatalogPort.class,
+        cafe.woden.ircclient.config.api.ServerRegistryPort.class,
+        cafe.woden.ircclient.config.api.EphemeralServerRegistryPort.class);
     assertNamedInterfaceContains(
         config,
         "properties",

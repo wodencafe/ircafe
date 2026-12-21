@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.pircbotx.client;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerNetworkNaming;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerNetworkNaming.ZncLoginParts;
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3StsPolicyService;
 import cafe.woden.ircclient.irc.pircbotx.state.PircbotxConnectionState;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
@@ -12,13 +12,13 @@ import java.util.Objects;
 /** Prepares connection state for a new outbound connect attempt. */
 final class PircbotxConnectPreparationSupport {
 
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final Ircv3StsPolicyService stsPolicies;
   private final ServerIsupportStatePort serverIsupportState;
   private final PircbotxConnectionTimersRx timers;
 
   PircbotxConnectPreparationSupport(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       Ircv3StsPolicyService stsPolicies,
       ServerIsupportStatePort serverIsupportState,
       PircbotxConnectionTimersRx timers) {

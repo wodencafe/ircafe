@@ -2,7 +2,7 @@ package cafe.woden.ircclient.app.outbound.backend;
 
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.Locale;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @ApplicationLayer
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class QuasselOutboundCommandSupport {
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   @NonNull private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
 
   boolean ensureQuasselServerBackend(String serverId, TargetRef out, String statusTag, UiPort ui) {

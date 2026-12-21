@@ -458,6 +458,19 @@ class ArchitectureGuardrailsTest {
               "these app services have ports in app::api and app::commands that callers should use");
 
   @ArchTest
+  static final ArchRule other_modules_should_reach_server_registries_through_config_api =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient..")
+          .and()
+          .resideOutsideOfPackage("cafe.woden.ircclient.config..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.config.servers..")
+          .because(
+              "the server catalog and registries are reached through their ports in config::api");
+
+  @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =
       noClasses()
           .that()

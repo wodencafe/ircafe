@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
 import cafe.woden.ircclient.ui.SwingEdt;
@@ -85,7 +85,7 @@ public final class ServerTreeExternalStreamBinder {
 
   public void bind(
       Context context,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       NotificationQueryPort notificationStore,
       InterceptorStorePort interceptorStore,
       Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId) {

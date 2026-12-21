@@ -6,7 +6,7 @@ import cafe.woden.ircclient.app.api.BackendUiMode;
 import cafe.woden.ircclient.app.outbound.backend.BackendExtensionCatalog;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.Objects;
 import java.util.Optional;
@@ -28,7 +28,7 @@ public class CommandTargetPolicy {
   private static final BackendDescriptorCatalog BACKEND_DESCRIPTORS =
       BackendDescriptorCatalog.builtIns();
 
-  @NonNull private final ServerCatalog serverCatalog;
+  @NonNull private final ServerCatalogPort serverCatalog;
   @NonNull private final BackendExtensionCatalog backendExtensionCatalog;
   @NonNull private final AvailableBackendIdsPort backendMetadata;
 

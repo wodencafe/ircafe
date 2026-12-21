@@ -5,7 +5,7 @@ import static cafe.woden.ircclient.irc.matrix.MatrixHistoryCursorCoordinator.par
 import static cafe.woden.ircclient.irc.matrix.MatrixHistoryCursorCoordinator.parseHistoryTimestampSelector;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
 import cafe.woden.ircclient.irc.backend.BackendNotAvailableException;
 import cafe.woden.ircclient.util.RxVirtualSchedulers;
@@ -28,7 +28,7 @@ final class MatrixHistoryRequestCoordinator {
     void emit(String serverId, String target, List<ChatHistoryEntry> entries);
   }
 
-  @NonNull private final ServerCatalog serverCatalog;
+  @NonNull private final ServerCatalogPort serverCatalog;
   @NonNull private final MatrixRoomTargetResolver roomTargetResolver;
   @NonNull private final MatrixHistoryCursorCoordinator historyCursorCoordinator;
   @NonNull private final Function<String, MatrixSession> sessionLookup;

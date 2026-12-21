@@ -4,7 +4,7 @@ import static cafe.woden.ircclient.irc.backend.IrcBackendValidationMessages.SERV
 import static cafe.woden.ircclient.irc.quassel.QuasselCoreSessionLifecycle.renderThrowableMessage;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort.QuasselCoreSetupPrompt;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort.QuasselCoreSetupRequest;
 import cafe.woden.ircclient.util.RxVirtualSchedulers;
@@ -27,7 +27,7 @@ import lombok.RequiredArgsConstructor;
 final class QuasselCoreSetupCoordinator {
   private static final String PHASE_SETUP_REQUIRED = "setup-required";
   private final Map<String, QuasselCoreSetupPrompt> pendingPrompts = new ConcurrentHashMap<>();
-  @NonNull private final ServerCatalog serverCatalog;
+  @NonNull private final ServerCatalogPort serverCatalog;
   @NonNull private final QuasselCoreHandshakeCoordinator handshakes;
   @NonNull private final Consumer<String> beforeSetup;
   @NonNull private final BiConsumer<String, String> availabilityReason;

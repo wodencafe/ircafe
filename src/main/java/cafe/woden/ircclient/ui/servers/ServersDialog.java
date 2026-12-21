@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.servers;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.ui.SwingEdt;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -33,7 +33,7 @@ public class ServersDialog extends JDialog {
   private static final Logger log = LoggerFactory.getLogger(ServersDialog.class);
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
-  private final ServerRegistry serverRegistry;
+  private final ServerRegistryPort serverRegistry;
   private final ServerAutoConnectRuntimeConfigPort runtimeConfig;
   private final ServerEditorBackendProfiles backendProfiles;
   private final CompositeDisposable disposables = new CompositeDisposable();
@@ -48,14 +48,14 @@ public class ServersDialog extends JDialog {
 
   public ServersDialog(
       Window parent,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       ServerAutoConnectRuntimeConfigPort runtimeConfig) {
     this(parent, serverRegistry, runtimeConfig, ServerEditorBackendProfiles.builtIns());
   }
 
   ServersDialog(
       Window parent,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,
       ServerEditorBackendProfiles backendProfiles) {
     super(parent, MESSAGES.text("servers.dialog.title"), ModalityType.APPLICATION_MODAL);

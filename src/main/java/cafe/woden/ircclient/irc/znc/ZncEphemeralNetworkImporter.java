@@ -8,8 +8,8 @@ import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
-import cafe.woden.ircclient.config.servers.EphemeralServerRegistry;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.EphemeralServerRegistryPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import java.util.Objects;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.slf4j.Logger;
@@ -33,8 +33,8 @@ public class ZncEphemeralNetworkImporter implements BouncerBackendDiscoveryHandl
 
   @Autowired
   public ZncEphemeralNetworkImporter(
-      ServerRegistry serverRegistry,
-      EphemeralServerRegistry ephemeralServers,
+      ServerRegistryPort serverRegistry,
+      EphemeralServerRegistryPort ephemeralServers,
       ZncAutoConnectStore autoConnect,
       BouncerDiscoveryConfigPort runtimeConfig,
       BouncerConnectionPort connectionPort,
@@ -50,8 +50,8 @@ public class ZncEphemeralNetworkImporter implements BouncerBackendDiscoveryHandl
 
   ZncEphemeralNetworkImporter(
       BouncerNetworkMappingStrategy mappingStrategy,
-      ServerRegistry serverRegistry,
-      EphemeralServerRegistry ephemeralServers,
+      ServerRegistryPort serverRegistry,
+      EphemeralServerRegistryPort ephemeralServers,
       ZncAutoConnectStore autoConnect,
       BouncerDiscoveryConfigPort runtimeConfig,
       BouncerConnectionPort connectionPort) {

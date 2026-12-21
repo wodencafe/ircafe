@@ -8,9 +8,9 @@ import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.config.api.ServerTreeChannelStateConfigPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
@@ -59,7 +59,7 @@ public class TargetCoordinator implements ActiveTargetPort {
   @Qualifier("ircClientService")
   private final IrcBouncerPlaybackPort bouncerPlayback;
 
-  @NonNull private final ServerRegistry serverRegistry;
+  @NonNull private final ServerRegistryPort serverRegistry;
   @NonNull private final IrcSessionRuntimeConfigPort runtimeConfig;
   @NonNull private final ServerTreeChannelStateConfigPort channelStateConfig;
   @NonNull private final ConnectionCoordinator connectionCoordinator;
@@ -99,7 +99,7 @@ public class TargetCoordinator implements ActiveTargetPort {
       UserListPort userListStore,
       IrcTargetMembershipPort targetMembership,
       IrcBouncerPlaybackPort bouncerPlayback,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ConnectionCoordinator connectionCoordinator,
       IgnoreListQueryPort ignoreList,
@@ -134,7 +134,7 @@ public class TargetCoordinator implements ActiveTargetPort {
       UserListPort userListStore,
       @Qualifier("ircTargetMembershipPort") IrcTargetMembershipPort targetMembership,
       @Qualifier("ircClientService") IrcBouncerPlaybackPort bouncerPlayback,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ServerTreeChannelStateConfigPort channelStateConfig,
       ConnectionCoordinator connectionCoordinator,

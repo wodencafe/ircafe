@@ -6,7 +6,7 @@ import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.CtcpReplyRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.QuitMessageRuntimeConfigPort;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.*;
 import cafe.woden.ircclient.irc.backend.*;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
@@ -52,7 +52,7 @@ public class PircbotxIrcClientService
 
   private final Map<String, PircbotxConnectionState> connections = new ConcurrentHashMap<>();
   private final AtomicBoolean shuttingDown = new AtomicBoolean(false);
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final PircbotxInputParserHookInstaller inputParserHookInstaller;
   private final PircbotxBotFactory botFactory;
   @NonNull private final PircbotxBridgeListenerFactory bridgeListenerFactory;
@@ -80,7 +80,7 @@ public class PircbotxIrcClientService
 
   public PircbotxIrcClientService(
       IrcProperties props,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       PircbotxInputParserHookInstaller inputParserHookInstaller,
       PircbotxBotFactory botFactory,
       PircbotxBridgeListenerFactory bridgeListenerFactory,

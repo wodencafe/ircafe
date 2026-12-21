@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.FirstRunSetupConfigPort;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.ui.servers.FirstRunSetupDialog;
 import java.awt.Window;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -13,9 +13,9 @@ import org.springframework.stereotype.Component;
 @InterfaceLayer
 public final class FirstRunSetupCoordinator {
   private final FirstRunSetupConfigPort config;
-  private final ServerRegistry servers;
+  private final ServerRegistryPort servers;
 
-  public FirstRunSetupCoordinator(FirstRunSetupConfigPort config, ServerRegistry servers) {
+  public FirstRunSetupCoordinator(FirstRunSetupConfigPort config, ServerRegistryPort servers) {
     this.config = config;
     this.servers = servers;
   }

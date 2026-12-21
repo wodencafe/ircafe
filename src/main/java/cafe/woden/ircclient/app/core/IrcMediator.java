@@ -8,7 +8,7 @@ import cafe.woden.ircclient.app.api.UiEventPort;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
 import cafe.woden.ircclient.app.commands.ParsedInput;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
@@ -47,7 +47,7 @@ public class IrcMediator implements MediatorControlPort {
 
   private final UiEventPort uiEvents;
   private final UiPort ui;
-  private final ServerRegistry serverRegistry;
+  private final ServerRegistryPort serverRegistry;
   private final ConnectionCoordinator connectionCoordinator;
   private final MediatorConnectivityLifecycleOrchestrator mediatorConnectivityLifecycleOrchestrator;
   private final MediatorServerStatusEventHandler mediatorServerStatusEventHandler;
@@ -106,7 +106,7 @@ public class IrcMediator implements MediatorControlPort {
       @Qualifier("ircMediatorInteractionPort") IrcMediatorInteractionPort irc,
       UiEventPort uiEvents,
       UiPort ui,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       ConnectionCoordinator connectionCoordinator,
       MediatorConnectivityLifecycleOrchestrator mediatorConnectivityLifecycleOrchestrator,
       MediatorServerStatusEventHandler mediatorServerStatusEventHandler,
