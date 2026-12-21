@@ -2,7 +2,6 @@
     displayName = "Diagnostics Support",
     allowedDependencies = {
       "app::api",
-      "config",
       "config::execution",
       "config::properties",
       "config::api",

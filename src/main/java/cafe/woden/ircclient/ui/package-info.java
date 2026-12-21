@@ -19,7 +19,6 @@
       "irc",
       "irc::backend",
       "irc::ircv3",
-      "irc::playback",
       "irc::port",
       "irc::quassel-control",
       "irc::roster",

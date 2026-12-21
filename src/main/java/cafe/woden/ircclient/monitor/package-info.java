@@ -2,7 +2,6 @@
     displayName = "Monitor Presence",
     allowedDependencies = {
       "app::api",
-      "config",
       "config::execution",
       "config::api",
       "irc",
