@@ -11,6 +11,7 @@ import java.awt.Font;
 import java.awt.Insets;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -21,6 +22,12 @@ import javax.swing.UIManager;
 public class SpoilerMessageComponent extends JPanel {
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
+  /** WCAG contrast kept between the "click to reveal" hint and its chip. */
+  static final double MIN_HINT_CONTRAST = 4.5;
+
+  private static final double QUIETEST_HINT_WEIGHT = 0.55;
+  private static final int HINT_STEPS = 9;
+
   // IMPORTANT: FlowLayout's hgap is also used as the *leading* left padding.
   // We keep it at 0 so the timestamp/nick column lines up with normal transcript text.
   private final JPanel header = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
@@ -29,6 +36,8 @@ public class SpoilerMessageComponent extends JPanel {
   private final JLabel pill = new JLabel();
 
   private volatile BooleanSupplier onReveal = () -> false;
+  private Supplier<Color> fromColorSource = () -> null;
+  private Supplier<Color> timestampColorSource = () -> null;
   private boolean revealing = false;
 
   public SpoilerMessageComponent(String timestampText, String fromText) {
@@ -47,6 +56,7 @@ public class SpoilerMessageComponent extends JPanel {
     pill.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 8));
     pill.setText(MESSAGES.text("chat.fold.spoiler.hidden"));
     applyPillColors();
+    applyTimestampColor();
 
     // Match transcript fonts as closely as we can (embedded Swing components do NOT automatically
     // inherit the JTextPane's styled font). Callers may override via setTranscriptFont(...).
@@ -128,9 +138,69 @@ public class SpoilerMessageComponent extends JPanel {
     this.onReveal = Objects.requireNonNullElse(onReveal, () -> false);
   }
 
-  public void setFromColor(Color c) {
-    if (c == null) return;
-    from.setForeground(c);
+  /**
+   * Where the nick's colour comes from. It is asked again on every {@link #refreshThemeColors()},
+   * since a nick colour is chosen against the transcript background and that changes with the
+   * theme. A {@code null} answer leaves the nick in the plain label colour.
+   */
+  public void setFromColorSource(Supplier<Color> source) {
+    this.fromColorSource = Objects.requireNonNullElse(source, () -> null);
+    applyFromColor();
+  }
+
+  /**
+   * Where the timestamp's colour comes from, so it matches the timestamps on the lines around it.
+   * Asked again on every {@link #refreshThemeColors()}; a {@code null} answer falls back to the
+   * disabled label colour.
+   */
+  public void setTimestampColorSource(Supplier<Color> source) {
+    this.timestampColorSource = Objects.requireNonNullElse(source, () -> null);
+    applyTimestampColor();
+  }
+
+  /**
+   * Re-derive every colour in the row from the current theme and nick colour settings. The
+   * transcript restyle pass calls this, which also reaches rows in transcripts that are not on
+   * screen and so never see {@link #updateUI()}.
+   */
+  public void refreshThemeColors() {
+    if (!SwingUtilities.isEventDispatchThread()) {
+      SwingUtilities.invokeLater(this::refreshThemeColors);
+      return;
+    }
+    applyPillColors();
+    applyTimestampColor();
+    applyFromColor();
+  }
+
+  private void applyTimestampColor() {
+    Color color = null;
+    try {
+      color = timestampColorSource.get();
+    } catch (RuntimeException ignored) {
+      // A colour is decoration; the row still has to render.
+    }
+    if (color == null) color = fallbackTimestampColor();
+    ts.setForeground(color);
+  }
+
+  private static Color fallbackTimestampColor() {
+    Color dim = UIManager.getColor(UiColorKeys.LABEL_DISABLED_FOREGROUND);
+    if (dim != null) return dim;
+    Color bg = UIManager.getColor(UiColorKeys.TEXT_PANE_BACKGROUND);
+    Color fg = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
+    return mix(fg != null ? fg : Color.BLACK, bg != null ? bg : Color.WHITE, 0.35);
+  }
+
+  private void applyFromColor() {
+    Color color = null;
+    try {
+      color = fromColorSource.get();
+    } catch (RuntimeException ignored) {
+      // A colour is decoration; the row still has to render.
+    }
+    if (color == null) color = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
+    if (color != null) from.setForeground(color);
   }
 
   private void revealOnce() {
@@ -158,21 +228,46 @@ public class SpoilerMessageComponent extends JPanel {
   private void applyPillColors() {
     Color bg = UIManager.getColor(UiColorKeys.TEXT_PANE_BACKGROUND);
     Color fg = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
-    Color dim = UIManager.getColor(UiColorKeys.LABEL_DISABLED_FOREGROUND);
 
     if (bg == null) bg = Color.WHITE;
     if (fg == null) fg = Color.BLACK;
-    if (dim == null) dim = mix(fg, bg, 0.35);
 
     // chip background: mix bg and fg, but very subtly so it's readable in both light/dark
     Color chipBg = mix(bg, fg, 0.92);
-    Color chipFg = mix(fg, bg, 0.18);
+    Color chipFg = hintForeground(fg, chipBg);
 
     pill.setBackground(chipBg);
     pill.setForeground(chipFg);
+  }
 
-    // Timestamp/nick should look like other transcript prefixes.
-    ts.setForeground(dim);
+  /**
+   * The chip covers the message, not its own caption: the hint is kept quieter than body text but
+   * never below {@link #MIN_HINT_CONTRAST}, stepping toward the full text colour until it gets
+   * there.
+   */
+  static Color hintForeground(Color fg, Color chipBg) {
+    if (fg == null || chipBg == null) return fg;
+    for (int step = 0; step <= HINT_STEPS; step++) {
+      double fgWeight = QUIETEST_HINT_WEIGHT + (1.0 - QUIETEST_HINT_WEIGHT) * step / HINT_STEPS;
+      Color candidate = mix(fg, chipBg, fgWeight);
+      if (contrastRatio(candidate, chipBg) >= MIN_HINT_CONTRAST) return candidate;
+    }
+    // The theme's own text colour cannot reach it either; take the plainer of black and white.
+    return contrastRatio(Color.WHITE, chipBg) >= contrastRatio(Color.BLACK, chipBg)
+        ? Color.WHITE
+        : Color.BLACK;
+  }
+
+  /** Follow a live theme switch: the chip and nick are tinted from the transcript colours. */
+  @Override
+  public void updateUI() {
+    super.updateUI();
+    // Also runs from the superclass constructor, before the labels exist.
+    if (pill != null) {
+      applyPillColors();
+      applyTimestampColor();
+      applyFromColor();
+    }
   }
 
   @Override
@@ -195,5 +290,22 @@ public class SpoilerMessageComponent extends JPanel {
 
   private static int clamp(int v) {
     return Math.max(0, Math.min(255, v));
+  }
+
+  private static double contrastRatio(Color a, Color b) {
+    double la = relativeLuminance(a);
+    double lb = relativeLuminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  private static double relativeLuminance(Color c) {
+    return 0.2126 * linear(c.getRed())
+        + 0.7152 * linear(c.getGreen())
+        + 0.0722 * linear(c.getBlue());
+  }
+
+  private static double linear(int channel) {
+    double v = channel / 255.0;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   }
 }

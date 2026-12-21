@@ -172,6 +172,7 @@ public class ThemeManager {
           () -> {
             appearanceService.applyNimbusDensityToComponentTree(
                 w, tweakSettingsBus != null ? tweakSettingsBus.get() : null);
+            NimbusTableSelectionColor.release(w);
             SwingUtilities.updateComponentTreeUI(w);
           });
     }

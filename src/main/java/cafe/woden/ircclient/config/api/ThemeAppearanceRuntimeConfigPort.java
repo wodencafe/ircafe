@@ -12,6 +12,9 @@ public interface ThemeAppearanceRuntimeConfigPort {
 
   void rememberAccentStrength(int strength);
 
+  /** One of {@code automatic}, {@code theme} or {@code custom}. */
+  void rememberAccentMode(String mode);
+
   void rememberUiDensity(String density);
 
   void rememberUiFontOverrideEnabled(boolean enabled);

@@ -56,15 +56,16 @@ public final class ChatTranscriptSpoilerComponentSupport {
 
   private static void applyFromColor(
       SpoilerMessageComponent component, Context context, String fromNick) {
-    try {
-      NickColorService nickColors = context != null ? context.nickColors() : null;
-      if (nickColors == null || !nickColors.enabled() || Objects.toString(fromNick, "").isBlank()) {
-        return;
-      }
-      Color bg = UIManager.getColor(UiColorKeys.TEXT_PANE_BACKGROUND);
-      Color fg = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
-      component.setFromColor(nickColors.colorForNick(fromNick, bg, fg));
-    } catch (Exception ignored) {
-    }
+    NickColorService nickColors = context != null ? context.nickColors() : null;
+    if (nickColors == null || Objects.toString(fromNick, "").isBlank()) return;
+    // A source rather than a colour: the row outlives theme switches and nick colour changes.
+    component.setFromColorSource(() -> fromColor(nickColors, fromNick));
+  }
+
+  private static Color fromColor(NickColorService nickColors, String fromNick) {
+    if (!nickColors.enabled()) return null;
+    Color bg = UIManager.getColor(UiColorKeys.TEXT_PANE_BACKGROUND);
+    Color fg = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
+    return nickColors.colorForNick(fromNick, bg, fg);
   }
 }

@@ -223,7 +223,7 @@ public class NickColorService {
    * Returns a version of {@code fg} that meets the desired contrast ratio against {@code bg},
    * adjusting only lightness (HSL) when possible.
    */
-  private static Color adjustedForContrast(Color fg, Color bg, double min, Color fallbackFg) {
+  static Color adjustedForContrast(Color fg, Color bg, double min, Color fallbackFg) {
     if (fg == null) return fallbackFg;
     if (bg == null) return fg;
     if (min <= 0) return fg;

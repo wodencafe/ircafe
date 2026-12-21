@@ -95,9 +95,11 @@ class AppearanceSettingsSelectionTest {
   private static AccentControls accentControls(boolean enabled, String hex) {
     JCheckBox enabledBox = new JCheckBox();
     enabledBox.setSelected(enabled);
+    JComboBox<AccentPreset> preset = new JComboBox<>(AccentPreset.values());
+    preset.setSelectedItem(AccentPreset.THEME_DEFAULT);
     return new AccentControls(
         enabledBox,
-        new JComboBox<>(AccentPreset.values()),
+        preset,
         new JTextField(hex),
         new JButton(),
         new JButton(),

@@ -65,6 +65,8 @@ public final class AppearanceControlsSupport {
 
   static ThemeAccentSettings readAccentSettings(AccentControls controls)
       throws AppearanceSettingsException {
+    if (controls.automaticSelected()) return ThemeAccentSettings.automaticDefault();
+
     String accentColor = null;
     if (controls.enabled.isSelected()) {
       Color parsed = SettingsColorSupport.parseHexColorLenient(controls.hex.getText());
@@ -134,6 +136,7 @@ public final class AppearanceControlsSupport {
 
   public static void rememberAccentSettings(
       ThemeAppearanceRuntimeConfigPort runtimeConfig, ThemeAccentSettings settings) {
+    runtimeConfig.rememberAccentMode(settings.mode());
     runtimeConfig.rememberAccentColor(settings.accentColor());
     runtimeConfig.rememberAccentStrength(settings.strength());
   }

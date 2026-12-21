@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.settings.appearance;
 
-import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.ui.SwingEdt;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.PreferencesUiSupport;
@@ -34,8 +33,7 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
   private static final String DENSITY_UNSUPPORTED_TOOLTIP =
       MESSAGES.text("preferences.appearance.tooltip.densitySupportedThemesOnly");
   private static final ThemeAccentSettings DEFAULT_ACCENT_SETTINGS =
-      new ThemeAccentSettings(
-          UiProperties.DEFAULT_ACCENT_COLOR, UiProperties.DEFAULT_ACCENT_STRENGTH);
+      ThemeAccentSettings.automaticDefault();
   private static final ThemeTweakSettings DEFAULT_TWEAK_SETTINGS =
       new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.AUTO, 10);
   private static final ChatThemeSettings DEFAULT_CHAT_THEME_SETTINGS =
@@ -239,7 +237,9 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
       ChatThemeSettings liveChatTheme =
           chatThemeSettingsBus != null ? chatThemeSettingsBus.get() : null;
       String committedTheme = committedThemeId.get();
-      String liveTheme = ThemeIdUtils.normalizeThemeId(liveUi != null ? liveUi.theme() : null);
+      // A preview installs its theme without saving it, so the settings bus still names the
+      // committed theme. What is on screen is whatever the preview last installed.
+      String liveTheme = lastPreviewThemeId.get();
 
       RollbackPlan rollbackPlan =
           planRollback(
@@ -343,7 +343,10 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
 
     if (accentSettingsBus != null) {
       String hex = accent.enabled.isSelected() ? lastValidAccentHex.resolve(accent.hex) : null;
-      accentSettingsBus.set(new ThemeAccentSettings(hex, accent.strength.getValue()));
+      accentSettingsBus.set(
+          accent.automaticSelected()
+              ? ThemeAccentSettings.automaticDefault()
+              : new ThemeAccentSettings(hex, accent.strength.getValue()));
     }
 
     if (!Objects.equals(selectedTheme, lastPreviewThemeId.get())) {

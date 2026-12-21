@@ -20,7 +20,12 @@ public class ThemeAccentSettingsBus {
   public ThemeAccentSettingsBus(UiProperties props) {
     String accent = props != null ? props.accentColor() : null;
     int strength = props != null && props.accentStrength() != null ? props.accentStrength() : 70;
-    this.current = new ThemeAccentSettings(accent, strength);
+    boolean automatic =
+        props != null && UiProperties.ACCENT_MODE_AUTOMATIC.equals(props.accentMode());
+    this.current =
+        automatic
+            ? ThemeAccentSettings.automaticDefault()
+            : new ThemeAccentSettings(accent, strength);
   }
 
   public ThemeAccentSettings get() {

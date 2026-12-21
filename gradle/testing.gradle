@@ -177,6 +177,30 @@ tasks.register('ircv3Showcase', JavaExec) {
     }
 }
 
+tasks.register('themeGallery', JavaExec) {
+    group = 'verification'
+    description = 'Captures PNGs of the real IRCafe UI per theme into build/theme-gallery (needs a display; use xvfb-run).'
+    dependsOn(tasks.named('functionalTestClasses'))
+    classpath = sourceSets.functionalTest.runtimeClasspath
+    mainClass = 'cafe.woden.ircclient.ui.gallery.ThemeGalleryCaptureClient'
+
+    // Keep the run away from the developer's real profile, plugins and chat logs.
+    def galleryDir = layout.buildDirectory.dir('theme-gallery').get().asFile
+    systemProperty 'java.awt.headless', 'false'
+    systemProperty 'themeGallery.outputDir', galleryDir.absolutePath
+    systemProperty 'user.home', new File(galleryDir, '.profile/home').absolutePath
+    environment 'XDG_CONFIG_HOME', new File(galleryDir, '.profile/config').absolutePath
+
+    // -DthemeGallery.themes=nimbus-dark,nimbus-dark-blue -DthemeGallery.scenes=preferences,widgets
+    System.getProperties().each { key, value ->
+        String k = key == null ? '' : key.toString()
+        if (!k.startsWith('themeGallery.') || k == 'themeGallery.outputDir') {
+            return
+        }
+        systemProperty k, value
+    }
+}
+
 tasks.register('pitestIgnoreCompatibility', JavaExec) {
     group = 'verification'
     description = 'Runs PIT mutation checks for ignore normalization and irssi parsing paths.'

@@ -50,6 +50,88 @@ class UiPropertiesBindingTest {
   }
 
   @Test
+  void accentIsAutomaticUntilSomethingIsChosen() {
+    runner.run(
+        ctx -> {
+          UiProperties props = ctx.getBean(UiProperties.class);
+          assertEquals(UiProperties.ACCENT_MODE_AUTOMATIC, props.accentMode());
+          assertEquals(UiProperties.DEFAULT_ACCENT_COLOR, props.accentColor());
+          assertEquals(UiProperties.DEFAULT_ACCENT_STRENGTH, props.accentStrength());
+        });
+  }
+
+  @Test
+  void defaultCobaltWrittenByOlderBuildsStillCountsAsAutomatic() {
+    runner
+        .withPropertyValues("ircafe.ui.accentColor=#2d6bff", "ircafe.ui.accentStrength=100")
+        .run(
+            ctx ->
+                assertEquals(
+                    UiProperties.ACCENT_MODE_AUTOMATIC,
+                    ctx.getBean(UiProperties.class).accentMode()));
+  }
+
+  @Test
+  void cobaltChosenOnPurposeStaysCustom() {
+    runner
+        .withPropertyValues("ircafe.ui.accentMode=custom", "ircafe.ui.accentColor=#2D6BFF")
+        .run(
+            ctx -> {
+              UiProperties props = ctx.getBean(UiProperties.class);
+              assertEquals(UiProperties.ACCENT_MODE_CUSTOM, props.accentMode());
+              assertEquals("#2D6BFF", props.accentColor());
+            });
+  }
+
+  @Test
+  void anyOtherColourOrStrengthIsAChoice() {
+    runner
+        .withPropertyValues("ircafe.ui.accentColor=#7c3aed")
+        .run(
+            ctx -> {
+              UiProperties props = ctx.getBean(UiProperties.class);
+              assertEquals(UiProperties.ACCENT_MODE_CUSTOM, props.accentMode());
+              assertEquals("#7C3AED", props.accentColor());
+            });
+    runner
+        .withPropertyValues("ircafe.ui.accentStrength=60")
+        .run(
+            ctx -> {
+              UiProperties props = ctx.getBean(UiProperties.class);
+              assertEquals(UiProperties.ACCENT_MODE_CUSTOM, props.accentMode());
+              assertEquals(UiProperties.DEFAULT_ACCENT_COLOR, props.accentColor());
+              assertEquals(60, props.accentStrength());
+            });
+    // A hand-edited colour outranks a stale "automatic" beside it.
+    runner
+        .withPropertyValues("ircafe.ui.accentMode=automatic", "ircafe.ui.accentColor=#FF5500")
+        .run(
+            ctx ->
+                assertEquals(
+                    UiProperties.ACCENT_MODE_CUSTOM, ctx.getBean(UiProperties.class).accentMode()));
+  }
+
+  @Test
+  void blankColourOrThemeModeSwitchesTheOverrideOff() {
+    runner
+        .withPropertyValues("ircafe.ui.accentColor=")
+        .run(
+            ctx -> {
+              UiProperties props = ctx.getBean(UiProperties.class);
+              assertEquals(UiProperties.ACCENT_MODE_THEME, props.accentMode());
+              assertNull(props.accentColor());
+            });
+    runner
+        .withPropertyValues("ircafe.ui.accentMode=Theme", "ircafe.ui.accentColor=#FF5500")
+        .run(
+            ctx -> {
+              UiProperties props = ctx.getBean(UiProperties.class);
+              assertEquals(UiProperties.ACCENT_MODE_THEME, props.accentMode());
+              assertNull(props.accentColor());
+            });
+  }
+
+  @Test
   void memoryRefreshIntervalBindsFromConfig() {
     runner
         .withPropertyValues("ircafe.ui.memoryUsageRefreshIntervalMs=1500")

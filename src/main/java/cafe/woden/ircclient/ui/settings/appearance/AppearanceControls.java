@@ -14,6 +14,7 @@ import javax.swing.JSpinner;
 import javax.swing.JTextField;
 
 enum AccentPreset {
+  AUTOMATIC("Automatic", null),
   THEME_DEFAULT("Theme default", null),
   IRCAFE_COBALT("IRCafe cobalt", UiProperties.DEFAULT_ACCENT_COLOR),
   INDIGO("Indigo", "#4F46E5"),
@@ -78,6 +79,11 @@ final class AccentControls {
     this.applyEnabledState = applyEnabledState;
     this.syncPresetFromHex = syncPresetFromHex;
     this.updateChip = updateChip;
+  }
+
+  /** Whether the accent is left to the app: cobalt, or the theme's own where it has one. */
+  boolean automaticSelected() {
+    return !enabled.isSelected() && preset.getSelectedItem() == AccentPreset.AUTOMATIC;
   }
 }
 

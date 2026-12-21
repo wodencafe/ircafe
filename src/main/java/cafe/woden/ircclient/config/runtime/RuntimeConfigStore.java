@@ -429,6 +429,10 @@ public class RuntimeConfigStore implements AutoCloseable {
     stores.uiStores.uiSettingsStore.rememberAccentStrength(strength);
   }
 
+  public synchronized void rememberAccentMode(String mode) {
+    stores.uiStores.uiSettingsStore.rememberAccentMode(mode);
+  }
+
   /**
    * Persists the docking/layout widths so the user's side-dock sizing survives restart.
    *

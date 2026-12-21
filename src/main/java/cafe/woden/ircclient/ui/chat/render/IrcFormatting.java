@@ -34,6 +34,11 @@ public final class IrcFormatting {
         new Color(0xD2D2D2) // 15 light gray
       };
 
+  /** WCAG contrast kept between a sender-chosen text colour and what is behind it. */
+  static final double MIN_TEXT_CONTRAST = 4.5;
+
+  private static final int READABLE_BLEND_STEPS = 32;
+
   /** A parsed span of plain text with derived attributes (base style + mIRC styling). */
   public record Span(String text, AttributeSet style) {}
 
@@ -154,25 +159,18 @@ public final class IrcFormatting {
     if (fg != null) attrs.addAttribute(ChatStyles.ATTR_IRC_FG, fg);
     if (bg != null) attrs.addAttribute(ChatStyles.ATTR_IRC_BG, bg);
 
-    Color baseFg = StyleConstants.getForeground(attrs);
-    Color paintedBg = ChatStyles.definedBackground(attrs);
-    Color surfaceBg = ChatStyles.textSurfaceBackground(attrs);
+    SpanColors colors =
+        resolveColors(
+            fg,
+            bg,
+            reverse,
+            StyleConstants.getForeground(attrs),
+            ChatStyles.definedBackground(attrs),
+            ChatStyles.textSurfaceBackground(attrs));
 
-    Color fgColor = (fg != null) ? colorForCode(fg) : null;
-    Color bgColor = (bg != null) ? colorForCode(bg) : null;
-
-    Color finalFg = fgColor != null ? fgColor : baseFg;
-    Color finalBg = bgColor != null ? bgColor : paintedBg;
-
-    if (reverse) {
-      Color tmp = finalFg;
-      finalFg = finalBg != null ? finalBg : surfaceBg;
-      finalBg = tmp;
-    }
-
-    if (finalFg != null) StyleConstants.setForeground(attrs, finalFg);
-    if (finalBg != null) {
-      StyleConstants.setBackground(attrs, finalBg);
+    if (colors.foreground() != null) StyleConstants.setForeground(attrs, colors.foreground());
+    if (colors.background() != null) {
+      StyleConstants.setBackground(attrs, colors.background());
     } else {
       attrs.removeAttribute(StyleConstants.Background);
     }
@@ -203,5 +201,96 @@ public final class IrcFormatting {
     int c = code;
     if (c < 0 || c >= MIRCCOLORS.length) return null;
     return MIRCCOLORS[c];
+  }
+
+  /**
+   * Colours one span ends up with. {@code background} is null when nothing is painted behind the
+   * text and the transcript surface shows through.
+   */
+  public record SpanColors(Color foreground, Color background) {}
+
+  /**
+   * Resolves the colours of a span from its mIRC codes and the style it sits in.
+   *
+   * <p>The mIRC palette was drawn for a white window: navy, maroon and plain blue all but vanish on
+   * a dark transcript, and yellow or light green do the same on a light one. A colour the sender
+   * chose is therefore moved just far enough from the background to stay legible. A sender who
+   * names both colours owns the pairing, so that is left exactly as sent: same-on-same is the usual
+   * way to hide a spoiler.
+   *
+   * @param paintedBg background the client itself paints behind this text (mention or rule
+   *     highlight), or null
+   * @param surfaceBg transcript surface that shows through when nothing is painted
+   */
+  public static SpanColors resolveColors(
+      Integer fgCode,
+      Integer bgCode,
+      boolean reverse,
+      Color baseFg,
+      Color paintedBg,
+      Color surfaceBg) {
+    Color fgColor = colorForCode(fgCode);
+    Color bgColor = colorForCode(bgCode);
+
+    Color finalFg = fgColor != null ? fgColor : baseFg;
+    Color finalBg = bgColor != null ? bgColor : paintedBg;
+
+    if (reverse) {
+      Color tmp = finalFg;
+      finalFg = finalBg != null ? finalBg : surfaceBg;
+      finalBg = tmp;
+    }
+
+    boolean senderStyled = fgColor != null || reverse;
+    if (senderStyled && bgColor == null) {
+      finalFg = readableOn(finalFg, finalBg != null ? finalBg : surfaceBg);
+    }
+    return new SpanColors(finalFg, finalBg);
+  }
+
+  /**
+   * Returns {@code fg}, moved toward white or black only as far as it takes to reach {@link
+   * #MIN_TEXT_CONTRAST} against {@code bg}. Blending rather than re-lighting keeps the palette's
+   * dark and bright pairs apart on a dark surface: navy lands on a muted blue, blue on a vivid one.
+   */
+  public static Color readableOn(Color fg, Color bg) {
+    if (fg == null || bg == null) return fg;
+    if (contrastRatio(fg, bg) >= MIN_TEXT_CONTRAST) return fg;
+
+    Color toward =
+        contrastRatio(Color.WHITE, bg) >= contrastRatio(Color.BLACK, bg)
+            ? Color.WHITE
+            : Color.BLACK;
+    for (int step = 1; step < READABLE_BLEND_STEPS; step++) {
+      Color candidate = blend(fg, toward, step / (double) READABLE_BLEND_STEPS);
+      if (contrastRatio(candidate, bg) >= MIN_TEXT_CONTRAST) return candidate;
+    }
+    return toward;
+  }
+
+  private static Color blend(Color from, Color to, double toWeight) {
+    double fromWeight = 1.0 - toWeight;
+    return new Color(
+        (int) Math.round(from.getRed() * fromWeight + to.getRed() * toWeight),
+        (int) Math.round(from.getGreen() * fromWeight + to.getGreen() * toWeight),
+        (int) Math.round(from.getBlue() * fromWeight + to.getBlue() * toWeight));
+  }
+
+  // Kept local: the transcript packages depend on this one, not the other way round.
+  private static double contrastRatio(Color a, Color b) {
+    double la = relativeLuminance(a);
+    double lb = relativeLuminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  private static double relativeLuminance(Color c) {
+    return 0.2126 * linear(c.getRed())
+        + 0.7152 * linear(c.getGreen())
+        + 0.0722 * linear(c.getBlue());
+  }
+
+  private static double linear(int channel) {
+    double v = channel / 255.0;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   }
 }

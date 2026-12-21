@@ -85,5 +85,16 @@ class ChatTranscriptSpoilerWriteSupportTest {
     AttributeSet newlineAttrs = doc.getCharacterElement(1).getAttributes();
     assertTrue(Boolean.TRUE.equals(componentAttrs.getAttribute("matched")));
     assertTrue(Boolean.TRUE.equals(newlineAttrs.getAttribute("matched")));
+
+    // The row's own timestamp matches the timestamps on ordinary lines.
+    javax.swing.JLabel timestamp = null;
+    for (java.awt.Component child :
+        ((java.awt.Container) inserted.getComponent(0)).getComponents()) {
+      if (child instanceof javax.swing.JLabel label && "[12:00] ".equals(label.getText())) {
+        timestamp = label;
+      }
+    }
+    assertNotNull(timestamp);
+    assertEquals(StyleConstants.getForeground(styles.timestamp()), timestamp.getForeground());
   }
 }

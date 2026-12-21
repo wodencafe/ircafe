@@ -85,6 +85,16 @@ public class ChatStyles {
   public static final String STYLE_ACTION_FROM = "actionFrom";
   public static final String STYLE_ACTION_MESSAGE = "actionMessage";
 
+  /** WCAG contrast kept between notice/error lines and the transcript surface. */
+  static final double TINTED_LINE_MIN_CONTRAST = 4.5;
+
+  /**
+   * WCAG contrast kept between timestamps and the transcript surface. They stay quieter than body
+   * text wherever the theme leaves room above this, but a theme with a mid-grey text pane (Flat
+   * Darcula) no longer drops them below the floor for readable text.
+   */
+  static final double TIMESTAMP_MIN_CONTRAST = 4.5;
+
   private SimpleAttributeSet tsStyle;
   private SimpleAttributeSet fromStyle;
   private SimpleAttributeSet msgStyle;
@@ -127,19 +137,21 @@ public class ChatStyles {
 
     // Theme-aware warning/error colors. FlatLaf exposes various keys depending on component type
     // and whether we're using outline/border colors. Try several common ones before falling back.
+    // The focused border carries the theme's actual hue; the resting border is a greyed copy of it
+    // that reads as ordinary text once it is light enough to be legible.
     Color warn =
         firstNonNull(
             UIManager.getColor(UiColorKeys.COMPONENT_WARNING_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_WARNING_OUTLINE_COLOR),
-            UIManager.getColor(UiColorKeys.COMPONENT_WARNING_BORDER_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_WARNING_FOCUSED_BORDER_COLOR),
+            UIManager.getColor(UiColorKeys.COMPONENT_WARNING_BORDER_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_WARNING_FOCUS_COLOR));
     Color err =
         firstNonNull(
             UIManager.getColor(UiColorKeys.COMPONENT_ERROR_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_ERROR_OUTLINE_COLOR),
-            UIManager.getColor(UiColorKeys.COMPONENT_ERROR_BORDER_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_ERROR_FOCUSED_BORDER_COLOR),
+            UIManager.getColor(UiColorKeys.COMPONENT_ERROR_BORDER_COLOR),
             UIManager.getColor(UiColorKeys.COMPONENT_ERROR_FOCUS_COLOR));
     if (warn == null) warn = darkUi ? new Color(0xD4AE66) : new Color(0xF0B000);
     if (err == null) err = darkUi ? new Color(0xC96E6E) : new Color(0xD05050);
@@ -234,12 +246,12 @@ public class ChatStyles {
       mentionBg = mix(mentionBase, bg, mentionWeight);
     }
 
-    tsFg = ensureReadableTextColor(tsFg, bg, darkUi, 2.6, dim);
+    tsFg = ensureReadableTextColor(tsFg, bg, darkUi, TIMESTAMP_MIN_CONTRAST, dim);
     sysFg = ensureReadableTextColor(sysFg, bg, darkUi, 2.6, dim);
     msgFg = ensureReadableTextColor(msgFg, bg, darkUi, 4.5, fg);
-    noticeFg = ensureReadableTextColor(noticeFg, bg, darkUi, 2.6, warn);
+    noticeFg = readableTint(noticeFg, bg, warn);
     actionFg = ensureReadableTextColor(actionFg, bg, darkUi, 4.5, msgFg);
-    errFg = ensureReadableTextColor(errFg, bg, darkUi, 2.6, err);
+    errFg = readableTint(errFg, bg, err);
     presenceFg = ensureReadableTextColor(presenceFg, bg, darkUi, 2.6, sysFg);
 
     Color mentionFg = msgFg;
@@ -484,6 +496,17 @@ public class ChatStyles {
     }
 
     return target;
+  }
+
+  /**
+   * Notices and errors are message text, so they get the body-text floor. Only lightness moves:
+   * blending toward white, as {@link #ensureReadableTextColor} does, would wash the hue out and
+   * leave them looking like ordinary lines.
+   */
+  private static Color readableTint(Color candidate, Color bg, Color fallback) {
+    Color base = candidate != null ? candidate : fallback;
+    if (base == null || bg == null) return base;
+    return NickColorService.adjustedForContrast(base, bg, TINTED_LINE_MIN_CONTRAST, base);
   }
 
   private static boolean isReadableDirection(Color fg, Color bg, boolean darkUi) {

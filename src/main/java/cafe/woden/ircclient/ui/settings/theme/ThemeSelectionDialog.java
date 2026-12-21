@@ -471,15 +471,19 @@ public class ThemeSelectionDialog {
             UiColorKeys.PANEL_BACKGROUND,
             UiColorKeys.CONTROL,
             UiColorKeys.NIMBUS_BASE);
+    // The transcript is a text pane, so its keys come first: the preview should sit on the same
+    // surface, and use the same text colour, as the real thing.
     Color textBg =
         firstUiColor(
             panelBg,
+            UiColorKeys.TEXT_PANE_BACKGROUND,
             UiColorKeys.TEXT_AREA_BACKGROUND,
             UiColorKeys.TEXT_COMPONENT_BACKGROUND,
             UiColorKeys.PANEL_BACKGROUND);
     Color textFg =
         firstUiColor(
             Color.BLACK,
+            UiColorKeys.TEXT_PANE_FOREGROUND,
             UiColorKeys.TEXT_AREA_FOREGROUND,
             UiColorKeys.TEXT_COMPONENT_FOREGROUND,
             UiColorKeys.LABEL_FOREGROUND,
@@ -491,22 +495,17 @@ public class ThemeSelectionDialog {
             UiColorKeys.COMPONENT_LINK_COLOR,
             UiColorKeys.COMPONENT_FOCUS_COLOR,
             UiColorKeys.TEXT_HIGHLIGHT);
-    Color muted = ThemeColorUtils.mix(textFg, textBg, 0.45);
-    Color system = ThemeColorUtils.mix(textFg, textBg, 0.30);
-    Color nick = ThemeColorUtils.mix(accent, textFg, 0.20);
-    Color self = ThemeColorUtils.mix(accent, textFg, 0.35);
-    Color highlightBg =
+    Color selectionBg =
         firstUiColor(
             null,
             UiColorKeys.LIST_SELECTION_BACKGROUND,
             UiColorKeys.TEXT_COMPONENT_SELECTION_BACKGROUND);
-    if (highlightBg == null) highlightBg = ThemeColorUtils.mix(textBg, accent, 0.33);
-    Color highlightFg =
+    Color selectionFg =
         firstUiColor(
             null,
             UiColorKeys.LIST_SELECTION_FOREGROUND,
             UiColorKeys.TEXT_COMPONENT_SELECTION_FOREGROUND);
-    if (highlightFg == null) highlightFg = ThemeColorUtils.bestTextColor(highlightBg);
+    PreviewPalette palette = PreviewPalette.of(textBg, textFg, accent, selectionBg, selectionFg);
 
     String html =
         "<html><body style='margin:0;padding:10px;background:"
@@ -515,46 +514,46 @@ public class ThemeSelectionDialog {
             + toHex(textFg)
             + ";'>"
             + "<div style='color:"
-            + toHex(system)
+            + toHex(palette.system())
             + ";'>[12:41] *** "
             + esc(MESSAGES.text("themeSelection.preview.line.connected"))
             + "</div>"
             + "<div><span style='color:"
-            + toHex(muted)
+            + toHex(palette.muted())
             + ";'>[12:42]</span> "
             + "<span style='color:"
-            + toHex(nick)
+            + toHex(palette.nick())
             + ";'>&lt;alice&gt;</span> "
             + esc(MESSAGES.text("themeSelection.preview.line.alice"))
             + "</div>"
             + "<div><span style='color:"
-            + toHex(muted)
+            + toHex(palette.muted())
             + ";'>[12:42]</span> "
             + "<span style='color:"
-            + toHex(self)
+            + toHex(palette.self())
             + ";'>&lt;bob&gt;</span> "
             + esc(MESSAGES.text("themeSelection.preview.line.bob"))
             + "</div>"
             + "<div style='margin-top:4px;padding:2px 4px;background:"
-            + toHex(highlightBg)
+            + toHex(palette.highlightBg())
             + ";color:"
-            + toHex(highlightFg)
+            + toHex(palette.highlightFg())
             + ";'>"
             + "<span style='color:"
-            + toHex(muted)
+            + toHex(palette.highlightMuted())
             + ";'>[12:43]</span> "
             + "<span style='color:"
-            + toHex(nick)
+            + toHex(palette.highlightNick())
             + ";'>&lt;dave&gt;</span> "
             + esc(MESSAGES.text("themeSelection.preview.line.highlight"))
             + "</div>"
             + "<div style='color:"
-            + toHex(system)
+            + toHex(palette.system())
             + ";'>[12:44] * "
             + esc(MESSAGES.text("themeSelection.preview.line.action"))
             + "</div>"
             + "<div style='color:"
-            + toHex(accent)
+            + toHex(palette.invite())
             + ";'>[12:45] -- "
             + esc(MESSAGES.text("themeSelection.preview.line.invite"))
             + "</div>"
@@ -563,6 +562,53 @@ public class ThemeSelectionDialog {
     transcriptPreview.setBackground(panelBg);
     transcriptPreview.setText(html);
     transcriptPreview.setCaretPosition(0);
+  }
+
+  /**
+   * Colours of the sample transcript. The accent is a fill colour in most themes and is often too
+   * close to the text surface to read as text, so everything drawn in it is held to a floor against
+   * the surface it actually sits on.
+   */
+  record PreviewPalette(
+      Color muted,
+      Color system,
+      Color nick,
+      Color self,
+      Color invite,
+      Color highlightBg,
+      Color highlightFg,
+      Color highlightMuted,
+      Color highlightNick) {
+
+    static final double MIN_TEXT_CONTRAST = 4.5;
+    // Same floor the transcript itself holds timestamps to.
+    static final double MIN_TIMESTAMP_CONTRAST = 4.5;
+
+    static PreviewPalette of(
+        Color textBg, Color textFg, Color accent, Color highlightBg, Color highlightFg) {
+      Color rowBg = highlightBg != null ? highlightBg : ThemeColorUtils.mix(textBg, accent, 0.33);
+      Color rowFg =
+          readable(highlightFg != null ? highlightFg : ThemeColorUtils.bestTextColor(rowBg), rowBg);
+      Color nick = readable(ThemeColorUtils.mix(accent, textFg, 0.20), textBg);
+      return new PreviewPalette(
+          timestamp(ThemeColorUtils.mix(textFg, textBg, 0.45), textBg),
+          readable(ThemeColorUtils.mix(textFg, textBg, 0.30), textBg),
+          nick,
+          readable(ThemeColorUtils.mix(accent, textFg, 0.35), textBg),
+          readable(accent, textBg),
+          rowBg,
+          rowFg,
+          timestamp(ThemeColorUtils.mix(rowFg, rowBg, 0.45), rowBg),
+          readable(nick, rowBg));
+    }
+
+    private static Color readable(Color fg, Color bg) {
+      return ThemeColorUtils.ensureContrastAgainstBackground(fg, bg, MIN_TEXT_CONTRAST);
+    }
+
+    private static Color timestamp(Color fg, Color bg) {
+      return ThemeColorUtils.ensureContrastAgainstBackground(fg, bg, MIN_TIMESTAMP_CONTRAST);
+    }
   }
 
   private static Color firstUiColor(Color fallback, String... keys) {

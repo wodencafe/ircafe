@@ -69,6 +69,43 @@ final class ThemeColorUtils {
     return best;
   }
 
+  /**
+   * Returns a colour with the hue of {@code hueSource} that is as bright to the eye as {@code
+   * luminanceSource}.
+   *
+   * <p>Hues differ a lot in perceived brightness, so the same saturation and value that make a
+   * mid-tone orange make a dark blue. Matching relative luminance keeps text that was readable on
+   * one equally readable on the other.
+   */
+  static Color withHueOf(Color hueSource, Color luminanceSource) {
+    if (hueSource == null || luminanceSource == null) return luminanceSource;
+    float[] hue =
+        Color.RGBtoHSB(hueSource.getRed(), hueSource.getGreen(), hueSource.getBlue(), null);
+    float[] like =
+        Color.RGBtoHSB(
+            luminanceSource.getRed(), luminanceSource.getGreen(), luminanceSource.getBlue(), null);
+    double target = relativeLuminance(luminanceSource);
+    float saturation = like[1];
+
+    // Full value may still be too dark for a blue or violet; trade saturation for brightness.
+    while (saturation > 0.05f
+        && relativeLuminance(Color.getHSBColor(hue[0], saturation, 1f)) < target) {
+      saturation -= 0.02f;
+    }
+
+    float low = 0f;
+    float high = 1f;
+    for (int i = 0; i < 20; i++) {
+      float value = (low + high) / 2f;
+      if (relativeLuminance(Color.getHSBColor(hue[0], saturation, value)) < target) {
+        low = value;
+      } else {
+        high = value;
+      }
+    }
+    return Color.getHSBColor(hue[0], saturation, high);
+  }
+
   static boolean isDark(Color c) {
     return SettingsColorSupport.isDark(c);
   }

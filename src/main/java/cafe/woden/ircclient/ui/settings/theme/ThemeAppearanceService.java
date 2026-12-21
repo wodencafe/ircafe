@@ -256,9 +256,11 @@ class ThemeAppearanceService {
     defaults.put(UiDefaultKeys.TEXT_PANE_CONTENT_MARGINS, metrics.textAreaMargins());
     defaults.put(UiDefaultKeys.EDITOR_PANE_CONTENT_MARGINS, metrics.textAreaMargins());
 
-    defaults.put(UiDefaultKeys.COMBO_BOX_CONTENT_MARGINS, metrics.comboPadding());
+    // The padding goes on once. Applying it as content margins too, on top of the renderer
+    // margins, made a combo box half as tall again as the text field next to it.
+    defaults.put(UiDefaultKeys.COMBO_BOX_CONTENT_MARGINS, insets(0, 0, 0, 0));
     defaults.put(UiDefaultKeys.COMBO_BOX_PADDING, metrics.comboPadding());
-    defaults.put(UiDefaultKeys.COMBO_BOX_RENDERER_CONTENT_MARGINS, metrics.comboRendererMargins());
+    defaults.put(UiDefaultKeys.COMBO_BOX_RENDERER_CONTENT_MARGINS, comboFaceMargins(metrics));
     defaults.put(
         UiDefaultKeys.COMBO_BOX_LIST_RENDERER_CONTENT_MARGINS, metrics.comboRendererMargins());
     defaults.put(
@@ -278,6 +280,18 @@ class ThemeAppearanceService {
     defaults.put(UiDefaultKeys.TREE_RENDERER_MARGINS, metrics.treeRendererMargins());
     defaults.put(UiDefaultKeys.TOOL_TIP_CONTENT_MARGINS, metrics.tooltipMargins());
     return defaults;
+  }
+
+  /** Renderer margins that bring a closed combo box to the height of a text field. */
+  private static InsetsUIResource comboFaceMargins(NimbusDensityMetrics metrics) {
+    Insets text = metrics.textMargins();
+    Insets padding = metrics.comboPadding();
+    Insets renderer = metrics.comboRendererMargins();
+    return insets(
+        Math.max(0, text.top - padding.top),
+        renderer.left,
+        Math.max(0, text.bottom - padding.bottom),
+        renderer.right);
   }
 
   private static NimbusDensityMetrics nimbusDensityMetrics(
@@ -408,10 +422,29 @@ class ThemeAppearanceService {
   void applyAccentOverrides(ThemeAccentSettings accent) {
     restorePreviousAccentOverridesIfCompatible();
 
-    if (accent == null || !accent.enabled()) return;
+    Color applied = applyAccentOverride(accent);
+    // Painters that want "the accent" should not have to know which look and feel is installed
+    // or whether an override is active, so the answer is published under one key.
+    Color effective = applied != null ? applied : themeAccent();
+    UIManager.put(
+        UiColorKeys.EFFECTIVE_ACCENT_COLOR,
+        effective != null ? new Color(effective.getRGB()) : null);
+  }
+
+  private static Color themeAccent() {
+    Color accent = UIManager.getColor(UiColorKeys.ACCENT_COLOR);
+    if (accent == null) accent = UIManager.getColor(UiColorKeys.COMPONENT_ACCENT_COLOR);
+    if (accent == null) accent = UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR);
+    return accent;
+  }
+
+  /** Returns the accent that was applied, or null when the theme keeps its own. */
+  private Color applyAccentOverride(ThemeAccentSettings accent) {
+    if (accent == null || !accent.enabled()) return null;
+    if (accent.automatic() && ThemeAccentPolicy.activeThemeKeepsOwnAccent()) return null;
 
     Color chosen = ThemeColorUtils.parseHexColor(accent.accentColor());
-    if (chosen == null) return;
+    if (chosen == null) return null;
 
     Color themeAccent = UIManager.getColor(UiColorKeys.ACCENT_COLOR);
     if (themeAccent == null) themeAccent = UIManager.getColor(UiColorKeys.COMPONENT_FOCUS_COLOR);
@@ -462,6 +495,7 @@ class ThemeAppearanceService {
     UIManager.put(UiColorKeys.TABLE_SELECTION_FOREGROUND, selectionFg);
     UIManager.put(UiColorKeys.TREE_SELECTION_BACKGROUND, selectionBg);
     UIManager.put(UiColorKeys.TREE_SELECTION_FOREGROUND, selectionFg);
+    return blended;
   }
 
   private void captureAccentBaseline() {

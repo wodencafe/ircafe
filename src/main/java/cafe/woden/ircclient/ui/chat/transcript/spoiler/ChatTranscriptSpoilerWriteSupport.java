@@ -11,6 +11,7 @@ import java.util.function.BooleanSupplier;
 import javax.swing.text.AttributeSet;
 import javax.swing.text.Position;
 import javax.swing.text.SimpleAttributeSet;
+import javax.swing.text.StyleConstants;
 import javax.swing.text.StyledDocument;
 
 public final class ChatTranscriptSpoilerWriteSupport {
@@ -41,6 +42,9 @@ public final class ChatTranscriptSpoilerWriteSupport {
     SpoilerMessageComponent component =
         ChatTranscriptSpoilerComponentSupport.create(
             context.componentContext(), ref, fromNick, tsPrefix);
+    // Read through the styles each time: they are reloaded when the theme or chat colours change.
+    ChatStyles styles = context.styles();
+    component.setTimestampColorSource(() -> StyleConstants.getForeground(styles.timestamp()));
     SimpleAttributeSet componentAttrs =
         ChatTranscriptLineMetaSupport.bind(context.styles().message(), meta);
     SimpleAttributeSet timestampAttrs =

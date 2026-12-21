@@ -15,13 +15,18 @@ import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.fold.SpoilerMessageComponent;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
+import cafe.woden.ircclient.ui.util.UiColorKeys;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceAccessMode;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
 class ChatTranscriptSpoilerComponentSupportTest {
 
@@ -96,6 +101,38 @@ class ChatTranscriptSpoilerComponentSupportTest {
     JLabel from = findLabel(component, "Alice: ");
     assertNotNull(from);
     verify(nickColors, never()).colorForNick(eq("alice"), any(), any());
+  }
+
+  @Test
+  @ResourceLock(value = "UIManager", mode = ResourceAccessMode.READ_WRITE)
+  void theNickColourIsChosenAgainAgainstTheNewTranscriptBackground() throws Exception {
+    Color darkBackground = new Color(0x18, 0x1C, 0x22);
+    Color paleNick = new Color(0x9C, 0xC4, 0xFF);
+    Color deepNick = new Color(0x1F, 0x4E, 0x9A);
+    NickColorService nickColors = mock(NickColorService.class);
+    when(nickColors.enabled()).thenReturn(true);
+    when(nickColors.colorForNick(eq("alice"), eq(darkBackground), any())).thenReturn(paleNick);
+    when(nickColors.colorForNick(eq("alice"), eq(Color.WHITE), any())).thenReturn(deepNick);
+    ChatTranscriptSpoilerComponentSupport.Context context =
+        new ChatTranscriptSpoilerComponentSupport.Context(
+            null, nickColors, (target, from) -> "Alice");
+
+    Object previousBackground = UIManager.get(UiColorKeys.TEXT_PANE_BACKGROUND);
+    try {
+      UIManager.put(UiColorKeys.TEXT_PANE_BACKGROUND, darkBackground);
+      SpoilerMessageComponent component =
+          ChatTranscriptSpoilerComponentSupport.create(
+              context, new TargetRef("srv", "#chan"), "alice", "");
+      assertEquals(paleNick, findLabel(component, "Alice: ").getForeground());
+
+      UIManager.put(UiColorKeys.TEXT_PANE_BACKGROUND, Color.WHITE);
+      component.refreshThemeColors();
+      SwingUtilities.invokeAndWait(() -> {});
+
+      assertEquals(deepNick, findLabel(component, "Alice: ").getForeground());
+    } finally {
+      UIManager.put(UiColorKeys.TEXT_PANE_BACKGROUND, previousBackground);
+    }
   }
 
   private static JLabel findLabel(Container root, String text) {
