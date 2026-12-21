@@ -37,6 +37,7 @@ import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
+import cafe.woden.ircclient.logging.history.OlderHistoryPager;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
@@ -233,11 +234,13 @@ class ChannelHistoryPreservationFunctionalTest {
     ExecutorService historyExec = Executors.newSingleThreadExecutor();
     ScheduledExecutorService ingestBusScheduler = Executors.newSingleThreadScheduledExecutor();
     ChatHistoryIngestBus ingestBus = new ChatHistoryIngestBus(ingestBusScheduler);
+    ChatHistoryTranscriptPort historyTranscripts =
+        new FixedHistoryTranscriptPort(transcripts, 100, 200);
     DbChatHistoryService historyService =
         new DbChatHistoryService(
             repo,
             new LogProperties(true, true, false, true, true, true, 0, null, null, null),
-            new FixedHistoryTranscriptPort(transcripts, 100, 200),
+            historyTranscripts,
             new IrcChatHistoryPortAdapter(irc),
             bouncerPlayback,
             ingestBus,
@@ -245,7 +248,8 @@ class ChannelHistoryPreservationFunctionalTest {
                 mock(OutboundBackendCapabilityPolicy.class),
                 mock(IrcNegotiatedFeaturePort.class),
                 bouncerPlayback),
-            historyExec);
+            historyExec,
+            new OlderHistoryPager(historyTranscripts));
 
     TargetChatHistoryPort historyPort =
         new TargetChatHistoryPort() {

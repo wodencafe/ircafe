@@ -52,16 +52,7 @@ class RemoteOnlyChatHistoryServiceTest {
 
   @Test
   void canReloadRecentUsesRemoteHistoryAvailabilitySupport() {
-    RemoteOnlyChatHistoryService service =
-        new RemoteOnlyChatHistoryService(
-            new IrcChatHistoryPortAdapter(irc),
-            new IrcCurrentNickPortAdapter(irc),
-            bouncerPlayback,
-            batchBus,
-            null,
-            transcripts,
-            chatHistoryFeatureSupport,
-            exec);
+    RemoteOnlyChatHistoryService service = newService(exec);
     TargetRef chan = new TargetRef("libera", "#ircafe");
     when(chatHistoryFeatureSupport.isRemoteHistoryAvailable("libera")).thenReturn(true);
 
@@ -71,16 +62,7 @@ class RemoteOnlyChatHistoryServiceTest {
 
   @Test
   void canLoadOlderUsesRemoteHistoryAvailabilitySupport() throws Exception {
-    RemoteOnlyChatHistoryService service =
-        new RemoteOnlyChatHistoryService(
-            new IrcChatHistoryPortAdapter(irc),
-            new IrcCurrentNickPortAdapter(irc),
-            bouncerPlayback,
-            batchBus,
-            null,
-            transcripts,
-            chatHistoryFeatureSupport,
-            exec);
+    RemoteOnlyChatHistoryService service = newService(exec);
     TargetRef chan = new TargetRef("libera", "#ircafe");
     DefaultStyledDocument doc = new DefaultStyledDocument();
     doc.insertString(0, "hello", null);
@@ -95,16 +77,7 @@ class RemoteOnlyChatHistoryServiceTest {
   void pagesHistoryOffEdtAndPreservesOrderingDirectionAndCursor() throws Exception {
     ExecutorService worker = Executors.newSingleThreadExecutor();
     try {
-      RemoteOnlyChatHistoryService service =
-          new RemoteOnlyChatHistoryService(
-              new IrcChatHistoryPortAdapter(irc),
-              new IrcCurrentNickPortAdapter(irc),
-              bouncerPlayback,
-              batchBus,
-              null,
-              transcripts,
-              chatHistoryFeatureSupport,
-              worker);
+      RemoteOnlyChatHistoryService service = newService(worker);
       TargetRef target = new TargetRef("libera", "#ircafe");
       when(transcripts.earliestTimestampEpochMs(target)).thenReturn(OptionalLong.of(3000L));
       when(irc.currentNick("libera")).thenReturn(Optional.of("ALICE"));
@@ -303,7 +276,8 @@ class RemoteOnlyChatHistoryServiceTest {
         null,
         transcripts,
         chatHistoryFeatureSupport,
-        executor);
+        executor,
+        new OlderHistoryPager(transcripts));
   }
 
   /** Subscribes on the EDT, as the paging control does, and waits for the page. */

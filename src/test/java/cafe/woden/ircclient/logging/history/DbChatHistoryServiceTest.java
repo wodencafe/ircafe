@@ -60,7 +60,8 @@ class DbChatHistoryServiceTest {
           mock(IrcBouncerPlaybackPort.class),
           mock(ChatHistoryIngestBus.class),
           mock(ChatHistoryFeaturePort.class),
-          worker);
+          worker,
+          new OlderHistoryPager(transcripts));
 
   private BooleanSupplier pagingControlHandler;
 
