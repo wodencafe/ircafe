@@ -9,7 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.lang.reflect.Field;

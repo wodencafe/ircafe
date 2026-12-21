@@ -3,7 +3,7 @@ package cafe.woden.ircclient.ui.servertree;
 import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
@@ -88,7 +88,7 @@ public final class ServerTreeExternalStreamBinder {
       Context context,
       ServerCatalog serverCatalog,
       NotificationQueryPort notificationStore,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       SojuAutoConnectStore sojuAutoConnect,
       ZncAutoConnectStore zncAutoConnect,
       GenericBouncerAutoConnectStore genericAutoConnect) {

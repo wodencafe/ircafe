@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.diagnostics;
 
 import cafe.woden.ircclient.config.api.DiagnosticsRuntimeConfigPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeJfrPort;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.nio.file.Files;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 @Service
 @Lazy(false)
 @ApplicationLayer
-public class RuntimeJfrService {
+public class RuntimeJfrService implements RuntimeJfrPort {
   private static final Logger log = LoggerFactory.getLogger(RuntimeJfrService.class);
   private static final long DEFAULT_MAX_SIZE_BYTES = 256L * 1024L * 1024L;
   private static final Duration DEFAULT_MAX_AGE = Duration.ofHours(4);
@@ -61,6 +62,7 @@ public class RuntimeJfrService {
     }
   }
 
+  @Override
   public synchronized String statusReport() {
     ensureStarted();
     if (unavailable) {
@@ -84,6 +86,7 @@ public class RuntimeJfrService {
     return out.toString();
   }
 
+  @Override
   public synchronized SnapshotReport captureSnapshot() {
     ensureStarted();
     if (unavailable || recording == null) {
@@ -130,6 +133,4 @@ public class RuntimeJfrService {
     }
     return base.resolve("diagnostics").resolve("jfr");
   }
-
-  public record SnapshotReport(Path snapshotPath, String summary) {}
 }

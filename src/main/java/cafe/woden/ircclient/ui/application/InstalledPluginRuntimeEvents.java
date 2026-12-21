@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.application;
 
 import cafe.woden.ircclient.config.api.InstalledPluginProblem;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.plugin.spi.InstalledPluginDescriptor;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import java.time.Clock;

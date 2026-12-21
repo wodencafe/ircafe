@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.config.api.InstalledPluginProblem;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.plugin.spi.InstalledPluginDescriptor;
 import java.nio.file.Path;
 import java.time.Clock;

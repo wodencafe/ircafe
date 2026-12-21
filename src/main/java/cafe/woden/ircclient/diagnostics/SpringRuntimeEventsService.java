@@ -2,6 +2,8 @@ package cafe.woden.ircclient.diagnostics;
 
 import cafe.woden.ircclient.config.api.InstalledPluginProblem;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.SpringRuntimeEventsPort;
 import cafe.woden.ircclient.plugin.spi.InstalledPluginDescriptor;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.FlowableProcessor;
@@ -32,7 +34,8 @@ import org.springframework.stereotype.Service;
 @Service
 @Lazy(false)
 @ApplicationLayer
-public class SpringRuntimeEventsService implements ApplicationListener<ApplicationEvent> {
+public class SpringRuntimeEventsService
+    implements ApplicationListener<ApplicationEvent>, SpringRuntimeEventsPort {
   private static final int MAX_EVENTS = 1200;
   private static final DateTimeFormatter TS_FMT =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
@@ -117,6 +120,7 @@ public class SpringRuntimeEventsService implements ApplicationListener<Applicati
     appendEvent(at, level, type, summary, details);
   }
 
+  @Override
   public synchronized List<RuntimeDiagnosticEvent> recentEvents(int limit) {
     int max = Math.max(1, Math.min(2000, limit));
     if (events.isEmpty()) return List.of();
@@ -128,11 +132,13 @@ public class SpringRuntimeEventsService implements ApplicationListener<Applicati
     return List.copyOf(out);
   }
 
+  @Override
   public synchronized void clearEvents() {
     events.clear();
     emitChangeSignalLocked();
   }
 
+  @Override
   public Flowable<Long> changeStream() {
     return changeSignals.onBackpressureLatest();
   }

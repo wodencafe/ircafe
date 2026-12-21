@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.servertree.composition;
 
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerTreeChannelStateConfigPort;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
@@ -128,7 +128,7 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
       IrcSessionRuntimeConfigPort sessionRuntimeConfig,
       ServerTreeChannelStateConfigPort channelStateConfig,
       ServerTreeChannelStateStore channelStateStore,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       ServerTreeRuntimeState runtimeState,
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,

@@ -30,15 +30,7 @@ public class MonitorListService implements MonitorRosterPort {
   private final FlowableProcessor<Change> changes =
       PublishProcessor.<Change>create().toSerialized();
 
-  public enum ChangeKind {
-    ADDED,
-    REMOVED,
-    REPLACED,
-    CLEARED
-  }
-
-  public record Change(String serverId, ChangeKind kind) {}
-
+  @Override
   public Flowable<Change> changes() {
     return changes.onBackpressureBuffer();
   }

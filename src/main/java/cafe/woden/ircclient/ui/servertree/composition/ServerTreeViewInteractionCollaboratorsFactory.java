@@ -4,8 +4,8 @@ import cafe.woden.ircclient.bouncer.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -482,7 +482,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
   }
 
   private static InterceptorDefinition interceptorDefinition(
-      InterceptorStore interceptorStore, TargetRef target) {
+      InterceptorStorePort interceptorStore, TargetRef target) {
     if (interceptorStore == null || target == null || !target.isInterceptor()) return null;
     String serverId = InterceptorScope.scopedServerIdForTarget(target);
     String interceptorId = Objects.toString(target.interceptorId(), "").trim();
@@ -514,7 +514,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       Supplier<Action> moveNodeDownAction,
       java.util.function.Consumer<String> openServerInfoDialog,
       ServerTreeRequestEmitter requestEmitter,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       ServerTreeInterceptorActions interceptorActions,
       ServerTreeInterceptorActions.Context interceptorActionsContext,
       ServerDialogs serverDialogs,

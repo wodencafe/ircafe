@@ -1,9 +1,9 @@
 package cafe.woden.ircclient.ui.interceptors;
 
 import cafe.woden.ircclient.app.api.InterceptorEventType;
-import cafe.woden.ircclient.interceptors.InterceptorHit;
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorHit;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.BuiltInSound;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.InterceptorRule;
@@ -94,7 +94,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     InterceptorRuleMode.REGEX
   };
 
-  private final InterceptorStore store;
+  private final InterceptorStorePort store;
   private final CompositeDisposable disposables = new CompositeDisposable();
   private final ExecutorService refreshExecutor;
   private final boolean ownsRefreshExecutor;
@@ -193,16 +193,16 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     return MESSAGES.text(code, args);
   }
 
-  public InterceptorPanel(InterceptorStore store) {
+  public InterceptorPanel(InterceptorStorePort store) {
     this(store, VirtualThreads.newSingleThreadExecutor("ircafe-interceptor-panel-refresh"), true);
   }
 
-  public InterceptorPanel(InterceptorStore store, ExecutorService refreshExecutor) {
+  public InterceptorPanel(InterceptorStorePort store, ExecutorService refreshExecutor) {
     this(store, refreshExecutor, false);
   }
 
   private InterceptorPanel(
-      InterceptorStore store, ExecutorService refreshExecutor, boolean ownsRefreshExecutor) {
+      InterceptorStorePort store, ExecutorService refreshExecutor, boolean ownsRefreshExecutor) {
     super(new BorderLayout());
     this.store = Objects.requireNonNull(store, "store");
     this.refreshExecutor = Objects.requireNonNull(refreshExecutor, "refreshExecutor");

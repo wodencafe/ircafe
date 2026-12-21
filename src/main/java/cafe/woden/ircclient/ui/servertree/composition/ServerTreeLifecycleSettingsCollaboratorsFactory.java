@@ -3,8 +3,8 @@ package cafe.woden.ircclient.ui.servertree.composition;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
@@ -89,11 +89,11 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                   return store == null ? 0 : store.count(serverId);
                 },
                 serverId -> {
-                  InterceptorStore store = in.interceptorStore();
+                  InterceptorStorePort store = in.interceptorStore();
                   return store == null ? 0 : store.totalHitCount(serverId);
                 },
                 serverId -> {
-                  InterceptorStore store = in.interceptorStore();
+                  InterceptorStorePort store = in.interceptorStore();
                   List<InterceptorDefinition> definitions =
                       store == null ? List.of() : store.listInterceptors(serverId);
                   return definitions == null ? List.of() : definitions;
@@ -193,7 +193,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeStatusLabelManager statusLabelManager,
       ServerTreeStatusLabelManager.Context statusLabelManagerContext,
       NotificationQueryPort notificationStore,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       Function<String, ServerTreeBuiltInLayout> builtInLayout,
       Function<String, ServerTreeRootSiblingOrder> rootSiblingOrder,
@@ -211,7 +211,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeNetworkGroupManager networkGroupManager,
       ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
       UiSettingsBus settingsBus,
-      JfrRuntimeEventsService jfrRuntimeEventsService,
+      JfrRuntimeEventsPort jfrRuntimeEventsService,
       UiSettingsRuntimeConfigPort runtimeConfig,
       BooleanSupplier typingIndicatorsTreeEnabled,
       Consumer<Boolean> setTypingIndicatorsTreeEnabled,

@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.interceptors;
+package cafe.woden.ircclient.interceptors.api;
 
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.Locale;

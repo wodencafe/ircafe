@@ -13,9 +13,9 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRoot
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.model.InterceptorDefinition;
@@ -299,8 +299,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final ServerTreeNodeClassifier.Context nodeClassifierContext;
 
-  private final InterceptorStore interceptorStore;
-  private final JfrRuntimeEventsService jfrRuntimeEventsService;
+  private final InterceptorStorePort interceptorStore;
+  private final JfrRuntimeEventsPort jfrRuntimeEventsService;
 
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
   private final ServerTreeInterceptorActions interceptorActions;
@@ -407,11 +407,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       ConnectButton connectBtn,
       DisconnectButton disconnectBtn,
       NotificationStorePort notificationStore,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       UiSettingsBus settingsBus,
       ServerDialogs serverDialogs,
       BackendUiProfileProvider backendUiProfileProvider,
-      JfrRuntimeEventsService jfrRuntimeEventsService,
+      JfrRuntimeEventsPort jfrRuntimeEventsService,
       ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder,
       ServerTreeBuiltInVisibilitySettings builtInVisibilitySettings,
       ServerTreeCellPresentationPolicy cellPresentationPolicy,
@@ -2109,7 +2109,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     if (sid.isEmpty()) return;
 
     Set<String> scopeServerIds = new HashSet<>();
-    for (InterceptorStore.ScopedInterceptorRef scoped :
+    for (InterceptorStorePort.ScopedInterceptorRef scoped :
         interceptorStore.listInterceptorRefsForBaseServer(sid)) {
       if (scoped == null) continue;
       String scopeServerId = InterceptorScope.normalizeScopeServerId(scoped.serverId());

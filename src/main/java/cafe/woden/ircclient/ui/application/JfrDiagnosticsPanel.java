@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.application;
 
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.util.MigConstraints;
@@ -77,7 +77,7 @@ public final class JfrDiagnosticsPanel extends JPanel {
   private static final int COL_TYPE = 2;
   private static final int COL_SUMMARY = 3;
 
-  private final JfrRuntimeEventsService service;
+  private final JfrRuntimeEventsPort service;
   private final PropertyChangeListener stateListener = __ -> refreshOnEdt();
   private final RuntimeEventsTableModel model = new RuntimeEventsTableModel();
   private final JTable table = new JTable(model);
@@ -114,7 +114,7 @@ public final class JfrDiagnosticsPanel extends JPanel {
     return MESSAGES.text(code, args);
   }
 
-  public JfrDiagnosticsPanel(JfrRuntimeEventsService service) {
+  public JfrDiagnosticsPanel(JfrRuntimeEventsPort service) {
     super(new BorderLayout(0, 8));
     this.service = service;
 
@@ -415,7 +415,7 @@ public final class JfrDiagnosticsPanel extends JPanel {
       return;
     }
 
-    JfrRuntimeEventsService.StatusSnapshot s = service.statusSnapshot();
+    JfrRuntimeEventsPort.StatusSnapshot s = service.statusSnapshot();
     syncingControls = true;
     try {
       enabledCheck.setSelected(s.enabled());
@@ -438,9 +438,9 @@ public final class JfrDiagnosticsPanel extends JPanel {
         cpuPercent,
         cpuPercent >= 90,
         false);
-    cpuMachineValue.setText(JfrRuntimeEventsService.formatRatio(s.cpuMachineTotalRatio()));
-    cpuJvmUserValue.setText(JfrRuntimeEventsService.formatRatio(s.cpuJvmUserRatio()));
-    cpuJvmSystemValue.setText(JfrRuntimeEventsService.formatRatio(s.cpuJvmSystemRatio()));
+    cpuMachineValue.setText(JfrRuntimeEventsPort.formatRatio(s.cpuMachineTotalRatio()));
+    cpuJvmUserValue.setText(JfrRuntimeEventsPort.formatRatio(s.cpuJvmUserRatio()));
+    cpuJvmSystemValue.setText(JfrRuntimeEventsPort.formatRatio(s.cpuJvmSystemRatio()));
     cpuSampleValue.setText(formatInstant(s.lastCpuSampleAt()));
 
     int heapPercent = s.runtimeHeapPercent();

@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.servertree.state;
 
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import java.util.Map;
@@ -14,7 +14,7 @@ import javax.swing.tree.DefaultMutableTreeNode;
 public final class ServerTreeServerStateCleaner {
 
   public interface Context {
-    InterceptorStore interceptorStore();
+    InterceptorStorePort interceptorStore();
 
     void clearHoveredServer(String serverId);
 
@@ -30,7 +30,7 @@ public final class ServerTreeServerStateCleaner {
   }
 
   public static Context context(
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       Consumer<String> clearHoveredServer,
       Consumer<String> removeServerRuntime,
       Consumer<String> clearChannelState,
@@ -45,7 +45,7 @@ public final class ServerTreeServerStateCleaner {
     Objects.requireNonNull(typingActivityNodes, "typingActivityNodes");
     return new Context() {
       @Override
-      public InterceptorStore interceptorStore() {
+      public InterceptorStorePort interceptorStore() {
         return interceptorStore;
       }
 
@@ -86,7 +86,7 @@ public final class ServerTreeServerStateCleaner {
     String sid = Objects.toString(serverId, "").trim();
     if (sid.isEmpty()) return;
 
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore != null) {
       try {
         interceptorStore.clearServerHits(sid);

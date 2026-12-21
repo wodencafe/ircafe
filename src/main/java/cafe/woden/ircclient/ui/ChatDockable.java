@@ -2,6 +2,7 @@ package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
 import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
+import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.UserActionRequest;
 import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
@@ -14,13 +15,13 @@ import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.dcc.api.DccTransferQueryPort;
-import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
-import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.api.ApplicationDiagnosticsPort;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.SpringRuntimeEventsPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.irc.port.IrcTypingPort;
 import cafe.woden.ircclient.irc.roster.UserListPort;
@@ -28,7 +29,6 @@ import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.monitor.MonitorListService;
 import cafe.woden.ircclient.net.ProxyPlan;
 import cafe.woden.ircclient.net.ServerProxyResolver;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
@@ -179,7 +179,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final DccTransfersPanel dccTransfersPanel;
   private final MonitorPanel monitorPanel = new MonitorPanel();
   private final LogViewerPanel logViewerPanel;
-  private final InterceptorStore interceptorStore;
+  private final InterceptorStorePort interceptorStore;
   private final InterceptorPanel interceptorPanel;
   private final RuntimeEventsPanel appUnhandledErrorsPanel;
   private final RuntimeEventsPanel appAssertjPanel;
@@ -248,7 +248,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       IgnoreListCommandPort ignoreListCommands,
       IgnoreStatusPort ignoreStatus,
       IgnoreListDialog ignoreListDialog,
-      MonitorListService monitorListService,
+      MonitorRosterPort monitorRoster,
       UserListPort userListStore,
       UserListDockable usersDock,
       NickContextMenuFactory nickContextMenuFactory,
@@ -260,12 +260,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       ChannelMetadataPort channelMetadata,
       ChatLogViewerService chatLogViewerService,
       ChatRedactionAuditService redactionAuditService,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       DccTransferQueryPort dccTransferStore,
       TerminalDockable terminalDockable,
-      @Lazy ApplicationDiagnosticsService applicationDiagnosticsService,
-      JfrRuntimeEventsService jfrRuntimeEventsService,
-      SpringRuntimeEventsService springRuntimeEventsService,
+      @Lazy ApplicationDiagnosticsPort applicationDiagnosticsService,
+      JfrRuntimeEventsPort jfrRuntimeEventsService,
+      SpringRuntimeEventsPort springRuntimeEventsService,
       InstalledPluginsPort installedPluginsPort,
       SlashCommandPresentationCatalog slashCommandPresentationCatalog,
       UiSettingsBus settingsBus,
@@ -332,7 +332,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             userListStore,
             usersDock,
             ignoreListDialog,
-            monitorListService,
+            monitorRoster,
             dccTransferStore,
             chatLogViewerService,
             activationBus,
@@ -415,7 +415,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createAssertjEventsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.assertj.title"),
         message("chatDock.runtime.assertj.subtitle"),
@@ -435,7 +435,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createUnhandledErrorsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.unhandledErrors.title"),
         message("chatDock.runtime.unhandledErrors.subtitle"),
@@ -455,7 +455,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createJhiccupEventsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.jhiccup.title"),
         message("chatDock.runtime.jhiccup.subtitle"),
@@ -475,7 +475,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createSpringEventsPanel(
-      SpringRuntimeEventsService springRuntimeEventsService) {
+      SpringRuntimeEventsPort springRuntimeEventsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.springEvents.title"),
         message("chatDock.runtime.springEvents.subtitle"),
@@ -503,7 +503,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private InboundDedupDiagnosticsPanel createInboundDedupPanel(
-      SpringRuntimeEventsService springRuntimeEventsService) {
+      SpringRuntimeEventsPort springRuntimeEventsService) {
     return new InboundDedupDiagnosticsPanel(
         () ->
             springRuntimeEventsService != null
@@ -591,7 +591,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       UserListPort userListStore,
       UserListDockable usersDock,
       IgnoreListDialog ignoreListDialog,
-      MonitorListService monitorListService,
+      MonitorRosterPort monitorRoster,
       DccTransferQueryPort dccTransferStore,
       ChatLogViewerService chatLogViewerService,
       TargetActivationBus activationBus,
@@ -609,7 +609,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             modeRoutingState);
     channelListCoordinator.bind(disposables);
     ChatMonitorCoordinator monitorCoordinator =
-        new ChatMonitorCoordinator(monitorPanel, monitorListService, () -> activeTarget);
+        new ChatMonitorCoordinator(monitorPanel, monitorRoster, () -> activeTarget);
     DccTransfersPanel dccTransfersPanel =
         createDccTransfersPanel(dccTransferStore, activationBus, outboundBus);
     configureMonitorPanelCommandEmission(activationBus, outboundBus);

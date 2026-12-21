@@ -80,9 +80,9 @@ import cafe.woden.ircclient.diagnostics.AssertjSwingDiagnosticsService;
 import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
 import cafe.woden.ircclient.diagnostics.JfrSnapshotSummarizer;
 import cafe.woden.ircclient.diagnostics.JhiccupDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.diagnostics.RuntimeJfrService;
 import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.ignore.InboundIgnorePolicy;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
@@ -610,9 +610,9 @@ class SpringModulithIncrementalAdoptionTest {
             "config::properties",
             "config::servers",
             "dcc::api",
-            "diagnostics",
+            "diagnostics::api",
             "ignore::api",
-            "interceptors",
+            "interceptors::api",
             "irc",
             "irc::backend",
             "irc::ircv3",
@@ -626,7 +626,6 @@ class SpringModulithIncrementalAdoptionTest {
             "logging::history",
             "logging::viewer",
             "model",
-            "monitor",
             "net",
             "notifications::api",
             "notify::api",

@@ -367,6 +367,36 @@ class ArchitectureGuardrailsTest {
               "history loaders should use history and nickname ports instead of the full IRC client");
 
   @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_interceptors_module_internals =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.interceptors..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.interceptors")
+          .because("interceptor state is reached through interceptors::api or app::api ports");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_diagnostics_module_internals =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.diagnostics..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.diagnostics")
+          .because("diagnostics services are reached through diagnostics::api ports");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_monitor_module =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.monitor..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.monitor..")
+          .because("the monitor roster is reached through app::api ports, not its services");
+
+  @ArchTest
   static final ArchRule monitor_should_not_depend_on_broad_irc_client =
       noClasses()
           .that()

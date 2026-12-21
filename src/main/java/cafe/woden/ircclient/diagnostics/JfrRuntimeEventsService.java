@@ -4,6 +4,8 @@ import cafe.woden.ircclient.config.api.DiagnosticsRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.InstalledPluginProblem;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.plugin.spi.InstalledPluginDescriptor;
 import cafe.woden.ircclient.util.VirtualThreads;
 import com.sun.management.HotSpotDiagnosticMXBean;
@@ -66,9 +68,8 @@ import org.springframework.stereotype.Service;
 @Service
 @Lazy(false)
 @ApplicationLayer
-public class JfrRuntimeEventsService {
+public class JfrRuntimeEventsService implements JfrRuntimeEventsPort {
   private static final Logger log = LoggerFactory.getLogger(JfrRuntimeEventsService.class);
-  public static final String PROP_STATE = "jfrRuntimeState";
   private static final int MAX_EVENTS = 1200;
   private static final Duration GC_WINDOW = Duration.ofMinutes(2);
   private static final double GC_ALERT_EVENTS_PER_MINUTE = 10.0d;
@@ -196,6 +197,7 @@ public class JfrRuntimeEventsService {
     fireStateChanged();
   }
 
+  @Override
   public synchronized List<RuntimeDiagnosticEvent> recentEvents(int limit) {
     int max = Math.max(1, Math.min(2000, limit));
     if (events.isEmpty()) return List.of();
@@ -207,12 +209,14 @@ public class JfrRuntimeEventsService {
     return List.copyOf(out);
   }
 
+  @Override
   public synchronized void clearEvents() {
     if (events.isEmpty()) return;
     events.clear();
     fireStateChanged();
   }
 
+  @Override
   public synchronized boolean removeEvent(RuntimeDiagnosticEvent event) {
     if (event == null || events.isEmpty()) return false;
     boolean removed = events.removeFirstOccurrence(event);
@@ -222,10 +226,12 @@ public class JfrRuntimeEventsService {
     return removed;
   }
 
+  @Override
   public synchronized boolean isEnabled() {
     return enabled;
   }
 
+  @Override
   public synchronized void setEnabled(boolean enabled) {
     if (this.enabled == enabled) return;
     this.enabled = enabled;
@@ -257,10 +263,12 @@ public class JfrRuntimeEventsService {
     fireStateChanged();
   }
 
+  @Override
   public synchronized boolean isTableLoggingPaused() {
     return tableLoggingPaused;
   }
 
+  @Override
   public synchronized void setTableLoggingPaused(boolean paused) {
     if (tableLoggingPaused == paused) return;
     tableLoggingPaused = paused;
@@ -276,6 +284,7 @@ public class JfrRuntimeEventsService {
     fireStateChanged();
   }
 
+  @Override
   public synchronized StatusSnapshot statusSnapshot() {
     Instant now = Instant.now();
     pruneGcWindowLocked(now);
@@ -301,6 +310,7 @@ public class JfrRuntimeEventsService {
         lastGcEventAt);
   }
 
+  @Override
   public void requestImmediateRefresh() {
     captureRuntimeSample();
   }
@@ -309,6 +319,7 @@ public class JfrRuntimeEventsService {
     return captureMemoryDiagnosticsBundle(true);
   }
 
+  @Override
   public MemoryDiagnosticsExportReport captureMemoryDiagnosticsBundle(boolean includeHeapDump) {
     Instant startedAt = Instant.now();
     String baseName = "ircafe-memory-bundle-" + EXPORT_TS_FMT.format(startedAt);
@@ -381,11 +392,13 @@ public class JfrRuntimeEventsService {
     }
   }
 
+  @Override
   public void addStateListener(PropertyChangeListener listener) {
     if (listener == null) return;
     stateChanges.addPropertyChangeListener(listener);
   }
 
+  @Override
   public void removeStateListener(PropertyChangeListener listener) {
     if (listener == null) return;
     stateChanges.removePropertyChangeListener(listener);
@@ -1087,8 +1100,7 @@ public class JfrRuntimeEventsService {
   }
 
   public static String formatRatio(Double ratio) {
-    if (ratio == null) return "n/a";
-    return String.format(Locale.ROOT, "%.1f%%", ratio * 100.0d);
+    return JfrRuntimeEventsPort.formatRatio(ratio);
   }
 
   private static String summarizeThrowable(Throwable t) {
@@ -1108,25 +1120,5 @@ public class JfrRuntimeEventsService {
     return sw.toString();
   }
 
-  public record StatusSnapshot(
-      boolean enabled,
-      boolean tableLoggingPaused,
-      boolean streamActive,
-      Instant lastCpuSampleAt,
-      Double cpuJvmUserRatio,
-      Double cpuJvmSystemRatio,
-      Double cpuMachineTotalRatio,
-      Instant lastRuntimeSampleAt,
-      long runtimeUsedBytes,
-      long runtimeCommittedBytes,
-      long runtimeMaxBytes,
-      int runtimeHeapPercent,
-      int gcEventsInWindow,
-      double gcEventsPerMinute,
-      boolean gcAlert,
-      Instant lastGcEventAt) {}
-
   private record HistogramEntry(String className, long instances, long bytes) {}
-
-  public record MemoryDiagnosticsExportReport(Path bundlePath, String summary, boolean success) {}
 }

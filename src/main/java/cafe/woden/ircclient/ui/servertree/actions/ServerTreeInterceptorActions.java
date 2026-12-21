@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.servertree.actions;
 
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -25,7 +25,7 @@ public final class ServerTreeInterceptorActions {
   public interface Context {
     Component ownerComponent();
 
-    InterceptorStore interceptorStore();
+    InterceptorStorePort interceptorStore();
 
     String interceptorsGroupLabel();
 
@@ -44,7 +44,7 @@ public final class ServerTreeInterceptorActions {
 
   public static Context context(
       Component ownerComponent,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       String interceptorsGroupLabel,
       Consumer<TargetRef> ensureNode,
       Consumer<TargetRef> selectTarget,
@@ -65,7 +65,7 @@ public final class ServerTreeInterceptorActions {
       }
 
       @Override
-      public InterceptorStore interceptorStore() {
+      public InterceptorStorePort interceptorStore() {
         return interceptorStore;
       }
 
@@ -110,7 +110,7 @@ public final class ServerTreeInterceptorActions {
 
   public void promptAndAddInterceptor(Context context, String serverId) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null) return;
     String scopeServerId = normalizeScopeServerId(serverId);
     String baseServerId = baseServerId(scopeServerId);
@@ -147,7 +147,7 @@ public final class ServerTreeInterceptorActions {
 
   public void promptRenameInterceptor(Context context, TargetRef ref, String currentLabel) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null || ref == null || !ref.isInterceptor()) return;
 
     String sid = normalizeScopeServerId(InterceptorScope.scopedServerIdForTarget(ref));
@@ -184,7 +184,7 @@ public final class ServerTreeInterceptorActions {
 
   public void setInterceptorEnabled(Context context, TargetRef ref, boolean enabled) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null || ref == null || !ref.isInterceptor()) return;
 
     String sid = normalizeScopeServerId(InterceptorScope.scopedServerIdForTarget(ref));
@@ -207,7 +207,7 @@ public final class ServerTreeInterceptorActions {
 
   public void confirmDeleteInterceptor(Context context, TargetRef ref, String label) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null || ref == null || !ref.isInterceptor()) return;
 
     String sid = normalizeScopeServerId(InterceptorScope.scopedServerIdForTarget(ref));
@@ -241,7 +241,7 @@ public final class ServerTreeInterceptorActions {
 
   public void refreshInterceptorNodeLabel(Context context, String serverId, String interceptorId) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null) return;
 
     String sid = normalizeScopeServerId(serverId);
@@ -279,7 +279,7 @@ public final class ServerTreeInterceptorActions {
 
   public void refreshInterceptorGroupCount(Context context, String serverId) {
     Context in = Objects.requireNonNull(context, "context");
-    InterceptorStore interceptorStore = in.interceptorStore();
+    InterceptorStorePort interceptorStore = in.interceptorStore();
     if (interceptorStore == null) return;
 
     String sid = normalizeScopeServerId(serverId);

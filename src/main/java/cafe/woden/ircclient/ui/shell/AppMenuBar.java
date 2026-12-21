@@ -5,7 +5,7 @@ import cafe.woden.ircclient.app.api.ActiveTargetPort;
 import cafe.woden.ircclient.config.api.MemoryUsageRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.UiProperties;
-import cafe.woden.ircclient.diagnostics.RuntimeJfrService;
+import cafe.woden.ircclient.diagnostics.api.RuntimeJfrPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
@@ -154,7 +154,7 @@ public class AppMenuBar extends JMenuBar {
   private final TrayNotificationService trayNotificationService;
   private final PushyNotificationPort pushyNotificationService;
   private final NotificationSoundPort notificationSoundService;
-  private final RuntimeJfrService runtimeJfrService;
+  private final RuntimeJfrPort runtimeJfrService;
   private final ThemeManager themeManager;
   private final ChatDockable chat;
   private final ServerTreeDockable serverTree;
@@ -199,7 +199,7 @@ public class AppMenuBar extends JMenuBar {
       TrayNotificationService trayNotificationService,
       PushyNotificationPort pushyNotificationService,
       NotificationSoundPort notificationSoundService,
-      RuntimeJfrService runtimeJfrService,
+      RuntimeJfrPort runtimeJfrService,
       ServerDialogs serverDialogs,
       UiMessages messages,
       UiProperties uiProps,
@@ -1755,7 +1755,7 @@ public class AppMenuBar extends JMenuBar {
   private String captureJfrSnapshotReport() {
     try {
       if (runtimeJfrService != null) {
-        RuntimeJfrService.SnapshotReport snapshot = runtimeJfrService.captureSnapshot();
+        RuntimeJfrPort.SnapshotReport snapshot = runtimeJfrService.captureSnapshot();
         return snapshot != null
             ? snapshot.summary()
             : message("app.menu.memory.jfr.snapshot.noData");
