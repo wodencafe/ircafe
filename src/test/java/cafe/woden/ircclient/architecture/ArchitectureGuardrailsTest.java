@@ -398,6 +398,17 @@ class ArchitectureGuardrailsTest {
           .because("pushy and sound settings are reached through the notify::api-* ports");
 
   @ArchTest
+  static final ArchRule non_irc_modules_should_not_depend_on_bouncer_backend_packages =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("cafe.woden.ircclient.irc.soju..", "cafe.woden.ircclient.irc.znc..")
+          .because(
+              "backend-specific bouncer stores are reached through bouncer::api by their backend id");
+
+  @ArchTest
   static final ArchRule ui_should_not_depend_on_bouncer_module_internals =
       noClasses()
           .that()

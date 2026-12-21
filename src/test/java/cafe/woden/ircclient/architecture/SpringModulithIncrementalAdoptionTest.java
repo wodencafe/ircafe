@@ -621,8 +621,6 @@ class SpringModulithIncrementalAdoptionTest {
             "irc::quassel-control",
             "irc::roster",
             "irc::runtime",
-            "irc::soju",
-            "irc::znc",
             "logging::history",
             "logging::viewer",
             "model",

@@ -8,8 +8,8 @@ import org.jmolecules.architecture.layered.ApplicationLayer;
 @ApplicationLayer
 public interface BouncerAutoConnectStore {
 
-  /** Bean name of the store for bouncers without a backend-specific one. */
-  String GENERIC_BEAN_NAME = "genericBouncerAutoConnectStore";
+  /** The bouncer backend whose networks this store holds preferences for, e.g. {@code soju}. */
+  String backendId();
 
   /** Emits the full rule set, keyed by bouncer server id then network name, on every change. */
   Flowable<Map<String, Map<String, Boolean>>> updates();

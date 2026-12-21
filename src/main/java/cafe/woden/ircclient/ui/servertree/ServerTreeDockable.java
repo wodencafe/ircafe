@@ -15,8 +15,6 @@ import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
-import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
-import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
@@ -400,11 +398,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       ServerCatalog serverCatalog,
       ServerTreeRuntimeConfigPort runtimeConfig,
       LogProperties logProps,
-      @org.springframework.beans.factory.annotation.Qualifier(
-              BouncerAutoConnectStore.GENERIC_BEAN_NAME)
-          BouncerAutoConnectStore genericAutoConnect,
-      SojuAutoConnectStore sojuAutoConnect,
-      ZncAutoConnectStore zncAutoConnect,
+      List<BouncerAutoConnectStore> autoConnectStores,
       ConnectButton connectBtn,
       DisconnectButton disconnectBtn,
       NotificationStorePort notificationStore,
@@ -577,7 +571,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             PROP_APPLICATION_ROOT_VISIBLE,
             initialApplicationRootVisible(runtimeConfig));
     Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId =
-        createAutoConnectStoreByBackendId(genericAutoConnect, sojuAutoConnect, zncAutoConnect);
+        createAutoConnectStoreByBackendId(autoConnectStores);
     this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
     this.serverLabelPolicyContext =
         ServerTreeServerLabelPolicy.context(
@@ -1218,9 +1212,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         serverCatalog,
         notificationStore,
         interceptorStore,
-        sojuAutoConnect,
-        zncAutoConnect,
-        genericAutoConnect);
+        autoConnectStoreByBackendId);
 
     settingsSynchronizer.bindListeners();
     this.interactionSetupCoordinator =
@@ -2062,18 +2054,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private static Map<String, BouncerAutoConnectStore> createAutoConnectStoreByBackendId(
-      BouncerAutoConnectStore genericAutoConnect,
-      SojuAutoConnectStore sojuAutoConnect,
-      ZncAutoConnectStore zncAutoConnect) {
+      List<BouncerAutoConnectStore> autoConnectStores) {
     Map<String, BouncerAutoConnectStore> stores = new LinkedHashMap<>();
-    if (sojuAutoConnect != null) {
-      stores.put(ServerTreeBouncerBackends.SOJU, sojuAutoConnect);
-    }
-    if (zncAutoConnect != null) {
-      stores.put(ServerTreeBouncerBackends.ZNC, zncAutoConnect);
-    }
-    if (genericAutoConnect != null) {
-      stores.put(ServerTreeBouncerBackends.GENERIC, genericAutoConnect);
+    if (autoConnectStores == null) return stores;
+    for (BouncerAutoConnectStore store : autoConnectStores) {
+      if (store == null) continue;
+      String backendId = normalizeBackendId(store.backendId());
+      if (!backendId.isEmpty()) stores.putIfAbsent(backendId, store);
     }
     return stores;
   }

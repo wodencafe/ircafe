@@ -71,9 +71,10 @@ class ServerTreeExternalStreamBinderTest {
         serverCatalog,
         notificationStore,
         interceptorStore,
-        sojuAutoConnect,
-        zncAutoConnect,
-        genericAutoConnect);
+        Map.of(
+            ServerTreeBouncerBackends.SOJU, sojuAutoConnect,
+            ServerTreeBouncerBackends.ZNC, zncAutoConnect,
+            ServerTreeBouncerBackends.GENERIC, genericAutoConnect));
 
     List<ServerEntry> updatedServers = List.of(serverEntry("oftc"));
     serverUpdates.onNext(updatedServers);
