@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.ignore;
 
 import cafe.woden.ircclient.ignore.api.IgnoreLevels;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.ignore.api.IgnoreTextPatternMode;
 import cafe.woden.ircclient.irc.roster.UserListPort;
 import cafe.woden.ircclient.model.TargetRef;
@@ -17,16 +18,7 @@ import org.springframework.stereotype.Component;
 /** Centralized ignore matching service. */
 @Component
 @ApplicationLayer
-public class IgnoreStatusService {
-
-  /**
-   * @param hard whether sender is hard-ignored
-   * @param soft whether sender is soft-ignored
-   * @param usedHostmask whether matching was done against a useful hostmask
-   * @param hostmaskUsed the useful hostmask used for matching (may be blank when
-   *     usedHostmask=false)
-   */
-  public record Status(boolean hard, boolean soft, boolean usedHostmask, String hostmaskUsed) {}
+public class IgnoreStatusService implements IgnoreStatusPort {
 
   private record Masks(
       List<String> hardMasks,
@@ -90,7 +82,7 @@ public class IgnoreStatusService {
                 ignoreListService.hardMaskReplies(s)));
   }
 
-  /** Compute ignore status for a sender. */
+  @Override
   public Status status(String serverId, String nick, String hostmask) {
     return status(serverId, nick, hostmask, List.of());
   }
@@ -204,6 +196,7 @@ public class IgnoreStatusService {
     return new Status(hard, soft, useHostmask, useHostmask ? hm : "");
   }
 
+  @Override
   public String bestSeedForMask(String serverId, String nick, String hostmask) {
     Status st = status(serverId, nick, hostmask);
     if (st.usedHostmask() && st.hostmaskUsed() != null && !st.hostmaskUsed().isBlank()) {

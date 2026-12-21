@@ -1,7 +1,8 @@
 package cafe.woden.ircclient.ui.coordinator;
 
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.irc.roster.UserListPort;
 import cafe.woden.ircclient.model.TargetRef;
@@ -20,22 +21,22 @@ public final class ChatNickContextCoordinator {
 
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
-  private final IgnoreListService ignoreListService;
-  private final IgnoreStatusService ignoreStatusService;
+  private final IgnoreListCommandPort ignoreListCommands;
+  private final IgnoreStatusPort ignoreStatus;
   private final UserListPort userListStore;
   private final NickContextMenuFactory.NickContextMenu nickContextMenu;
   private final Supplier<TargetRef> activeTargetSupplier;
   private final Component dialogParent;
 
   public ChatNickContextCoordinator(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       UserListPort userListStore,
       NickContextMenuFactory.NickContextMenu nickContextMenu,
       Supplier<TargetRef> activeTargetSupplier,
       Component dialogParent) {
-    this.ignoreListService = ignoreListService;
-    this.ignoreStatusService = ignoreStatusService;
+    this.ignoreListCommands = ignoreListCommands;
+    this.ignoreStatus = ignoreStatus;
     this.userListStore = Objects.requireNonNull(userListStore, "userListStore");
     this.nickContextMenu = Objects.requireNonNull(nickContextMenu, "nickContextMenu");
     this.activeTargetSupplier =
@@ -61,10 +62,10 @@ public final class ChatNickContextCoordinator {
     NickInfo nickInfo = findNickInfo(target, normalizedNick);
     String hostmask = Objects.toString(nickInfo == null ? "" : nickInfo.hostmask(), "").trim();
 
-    IgnoreStatusService.Status status =
-        (ignoreStatusService == null)
-            ? new IgnoreStatusService.Status(false, false, false, "")
-            : ignoreStatusService.status(sid, normalizedNick, hostmask);
+    IgnoreStatusPort.Status status =
+        (ignoreStatus == null)
+            ? new IgnoreStatusPort.Status(false, false, false, "")
+            : ignoreStatus.status(sid, normalizedNick, hostmask);
 
     return nickContextMenu.forNick(
         target,
@@ -73,7 +74,7 @@ public final class ChatNickContextCoordinator {
   }
 
   public void promptIgnore(TargetRef target, String nick, boolean removing, boolean soft) {
-    if (ignoreListService == null) return;
+    if (ignoreListCommands == null) return;
     if (target == null) return;
     String sid = ignoreScopeServerId(target);
     if (sid.isEmpty()) return;
@@ -84,10 +85,10 @@ public final class ChatNickContextCoordinator {
     NickInfo nickInfo = findNickInfo(target, normalizedNick);
     String hostmask = Objects.toString(nickInfo == null ? "" : nickInfo.hostmask(), "").trim();
     String seedBase =
-        (ignoreStatusService == null)
+        (ignoreStatus == null)
             ? normalizedNick
-            : ignoreStatusService.bestSeedForMask(sid, normalizedNick, hostmask);
-    String seed = IgnoreListService.normalizeMaskOrNickToHostmask(seedBase);
+            : ignoreStatus.bestSeedForMask(sid, normalizedNick, hostmask);
+    String seed = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(seedBase);
 
     String title = ignorePromptTitle(removing, soft);
     String message = ignorePromptMessage(removing, soft, normalizedNick, seed);
@@ -106,11 +107,13 @@ public final class ChatNickContextCoordinator {
     if (soft) {
       changed =
           removing
-              ? ignoreListService.removeSoftMask(sid, seed)
-              : ignoreListService.addSoftMask(sid, seed);
+              ? ignoreListCommands.removeSoftMask(sid, seed)
+              : ignoreListCommands.addSoftMask(sid, seed);
     } else {
       changed =
-          removing ? ignoreListService.removeMask(sid, seed) : ignoreListService.addMask(sid, seed);
+          removing
+              ? ignoreListCommands.removeMask(sid, seed)
+              : ignoreListCommands.addMask(sid, seed);
     }
 
     if (!changed) {

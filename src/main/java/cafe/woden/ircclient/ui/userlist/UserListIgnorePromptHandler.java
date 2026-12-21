@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.userlist;
 
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreMaskMatcher;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -17,33 +17,31 @@ import org.springframework.stereotype.Component;
 @Component
 @InterfaceLayer
 public final class UserListIgnorePromptHandler {
-  private final IgnoreListService ignoreListService;
-  private final IgnoreStatusService ignoreStatusService;
+  private final IgnoreListCommandPort ignoreListCommands;
+  private final IgnoreStatusPort ignoreStatus;
   private final Dialogs dialogs;
   private final UiMessages messages;
 
   @Autowired
   public UserListIgnorePromptHandler(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       UiMessages messages) {
-    this(ignoreListService, ignoreStatusService, new JOptionPaneDialogs(), messages);
+    this(ignoreListCommands, ignoreStatus, new JOptionPaneDialogs(), messages);
   }
 
   UserListIgnorePromptHandler(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
-      Dialogs dialogs) {
-    this(ignoreListService, ignoreStatusService, dialogs, UiMessages.bundledDefaults());
+      IgnoreListCommandPort ignoreListCommands, IgnoreStatusPort ignoreStatus, Dialogs dialogs) {
+    this(ignoreListCommands, ignoreStatus, dialogs, UiMessages.bundledDefaults());
   }
 
   UserListIgnorePromptHandler(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       Dialogs dialogs,
       UiMessages messages) {
-    this.ignoreListService = ignoreListService;
-    this.ignoreStatusService = ignoreStatusService;
+    this.ignoreListCommands = ignoreListCommands;
+    this.ignoreStatus = ignoreStatus;
     this.dialogs = dialogs;
     this.messages = Objects.requireNonNull(messages, "messages");
   }
@@ -62,10 +60,10 @@ public final class UserListIgnorePromptHandler {
 
       String hostmask = nickInfo == null ? "" : Objects.toString(nickInfo.hostmask(), "").trim();
       String seedBase =
-          (ignoreStatusService == null)
-              ? (IgnoreMaskMatcher.isUsefulHostmask(hostmask) ? hostmask : normalizedNick)
-              : ignoreStatusService.bestSeedForMask(active.serverId(), normalizedNick, hostmask);
-      String seed = IgnoreListService.normalizeMaskOrNickToHostmask(seedBase);
+          (ignoreStatus == null)
+              ? (IgnoreMaskNormalizer.isUsefulHostmask(hostmask) ? hostmask : normalizedNick)
+              : ignoreStatus.bestSeedForMask(active.serverId(), normalizedNick, hostmask);
+      String seed = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(seedBase);
       IgnoreDialogCopy copy = dialogCopy(removing, soft);
       java.awt.Component owner = dialogOwner(parent);
 
@@ -75,7 +73,7 @@ public final class UserListIgnorePromptHandler {
       if (arg.isEmpty()) return false;
 
       boolean changed = applyChange(active.serverId(), arg, removing, soft);
-      String stored = IgnoreListService.normalizeMaskOrNickToHostmask(arg);
+      String stored = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(arg);
       dialogs.showInfo(owner, resultMessage(changed, stored, removing, soft), copy.title());
       return true;
     } catch (Exception ignored) {
@@ -86,14 +84,14 @@ public final class UserListIgnorePromptHandler {
   private boolean applyChange(String serverId, String arg, boolean removing, boolean soft) {
     if (removing) {
       if (soft) {
-        return ignoreListService != null && ignoreListService.removeSoftMask(serverId, arg);
+        return ignoreListCommands != null && ignoreListCommands.removeSoftMask(serverId, arg);
       }
-      return ignoreListService != null && ignoreListService.removeMask(serverId, arg);
+      return ignoreListCommands != null && ignoreListCommands.removeMask(serverId, arg);
     }
     if (soft) {
-      return ignoreListService != null && ignoreListService.addSoftMask(serverId, arg);
+      return ignoreListCommands != null && ignoreListCommands.addSoftMask(serverId, arg);
     }
-    return ignoreListService != null && ignoreListService.addMask(serverId, arg);
+    return ignoreListCommands != null && ignoreListCommands.addMask(serverId, arg);
   }
 
   private String resultMessage(boolean changed, String stored, boolean removing, boolean soft) {

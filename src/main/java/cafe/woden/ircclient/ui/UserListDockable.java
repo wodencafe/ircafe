@@ -2,8 +2,8 @@ package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.UserActionRequest;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
@@ -82,9 +82,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
   private final TargetActivationBus activationBus;
   private final OutboundLineBus outboundBus;
 
-  private final IgnoreListService ignoreListService;
+  private final IgnoreListQueryPort ignoreListQueries;
 
-  private final IgnoreStatusService ignoreStatusService;
+  private final IgnoreStatusPort ignoreStatus;
   private final NickContextMenuFactory.NickContextMenu nickContextMenu;
   private final JScrollPane scroll;
   private final DccActionCoordinator dccActionCoordinator;
@@ -102,9 +102,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
       NickColorService nickColors,
       NickColorSettingsBus nickColorSettingsBus,
       UiSettingsBus settingsBus,
-      IgnoreListService ignoreListService,
+      IgnoreListQueryPort ignoreListQueries,
       IgnoreListDialog ignoreDialog,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreStatusPort ignoreStatus,
       TargetActivationBus activationBus,
       OutboundLineBus outboundBus,
       NickContextMenuFactory nickContextMenuFactory,
@@ -116,9 +116,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     this.nickColorSettingsBus = nickColorSettingsBus;
     this.settingsBus = settingsBus;
 
-    this.ignoreListService = ignoreListService;
+    this.ignoreListQueries = ignoreListQueries;
     this.tooltipBuilder = Objects.requireNonNull(tooltipBuilder, "tooltipBuilder");
-    this.ignoreStatusService = ignoreStatusService;
+    this.ignoreStatus = ignoreStatus;
     this.ignorePromptHandler = Objects.requireNonNull(ignorePromptHandler, "ignorePromptHandler");
     this.activationBus = activationBus;
     this.outboundBus = outboundBus;
@@ -230,9 +230,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
       this.settingsBus.addListener(uiSettingsListener);
       closeables.addCleanup(() -> this.settingsBus.removeListener(uiSettingsListener));
     }
-    if (ignoreListService != null) {
+    if (ignoreListQueries != null) {
       var d =
-          ignoreListService
+          ignoreListQueries
               .changes()
               .observeOn(SwingEdt.scheduler())
               .subscribe(
@@ -383,8 +383,8 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private UserListNickCellRenderer.IgnoreMark ignoreMark(NickInfo ni) {
-    if (ignoreListService == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
-    if (ignoreStatusService == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
+    if (ignoreListQueries == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
+    if (ignoreStatus == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
     if (ni == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
     if (active == null || active.serverId() == null || active.serverId().isBlank())
       return new UserListNickCellRenderer.IgnoreMark(false, false);
@@ -394,7 +394,7 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     if (nick.isEmpty() && hostmask.isEmpty())
       return new UserListNickCellRenderer.IgnoreMark(false, false);
 
-    IgnoreStatusService.Status st = ignoreStatusService.status(active.serverId(), nick, hostmask);
+    IgnoreStatusPort.Status st = ignoreStatus.status(active.serverId(), nick, hostmask);
     return new UserListNickCellRenderer.IgnoreMark(st.hard(), st.soft());
   }
 

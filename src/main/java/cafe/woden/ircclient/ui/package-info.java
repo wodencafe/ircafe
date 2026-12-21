@@ -16,7 +16,6 @@
       "config::api",
       "dcc::api",
       "diagnostics",
-      "ignore",
       "ignore::api",
       "interceptors",
       "irc",

@@ -611,7 +611,6 @@ class SpringModulithIncrementalAdoptionTest {
             "config::servers",
             "dcc::api",
             "diagnostics",
-            "ignore",
             "ignore::api",
             "interceptors",
             "irc",

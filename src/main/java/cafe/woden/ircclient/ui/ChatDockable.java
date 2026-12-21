@@ -18,8 +18,8 @@ import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
 import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
 import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.interceptors.InterceptorStore;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.irc.port.IrcTypingPort;
@@ -245,8 +245,8 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       BackendUiProfileProvider backendUiProfileProvider,
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
       ActiveInputRouter activeInputRouter,
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       IgnoreListDialog ignoreListDialog,
       MonitorListService monitorListService,
       UserListPort userListStore,
@@ -313,7 +313,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
     this.nickContextMenu = createNickContextMenu(nickContextMenuFactory);
     this.nickContextCoordinator =
-        createNickContextCoordinator(ignoreListService, ignoreStatusService, userListStore);
+        createNickContextCoordinator(ignoreListCommands, ignoreStatus, userListStore);
 
     TopicCoordinatorBundle topicBundle =
         createTopicCoordinatorBundle(notificationStore, channelMetadata);
@@ -1006,12 +1006,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private ChatNickContextCoordinator createNickContextCoordinator(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       UserListPort userListStore) {
     return new ChatNickContextCoordinator(
-        ignoreListService,
-        ignoreStatusService,
+        ignoreListCommands,
+        ignoreStatus,
         userListStore,
         this.nickContextMenu,
         () -> activeTarget,

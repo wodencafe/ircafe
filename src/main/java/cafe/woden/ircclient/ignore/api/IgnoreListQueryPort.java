@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.ignore.api;
 
+import io.reactivex.rxjava3.core.Flowable;
 import java.util.List;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
@@ -8,6 +9,22 @@ import org.jmolecules.architecture.layered.ApplicationLayer;
 @ApplicationLayer
 @SecondaryPort
 public interface IgnoreListQueryPort {
+
+  enum ListKind {
+    IGNORE,
+    SOFT_IGNORE
+  }
+
+  record Change(String serverId, ListKind kind) {}
+
+  /** Emits once for every change to a server's hard or soft ignore list. */
+  Flowable<Change> changes();
+
+  /** Whether hard-ignore rules also drop CTCP requests from matching senders. */
+  boolean hardIgnoreIncludesCtcp();
+
+  /** Whether soft-ignore rules also apply to CTCP requests from matching senders. */
+  boolean softIgnoreIncludesCtcp();
 
   List<String> listMasks(String serverId);
 

@@ -9,6 +9,10 @@ import org.jmolecules.architecture.layered.ApplicationLayer;
 @SecondaryPort
 public interface IgnoreListCommandPort {
 
+  void setHardIgnoreIncludesCtcp(boolean enabled);
+
+  void setSoftIgnoreIncludesCtcp(boolean enabled);
+
   boolean addMask(String serverId, String rawMaskOrNick);
 
   IgnoreAddMaskResult addMaskWithLevels(

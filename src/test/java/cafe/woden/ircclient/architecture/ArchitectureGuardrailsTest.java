@@ -266,14 +266,14 @@ class ArchitectureGuardrailsTest {
           .because("application code should only depend on state::api, not state internals");
 
   @ArchTest
-  static final ArchRule non_ui_modules_should_not_depend_on_ignore_module_internals =
+  static final ArchRule other_modules_should_not_depend_on_ignore_module_internals =
       noClasses()
           .that()
-          .resideOutsideOfPackages("cafe.woden.ircclient.ignore..", "cafe.woden.ircclient.ui..")
+          .resideOutsideOfPackage("cafe.woden.ircclient.ignore..")
           .should()
           .dependOnClassesThat(IGNORE_INTERNAL_CLASSES)
           .because(
-              "non-UI modules should depend only on ignore::api and remain decoupled from ignore internals");
+              "every other module, UI included, should depend only on ignore::api and remain decoupled from ignore internals");
 
   @ArchTest
   static final ArchRule ignore_api_should_remain_dependency_light =

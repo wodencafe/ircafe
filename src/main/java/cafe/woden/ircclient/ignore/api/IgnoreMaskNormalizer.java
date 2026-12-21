@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ignore.api;
 
 import java.util.Objects;
 
-/** Shared normalization for nick/mask inputs accepted by ignore commands. */
+/** Shared normalization and checks for the nick/mask inputs that ignore rules work with. */
 public final class IgnoreMaskNormalizer {
 
   private IgnoreMaskNormalizer() {}
@@ -39,6 +39,27 @@ public final class IgnoreMaskNormalizer {
 
     // Otherwise treat as nick.
     return s + "!*@*";
+  }
+
+  /**
+   * True if the hostmask resembles a real "nick!ident@host" (with non-trivial ident/host).
+   *
+   * <p>We treat "*!*@*"-ish values as not useful.
+   */
+  public static boolean isUsefulHostmask(String hostmask) {
+    String hm = Objects.toString(hostmask, "").trim();
+    if (hm.isEmpty()) return false;
+
+    int bang = hm.indexOf('!');
+    int at = hm.indexOf('@');
+    if (bang <= 0 || at <= bang + 1 || at >= hm.length() - 1) return false;
+
+    String ident = hm.substring(bang + 1, at).trim();
+    String host = hm.substring(at + 1).trim();
+
+    boolean identUnknown = ident.isEmpty() || "*".equals(ident);
+    boolean hostUnknown = host.isEmpty() || "*".equals(host);
+    return !(identUnknown && hostUnknown);
   }
 
   private static boolean looksLikeHost(String s) {
