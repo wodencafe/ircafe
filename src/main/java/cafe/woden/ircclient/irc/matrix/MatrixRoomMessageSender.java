@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.matrix;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -29,7 +29,7 @@ final class MatrixRoomMessageSender {
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final String CTCP_ACTION_PREFIX = "\u0001ACTION ";
   private static final String CTCP_SUFFIX = "\u0001";
-  @NonNull private final ServerProxyResolver proxyResolver;
+  @NonNull private final ServerProxyPlanPort proxyResolver;
 
   SendResult sendRoomMessage(
       String serverId,

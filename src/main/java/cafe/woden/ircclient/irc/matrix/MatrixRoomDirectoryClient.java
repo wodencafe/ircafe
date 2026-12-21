@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.matrix;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -36,7 +36,7 @@ final class MatrixRoomDirectoryClient {
 
   private static final ObjectMapper JSON = new ObjectMapper();
 
-  @NonNull private final ServerProxyResolver proxyResolver;
+  @NonNull private final ServerProxyPlanPort proxyResolver;
 
   ResolveResult resolveRoomAlias(
       String serverId, IrcProperties.Server server, String accessToken, String roomAlias) {

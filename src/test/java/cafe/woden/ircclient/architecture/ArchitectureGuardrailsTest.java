@@ -408,14 +408,14 @@ class ArchitectureGuardrailsTest {
           .because("the UI reaches bouncer auto-connect state through bouncer::api");
 
   @ArchTest
-  static final ArchRule ui_should_resolve_proxy_plans_through_the_port =
+  static final ArchRule other_modules_should_resolve_proxy_plans_through_the_port =
       noClasses()
           .that()
-          .resideInAPackage("cafe.woden.ircclient.ui..")
+          .resideOutsideOfPackage("cafe.woden.ircclient.net..")
           .should()
           .dependOnClassesThat()
           .haveFullyQualifiedName("cafe.woden.ircclient.net.ServerProxyResolver")
-          .because("the UI only needs a server's proxy plan, which ServerProxyPlanPort provides");
+          .because("callers only need a server's proxy plan, which ServerProxyPlanPort provides");
 
   @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =

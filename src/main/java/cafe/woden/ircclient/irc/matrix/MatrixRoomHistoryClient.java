@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.matrix;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -30,7 +30,7 @@ final class MatrixRoomHistoryClient {
   private static final ObjectMapper JSON = new ObjectMapper();
   private static final String ENCRYPTED_PLACEHOLDER_BODY =
       MatrixProtocol.ENCRYPTED_PLACEHOLDER_BODY;
-  @NonNull private final ServerProxyResolver proxyResolver;
+  @NonNull private final ServerProxyPlanPort proxyResolver;
 
   HistoryResult fetchMessagesBefore(
       String serverId,
