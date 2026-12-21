@@ -112,11 +112,7 @@ final class AppearancePanelSupport {
     panel.add(new JLabel(MESSAGES.text("preferences.appearance.field.theme")));
     panel.add(theme.combo, MigConstraints.growX());
 
-    JPanel accentLabel = new JPanel(MigLayouts.insets0("[]6[]", "[]"));
-    accentLabel.setOpaque(false);
-    accentLabel.add(new JLabel(MESSAGES.text("preferences.appearance.field.accent")));
-    accentLabel.add(accent.chip);
-    panel.add(accentLabel);
+    panel.add(new JLabel(MESSAGES.text("preferences.appearance.field.accent")));
     panel.add(accent.panel, MigConstraints.growX());
 
     panel.add(new JLabel(MESSAGES.text("preferences.appearance.field.accentStrength")));

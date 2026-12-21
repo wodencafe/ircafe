@@ -15,8 +15,12 @@ import cafe.woden.ircclient.ui.util.UiColorKeys;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.Color;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FontMetrics;
+import java.awt.Insets;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -26,6 +30,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 
@@ -67,8 +72,11 @@ final class AppearanceAccentControlsFactory {
   }
 
   private static JLabel createChipLabel() {
-    JLabel chip = new JLabel();
+    JLabel chip = new ChipLabel();
     chip.setOpaque(true);
+    chip.setHorizontalAlignment(SwingConstants.CENTER);
+    // FlatLaf swaps this for the rounded border in the style below; other look and feels keep it.
+    chip.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
     chip.setFont(chip.getFont().deriveFont(Math.max(11f, chip.getFont().getSize2D() - 1f)));
     chip.putClientProperty(
         FlatClientProperties.STYLE,
@@ -79,16 +87,19 @@ final class AppearanceAccentControlsFactory {
   private static JPanel createPanel(
       JCheckBox enabled,
       JComboBox<AccentPreset> preset,
+      JLabel chip,
       JTextField hex,
       JButton pick,
       JButton clear) {
     JPanel row = new JPanel(MigLayouts.singleColumn(MigLayouts.rows(2, 6)));
     row.setOpaque(false);
 
-    JPanel top = new JPanel(MigLayouts.fillX("[grow,fill]10[grow,fill]", "[]"));
+    // The swatch follows the dropdown so it reads as a preview of the choice, not a second label.
+    JPanel top = new JPanel(MigLayouts.fillX("[grow,fill]10[grow,fill]6[]", "[]"));
     top.setOpaque(false);
     top.add(enabled, MigConstraints.growX());
     top.add(preset, MigConstraints.growXMinWidth0());
+    top.add(chip);
     row.add(top, MigConstraints.growXWrap());
 
     JPanel bottom = new JPanel(MigLayouts.fillX("[grow,fill]6[]6[]", "[]"));
@@ -123,6 +134,22 @@ final class AppearanceAccentControlsFactory {
     };
   }
 
+  /** The accent swatch. Keeps one width for every caption so the dropdown beside it stays put. */
+  private static final class ChipLabel extends JLabel {
+    @Override
+    public Dimension getPreferredSize() {
+      Dimension size = super.getPreferredSize();
+      if (isPreferredSizeSet() || getFont() == null) return size;
+      FontMetrics metrics = getFontMetrics(getFont());
+      Insets insets = getInsets();
+      for (AccentPreset preset : AccentPreset.values()) {
+        int width = metrics.stringWidth(chipText(preset)) + insets.left + insets.right;
+        size.width = Math.max(size.width, width);
+      }
+      return size;
+    }
+  }
+
   private static final class AccentControlBuilder {
     private final JCheckBox enabled =
         new JCheckBox(MESSAGES.text("preferences.appearance.accent.override"));
@@ -144,7 +171,7 @@ final class AppearanceAccentControlsFactory {
     }
 
     private AccentControls build() {
-      JPanel panel = createPanel(enabled, preset, hex, pick, clear);
+      JPanel panel = createPanel(enabled, preset, chip, hex, pick, clear);
       installListeners();
       applyEnabledState();
       updateChip();

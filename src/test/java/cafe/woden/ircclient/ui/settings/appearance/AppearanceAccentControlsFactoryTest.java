@@ -2,6 +2,7 @@ package cafe.woden.ircclient.ui.settings.appearance;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.config.properties.UiProperties;
@@ -66,6 +67,26 @@ class AppearanceAccentControlsFactoryTest {
     // Refreshing the controls must not quietly turn automatic into theme default.
     onEdt(controls.syncPresetFromHex);
     assertEquals(AccentPreset.AUTOMATIC, controls.preset.getSelectedItem());
+  }
+
+  @Test
+  void theSwatchSitsInTheDropdownRowAndKeepsOneWidthForEveryPreset() throws Exception {
+    AccentControls controls = build(ThemeAccentSettings.automaticDefault());
+
+    assertSame(controls.preset.getParent(), controls.chip.getParent());
+    assertTrue(SwingUtilities.isDescendingFrom(controls.chip, controls.panel));
+
+    int width = controls.chip.getPreferredSize().width;
+    for (AccentPreset preset : AccentPreset.values()) {
+      // Choosing Custom from the list opens a colour picker; typing a colour gets there too.
+      if (preset == AccentPreset.CUSTOM) {
+        onEdt(() -> controls.hex.setText("#123456"));
+      } else {
+        onEdt(() -> controls.preset.setSelectedItem(preset));
+      }
+      assertEquals(preset, controls.preset.getSelectedItem());
+      assertEquals(width, controls.chip.getPreferredSize().width, preset.name());
+    }
   }
 
   @Test
