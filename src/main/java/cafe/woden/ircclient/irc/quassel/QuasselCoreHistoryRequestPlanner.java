@@ -4,7 +4,7 @@ import static cafe.woden.ircclient.irc.quassel.QuasselCoreHistorySupport.UNKNOWN
 import static cafe.woden.ircclient.irc.quassel.QuasselCoreHistorySupport.clampMsgId;
 import static cafe.woden.ircclient.irc.quassel.QuasselCoreHistorySupport.parseHistorySelector;
 
-import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryRuntimeSupport.Plan;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryCommandPort.Plan;
 import cafe.woden.ircclient.irc.quassel.QuasselCoreHistorySupport.HistorySelector;
 import cafe.woden.ircclient.irc.quassel.QuasselCoreHistorySupport.HistorySelectorKind;
 

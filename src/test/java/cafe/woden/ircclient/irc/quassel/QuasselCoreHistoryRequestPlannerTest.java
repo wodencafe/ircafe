@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.quassel;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryRuntimeSupport.Plan;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryCommandPort.Plan;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandOperation;
 import cafe.woden.ircclient.irc.quassel.QuasselCoreHistoryRequestPlanner.BacklogRequest;
 import java.time.Instant;

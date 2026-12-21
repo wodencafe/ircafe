@@ -493,6 +493,21 @@ class ArchitectureGuardrailsTest {
           .because("WHO, WHOIS and USERHOST lookups are requested through their irc::port ports");
 
   @ArchTest
+  static final ArchRule other_modules_should_reach_ircv3_runtime_services_through_their_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.irc\\.ircv3\\.Ircv3(ExtensionCatalog"
+                  + "|MessageMutationRuntimeCatalog|MessageMutationRuntimeSupport"
+                  + "|LabeledResponseRuntimeSupport|MonitorCommandRuntimeSupport"
+                  + "|ChatHistoryRuntimeSupport|OutboundCommandRuntimeCatalog"
+                  + "|MessageIdRuntimeSupport)")
+          .because("these IRCv3 runtime services have ports in irc::ircv3 that callers should use");
+
+  @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =
       noClasses()
           .that()

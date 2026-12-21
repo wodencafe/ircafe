@@ -2,7 +2,7 @@ package cafe.woden.ircclient.app.outbound.monitor;
 
 import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MonitorCommandPlanner;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MonitorCommandRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MonitorCommandPort;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.List;
@@ -20,13 +20,13 @@ import org.springframework.stereotype.Component;
 public final class OutboundMonitorCommandService {
   @NonNull private final MonitorRosterPort monitorRosterPort;
   @NonNull private final OutboundMonitorCommandSupport monitorCommandSupport;
-  @NonNull private final Ircv3MonitorCommandRuntimeSupport monitorRuntimeSupport;
+  @NonNull private final Ircv3MonitorCommandPort monitorRuntimeSupport;
 
   @Autowired
   public OutboundMonitorCommandService(
       MonitorRosterPort monitorRosterPort,
       OutboundMonitorCommandSupport monitorCommandSupport,
-      Ircv3MonitorCommandRuntimeSupport monitorRuntimeSupport) {
+      Ircv3MonitorCommandPort monitorRuntimeSupport) {
     this.monitorRosterPort = Objects.requireNonNull(monitorRosterPort, "monitorRosterPort");
     this.monitorCommandSupport =
         Objects.requireNonNull(monitorCommandSupport, "monitorCommandSupport");

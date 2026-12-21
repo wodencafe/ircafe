@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @InfrastructureLayer
-public final class Ircv3MessageIdRuntimeSupport {
+public final class Ircv3MessageIdRuntimeSupport implements Ircv3MessageIdPort {
 
   private static final int MAX_MESSAGE_ID_LENGTH = 1024;
 
@@ -27,10 +27,12 @@ public final class Ircv3MessageIdRuntimeSupport {
     this.catalog = Objects.requireNonNull(catalog, "catalog");
   }
 
+  @Override
   public String resolve(Map<String, String> tags) {
     return resolve(tags, "");
   }
 
+  @Override
   public String resolve(Map<String, String> tags, String fallbackMessageId) {
     Ircv3InboundTagRequest request =
         new Ircv3InboundTagRequest("", "", "", List.of(), tags == null ? Map.of() : tags);

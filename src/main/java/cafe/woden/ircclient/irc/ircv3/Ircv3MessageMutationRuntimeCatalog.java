@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 /** Runtime catalog for built-in and installed IRCv3 message-mutation providers. */
 @Component
 @InfrastructureLayer
-public final class Ircv3MessageMutationRuntimeCatalog {
+public final class Ircv3MessageMutationRuntimeCatalog implements Ircv3MessageMutationCatalogPort {
 
   private final Ircv3RuntimeProviderSupport.OperationIndex<
           Ircv3MessageMutationOperation, Ircv3MessageMutationProvider>
@@ -49,6 +49,11 @@ public final class Ircv3MessageMutationRuntimeCatalog {
       List<? extends Ircv3MessageMutationProvider> providers) {
     return new Ircv3MessageMutationRuntimeCatalog(
         Ircv3RuntimeProviderSupport.copyRequired(providers));
+  }
+
+  @Override
+  public Ircv3MessageMutationPort outboundRenderer() {
+    return Ircv3MessageMutationRuntimeSupport.outboundOnly(this);
   }
 
   public List<String> providerIds() {

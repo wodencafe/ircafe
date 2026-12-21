@@ -20,7 +20,7 @@ import cafe.woden.ircclient.config.api.UpdateNotifierRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UserCommandAliasesConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.properties.PushyProperties;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalogPort;
 import cafe.woden.ircclient.model.BuiltInSound;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.UserCommandAlias;
@@ -533,7 +533,7 @@ record PreferencesDialogControls(
       InstalledPluginsPort installedPlugins,
       ExecutorService pushyTestExecutor,
       ExecutorService notificationRuleTestExecutor,
-      Ircv3ExtensionCatalog ircv3ExtensionCatalog,
+      Ircv3ExtensionCatalogPort ircv3ExtensionCatalog,
       NotificationSoundControlsSupport.SoundFileImporter notificationSoundImporter,
       boolean defaultGenericBouncerPreferLoginHint,
       String defaultGenericBouncerLoginTemplate) {}

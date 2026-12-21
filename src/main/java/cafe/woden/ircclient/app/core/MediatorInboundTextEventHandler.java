@@ -10,8 +10,8 @@ import cafe.woden.ircclient.app.outbound.dcc.OutboundDccCommandService;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
 import cafe.woden.ircclient.ignore.api.InboundIgnorePolicyPort;
 import cafe.woden.ircclient.irc.IrcEvent;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdRuntimeSupport;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdPort;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationPort;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
 import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
@@ -99,8 +99,8 @@ public class MediatorInboundTextEventHandler {
   private static final long INBOUND_MSGID_DEDUP_DIAG_MIN_EMIT_MS = 10_000L;
 
   private final IrcNegotiatedFeaturePort negotiatedFeaturePort;
-  private final Ircv3MessageMutationRuntimeSupport messageMutationRuntimeSupport;
-  private final Ircv3MessageIdRuntimeSupport messageIdRuntimeSupport;
+  private final Ircv3MessageMutationPort messageMutationRuntimeSupport;
+  private final Ircv3MessageIdPort messageIdRuntimeSupport;
   private final UiPort ui;
   private final TargetCoordinator targetCoordinator;
   private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
@@ -1308,7 +1308,7 @@ public class MediatorInboundTextEventHandler {
     String targetMessageId =
         messageMutationRuntimeSupport
             .messageEditFromTags(inboundTagRequest(from, target.target(), ircv3Tags))
-            .map(Ircv3MessageMutationRuntimeSupport.MessageEditObservation::messageId)
+            .map(Ircv3MessageMutationPort.MessageEditObservation::messageId)
             .orElse("");
     if (targetMessageId.isBlank()) {
       return false;

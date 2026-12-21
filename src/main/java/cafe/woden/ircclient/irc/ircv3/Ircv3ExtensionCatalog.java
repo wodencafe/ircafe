@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 /** Runtime IRCv3 metadata catalog backed by built-ins plus installed plugin providers. */
 @Component
 @InfrastructureLayer
-public final class Ircv3ExtensionCatalog {
+public final class Ircv3ExtensionCatalog implements Ircv3ExtensionCatalogPort {
 
   private static final Logger log = LoggerFactory.getLogger(Ircv3ExtensionCatalog.class);
   private static final List<String> BUILT_IN_PROVIDER_IDS = Ircv3ExtensionRegistry.providerIds();
@@ -60,10 +60,12 @@ public final class Ircv3ExtensionCatalog {
     return snapshot.find(name);
   }
 
+  @Override
   public List<Ircv3ExtensionRegistry.ExtensionDefinition> requestableCapabilities() {
     return snapshot.requestableCapabilities();
   }
 
+  @Override
   public List<String> requestableCapabilityTokens() {
     return snapshot.requestableCapabilityTokens();
   }
@@ -72,11 +74,13 @@ public final class Ircv3ExtensionCatalog {
     return snapshot.visibleFeatures();
   }
 
+  @Override
   public List<Ircv3FeatureAvailabilityEvaluator.Evaluation> evaluateVisibleFeatures(
       Collection<String> enabledCapabilities) {
     return snapshot.evaluateVisibleFeatures(enabledCapabilities);
   }
 
+  @Override
   public String requestTokenFor(String name) {
     return snapshot.requestTokenFor(name);
   }

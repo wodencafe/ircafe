@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /** Validates runtime-provider CHATHISTORY plans before application or backend use. */
 @Component
 @InfrastructureLayer
-public final class Ircv3ChatHistoryRuntimeSupport {
+public final class Ircv3ChatHistoryRuntimeSupport implements Ircv3ChatHistoryCommandPort {
 
   private static final int MAX_RAW_LINE_LENGTH = 4096;
   private static final int MAX_LIMIT = 200;
@@ -24,6 +24,7 @@ public final class Ircv3ChatHistoryRuntimeSupport {
     this.catalog = Objects.requireNonNull(catalog, "catalog");
   }
 
+  @Override
   public Plan before(String target, String selector, int limit, Instant fallbackTimestamp) {
     return plan(
         Ircv3OutboundCommandOperation.CHAT_HISTORY_BEFORE,
@@ -34,11 +35,13 @@ public final class Ircv3ChatHistoryRuntimeSupport {
         fallbackTimestamp);
   }
 
+  @Override
   public Plan latest(String target, String selector, int limit) {
     return plan(
         Ircv3OutboundCommandOperation.CHAT_HISTORY_LATEST, target, selector, "", limit, null);
   }
 
+  @Override
   public Plan between(String target, String startSelector, String endSelector, int limit) {
     return plan(
         Ircv3OutboundCommandOperation.CHAT_HISTORY_BETWEEN,
@@ -49,11 +52,13 @@ public final class Ircv3ChatHistoryRuntimeSupport {
         null);
   }
 
+  @Override
   public Plan around(String target, String selector, int limit) {
     return plan(
         Ircv3OutboundCommandOperation.CHAT_HISTORY_AROUND, target, selector, "", limit, null);
   }
 
+  @Override
   public boolean available() {
     return catalog.supports(Ircv3OutboundCommandOperation.CHAT_HISTORY_BEFORE)
         && catalog.supports(Ircv3OutboundCommandOperation.CHAT_HISTORY_LATEST)
@@ -222,28 +227,5 @@ public final class Ircv3ChatHistoryRuntimeSupport {
       }
     }
     return false;
-  }
-
-  public record Plan(
-      Ircv3OutboundCommandOperation operation,
-      String rawLine,
-      String target,
-      String primarySelector,
-      String secondarySelector,
-      int limit) {
-
-    public Plan {
-      Objects.requireNonNull(operation, "operation");
-      Objects.requireNonNull(rawLine, "rawLine");
-      Objects.requireNonNull(target, "target");
-      Objects.requireNonNull(primarySelector, "primarySelector");
-      Objects.requireNonNull(secondarySelector, "secondarySelector");
-    }
-
-    public String selectorSummary() {
-      return secondarySelector.isEmpty()
-          ? primarySelector
-          : primarySelector + " .. " + secondarySelector;
-    }
   }
 }

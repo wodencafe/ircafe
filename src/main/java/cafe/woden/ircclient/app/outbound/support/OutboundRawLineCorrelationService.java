@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.app.outbound.support;
 
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
-import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseRuntimeSupport;
-import cafe.woden.ircclient.irc.ircv3.Ircv3OutboundCommandRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponsePort;
+import cafe.woden.ircclient.irc.ircv3.Ircv3OutboundCommandPort;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandOperation;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandRequest;
 import cafe.woden.ircclient.model.TargetRef;
@@ -24,15 +24,15 @@ public final class OutboundRawLineCorrelationService {
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
   private final LabeledResponseRoutingPort labeledResponseRoutingState;
   private final LongSupplier labelSequence;
-  private final Ircv3OutboundCommandRuntimeCatalog outboundCommandRuntimeCatalog;
-  private final Ircv3LabeledResponseRuntimeSupport labeledResponseRuntimeSupport;
+  private final Ircv3OutboundCommandPort outboundCommandRuntimeCatalog;
+  private final Ircv3LabeledResponsePort labeledResponseRuntimeSupport;
 
   @Autowired
   public OutboundRawLineCorrelationService(
       OutboundBackendCapabilityPolicy backendCapabilityPolicy,
       LabeledResponseRoutingPort labeledResponseRoutingState,
-      Ircv3OutboundCommandRuntimeCatalog outboundCommandRuntimeCatalog,
-      Ircv3LabeledResponseRuntimeSupport labeledResponseRuntimeSupport) {
+      Ircv3OutboundCommandPort outboundCommandRuntimeCatalog,
+      Ircv3LabeledResponsePort labeledResponseRuntimeSupport) {
     AtomicLong sequence = new AtomicLong(System.currentTimeMillis());
     this.backendCapabilityPolicy = Objects.requireNonNull(backendCapabilityPolicy);
     this.labeledResponseRoutingState = Objects.requireNonNull(labeledResponseRoutingState);
@@ -45,8 +45,8 @@ public final class OutboundRawLineCorrelationService {
       OutboundBackendCapabilityPolicy backendCapabilityPolicy,
       LabeledResponseRoutingPort labeledResponseRoutingState,
       LongSupplier labelSequence,
-      Ircv3OutboundCommandRuntimeCatalog outboundCommandRuntimeCatalog,
-      Ircv3LabeledResponseRuntimeSupport labeledResponseRuntimeSupport) {
+      Ircv3OutboundCommandPort outboundCommandRuntimeCatalog,
+      Ircv3LabeledResponsePort labeledResponseRuntimeSupport) {
     this.backendCapabilityPolicy = Objects.requireNonNull(backendCapabilityPolicy);
     this.labeledResponseRoutingState = Objects.requireNonNull(labeledResponseRoutingState);
     this.labelSequence = Objects.requireNonNull(labelSequence);
@@ -68,7 +68,7 @@ public final class OutboundRawLineCorrelationService {
     String label =
         labeledResponseRuntimeSupport
             .fromRawLine("", sendLine)
-            .map(Ircv3LabeledResponseRuntimeSupport.Observation::label)
+            .map(Ircv3LabeledResponsePort.Observation::label)
             .orElse("");
     if (!label.isEmpty()) {
       labeledResponseRoutingState.remember(

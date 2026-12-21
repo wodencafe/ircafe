@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 /** Application adapter for runtime-selected labeled-response interpretation. */
 @Component
 @InfrastructureLayer
-public final class Ircv3LabeledResponseRuntimeSupport {
+public final class Ircv3LabeledResponseRuntimeSupport implements Ircv3LabeledResponsePort {
 
   private final Ircv3InboundTagSignalRuntimeCatalog inboundTagRuntimeCatalog;
 
@@ -25,10 +25,12 @@ public final class Ircv3LabeledResponseRuntimeSupport {
     this.inboundTagRuntimeCatalog = Objects.requireNonNull(inboundTagRuntimeCatalog);
   }
 
+  @Override
   public Optional<Observation> fromTags(String command, Map<String, String> tags) {
     return observe(new Ircv3InboundTagRequest(command, "", "", List.of(), tags, ""));
   }
 
+  @Override
   public Optional<Observation> fromRawLine(String command, String rawLine) {
     return observe(new Ircv3InboundTagRequest(command, "", "", List.of(), Map.of(), rawLine));
   }
@@ -44,21 +46,5 @@ public final class Ircv3LabeledResponseRuntimeSupport {
           new Observation(signal.primaryValue(), Outcome.from(signal.secondaryValue())));
     }
     return Optional.empty();
-  }
-
-  public record Observation(String label, Outcome outcome) {
-    public Observation {
-      label = Objects.toString(label, "").trim();
-      outcome = Objects.requireNonNullElse(outcome, Outcome.SUCCESS);
-    }
-  }
-
-  public enum Outcome {
-    SUCCESS,
-    FAILURE;
-
-    private static Outcome from(String raw) {
-      return "FAILURE".equalsIgnoreCase(Objects.toString(raw, "")) ? FAILURE : SUCCESS;
-    }
   }
 }

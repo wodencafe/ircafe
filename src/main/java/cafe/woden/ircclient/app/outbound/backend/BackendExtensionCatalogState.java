@@ -10,7 +10,7 @@ import cafe.woden.ircclient.app.outbound.upload.spi.UploadCommandTranslationHand
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationCatalogPort;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
 import cafe.woden.ircclient.util.PluginServiceLoaderSupport;
 import java.net.URLClassLoader;
@@ -44,11 +44,11 @@ final class BackendExtensionCatalogState {
   private BackendExtensionCatalogState(
       List<BackendExtension> extensions,
       List<URLClassLoader> pluginClassLoaders,
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     this.extensionsByBackendId = indexExtensionsByBackendId(extensions);
     this.pluginClassLoaders =
         List.copyOf(Objects.requireNonNull(pluginClassLoaders, "pluginClassLoaders"));
-    Ircv3MessageMutationRuntimeCatalog runtimeCatalog =
+    Ircv3MessageMutationCatalogPort runtimeCatalog =
         Objects.requireNonNull(mutationRuntimeCatalog, "mutationRuntimeCatalog");
     this.builtInMutationCommands =
         Map.of(
@@ -62,7 +62,7 @@ final class BackendExtensionCatalogState {
   }
 
   static BackendExtensionCatalogState fromApplicationClasspath(
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     return new BackendExtensionCatalogState(
         BackendExtensionPluginProviders.applicationClasspathBackendExtensions(),
         List.of(),
@@ -71,7 +71,7 @@ final class BackendExtensionCatalogState {
 
   static BackendExtensionCatalogState fromInstalledServices(
       InstalledPluginsPort installedPluginsPort,
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     InstalledPluginsPort pluginServices =
         Objects.requireNonNull(installedPluginsPort, "installedPluginsPort");
     return new BackendExtensionCatalogState(
@@ -81,8 +81,7 @@ final class BackendExtensionCatalogState {
   }
 
   static BackendExtensionCatalogState fromExtensions(
-      List<BackendExtension> extensions,
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      List<BackendExtension> extensions, Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     return new BackendExtensionCatalogState(
         List.copyOf(Objects.requireNonNull(extensions, "extensions")),
         List.of(),
@@ -122,7 +121,7 @@ final class BackendExtensionCatalogState {
     return new BackendExtensionCatalogState(
         loadedExtensions.services(),
         pluginClassLoaders,
-        Ircv3MessageMutationRuntimeCatalog.fromProviders(loadedMutations.services()));
+        Ircv3MessageMutationCatalogPort.fromProviders(loadedMutations.services()));
   }
 
   void shutdown() {

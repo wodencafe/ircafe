@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.settings.ircv3;
 
 import cafe.woden.ircclient.config.api.Ircv3CapabilityConfigPort;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalogPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionRegistry;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.PreferencesUiSupport;
@@ -32,11 +32,11 @@ public final class Ircv3PanelSupport {
   private Ircv3PanelSupport() {}
 
   public static Ircv3CapabilitiesControls buildCapabilitiesControls(
-      Ircv3CapabilityConfigPort runtimeConfig, Ircv3ExtensionCatalog ircv3ExtensionCatalog) {
+      Ircv3CapabilityConfigPort runtimeConfig, Ircv3ExtensionCatalogPort ircv3ExtensionCatalog) {
     Map<String, Boolean> persisted = runtimeConfig.readIrcv3Capabilities();
-    Ircv3ExtensionCatalog catalog =
+    Ircv3ExtensionCatalogPort catalog =
         ircv3ExtensionCatalog == null
-            ? Ircv3ExtensionCatalog.builtInCatalog()
+            ? Ircv3ExtensionCatalogPort.builtInCatalog()
             : ircv3ExtensionCatalog;
 
     LinkedHashMap<String, JCheckBox> checkboxes = new LinkedHashMap<>();

@@ -4,7 +4,7 @@ import cafe.woden.ircclient.app.api.InterceptorEventType;
 import cafe.woden.ircclient.app.api.MonitorFallbackPort;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.irc.IrcEvent;
-import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponsePort;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
@@ -68,7 +68,7 @@ public class MediatorServerStatusEventHandler {
   private final PendingEchoMessagePort pendingEchoMessageState;
   private final ServerIsupportStatePort serverIsupportState;
   private final ConnectionCoordinator connectionCoordinator;
-  private final Ircv3LabeledResponseRuntimeSupport labeledResponseRuntimeSupport;
+  private final Ircv3LabeledResponsePort labeledResponseRuntimeSupport;
 
   public void handleNickChanged(String sid, TargetRef status, IrcEvent.NickChanged event) {
     irc.currentNick(sid)
@@ -337,7 +337,7 @@ public class MediatorServerStatusEventHandler {
     String label =
         labeledResponseRuntimeSupport
             .fromTags("", event.ircv3Tags())
-            .map(Ircv3LabeledResponseRuntimeSupport.Observation::label)
+            .map(Ircv3LabeledResponsePort.Observation::label)
             .orElse("");
     if (!label.isBlank()) {
       LabeledResponseRoutingPort.PendingLabeledRequest pending =
@@ -416,7 +416,7 @@ public class MediatorServerStatusEventHandler {
       Callbacks callbacks, String sid, TargetRef status, IrcEvent.StandardReply event) {
     ui.ensureTargetExists(status);
     String rendered = renderStandardReply(event);
-    Ircv3LabeledResponseRuntimeSupport.Observation labeled =
+    Ircv3LabeledResponsePort.Observation labeled =
         labeledResponseRuntimeSupport.fromTags(event.kind().name(), event.ircv3Tags()).orElse(null);
     String label = labeled == null ? "" : labeled.label();
     if (!label.isBlank()) {
@@ -724,8 +724,8 @@ public class MediatorServerStatusEventHandler {
   }
 
   private static LabeledResponseRoutingPort.Outcome toRoutingOutcome(
-      Ircv3LabeledResponseRuntimeSupport.Outcome outcome) {
-    return outcome == Ircv3LabeledResponseRuntimeSupport.Outcome.FAILURE
+      Ircv3LabeledResponsePort.Outcome outcome) {
+    return outcome == Ircv3LabeledResponsePort.Outcome.FAILURE
         ? LabeledResponseRoutingPort.Outcome.FAILURE
         : LabeledResponseRoutingPort.Outcome.SUCCESS;
   }
