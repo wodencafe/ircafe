@@ -1,11 +1,11 @@
 package cafe.woden.ircclient.ui.chat.view;
 
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
-import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
+import cafe.woden.ircclient.app.api.DraftTranslationPort;
+import cafe.woden.ircclient.app.api.MessageTranslationRequestPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
+import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
-import cafe.woden.ircclient.app.translation.OutboundMessageTranslationService;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
@@ -89,11 +89,11 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   private final Consumer<TargetRef> activate;
   private final OutboundLineBus outboundBus;
   private final IrcTypingPort typingPort;
-  private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport;
+  private final ReadMarkerFeaturePort readMarkerFeatureSupport;
   private final MessageActionCapabilityPolicy messageActionCapabilityPolicy;
-  private final MessageTranslationDispatcher messageTranslationDispatcher;
-  private final MessageTranslationSettingsBus translationSettingsBus;
-  private final OutboundMessageTranslationService outboundMessageTranslationService;
+  private final MessageTranslationRequestPort messageTranslationDispatcher;
+  private final MessageTranslationSettingsPort translationSettingsBus;
+  private final DraftTranslationPort outboundMessageTranslationService;
   private final PropertyChangeListener translationSettingsListener =
       this::onTranslationSettingsChanged;
   private final Function<String, String> currentNickLookup;
@@ -125,16 +125,16 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
       Consumer<TargetRef> activate,
       OutboundLineBus outboundBus,
       IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
-      MessageTranslationDispatcher messageTranslationDispatcher,
-      MessageTranslationSettingsBus translationSettingsBus,
-      OutboundMessageTranslationService outboundMessageTranslationService,
+      MessageTranslationRequestPort messageTranslationDispatcher,
+      MessageTranslationSettingsPort translationSettingsBus,
+      DraftTranslationPort outboundMessageTranslationService,
       ChatRedactionAuditService redactionAuditService,
       Function<String, BackendUiProfile> backendUiProfileProvider,
       Function<String, String> currentNickLookup,
       ActiveInputRouter activeInputRouter,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       InstalledPluginsPort installedPluginsPort,
       BiConsumer<TargetRef, String> onDraftChanged,
       BiConsumer<TargetRef, String> onClosed) {
@@ -472,7 +472,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   }
 
   private void onTranslationSettingsChanged(PropertyChangeEvent evt) {
-    if (!MessageTranslationSettingsBus.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
+    if (!MessageTranslationSettingsPort.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
       return;
     }
     SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);

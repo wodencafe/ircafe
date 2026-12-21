@@ -1,15 +1,15 @@
 package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
+import cafe.woden.ircclient.app.api.DraftTranslationPort;
+import cafe.woden.ircclient.app.api.MessageTranslationRequestPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
+import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
-import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
-import cafe.woden.ircclient.app.translation.OutboundMessageTranslationService;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
@@ -141,9 +141,9 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatTranscriptStore transcripts;
   private final ServerTreeDockable serverTree;
   private final InstalledPluginsPort installedPluginsPort;
-  private final MessageTranslationDispatcher messageTranslationDispatcher;
-  private final MessageTranslationSettingsBus translationSettingsBus;
-  private final OutboundMessageTranslationService outboundMessageTranslationService;
+  private final MessageTranslationRequestPort messageTranslationDispatcher;
+  private final MessageTranslationSettingsPort translationSettingsBus;
+  private final DraftTranslationPort outboundMessageTranslationService;
   private final PropertyChangeListener translationSettingsListener =
       this::onTranslationSettingsChanged;
 
@@ -239,7 +239,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       OutboundLineBus outboundBus,
       IrcMediatorInteractionPort irc,
       @Qualifier("ircTypingPort") IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       ModeRoutingPort modeRoutingState,
       ServerIsupportStatePort serverIsupportState,
       BackendUiProfileProvider backendUiProfileProvider,
@@ -254,9 +254,9 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       NickContextMenuFactory nickContextMenuFactory,
       ServerProxyPlanPort proxyResolver,
       ChatHistoryService chatHistoryService,
-      MessageTranslationDispatcher messageTranslationDispatcher,
-      MessageTranslationSettingsBus translationSettingsBus,
-      OutboundMessageTranslationService outboundMessageTranslationService,
+      MessageTranslationRequestPort messageTranslationDispatcher,
+      MessageTranslationSettingsPort translationSettingsBus,
+      DraftTranslationPort outboundMessageTranslationService,
       ChannelMetadataPort channelMetadata,
       ChatLogViewerService chatLogViewerService,
       ChatRedactionAuditService redactionAuditService,
@@ -267,7 +267,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       JfrRuntimeEventsPort jfrRuntimeEventsService,
       SpringRuntimeEventsPort springRuntimeEventsService,
       InstalledPluginsPort installedPluginsPort,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       UiSettingsBus settingsBus,
       SpellcheckSettingsBus spellcheckSettingsBus,
       CommandHistoryStore commandHistoryStore,
@@ -749,7 +749,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private InputCoordinatorBundle createInputCoordinatorBundle(
       ChatTranscriptStore transcripts,
       IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       ChatHistoryService chatHistoryService,
       TargetActivationBus activationBus,
       OutboundLineBus outboundBus,
@@ -907,7 +907,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private ChatReadMarkerCoordinator createReadMarkerCoordinator(
-      ChatTranscriptStore transcripts, Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport) {
+      ChatTranscriptStore transcripts, ReadMarkerFeaturePort readMarkerFeatureSupport) {
     return new ChatReadMarkerCoordinator(
         transcripts,
         readMarkerFeatureSupport,
@@ -1220,7 +1220,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private void onTranslationSettingsChanged(PropertyChangeEvent evt) {
-    if (!MessageTranslationSettingsBus.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
+    if (!MessageTranslationSettingsPort.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
       return;
     }
     SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);

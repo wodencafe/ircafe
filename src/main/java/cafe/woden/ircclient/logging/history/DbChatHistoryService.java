@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.logging.history;
 
-import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
+import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
@@ -70,7 +70,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
   @NonNull private final IrcChatHistoryPort irc;
   @NonNull private final IrcBouncerPlaybackPort bouncerPlayback;
   @NonNull private final ChatHistoryIngestBus ingestBus;
-  @NonNull private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport;
+  @NonNull private final ChatHistoryFeaturePort chatHistoryFeatureSupport;
 
   private final ConcurrentHashMap<TargetRef, LogCursor> oldestCursor = new ConcurrentHashMap<>();
 

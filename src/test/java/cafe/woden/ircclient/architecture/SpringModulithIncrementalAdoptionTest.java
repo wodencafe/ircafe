@@ -596,7 +596,6 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(uiModuleAnnotation).isNotNull();
     assertThat(uiModuleAnnotation.allowedDependencies())
         .containsExactlyInAnyOrder(
-            "app",
             "app::api",
             "app::commands",
             "app::commands-spi",

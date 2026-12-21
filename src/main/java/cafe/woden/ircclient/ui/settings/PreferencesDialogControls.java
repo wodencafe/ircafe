@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesPort;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
 import cafe.woden.ircclient.config.api.ChatBehaviorRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatHistoryRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatLoggingRuntimeConfigPort;
@@ -529,7 +529,7 @@ record PreferencesDialogControls(
       UserCommandAliasesPort userCommandAliasesBus,
       NotificationSoundPort notificationSoundService,
       ServerDialogs serverDialogs,
-      MessageTranslationSettingsBus translationSettingsBus,
+      MessageTranslationSettingsPort translationSettingsBus,
       InstalledPluginsPort installedPlugins,
       ExecutorService pushyTestExecutor,
       ExecutorService notificationRuleTestExecutor,

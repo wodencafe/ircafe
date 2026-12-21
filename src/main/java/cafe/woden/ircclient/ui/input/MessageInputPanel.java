@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.input;
 
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionDraftPolicy;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyDraftPolicy;
@@ -105,7 +105,7 @@ public class MessageInputPanel extends JPanel {
       UiSettingsBus settingsBus,
       CommandHistoryStore historyStore,
       SpellcheckSettingsBus spellcheckSettingsBus,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog) {
+      SlashCommandAutocompletePort slashCommandPresentationCatalog) {
     this(settingsBus, historyStore, spellcheckSettingsBus, slashCommandPresentationCatalog, null);
   }
 
@@ -113,7 +113,7 @@ public class MessageInputPanel extends JPanel {
       UiSettingsBus settingsBus,
       CommandHistoryStore historyStore,
       SpellcheckSettingsBus spellcheckSettingsBus,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       InstalledPluginsPort installedPlugins) {
     super(new BorderLayout(0, 0));
     this.settingsBus = settingsBus;

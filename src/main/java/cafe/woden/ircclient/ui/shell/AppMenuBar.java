@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.shell;
 
-import cafe.woden.ircclient.app.ApplicationShutdownCoordinator;
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
+import cafe.woden.ircclient.app.api.ApplicationShutdownPort;
 import cafe.woden.ircclient.config.api.MemoryUsageRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.UiProperties;
@@ -208,7 +208,7 @@ public class AppMenuBar extends JMenuBar {
       UserListDockable users,
       ActiveInputRouter activeInputRouter,
       ActiveTargetPort targetCoordinator,
-      ApplicationShutdownCoordinator shutdownCoordinator) {
+      ApplicationShutdownPort shutdownCoordinator) {
 
     this.uiProps = uiProps;
     this.settingsBus = settingsBus;

@@ -2,7 +2,7 @@ package cafe.woden.ircclient.logging.history;
 
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.CHATHISTORY;
 
-import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
+import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
@@ -79,7 +79,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   @NonNull private final ChatHistoryBatchBus batchBus;
   private final ZncPlaybackBus zncPlaybackBus;
   @NonNull private final ChatHistoryTranscriptPort transcripts;
-  @NonNull private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport;
+  @NonNull private final ChatHistoryFeaturePort chatHistoryFeatureSupport;
 
   @NonNull
   @Qualifier(ExecutorConfig.REMOTE_CHAT_HISTORY_EXECUTOR)

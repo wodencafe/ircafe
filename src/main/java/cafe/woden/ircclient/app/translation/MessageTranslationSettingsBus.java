@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.app.translation;
 
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.config.IrcProperties;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
@@ -10,9 +11,8 @@ import org.springframework.stereotype.Component;
 /** Holds the current message translation settings for dispatcher and backend adapters. */
 @Component
 @ApplicationLayer
-public class MessageTranslationSettingsBus implements MessageTranslationSettingsProvider {
-
-  public static final String PROP_TRANSLATION_SETTINGS = "translationSettings";
+public class MessageTranslationSettingsBus
+    implements MessageTranslationSettingsProvider, MessageTranslationSettingsPort {
 
   private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
   private volatile IrcProperties.Client.Translation current;
@@ -21,6 +21,7 @@ public class MessageTranslationSettingsBus implements MessageTranslationSettings
     this.current = sanitize(properties != null ? properties.client().translation() : null);
   }
 
+  @Override
   public IrcProperties.Client.Translation get() {
     return current;
   }
@@ -30,6 +31,7 @@ public class MessageTranslationSettingsBus implements MessageTranslationSettings
     return snapshot(current);
   }
 
+  @Override
   public void set(IrcProperties.Client.Translation next) {
     IrcProperties.Client.Translation old = this.current;
     IrcProperties.Client.Translation updated = sanitize(next);
@@ -39,12 +41,14 @@ public class MessageTranslationSettingsBus implements MessageTranslationSettings
     }
   }
 
+  @Override
   public void addListener(PropertyChangeListener listener) {
     if (listener != null) {
       pcs.addPropertyChangeListener(listener);
     }
   }
 
+  @Override
   public void removeListener(PropertyChangeListener listener) {
     if (listener != null) {
       pcs.removePropertyChangeListener(listener);

@@ -1,7 +1,6 @@
 @ApplicationModule(
     displayName = "User Interface",
     allowedDependencies = {
-      "app",
       "app::api",
       "app::commands",
       "app::commands-spi",

@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.app;
 
+import cafe.woden.ircclient.app.api.ApplicationShutdownPort;
 import cafe.woden.ircclient.irc.port.IrcShutdownPort;
 import cafe.woden.ircclient.util.VirtualThreads;
 import java.util.Locale;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public class ApplicationShutdownCoordinator {
+public class ApplicationShutdownCoordinator implements ApplicationShutdownPort {
   private static final Logger log = LoggerFactory.getLogger(ApplicationShutdownCoordinator.class);
 
   // Hard-stop fallback to avoid hanging forever on shutdown races during startup/connect.
@@ -33,6 +34,7 @@ public class ApplicationShutdownCoordinator {
 
   private final AtomicBoolean shutdownStarted = new AtomicBoolean(false);
 
+  @Override
   public void shutdown() {
     if (!shutdownStarted.compareAndSet(false, true)) {
       return;

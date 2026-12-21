@@ -429,6 +429,35 @@ class ArchitectureGuardrailsTest {
           .because("callers only need a server's proxy plan, which ServerProxyPlanPort provides");
 
   @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_the_app_base_package =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient..")
+          .and()
+          .resideOutsideOfPackage("cafe.woden.ircclient.app..")
+          .and()
+          .doNotHaveFullyQualifiedName("cafe.woden.ircclient.IrcSwingApp")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.app")
+          .because("the app module is reached through its named interfaces, such as app::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_app_services_through_their_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.app..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.app\\.(api\\.Ircv3(ReadMarker|ChatHistory|MessageRedaction)FeatureSupport"
+                  + "|translation\\.(MessageTranslationSettingsBus|MessageTranslationDispatcher"
+                  + "|OutboundMessageTranslationService)"
+                  + "|commands\\.SlashCommandPresentationCatalog)")
+          .because(
+              "these app services have ports in app::api and app::commands that callers should use");
+
+  @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =
       noClasses()
           .that()
