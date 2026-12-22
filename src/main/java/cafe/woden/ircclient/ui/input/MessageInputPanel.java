@@ -85,7 +85,7 @@ public class MessageInputPanel extends JPanel {
   private final SpellcheckSettingsBus spellcheckSettingsBus;
   private final MessageInputHistorySupport historySupport;
   private final PropertyChangeListener settingsListener = this::onSettingsChanged;
-  private final PropertyChangeListener spellcheckSettingsListener = this::onSpellcheckChanged;
+  private final Consumer<SpellcheckSettings> spellcheckSettingsListener = this::onSpellcheckChanged;
   private boolean shutdown;
   private boolean inputEmojiRestyleQueued;
   private boolean outboundTranslationActionVisible;
@@ -650,14 +650,11 @@ public class MessageInputPanel extends JPanel {
     }
   }
 
-  private void onSpellcheckChanged(PropertyChangeEvent evt) {
-    if (!SpellcheckSettingsBus.PROP_SPELLCHECK_SETTINGS.equals(evt.getPropertyName())) return;
-    if (evt.getNewValue() instanceof SpellcheckSettings s) {
-      spellcheckHoverPopupSupport.onSettingsApplied(s);
-      spellcheckSupport.onSettingsApplied(s);
-      hintPopupSupport.updateHint();
-      nickCompletionSupport.markUiDirty();
-    }
+  private void onSpellcheckChanged(SpellcheckSettings settings) {
+    spellcheckHoverPopupSupport.onSettingsApplied(settings);
+    spellcheckSupport.onSettingsApplied(settings);
+    hintPopupSupport.updateHint();
+    nickCompletionSupport.markUiDirty();
   }
 
   private void applySettings(UiSettings s) {
