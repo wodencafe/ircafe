@@ -48,6 +48,8 @@ import cafe.woden.ircclient.app.core.MediatorInboundTextEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInviteEventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3EventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
+import cafe.woden.ircclient.app.core.MediatorMemoServObserver;
+import cafe.woden.ircclient.app.core.MediatorNoticeRenderer;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
 import cafe.woden.ircclient.app.core.MediatorPendingEchoFailureHandler;
@@ -284,8 +286,13 @@ class IrcMediatorMockVerifyTest {
           trayNotificationsPort,
           uiSettingsPort,
           ircEventNotifierPort,
-          ctcpRoutingState,
-          eventPreparationService,
+          new MediatorMemoServObserver(ui, targetCoordinator),
+          new MediatorNoticeRenderer(
+              ui,
+              targetCoordinator,
+              ctcpRoutingState,
+              eventPreparationService,
+              mediatorTargetUiSupport),
           messageTranslationDispatcher,
           mediatorTargetUiSupport,
           mediatorNotificationSupport);

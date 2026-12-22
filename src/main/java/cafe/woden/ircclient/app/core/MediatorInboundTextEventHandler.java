@@ -16,8 +16,6 @@ import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.state.api.CtcpRoutingPort;
-import cafe.woden.ircclient.state.api.CtcpRoutingPort.PendingCtcp;
 import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.Locale;
@@ -48,8 +46,8 @@ public class MediatorInboundTextEventHandler {
   private final TrayNotificationsPort trayNotificationService;
   private final UiSettingsPort uiSettingsPort;
   private final IrcEventNotifierPort ircEventNotifierPort;
-  private final CtcpRoutingPort ctcpRoutingState;
-  private final MediatorInboundEventPreparationService eventPreparationService;
+  private final MediatorMemoServObserver memoServObserver;
+  private final MediatorNoticeRenderer noticeRenderer;
   private final MessageTranslationDispatcher messageTranslationDispatcher;
   private final MediatorTargetUiSupport mediatorTargetUiSupport;
   private final MediatorNotificationSupport mediatorNotificationSupport;
@@ -279,26 +277,13 @@ public class MediatorInboundTextEventHandler {
     TargetRef pm = new TargetRef(sid, peer);
     TargetRef active = targetCoordinator.getActiveTarget();
     boolean allowAutoOpen = targetCoordinator.allowPrivateAutoOpenFromInbound(pm, fromSelf);
-    boolean memoServPrivateMessage = !fromSelf && isMemoServEndpoint(event.from());
-    boolean memoServSelfEcho = fromSelf && isMemoServEndpoint(peer);
+    boolean memoServPrivateMessage = !fromSelf && MediatorMemoServObserver.isMemoServ(event.from());
+    boolean memoServSelfEcho = fromSelf && MediatorMemoServObserver.isMemoServ(peer);
     if (memoServPrivateMessage) {
-      log.info(
-          "[memoserv] private message candidate serverId={} from={} peer={} allowAutoOpen={} textLength={} preview={}",
-          sid,
-          event.from(),
-          peer,
-          allowAutoOpen,
-          Objects.toString(event.text(), "").length(),
-          memoServPreview(event.text()));
+      memoServObserver.tracePrivateMessage(sid, event, peer, "received");
     }
     if (memoServSelfEcho) {
-      log.info(
-          "[memoserv] suppressed self echo private message serverId={} from={} peer={} textLength={} preview={}",
-          sid,
-          event.from(),
-          peer,
-          Objects.toString(event.text(), "").length(),
-          memoServPreview(event.text()));
+      memoServObserver.tracePrivateMessage(sid, event, peer, "suppressed-self-echo");
       return;
     }
 
@@ -336,22 +321,14 @@ public class MediatorInboundTextEventHandler {
     InboundIgnorePolicyPort.Decision decision = privateMessage.decision();
     if (decision == InboundIgnorePolicyPort.Decision.HARD_DROP) {
       if (memoServPrivateMessage) {
-        log.info(
-            "[memoserv] private message dropped by hard ignore serverId={} from={} peer={}",
-            sid,
-            event.from(),
-            peer);
+        memoServObserver.tracePrivateMessage(sid, event, peer, "dropped-hard-ignore");
       }
       return;
     }
 
     if (pendingEchoResolver.tryResolvePrivateMessage(sid, pm, event, allowAutoOpen)) {
       if (memoServPrivateMessage) {
-        log.info(
-            "[memoserv] private message consumed as pending echo serverId={} from={} peer={}",
-            sid,
-            event.from(),
-            peer);
+        memoServObserver.tracePrivateMessage(sid, event, peer, "consumed-as-echo");
       }
       return;
     }
@@ -359,36 +336,20 @@ public class MediatorInboundTextEventHandler {
     if (maybeApplyMessageEditFromTaggedLine(
         sid, pm, event.at(), event.from(), event.text(), event.messageId(), event.ircv3Tags())) {
       if (memoServPrivateMessage) {
-        log.info(
-            "[memoserv] private message consumed as message edit serverId={} from={} peer={}",
-            sid,
-            event.from(),
-            peer);
+        memoServObserver.tracePrivateMessage(sid, event, peer, "consumed-as-edit");
       }
       return;
     }
     if (messageDeduplicator.isDuplicate(
         sid, pm, "private-message", event.messageId(), event.ircv3Tags())) {
       if (memoServPrivateMessage) {
-        log.info(
-            "[memoserv] private message suppressed as duplicate serverId={} from={} peer={} msgId={}",
-            sid,
-            event.from(),
-            peer,
-            event.messageId());
+        memoServObserver.tracePrivateMessage(sid, event, peer, "suppressed-duplicate");
       }
       return;
     }
 
     if (memoServPrivateMessage) {
-      log.info(
-          "[memoserv] captured private message serverId={} from={} peer={} textLength={} preview={}",
-          sid,
-          event.from(),
-          peer,
-          Objects.toString(event.text(), "").length(),
-          memoServPreview(event.text()));
-      ui.observeMemoServNotice(sid, event.at(), event.from(), event.text());
+      memoServObserver.observePrivateMessage(sid, event, peer);
       return;
     }
 
@@ -585,32 +546,22 @@ public class MediatorInboundTextEventHandler {
     boolean spoiler = decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER;
     boolean suppress = decision == InboundIgnorePolicyPort.Decision.HARD_DROP;
     TargetRef dest = resolveNoticeDestination(sid, status, event);
-    logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "received");
+    memoServObserver.traceNotice(sid, event, fromSelf, suppress, dest, "received");
 
     if (maybeApplyMessageEditFromTaggedLine(
         sid, dest, event.at(), event.from(), event.text(), event.messageId(), event.ircv3Tags())) {
-      logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "consumed-as-edit");
+      memoServObserver.traceNotice(sid, event, fromSelf, suppress, dest, "consumed-as-edit");
       return;
     }
     if (messageDeduplicator.isDuplicate(
         sid, dest, "notice", event.messageId(), event.ircv3Tags())) {
-      logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "suppressed-duplicate");
+      memoServObserver.traceNotice(sid, event, fromSelf, suppress, dest, "suppressed-duplicate");
       return;
     }
 
-    if (shouldObserveMemoServNotice(sid, event, fromSelf, suppress, dest)) {
-      log.info(
-          "[memoserv] captured notice serverId={} from={} target={} dest={} textLength={} preview={}",
-          sid,
-          event.from(),
-          event.target(),
-          dest,
-          Objects.toString(event.text(), "").length(),
-          memoServPreview(event.text()));
-      ui.observeMemoServNotice(sid, event.at(), event.from(), event.text());
-    }
+    memoServObserver.observeNotice(sid, event, fromSelf, suppress, dest);
 
-    handleNoticeOrSpoiler(
+    noticeRenderer.render(
         sid,
         dest,
         event.at(),
@@ -747,95 +698,6 @@ public class MediatorInboundTextEventHandler {
         trayNotificationService.notifyPrivateMessage(sid, fromNick, trayBody);
       } catch (Exception ignored) {
       }
-    }
-  }
-
-  private void handleNoticeOrSpoiler(
-      String sid,
-      TargetRef status,
-      Instant at,
-      String from,
-      String text,
-      boolean spoiler,
-      boolean suppressOutput,
-      String messageId,
-      Map<String, String> ircv3Tags) {
-    ParsedCtcp ctcp = eventPreparationService.parseCtcp(text);
-    if (ctcp != null) {
-      String cmd = ctcp.commandUpper();
-      String arg = ctcp.arg();
-
-      TargetRef dest = null;
-      String rendered = null;
-
-      if ("VERSION".equals(cmd)) {
-        PendingCtcp pending = ctcpRoutingState.remove(sid, from, cmd, null);
-        if (pending != null) {
-          dest = pending.target();
-          rendered = from + " VERSION: " + (arg.isBlank() ? "(no version)" : arg);
-        }
-      } else if ("PING".equals(cmd)) {
-        String token = arg;
-        int sp = token.indexOf(' ');
-        if (sp >= 0) {
-          token = token.substring(0, sp);
-        }
-        PendingCtcp pending = ctcpRoutingState.remove(sid, from, cmd, token);
-        if (pending != null) {
-          dest = pending.target();
-          long rtt = Math.max(0L, System.currentTimeMillis() - pending.startedMs());
-          rendered = from + " PING reply: " + rtt + "ms";
-        }
-      } else if ("TIME".equals(cmd)) {
-        PendingCtcp pending = ctcpRoutingState.remove(sid, from, cmd, null);
-        if (pending != null) {
-          dest = pending.target();
-          rendered = from + " TIME: " + (arg.isBlank() ? "(no time)" : arg);
-        }
-      }
-      if (dest == null && rendered == null) {
-        if ("VERSION".equals(cmd)) {
-          dest = status;
-          rendered = from + " VERSION: " + (arg.isBlank() ? "(no version)" : arg);
-        } else if ("PING".equals(cmd)) {
-          dest = status;
-          rendered = from + " PING: " + (arg.isBlank() ? "(no payload)" : arg);
-        } else if ("TIME".equals(cmd)) {
-          dest = status;
-          rendered = from + " TIME: " + (arg.isBlank() ? "(no time)" : arg);
-        } else {
-          PendingCtcp pending = ctcpRoutingState.remove(sid, from, cmd, null);
-          dest = pending != null ? pending.target() : status;
-          rendered = from + " " + cmd + (arg.isBlank() ? "" : ": " + arg);
-        }
-      }
-
-      if (dest != null && rendered != null) {
-        if (suppressOutput) {
-          return;
-        }
-        ui.ensureTargetExists(dest);
-        if (spoiler) {
-          ui.appendSpoilerChatAt(dest, at, "(ctcp)", rendered);
-        } else {
-          ui.appendStatusAt(dest, at, "(ctcp)", rendered);
-        }
-        if (!dest.equals(targetCoordinator.getActiveTarget())
-            && !mediatorTargetUiSupport.isMutedChannel(dest)) {
-          ui.markUnread(dest);
-        }
-        return;
-      }
-    }
-
-    if (suppressOutput) {
-      return;
-    }
-
-    if (spoiler) {
-      ui.appendSpoilerChatAt(status, at, "(notice) " + from, text, messageId, ircv3Tags);
-    } else {
-      ui.appendNoticeAt(status, at, "(notice) " + from, text, messageId, ircv3Tags);
     }
   }
 
@@ -1058,126 +920,6 @@ public class MediatorInboundTextEventHandler {
       return "";
     }
     return nick;
-  }
-
-  private boolean shouldObserveMemoServNotice(
-      String sid,
-      IrcEvent.Notice event,
-      boolean fromSelf,
-      boolean suppress,
-      @Nullable TargetRef destination) {
-    if (fromSelf || suppress || event == null) {
-      logMemoServNoticeCandidate(sid, event, fromSelf, suppress, destination, "decision-skip");
-      return false;
-    }
-    boolean endpoint = isMemoServEndpoint(event.from()) || isMemoServEndpoint(event.target());
-    TargetRef active = targetCoordinator != null ? targetCoordinator.getActiveTarget() : null;
-    boolean activeMatches =
-        active != null && active.isMemoServ() && Objects.equals(active.serverId(), sid);
-    boolean serviceLooks = looksMemoServServiceNotice(event.from(), event.text());
-    boolean capture = endpoint || (activeMatches && serviceLooks);
-    if (endpoint || serviceLooks || activeMatches) {
-      log.info(
-          "[memoserv] notice decision serverId={} from={} target={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} capture={} textLength={} preview={}",
-          sid,
-          event.from(),
-          event.target(),
-          active,
-          endpoint,
-          activeMatches,
-          serviceLooks,
-          capture,
-          Objects.toString(event.text(), "").length(),
-          memoServPreview(event.text()));
-    }
-    if (endpoint) {
-      return true;
-    }
-    return activeMatches && serviceLooks;
-  }
-
-  private void logMemoServNoticeCandidate(
-      String sid,
-      IrcEvent.Notice event,
-      boolean fromSelf,
-      boolean suppress,
-      TargetRef dest,
-      String phase) {
-    if (event == null) {
-      return;
-    }
-    TargetRef active = targetCoordinator != null ? targetCoordinator.getActiveTarget() : null;
-    boolean endpoint = isMemoServEndpoint(event.from()) || isMemoServEndpoint(event.target());
-    boolean activeMatches =
-        active != null && active.isMemoServ() && Objects.equals(active.serverId(), sid);
-    boolean serviceLooks = looksMemoServServiceNotice(event.from(), event.text());
-    if (!endpoint && !serviceLooks && !activeMatches) {
-      return;
-    }
-    log.info(
-        "[memoserv] notice {} serverId={} from={} target={} dest={} fromSelf={} suppress={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} textLength={} preview={}",
-        phase,
-        sid,
-        event.from(),
-        event.target(),
-        dest,
-        fromSelf,
-        suppress,
-        active,
-        endpoint,
-        activeMatches,
-        serviceLooks,
-        Objects.toString(event.text(), "").length(),
-        memoServPreview(event.text()));
-  }
-
-  private static boolean isMemoServEndpoint(String from) {
-    String source = normalizedServiceEndpoint(from);
-    return "memoserv".equals(source);
-  }
-
-  private static boolean looksMemoServServiceNotice(String from, String text) {
-    String source = normalizedServiceEndpoint(from);
-    return ("server".equals(source) || source.contains("service") || source.contains("."))
-        && looksMemoServOutputLine(text);
-  }
-
-  private static boolean looksMemoServOutputLine(String text) {
-    String body = Objects.toString(text, "").trim();
-    if (body.isEmpty()) {
-      return false;
-    }
-    String lower = body.toLowerCase(Locale.ROOT);
-    if (lower.contains("memo") || lower.contains("memoserv")) {
-      return true;
-    }
-    if (body.matches("^[-*]?\\s*\\d+\\b.*")) {
-      return true;
-    }
-    return lower.contains("sender") && lower.contains("date");
-  }
-
-  private static String normalizedServiceEndpoint(String from) {
-    String source = Objects.toString(from, "").trim();
-    if (source.isEmpty()) {
-      return "";
-    }
-    int bang = source.indexOf('!');
-    if (bang > 0) {
-      source = source.substring(0, bang);
-    }
-    int at = source.indexOf('@');
-    if (at > 0) {
-      source = source.substring(0, at);
-    }
-    source = MediatorInboundEventPreparationService.normalizeNickForCompare(source);
-    return Objects.toString(source, "").trim().toLowerCase(Locale.ROOT);
-  }
-
-  private static String memoServPreview(String value) {
-    String text = Objects.toString(value, "").replace('\n', ' ').replace('\r', ' ').trim();
-    if (text.length() <= 180) return text;
-    return text.substring(0, 177) + "...";
   }
 
   private static String snippetAround(String message, int start, int end) {
