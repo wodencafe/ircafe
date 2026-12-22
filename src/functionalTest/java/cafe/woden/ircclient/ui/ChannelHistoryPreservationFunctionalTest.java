@@ -35,10 +35,12 @@ import cafe.woden.ircclient.logging.ChatLogRepository;
 import cafe.woden.ircclient.logging.LogLineFactory;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptReplayer;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
 import cafe.woden.ircclient.logging.history.InitialHistoryPrefiller;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.logging.history.OlderHistoryPager;
+import cafe.woden.ircclient.logging.history.TranscriptContentWatcher;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
@@ -237,6 +239,13 @@ class ChannelHistoryPreservationFunctionalTest {
     ChatHistoryIngestBus ingestBus = new ChatHistoryIngestBus(ingestBusScheduler);
     ChatHistoryTranscriptPort historyTranscripts =
         new FixedHistoryTranscriptPort(transcripts, 100, 200);
+    OlderHistoryPager olderHistoryPager = new OlderHistoryPager(historyTranscripts);
+    ChatHistoryTranscriptReplayer historyReplay =
+        new ChatHistoryTranscriptReplayer(
+            historyTranscripts,
+            olderHistoryPager,
+            new InitialHistoryPrefiller(historyTranscripts, olderHistoryPager),
+            new TranscriptContentWatcher(historyTranscripts));
     DbChatHistoryService historyService =
         new DbChatHistoryService(
             repo,
@@ -250,8 +259,7 @@ class ChannelHistoryPreservationFunctionalTest {
                 mock(IrcNegotiatedFeaturePort.class),
                 bouncerPlayback),
             historyExec,
-            new InitialHistoryPrefiller(
-                historyTranscripts, new OlderHistoryPager(historyTranscripts)));
+            historyReplay);
 
     TargetChatHistoryPort historyPort =
         new TargetChatHistoryPort() {

@@ -277,7 +277,7 @@ class RemoteOnlyChatHistoryServiceTest {
         transcripts,
         chatHistoryFeatureSupport,
         executor,
-        new OlderHistoryPager(transcripts));
+        HistoryReplayTestSupport.replayerFor(transcripts));
   }
 
   /** Subscribes on the EDT, as the paging control does, and waits for the page. */

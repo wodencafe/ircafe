@@ -55,7 +55,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
 
   @NonNull private final ExecutorService exec;
 
-  @NonNull private final InitialHistoryPrefiller initialHistoryPrefiller;
+  @NonNull private final ChatHistoryReplayPort historyReplay;
 
   /**
    * Filter which persisted lines are allowed to appear when replaying chat history.
@@ -411,7 +411,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
           final boolean hasMoreFinal = hasMore;
           final LogCursor cursorCandidateFinal = cursorCandidate;
           var unused =
-              initialHistoryPrefiller
+              historyReplay
                   .prefill(this, target, List.copyOf(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
                   .subscribe(
                       () -> {

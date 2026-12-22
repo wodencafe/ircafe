@@ -28,10 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.text.StyledDocument;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InfrastructureLayer;
@@ -55,6 +51,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   private static final Logger log = LoggerFactory.getLogger(RemoteOnlyChatHistoryService.class);
 
   private static final int DEFAULT_PAGE_SIZE = 75;
+  private static final String EARLIER_MESSAGES_DIVIDER = "Earlier messages";
 
   @NonNull private final IrcChatHistoryPort irc;
   @NonNull private final IrcCurrentNickPort currentNickPort;
@@ -72,75 +69,19 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   @Qualifier(ExecutorConfig.REMOTE_CHAT_HISTORY_EXECUTOR)
   private final ExecutorService exec;
 
-  @NonNull private final OlderHistoryPager olderHistoryPager;
+  @NonNull private final ChatHistoryReplayPort historyReplay;
 
   private final ConcurrentHashMap<TargetRef, LogCursor> oldestCursor = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> noMoreOlder = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> inFlight = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> handlerInstalled = new ConcurrentHashMap<>();
-  private final ConcurrentHashMap<TargetRef, DocumentListener> docListeners =
-      new ConcurrentHashMap<>();
 
   @Override
   public void onTargetSelected(TargetRef target) {
     if (!shouldOfferPaging(target)) return;
 
-    SwingUtilities.invokeLater(
-        () -> {
-          StyledDocument doc = transcripts.document(target);
-          if (doc == null) return;
-
-          if (doc.getLength() > 0) {
-            ensureLoadOlderControlAndHandler(target);
-            return;
-          }
-
-          // Don’t show “Load older” on an empty transcript. Arm it for when local messages arrive.
-          docListeners.computeIfAbsent(
-              target,
-              t -> {
-                DocumentListener l =
-                    new DocumentListener() {
-                      @Override
-                      public void insertUpdate(DocumentEvent e) {
-                        arm();
-                      }
-
-                      @Override
-                      public void removeUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      @Override
-                      public void changedUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      private void arm() {
-                        SwingUtilities.invokeLater(
-                            () -> {
-                              StyledDocument d = transcripts.document(target);
-                              if (d == null || d.getLength() == 0) return;
-
-                              ensureLoadOlderControlAndHandler(target);
-
-                              DocumentListener existing = docListeners.remove(target);
-                              if (existing != null) {
-                                try {
-                                  d.removeDocumentListener(existing);
-                                } catch (Exception ignored) {
-                                }
-                              }
-                            });
-                      }
-                    };
-                try {
-                  doc.addDocumentListener(l);
-                } catch (Exception ignored) {
-                }
-                return l;
-              });
-        });
+    // Don’t show “Load older” on an empty transcript. Arm it for when local messages arrive.
+    historyReplay.whenTranscriptHasContent(target, () -> ensureLoadOlderControlAndHandler(target));
   }
 
   @Override
@@ -156,13 +97,9 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
     inFlight.remove(target);
     handlerInstalled.remove(target);
 
-    DocumentListener l = docListeners.remove(target);
-    if (l != null) {
-      try {
-        StyledDocument doc = transcripts.document(target);
-        if (doc != null) doc.removeDocumentListener(l);
-      } catch (Exception ignored) {
-      }
+    try {
+      historyReplay.cancelWaitForContent(target);
+    } catch (Exception ignored) {
     }
 
     try {
@@ -203,66 +140,18 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
         () -> {
           try {
             LoadOlderResult res = fetchRemote(target, limitFinal);
-            if (res != null) {
-              try {
-                oldestCursor.put(target, res.newOldestCursor());
-                if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
-              } catch (Exception ignored) {
-              }
+            try {
+              oldestCursor.put(target, res.newOldestCursor());
+              if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
+            } catch (Exception ignored) {
             }
 
-            SwingUtilities.invokeLater(
-                () -> {
-                  try {
-                    if (res == null) return;
-                    List<LogLine> lines = res.linesOldestFirst();
-                    if (lines == null || lines.isEmpty()) return;
-
-                    // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-                    // separate loads.
-                    transcripts.beginHistoryInsertBatch(target);
-
-                    // Now that we have something to show, enable the paging control (if available).
-                    try {
-                      ensureLoadOlderControlAndHandler(target);
-                    } catch (Exception ignored) {
-                    }
-
-                    int insertAt = 0;
-                    try {
-                      insertAt = transcripts.loadOlderInsertOffset(target);
-                    } catch (Exception ignored) {
-                      insertAt = 0;
-                    }
-                    int pos = insertAt;
-                    int inserted = 0;
-                    for (LogLine line : lines) {
-                      pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
-                      inserted++;
-                    }
-
-                    if (inserted > 0) {
-                      try {
-                        transcripts.ensureHistoryDivider(target, pos, "Earlier messages");
-                      } catch (Exception ignored) {
-                      }
-                    }
-
-                    try {
-                      transcripts.setLoadOlderMessagesControlState(
-                          target,
-                          res.hasMore()
-                              ? LoadOlderControlState.READY
-                              : LoadOlderControlState.EXHAUSTED);
-                    } catch (Exception ignored) {
-                    }
-                  } finally {
-                    try {
-                      transcripts.endHistoryInsertBatch(target);
-                    } catch (Exception ignored) {
-                    }
-                  }
-                });
+            historyReplay.renderReloaded(
+                target,
+                res.linesOldestFirst(),
+                res.hasMore(),
+                EARLIER_MESSAGES_DIVIDER,
+                () -> ensureLoadOlderControlAndHandler(target));
           } finally {
             inFlight.remove(target);
           }
@@ -278,8 +167,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
 
     // Don’t advertise paging if the transcript is still empty.
     try {
-      StyledDocument doc = transcripts.document(target);
-      if (doc == null || doc.getLength() == 0) return false;
+      if (!historyReplay.transcriptHasContent(target)) return false;
     } catch (Exception ignored) {
     }
     return true;
@@ -358,7 +246,8 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       return;
     }
 
-    olderHistoryPager.installHandler(this, target, DEFAULT_PAGE_SIZE, "Earlier messages");
+    historyReplay.installOlderHistoryPaging(
+        this, target, DEFAULT_PAGE_SIZE, EARLIER_MESSAGES_DIVIDER);
   }
 
   private long seedCursorEpochMs(TargetRef target) {

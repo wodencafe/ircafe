@@ -8,10 +8,10 @@ import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
-import cafe.woden.ircclient.logging.history.InitialHistoryPrefiller;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.logging.viewer.DbChatLogViewerService;
@@ -273,7 +273,7 @@ public class ChatLogDatabaseConfig {
       ChatHistoryIngestBus ingestBus,
       ChatHistoryFeaturePort chatHistoryFeatureSupport,
       @Qualifier(ExecutorConfig.DB_CHAT_HISTORY_EXECUTOR) ExecutorService chatHistoryExecutor,
-      InitialHistoryPrefiller initialHistoryPrefiller) {
+      ChatHistoryReplayPort historyReplay) {
     return new DbChatHistoryService(
         repo,
         props,
@@ -283,7 +283,7 @@ public class ChatLogDatabaseConfig {
         ingestBus,
         chatHistoryFeatureSupport,
         chatHistoryExecutor,
-        initialHistoryPrefiller);
+        historyReplay);
   }
 
   @Bean
