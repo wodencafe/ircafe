@@ -25,10 +25,6 @@ final class ChatHistoryTranscriptSettingsReader {
     return intSetting(UiSettings::chatHistoryPageSize);
   }
 
-  int autoLoadWheelDebounceMs() {
-    return intSetting(UiSettings::chatHistoryAutoLoadWheelDebounceMs);
-  }
-
   int loadOlderChunkSize() {
     return intSetting(UiSettings::chatHistoryLoadOlderChunkSize);
   }

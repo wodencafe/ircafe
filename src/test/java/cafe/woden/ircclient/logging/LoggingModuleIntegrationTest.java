@@ -25,11 +25,11 @@ import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.LoggingAppHistoryPortsAdapter;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.modulith.AbstractApplicationModuleIntegrationTest;
 import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -59,7 +59,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
   @TestConfiguration
   static class HistoryReplayConfig {
     @Bean
-    ChatHistoryReplayPort chatHistoryReplayPort(ChatHistoryTranscriptPort transcripts) {
+    ChatHistoryReplayPort chatHistoryReplayPort(HistoryReplayTranscript transcripts) {
       return HistoryReplayTestSupport.replayAdapterFor(transcripts);
     }
   }
@@ -72,7 +72,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
 
   @MockitoBean Ircv3ChatHistoryFeatureSupport ircv3ChatHistoryFeatureSupport;
 
-  @MockitoBean ChatHistoryTranscriptPort chatHistoryTranscriptPortDouble;
+  @MockitoBean HistoryReplayTranscript chatHistoryTranscriptPortDouble;
 
   @MockitoBean(name = "swingUiPort", answers = Answers.RETURNS_DEEP_STUBS)
   UiPort swingUiPort;
@@ -92,7 +92,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
   private final ChatHistoryIngestEventsPort chatHistoryIngestEventsPort;
   private final ChatHistoryBatchEventsPort chatHistoryBatchEventsPort;
   private final ZncPlaybackEventsPort zncPlaybackEventsPort;
-  private final ChatHistoryTranscriptPort chatHistoryTranscriptPort;
+  private final HistoryReplayTranscript chatHistoryTranscriptPort;
 
   LoggingModuleIntegrationTest(
       ApplicationContext applicationContext,
@@ -107,7 +107,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
       ChatHistoryIngestEventsPort chatHistoryIngestEventsPort,
       ChatHistoryBatchEventsPort chatHistoryBatchEventsPort,
       ZncPlaybackEventsPort zncPlaybackEventsPort,
-      ChatHistoryTranscriptPort chatHistoryTranscriptPort) {
+      HistoryReplayTranscript chatHistoryTranscriptPort) {
     this.applicationContext = applicationContext;
     this.writer = writer;
     this.repo = repo;

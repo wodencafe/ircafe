@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.swing.SwingUtilities;
@@ -26,7 +25,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TranscriptContentWatcher {
 
-  @NonNull private final ChatHistoryTranscriptPort transcripts;
+  @NonNull private final HistoryReplayTranscript transcripts;
 
   private final ConcurrentHashMap<TargetRef, DocumentListener> waiting = new ConcurrentHashMap<>();
 

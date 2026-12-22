@@ -6,12 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import org.junit.jupiter.api.Test;
 
 class HistoryReplaySettingsTest {
 
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
 
   @Test
   void chunkSizeDefaultsWhenUnsetAndIsCapped() {

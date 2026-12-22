@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.Map;
@@ -12,7 +11,7 @@ final class HistoryLineInserter {
 
   /** Inserts one line at {@code insertAt} and returns the offset just past it. */
   static int insertAt(
-      ChatHistoryTranscriptPort transcripts, TargetRef target, int insertAt, HistoryLine line) {
+      HistoryReplayTranscript transcripts, TargetRef target, int insertAt, HistoryLine line) {
     if (line == null) return insertAt;
     if (target == null) return insertAt;
 

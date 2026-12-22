@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -18,7 +17,7 @@ class TranscriptContentWatcherTest {
 
   private static final TargetRef TARGET = new TargetRef("libera", "#ircafe");
 
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
   private final TranscriptContentWatcher watcher = new TranscriptContentWatcher(transcripts);
   private final DefaultStyledDocument doc = new DefaultStyledDocument();
   private final AtomicInteger runs = new AtomicInteger();

@@ -6,7 +6,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
@@ -17,7 +16,7 @@ class HistoryLineInserterTest {
 
   private static final TargetRef TARGET = new TargetRef("libera", "#ircafe");
 
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
 
   @Test
   void insertsAChatLineWithItsMessageIdAndReturnsTheOffsetPastIt() {

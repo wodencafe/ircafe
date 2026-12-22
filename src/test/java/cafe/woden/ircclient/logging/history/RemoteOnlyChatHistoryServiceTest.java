@@ -23,6 +23,7 @@ import cafe.woden.ircclient.irc.adapter.IrcCurrentNickPortAdapter;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;
 import io.reactivex.rxjava3.core.Completable;
 import java.time.Instant;
 import java.util.List;
@@ -45,7 +46,7 @@ class RemoteOnlyChatHistoryServiceTest {
   private final IrcClientService irc = mock(IrcClientService.class);
   private final IrcBouncerPlaybackPort bouncerPlayback = mock(IrcBouncerPlaybackPort.class);
   private final ChatHistoryBatchBus batchBus = mock(ChatHistoryBatchBus.class);
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
   private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport =
       mock(Ircv3ChatHistoryFeatureSupport.class);
   private final ExecutorService exec = mock(ExecutorService.class);

@@ -2,7 +2,6 @@ package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
@@ -29,7 +28,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ChatHistoryReplayAdapter implements ChatHistoryReplayPort {
 
-  @NonNull private final ChatHistoryTranscriptPort transcripts;
+  @NonNull private final HistoryReplayTranscript transcripts;
   @NonNull private final OlderHistoryPager olderHistoryPager;
   @NonNull private final InitialHistoryPrefiller initialHistoryPrefiller;
   @NonNull private final TranscriptContentWatcher contentWatcher;

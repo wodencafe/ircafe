@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.logging.history.LoadOlderResult;
@@ -41,7 +40,7 @@ class OlderHistoryPagerTest {
 
   private static final TargetRef TARGET = new TargetRef("libera", "#ircafe");
 
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
   private final OlderHistoryPager pager = new OlderHistoryPager(transcripts);
 
   /** Texts in the order the pager inserted them, with the offset each was inserted at. */

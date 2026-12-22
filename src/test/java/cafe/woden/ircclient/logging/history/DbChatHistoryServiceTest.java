@@ -24,6 +24,7 @@ import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -49,7 +50,7 @@ class DbChatHistoryServiceTest {
   private static final LogCursor PREFILL_CURSOR = new LogCursor(2000L, 2L);
 
   private final ChatLogRepository repo = mock(ChatLogRepository.class);
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
 
   private final DbChatHistoryService service =

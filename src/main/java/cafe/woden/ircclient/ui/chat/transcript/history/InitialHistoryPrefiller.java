@@ -1,7 +1,6 @@
 package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
@@ -44,7 +43,7 @@ public class InitialHistoryPrefiller {
   private static final DateTimeFormatter DIVIDER_DATE_FMT =
       DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM);
 
-  @NonNull private final ChatHistoryTranscriptPort transcripts;
+  @NonNull private final HistoryReplayTranscript transcripts;
   @NonNull private final OlderHistoryPager olderHistoryPager;
 
   /**

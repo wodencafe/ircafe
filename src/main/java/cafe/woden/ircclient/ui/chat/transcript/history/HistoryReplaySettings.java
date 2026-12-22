@@ -1,7 +1,5 @@
 package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
-
 /**
  * Reads history-rendering tuning values through the transcript port, applying defaults and bounds
  * so a missing or out-of-range setting can never stall or flood the EDT.
@@ -14,7 +12,7 @@ final class HistoryReplaySettings {
 
   private HistoryReplaySettings() {}
 
-  static int loadOlderChunkSize(ChatHistoryTranscriptPort transcripts) {
+  static int loadOlderChunkSize(HistoryReplayTranscript transcripts) {
     int v = 0;
     try {
       v = transcripts.chatHistoryLoadOlderChunkSize();
@@ -26,7 +24,7 @@ final class HistoryReplaySettings {
     return v;
   }
 
-  static int loadOlderChunkDelayMs(ChatHistoryTranscriptPort transcripts) {
+  static int loadOlderChunkDelayMs(HistoryReplayTranscript transcripts) {
     int v = 0;
     try {
       v = transcripts.chatHistoryLoadOlderChunkDelayMs();
@@ -38,7 +36,7 @@ final class HistoryReplaySettings {
     return v;
   }
 
-  static int loadOlderChunkEdtBudgetMs(ChatHistoryTranscriptPort transcripts) {
+  static int loadOlderChunkEdtBudgetMs(HistoryReplayTranscript transcripts) {
     int v = 0;
     try {
       v = transcripts.chatHistoryLoadOlderChunkEdtBudgetMs();
@@ -51,7 +49,7 @@ final class HistoryReplaySettings {
     return v;
   }
 
-  static boolean lockViewportDuringLoadOlder(ChatHistoryTranscriptPort transcripts) {
+  static boolean lockViewportDuringLoadOlder(HistoryReplayTranscript transcripts) {
     try {
       return transcripts.chatHistoryLockViewportDuringLoadOlder();
     } catch (Exception ignored) {
@@ -60,7 +58,7 @@ final class HistoryReplaySettings {
   }
 
   /** The configured page size, or {@code fallback} when the setting cannot be read. */
-  static int pageSize(ChatHistoryTranscriptPort transcripts, int fallback) {
+  static int pageSize(HistoryReplayTranscript transcripts, int fallback) {
     try {
       return transcripts.chatHistoryPageSize();
     } catch (Exception ignored) {

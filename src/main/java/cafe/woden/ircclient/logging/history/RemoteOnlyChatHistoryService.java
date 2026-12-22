@@ -227,7 +227,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   }
 
   private void ensureLoadOlderControlAndHandler(TargetRef target) {
-    transcripts.ensureLoadOlderMessagesControl(target);
+    transcripts.showLoadOlderMessagesControl(target);
 
     if (Boolean.TRUE.equals(noMoreOlder.getOrDefault(target, false))) {
       transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.EXHAUSTED);

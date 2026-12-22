@@ -512,8 +512,6 @@ class ArchitectureGuardrailsTest {
       noClasses()
           .that()
           .resideInAPackage("cafe.woden.ircclient.logging..")
-          .and()
-          .doNotHaveSimpleName("ChatHistoryTranscriptPort")
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage("javax.swing..", "java.awt..")

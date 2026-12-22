@@ -9,7 +9,7 @@ record ChatHistoryTranscriptAdapters(
     ChatHistoryTranscriptDocumentAdapter document,
     ChatHistoryTranscriptLoadOlderControlAdapter loadOlderControls,
     ChatHistoryTranscriptBatchAdapter batch,
-    ChatHistoryTranscriptMessageAdapters messages,
+    ChatHistoryTranscriptInsertAdapter insert,
     ChatHistoryTranscriptSettingsReader settings) {
 
   static ChatHistoryTranscriptAdapters create(
@@ -20,7 +20,7 @@ record ChatHistoryTranscriptAdapters(
         new ChatHistoryTranscriptDocumentAdapter(transcripts),
         new ChatHistoryTranscriptLoadOlderControlAdapter(transcripts),
         new ChatHistoryTranscriptBatchAdapter(transcripts),
-        ChatHistoryTranscriptMessageAdapters.create(transcripts),
+        new ChatHistoryTranscriptInsertAdapter(transcripts),
         new ChatHistoryTranscriptSettingsReader(settingsBus, runtimeConfig));
   }
 }

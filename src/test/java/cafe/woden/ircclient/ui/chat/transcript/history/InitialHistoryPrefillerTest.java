@@ -18,7 +18,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.LogKind;
@@ -41,7 +40,7 @@ class InitialHistoryPrefillerTest {
   /** 2026-02-16T00:00:00Z, so the divider date is stable whatever the lines' order. */
   private static final long DAY_START_MS = 1_771_200_000_000L;
 
-  private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
+  private final HistoryReplayTranscript transcripts = mock(HistoryReplayTranscript.class);
   private final ChatHistoryService history = mock(ChatHistoryService.class);
   private final InitialHistoryPrefiller prefiller =
       new InitialHistoryPrefiller(transcripts, new OlderHistoryPager(transcripts));
