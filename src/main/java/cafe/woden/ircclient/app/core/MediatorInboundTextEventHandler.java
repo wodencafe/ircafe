@@ -10,7 +10,6 @@ import cafe.woden.ircclient.app.outbound.dcc.OutboundDccCommandService;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
 import cafe.woden.ircclient.ignore.api.InboundIgnorePolicyPort;
 import cafe.woden.ircclient.irc.IrcEvent;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationPort;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
 import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
@@ -19,22 +18,15 @@ import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.CtcpRoutingPort;
 import cafe.woden.ircclient.state.api.CtcpRoutingPort.PendingCtcp;
-import cafe.woden.ircclient.state.api.PendingEchoMessagePort;
-import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
 import jakarta.annotation.Nullable;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicLong;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 /** Coordinates inbound text/event transcript updates extracted from {@link IrcMediator}. */
@@ -45,53 +37,22 @@ public class MediatorInboundTextEventHandler {
 
   private static final Logger log = LoggerFactory.getLogger(MediatorInboundTextEventHandler.class);
 
-  private static final int INBOUND_MSGID_DEDUP_MAX_KEYS = 50_000;
-  private static final Duration INBOUND_MSGID_DEDUP_TTL = Duration.ofMinutes(30);
-  private static final int INBOUND_MSGID_DEDUP_COUNTER_MAX_KEYS = 4_096;
-  private static final Duration INBOUND_MSGID_DEDUP_COUNTER_TTL = Duration.ofHours(6);
-  private static final long INBOUND_MSGID_DEDUP_DIAG_MIN_EMIT_MS = 10_000L;
-
   private final IrcNegotiatedFeaturePort negotiatedFeaturePort;
   private final Ircv3MessageMutationPort messageMutationRuntimeSupport;
-  private final Ircv3MessageIdPort messageIdRuntimeSupport;
+  private final InboundMessageDeduplicator messageDeduplicator;
   private final UiPort ui;
   private final TargetCoordinator targetCoordinator;
   private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
-  private final PendingEchoMessagePort pendingEchoMessageState;
+  private final MediatorPendingEchoResolver pendingEchoResolver;
   private final OutboundDccCommandService outboundDccCommandService;
   private final TrayNotificationsPort trayNotificationService;
   private final UiSettingsPort uiSettingsPort;
   private final IrcEventNotifierPort ircEventNotifierPort;
-  private final ApplicationEventPublisher applicationEventPublisher;
   private final CtcpRoutingPort ctcpRoutingState;
   private final MediatorInboundEventPreparationService eventPreparationService;
   private final MessageTranslationDispatcher messageTranslationDispatcher;
   private final MediatorTargetUiSupport mediatorTargetUiSupport;
   private final MediatorNotificationSupport mediatorNotificationSupport;
-
-  private final Cache<InboundMessageDedupKey, Boolean> inboundMessageIdDedup =
-      Caffeine.newBuilder()
-          .maximumSize(INBOUND_MSGID_DEDUP_MAX_KEYS)
-          .expireAfterAccess(INBOUND_MSGID_DEDUP_TTL)
-          .build();
-  private final Cache<InboundMessageDedupCounterKey, Long>
-      inboundMessageIdDedupSuppressedCountByKey =
-          Caffeine.newBuilder()
-              .maximumSize(INBOUND_MSGID_DEDUP_COUNTER_MAX_KEYS)
-              .expireAfterAccess(INBOUND_MSGID_DEDUP_COUNTER_TTL)
-              .build();
-  private final Cache<InboundMessageDedupCounterKey, Long>
-      inboundMessageIdDedupDiagLastEmitMsByKey =
-          Caffeine.newBuilder()
-              .maximumSize(INBOUND_MSGID_DEDUP_COUNTER_MAX_KEYS)
-              .expireAfterWrite(INBOUND_MSGID_DEDUP_COUNTER_TTL.toMillis(), TimeUnit.MILLISECONDS)
-              .build();
-  private final AtomicLong inboundMessageIdDedupSuppressedTotal = new AtomicLong();
-
-  private record InboundMessageDedupKey(
-      String serverId, String target, String eventType, String msgId) {}
-
-  private record InboundMessageDedupCounterKey(String serverId, String target, String eventType) {}
 
   public void handleChannelMessage(
       String sid, PreparedServerIrcEvent prepared, IrcEvent.ChannelMessage event) {
@@ -109,7 +70,7 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    if (tryResolvePendingEchoChannelMessage(sid, channel, active, event)) {
+    if (pendingEchoResolver.tryResolveChannelMessage(sid, channel, active, event)) {
       logChannelMessageRoute(sid, event, "pending-echo-resolved");
       return;
     }
@@ -125,7 +86,7 @@ public class MediatorInboundTextEventHandler {
       logChannelMessageRoute(sid, event, "message-edit-applied");
       return;
     }
-    if (shouldSuppressInboundDuplicateByMsgId(
+    if (messageDeduplicator.isDuplicate(
         sid, channel, "channel-message", event.messageId(), event.ircv3Tags())) {
       logChannelMessageRoute(sid, event, "duplicate-msgid");
       return;
@@ -176,7 +137,8 @@ public class MediatorInboundTextEventHandler {
       logChannelMessageRoute(sid, event, "chat-ui-submitted");
     }
 
-    String notificationMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
+    String notificationMessageId =
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
     recordRuleMatchIfPresent(
         channel, active, event.from(), event.text(), ruleMatch, notificationMessageId);
     String interceptorMessageId = notificationMessageId;
@@ -234,14 +196,14 @@ public class MediatorInboundTextEventHandler {
     if (decision == InboundIgnorePolicyPort.Decision.HARD_DROP) {
       return;
     }
-    if (shouldSuppressInboundDuplicateByMsgId(
+    if (messageDeduplicator.isDuplicate(
         sid, channel, "channel-action", event.messageId(), event.ircv3Tags())) {
       return;
     }
 
     clearRemoteTypingIndicatorsForSender(channel, event.from());
 
-    if (tryResolvePendingEchoChannelAction(sid, channel, active, event)) {
+    if (pendingEchoResolver.tryResolveChannelAction(sid, channel, active, event)) {
       return;
     }
 
@@ -275,7 +237,8 @@ public class MediatorInboundTextEventHandler {
                   ruleMatch != null ? ruleMatch.highlightColor() : null));
     }
 
-    String notificationMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
+    String notificationMessageId =
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
     recordRuleMatchIfPresent(
         channel, active, event.from(), event.action(), ruleMatch, notificationMessageId);
     String interceptorMessageId = notificationMessageId;
@@ -382,7 +345,7 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    if (tryResolvePendingEchoPrivateMessage(sid, pm, event, allowAutoOpen)) {
+    if (pendingEchoResolver.tryResolvePrivateMessage(sid, pm, event, allowAutoOpen)) {
       if (memoServPrivateMessage) {
         log.info(
             "[memoserv] private message consumed as pending echo serverId={} from={} peer={}",
@@ -404,7 +367,7 @@ public class MediatorInboundTextEventHandler {
       }
       return;
     }
-    if (shouldSuppressInboundDuplicateByMsgId(
+    if (messageDeduplicator.isDuplicate(
         sid, pm, "private-message", event.messageId(), event.ircv3Tags())) {
       if (memoServPrivateMessage) {
         log.info(
@@ -497,7 +460,8 @@ public class MediatorInboundTextEventHandler {
       }
     }
 
-    String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
+    String interceptorMessageId =
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
     recordInterceptorEvent(
         sid,
         "pm:" + Objects.toString(peer, "").trim(),
@@ -535,7 +499,7 @@ public class MediatorInboundTextEventHandler {
     if (decision == InboundIgnorePolicyPort.Decision.HARD_DROP) {
       return;
     }
-    if (shouldSuppressInboundDuplicateByMsgId(
+    if (messageDeduplicator.isDuplicate(
         sid, pm, "private-action", event.messageId(), event.ircv3Tags())) {
       return;
     }
@@ -544,7 +508,7 @@ public class MediatorInboundTextEventHandler {
       clearRemoteTypingIndicatorsForSender(pm, event.from());
     }
 
-    if (tryResolvePendingEchoPrivateAction(sid, pm, event, allowAutoOpen)) {
+    if (pendingEchoResolver.tryResolvePrivateAction(sid, pm, event, allowAutoOpen)) {
       return;
     }
 
@@ -594,7 +558,8 @@ public class MediatorInboundTextEventHandler {
           event.ircv3Tags());
     }
 
-    String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
+    String interceptorMessageId =
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
     recordInterceptorEvent(
         sid,
         "pm:" + Objects.toString(peer, "").trim(),
@@ -627,7 +592,7 @@ public class MediatorInboundTextEventHandler {
       logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "consumed-as-edit");
       return;
     }
-    if (shouldSuppressInboundDuplicateByMsgId(
+    if (messageDeduplicator.isDuplicate(
         sid, dest, "notice", event.messageId(), event.ircv3Tags())) {
       logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "suppressed-duplicate");
       return;
@@ -657,7 +622,8 @@ public class MediatorInboundTextEventHandler {
         event.ircv3Tags());
 
     String noticeChannel = notice.noticeChannel();
-    String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
+    String interceptorMessageId =
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
     recordInterceptorEvent(
         sid,
         noticeChannel.isBlank() ? "status" : noticeChannel,
@@ -974,220 +940,6 @@ public class MediatorInboundTextEventHandler {
     ui.recordHighlight(channel, fromNick, snippet, messageId);
   }
 
-  private boolean tryResolvePendingEchoChannelMessage(
-      String sid, TargetRef channel, TargetRef active, IrcEvent.ChannelMessage event) {
-    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
-      return false;
-    }
-    var pending =
-        pendingEchoMessageState.consumeByTargetAndText(channel, event.from(), event.text());
-    if (pending.isEmpty()) {
-      return false;
-    }
-
-    var entry = pending.get();
-    mediatorTargetUiSupport.postTo(
-        channel,
-        active,
-        true,
-        dest -> {
-          boolean replaced =
-              ui.resolvePendingOutgoingChat(
-                  dest,
-                  entry.pendingId(),
-                  event.at(),
-                  event.from(),
-                  event.text(),
-                  event.messageId(),
-                  event.ircv3Tags());
-          if (!replaced) {
-            ui.appendChatAt(
-                dest,
-                event.at(),
-                event.from(),
-                event.text(),
-                true,
-                event.messageId(),
-                event.ircv3Tags());
-          }
-        });
-    return true;
-  }
-
-  private boolean tryResolvePendingEchoChannelAction(
-      String sid, TargetRef channel, TargetRef active, IrcEvent.ChannelAction event) {
-    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
-      return false;
-    }
-    var pending =
-        pendingEchoMessageState.consumeActionByTargetAndText(channel, event.from(), event.action());
-    if (pending.isEmpty()) {
-      return false;
-    }
-
-    var entry = pending.get();
-    mediatorTargetUiSupport.postTo(
-        channel,
-        active,
-        true,
-        dest -> {
-          boolean replaced =
-              ui.resolvePendingOutgoingAction(
-                  dest,
-                  entry.pendingId(),
-                  event.at(),
-                  event.from(),
-                  event.action(),
-                  event.messageId(),
-                  event.ircv3Tags());
-          if (!replaced) {
-            ui.appendActionAt(
-                dest,
-                event.at(),
-                event.from(),
-                event.action(),
-                true,
-                event.messageId(),
-                event.ircv3Tags());
-          }
-        });
-    return true;
-  }
-
-  private boolean tryResolvePendingEchoPrivateMessage(
-      String sid, TargetRef fallbackPm, IrcEvent.PrivateMessage event, boolean allowAutoOpen) {
-    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
-      return false;
-    }
-
-    var pending =
-        pendingEchoMessageState.consumeByTargetAndText(fallbackPm, event.from(), event.text());
-    if (pending.isEmpty()) {
-      pending = pendingEchoMessageState.consumePrivateFallback(sid, event.from(), event.text());
-    }
-    if (pending.isEmpty()) {
-      return false;
-    }
-
-    var entry = pending.get();
-    TargetRef dest = entry.target() != null ? entry.target() : fallbackPm;
-    if (allowAutoOpen) {
-      mediatorTargetUiSupport.postTo(
-          dest,
-          true,
-          target -> {
-            boolean replaced =
-                ui.resolvePendingOutgoingChat(
-                    target,
-                    entry.pendingId(),
-                    event.at(),
-                    event.from(),
-                    event.text(),
-                    event.messageId(),
-                    event.ircv3Tags());
-            if (!replaced) {
-              ui.appendChatAt(
-                  target,
-                  event.at(),
-                  event.from(),
-                  event.text(),
-                  true,
-                  event.messageId(),
-                  event.ircv3Tags());
-            }
-          });
-    } else {
-      boolean replaced =
-          ui.resolvePendingOutgoingChat(
-              dest,
-              entry.pendingId(),
-              event.at(),
-              event.from(),
-              event.text(),
-              event.messageId(),
-              event.ircv3Tags());
-      if (!replaced) {
-        ui.appendChatAt(
-            dest,
-            event.at(),
-            event.from(),
-            event.text(),
-            true,
-            event.messageId(),
-            event.ircv3Tags());
-      }
-    }
-    return true;
-  }
-
-  private boolean tryResolvePendingEchoPrivateAction(
-      String sid, TargetRef fallbackPm, IrcEvent.PrivateAction event, boolean allowAutoOpen) {
-    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
-      return false;
-    }
-
-    var pending =
-        pendingEchoMessageState.consumeActionByTargetAndText(
-            fallbackPm, event.from(), event.action());
-    if (pending.isEmpty()) {
-      pending =
-          pendingEchoMessageState.consumePrivateActionFallback(sid, event.from(), event.action());
-    }
-    if (pending.isEmpty()) {
-      return false;
-    }
-
-    var entry = pending.get();
-    TargetRef dest = entry.target() != null ? entry.target() : fallbackPm;
-    if (allowAutoOpen) {
-      mediatorTargetUiSupport.postTo(
-          dest,
-          true,
-          target -> {
-            boolean replaced =
-                ui.resolvePendingOutgoingAction(
-                    target,
-                    entry.pendingId(),
-                    event.at(),
-                    event.from(),
-                    event.action(),
-                    event.messageId(),
-                    event.ircv3Tags());
-            if (!replaced) {
-              ui.appendActionAt(
-                  target,
-                  event.at(),
-                  event.from(),
-                  event.action(),
-                  true,
-                  event.messageId(),
-                  event.ircv3Tags());
-            }
-          });
-    } else {
-      boolean replaced =
-          ui.resolvePendingOutgoingAction(
-              dest,
-              entry.pendingId(),
-              event.at(),
-              event.from(),
-              event.action(),
-              event.messageId(),
-              event.ircv3Tags());
-      if (!replaced) {
-        ui.appendActionAt(
-            dest,
-            event.at(),
-            event.from(),
-            event.action(),
-            true,
-            event.messageId(),
-            event.ircv3Tags());
-      }
-    }
-    return true;
-  }
-
   private boolean maybeApplyMessageEditFromTaggedLine(
       String sid,
       TargetRef target,
@@ -1240,7 +992,7 @@ public class MediatorInboundTextEventHandler {
           activeTarget);
       return;
     }
-    String effectiveMessageId = effectiveMessageIdForDedup(messageId, ircv3Tags);
+    String effectiveMessageId = messageDeduplicator.effectiveMessageId(messageId, ircv3Tags);
     try {
       messageTranslationDispatcher.requestIncomingMessageTranslation(
           target, at, fromNick, effectiveMessageId, text);
@@ -1251,84 +1003,6 @@ public class MediatorInboundTextEventHandler {
           effectiveMessageId,
           ex.toString());
     }
-  }
-
-  private boolean shouldSuppressInboundDuplicateByMsgId(
-      String sid, TargetRef target, String eventType, String messageId, Map<String, String> tags) {
-    if (hasMessageMutationTag(tags)) {
-      return false;
-    }
-
-    String msgId = effectiveMessageIdForDedup(messageId, tags);
-    if (msgId.isBlank()) {
-      return false;
-    }
-
-    String sidKey = Objects.toString(sid, "").trim().toLowerCase(Locale.ROOT);
-    String targetKey = normalizeDedupTarget(target);
-    String eventKey = Objects.toString(eventType, "").trim().toLowerCase(Locale.ROOT);
-    InboundMessageDedupKey key = new InboundMessageDedupKey(sidKey, targetKey, eventKey, msgId);
-    boolean duplicate = inboundMessageIdDedup.asMap().putIfAbsent(key, Boolean.TRUE) != null;
-    if (duplicate) {
-      recordInboundMessageIdSuppression(sidKey, targetKey, eventKey, msgId);
-    }
-    return duplicate;
-  }
-
-  private static String normalizeDedupTarget(TargetRef target) {
-    if (target == null) {
-      return "";
-    }
-    return Objects.toString(target.target(), "").trim().toLowerCase(Locale.ROOT);
-  }
-
-  private void recordInboundMessageIdSuppression(
-      String serverId, String target, String eventType, String messageId) {
-    InboundMessageDedupCounterKey counterKey =
-        new InboundMessageDedupCounterKey(serverId, target, eventType);
-    long keyCount =
-        inboundMessageIdDedupSuppressedCountByKey
-            .asMap()
-            .compute(counterKey, (key, previous) -> previous == null ? 1L : (previous + 1L));
-    long total = inboundMessageIdDedupSuppressedTotal.incrementAndGet();
-    maybePublishInboundMessageIdSuppression(counterKey, keyCount, total, messageId);
-  }
-
-  private void maybePublishInboundMessageIdSuppression(
-      InboundMessageDedupCounterKey key, long keyCount, long total, String messageId) {
-    if (applicationEventPublisher == null || key == null) {
-      return;
-    }
-    if (keyCount > 1 && (keyCount % 25L) != 0L) {
-      return;
-    }
-
-    long now = System.currentTimeMillis();
-    Long last = inboundMessageIdDedupDiagLastEmitMsByKey.asMap().get(key);
-    if (last != null && (now - last.longValue()) < INBOUND_MSGID_DEDUP_DIAG_MIN_EMIT_MS) {
-      return;
-    }
-    inboundMessageIdDedupDiagLastEmitMsByKey.put(key, now);
-
-    try {
-      applicationEventPublisher.publishEvent(
-          new IrcMediator.InboundMessageDedupDiagnostics(
-              key.serverId(),
-              key.target(),
-              key.eventType(),
-              keyCount,
-              total,
-              Objects.toString(messageId, "")));
-    } catch (Exception ignored) {
-    }
-  }
-
-  private String effectiveMessageIdForDedup(String messageId, Map<String, String> tags) {
-    return messageIdRuntimeSupport.resolve(tags, messageId);
-  }
-
-  private boolean hasMessageMutationTag(Map<String, String> tags) {
-    return messageMutationRuntimeSupport.hasNonReplyMutationTag(inboundTagRequest("", "", tags));
   }
 
   private static Ircv3InboundTagRequest inboundTagRequest(

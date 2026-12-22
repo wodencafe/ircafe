@@ -35,6 +35,7 @@ import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.commands.UserCommandAliasEngine;
 import cafe.woden.ircclient.app.commands.spi.BuiltInBackendNamedCommandNames;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.InboundMessageDeduplicator;
 import cafe.woden.ircclient.app.core.IrcMediator;
 import cafe.woden.ircclient.app.core.MediatorAlertNotificationHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
@@ -50,6 +51,7 @@ import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
 import cafe.woden.ircclient.app.core.MediatorPendingEchoFailureHandler;
+import cafe.woden.ircclient.app.core.MediatorPendingEchoResolver;
 import cafe.woden.ircclient.app.core.MediatorRosterStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorServerStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorTargetUiSupport;
@@ -272,16 +274,16 @@ class IrcMediatorMockVerifyTest {
       new MediatorInboundTextEventHandler(
           negotiatedFeaturePort,
           ircv3Runtime.messageMutation(),
-          ircv3Runtime.messageId(),
+          new InboundMessageDeduplicator(
+              ircv3Runtime.messageId(), ircv3Runtime.messageMutation(), applicationEventPublisher),
           ui,
           targetCoordinator,
           userInfoEnrichmentService,
-          pendingEchoMessageState,
+          new MediatorPendingEchoResolver(ui, pendingEchoMessageState, mediatorTargetUiSupport),
           outboundDccCommandService,
           trayNotificationsPort,
           uiSettingsPort,
           ircEventNotifierPort,
-          applicationEventPublisher,
           ctcpRoutingState,
           eventPreparationService,
           messageTranslationDispatcher,

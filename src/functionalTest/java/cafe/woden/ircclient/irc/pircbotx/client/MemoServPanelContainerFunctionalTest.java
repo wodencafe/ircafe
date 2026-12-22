@@ -20,6 +20,7 @@ import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.InboundMessageDeduplicator;
 import cafe.woden.ircclient.app.core.IrcMediator;
 import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
@@ -32,6 +33,7 @@ import cafe.woden.ircclient.app.core.MediatorIrcv3EventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
+import cafe.woden.ircclient.app.core.MediatorPendingEchoResolver;
 import cafe.woden.ircclient.app.core.MediatorRosterStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorServerStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorTargetUiSupport;
@@ -402,16 +404,18 @@ class MemoServPanelContainerFunctionalTest {
         new MediatorInboundTextEventHandler(
             mock(IrcNegotiatedFeaturePort.class),
             ircv3Runtime.messageMutation(),
-            ircv3Runtime.messageId(),
+            new InboundMessageDeduplicator(
+                ircv3Runtime.messageId(),
+                ircv3Runtime.messageMutation(),
+                mock(ApplicationEventPublisher.class)),
             ui,
             targetCoordinator,
             mock(cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService.class),
-            pendingEchoState,
+            new MediatorPendingEchoResolver(ui, pendingEchoState, targetUiSupport),
             mock(OutboundDccCommandService.class),
             mock(TrayNotificationsPort.class),
             mock(UiSettingsPort.class),
             mock(IrcEventNotifierPort.class),
-            mock(ApplicationEventPublisher.class),
             mock(CtcpRoutingPort.class),
             preparationService,
             mock(MessageTranslationDispatcher.class),
