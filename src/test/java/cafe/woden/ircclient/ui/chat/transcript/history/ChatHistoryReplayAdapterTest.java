@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -15,8 +15,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.LogLine;
-import cafe.woden.ircclient.model.LogDirection;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.ArrayList;
@@ -27,13 +29,13 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-class ChatHistoryTranscriptReplayerTest {
+class ChatHistoryReplayAdapterTest {
 
   private static final TargetRef TARGET = new TargetRef("libera", "#ircafe");
 
   private final ChatHistoryTranscriptPort transcripts = mock(ChatHistoryTranscriptPort.class);
-  private final ChatHistoryTranscriptReplayer replayer =
-      HistoryReplayTestSupport.replayerFor(transcripts);
+  private final ChatHistoryReplayAdapter replayAdapter =
+      HistoryReplayTestSupport.replayAdapterFor(transcripts);
 
   /** What happened on the transcript, in order. */
   private final List<String> events = Collections.synchronizedList(new ArrayList<>());
@@ -64,7 +66,7 @@ class ChatHistoryTranscriptReplayerTest {
               return 4;
             });
 
-    replayer.renderReloaded(
+    replayAdapter.renderReloaded(
         TARGET, lines("a", "b"), true, "Earlier messages", () -> events.add("control-prepared"));
     flushEdt();
 
@@ -81,7 +83,7 @@ class ChatHistoryTranscriptReplayerTest {
 
   @Test
   void marksThePagingControlExhaustedWhenTheReloadedSliceWasEverything() throws Exception {
-    replayer.renderReloaded(TARGET, lines("a"), false, "Earlier messages", () -> {});
+    replayAdapter.renderReloaded(TARGET, lines("a"), false, "Earlier messages", () -> {});
     flushEdt();
 
     verify(transcripts).setLoadOlderMessagesControlState(TARGET, LoadOlderControlState.EXHAUSTED);
@@ -89,7 +91,7 @@ class ChatHistoryTranscriptReplayerTest {
 
   @Test
   void anEmptyReloadedSliceLeavesTheTranscriptAndControlUntouched() throws Exception {
-    replayer.renderReloaded(
+    replayAdapter.renderReloaded(
         TARGET, List.of(), true, "Earlier messages", () -> events.add("control-prepared"));
     flushEdt();
 
@@ -100,7 +102,7 @@ class ChatHistoryTranscriptReplayerTest {
 
   @Test
   void aFailingControlPreparationDoesNotStopTheSliceFromRendering() throws Exception {
-    replayer.renderReloaded(
+    replayAdapter.renderReloaded(
         TARGET,
         lines("a"),
         true,
@@ -118,29 +120,18 @@ class ChatHistoryTranscriptReplayerTest {
   void installsThePagingHandlerOnTheTargetsControl() {
     ChatHistoryService history = mock(ChatHistoryService.class);
 
-    replayer.installOlderHistoryPaging(history, TARGET, 75, "Earlier messages");
+    replayAdapter.installOlderHistoryPaging(history, TARGET, 75, "Earlier messages");
 
     verify(transcripts).ensureLoadOlderMessagesControl(TARGET);
     verify(transcripts).setLoadOlderMessagesControlHandler(eq(TARGET), any(BooleanSupplier.class));
     verify(transcripts, never()).setLoadOlderMessagesControlState(any(), any());
   }
 
-  private static List<LogLine> lines(String... textsOldestFirst) {
-    List<LogLine> lines = new ArrayList<>();
+  private static List<HistoryLine> lines(String... textsOldestFirst) {
+    List<HistoryLine> lines = new ArrayList<>();
     long ts = 1000L;
     for (String text : textsOldestFirst) {
-      lines.add(
-          new LogLine(
-              "libera",
-              "#ircafe",
-              ts++,
-              LogDirection.IN,
-              LogKind.CHAT,
-              "nick",
-              text,
-              false,
-              false,
-              null));
+      lines.add(new HistoryLine(LogKind.CHAT, "nick", text, false, ts++, ""));
     }
     return lines;
   }

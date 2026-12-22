@@ -1,25 +1,33 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.LogLine;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Completable;
 import java.util.List;
 import javax.swing.SwingUtilities;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jmolecules.architecture.layered.InfrastructureLayer;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.jmolecules.architecture.layered.InterfaceLayer;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
  * Replays loaded history into transcripts on behalf of the history services.
  *
- * <p>This is the one place the services reach for anything that renders: it depends only on the
- * transcript port, never on where the history came from.
+ * <p>This is the one place those services reach for anything that renders. Everything behind it
+ * knows the transcript but never where the history came from.
  */
 @Component
-@InfrastructureLayer
+@SecondaryAdapter
+@InterfaceLayer
+@Lazy
 @RequiredArgsConstructor
-public class ChatHistoryTranscriptReplayer implements ChatHistoryReplayPort {
+public class ChatHistoryReplayAdapter implements ChatHistoryReplayPort {
 
   @NonNull private final ChatHistoryTranscriptPort transcripts;
   @NonNull private final OlderHistoryPager olderHistoryPager;
@@ -30,7 +38,7 @@ public class ChatHistoryTranscriptReplayer implements ChatHistoryReplayPort {
   public Completable prefill(
       ChatHistoryService history,
       TargetRef target,
-      List<LogLine> linesOldestFirst,
+      List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       int fallbackPageSize) {
     return initialHistoryPrefiller.prefill(
@@ -46,7 +54,7 @@ public class ChatHistoryTranscriptReplayer implements ChatHistoryReplayPort {
   @Override
   public void renderReloaded(
       TargetRef target,
-      List<LogLine> linesOldestFirst,
+      List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       String dividerLabel,
       Runnable preparePagingControl) {
@@ -73,7 +81,7 @@ public class ChatHistoryTranscriptReplayer implements ChatHistoryReplayPort {
             }
             int pos = insertAt;
             int inserted = 0;
-            for (LogLine line : linesOldestFirst) {
+            for (HistoryLine line : linesOldestFirst) {
               pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
               inserted++;
             }

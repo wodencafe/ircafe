@@ -21,8 +21,8 @@ import cafe.woden.ircclient.irc.IrcClientService;
 import cafe.woden.ircclient.irc.adapter.IrcChatHistoryPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcCurrentNickPortAdapter;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
-import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
 import io.reactivex.rxjava3.core.Completable;
 import java.time.Instant;
 import java.util.List;
@@ -127,8 +127,8 @@ class RemoteOnlyChatHistoryServiceTest {
           List.of("older", "newer"),
           first.linesOldestFirst().stream().map(line -> line.text()).toList());
       assertEquals(
-          List.of(LogDirection.OUT, LogDirection.IN),
-          first.linesOldestFirst().stream().map(line -> line.direction()).toList());
+          List.of(true, false),
+          first.linesOldestFirst().stream().map(line -> line.outgoing()).toList());
       assertEquals(new LogCursor(999L, 0), first.newOldestCursor());
       assertTrue(first.hasMore());
       var order = inOrder(batchBus, irc);
@@ -277,7 +277,7 @@ class RemoteOnlyChatHistoryServiceTest {
         transcripts,
         chatHistoryFeatureSupport,
         executor,
-        HistoryReplayTestSupport.replayerFor(transcripts));
+        HistoryReplayTestSupport.replayAdapterFor(transcripts));
   }
 
   /** Subscribes on the EDT, as the paging control does, and waits for the page. */

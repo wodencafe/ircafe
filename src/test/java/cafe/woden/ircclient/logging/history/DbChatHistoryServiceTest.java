@@ -23,6 +23,7 @@ import cafe.woden.ircclient.logging.LogRow;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -61,7 +62,7 @@ class DbChatHistoryServiceTest {
           mock(ChatHistoryIngestBus.class),
           mock(ChatHistoryFeaturePort.class),
           worker,
-          HistoryReplayTestSupport.replayerFor(transcripts));
+          HistoryReplayTestSupport.replayAdapterFor(transcripts));
 
   private BooleanSupplier pagingControlHandler;
 
@@ -117,7 +118,8 @@ class DbChatHistoryServiceTest {
     LoadOlderResult page = reply.get(5, TimeUnit.SECONDS);
 
     assertFalse(fetchedOnEdt.get());
-    assertEquals(List.of("a", "b"), page.linesOldestFirst().stream().map(LogLine::text).toList());
+    assertEquals(
+        List.of("a", "b"), page.linesOldestFirst().stream().map(HistoryLine::text).toList());
     assertEquals(new LogCursor(500L, 0L), page.newOldestCursor());
     assertTrue(page.hasMore());
     assertTrue(service.canLoadOlder(TARGET));

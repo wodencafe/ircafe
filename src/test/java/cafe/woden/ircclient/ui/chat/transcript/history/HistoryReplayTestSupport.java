@@ -1,13 +1,15 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
+
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 
 /** Assembles the replay collaborators the way Spring wires them, for tests that build by hand. */
-final class HistoryReplayTestSupport {
+public final class HistoryReplayTestSupport {
 
   private HistoryReplayTestSupport() {}
 
-  static ChatHistoryTranscriptReplayer replayerFor(ChatHistoryTranscriptPort transcripts) {
+  public static ChatHistoryReplayAdapter replayAdapterFor(ChatHistoryTranscriptPort transcripts) {
     OlderHistoryPager pager = new OlderHistoryPager(transcripts);
-    return new ChatHistoryTranscriptReplayer(
+    return new ChatHistoryReplayAdapter(
         transcripts,
         pager,
         new InitialHistoryPrefiller(transcripts, pager),

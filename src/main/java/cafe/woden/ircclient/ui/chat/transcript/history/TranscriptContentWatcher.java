@@ -1,5 +1,6 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.swing.SwingUtilities;
@@ -8,7 +9,8 @@ import javax.swing.event.DocumentListener;
 import javax.swing.text.StyledDocument;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jmolecules.architecture.layered.InfrastructureLayer;
+import org.jmolecules.architecture.layered.InterfaceLayer;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,7 +21,8 @@ import org.springframework.stereotype.Component;
  * cancelled.
  */
 @Component
-@InfrastructureLayer
+@InterfaceLayer
+@Lazy
 @RequiredArgsConstructor
 public class TranscriptContentWatcher {
 

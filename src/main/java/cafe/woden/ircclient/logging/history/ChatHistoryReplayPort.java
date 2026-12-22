@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.logging.history;
 
-import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Completable;
 import java.util.List;
@@ -32,7 +31,7 @@ public interface ChatHistoryReplayPort {
   Completable prefill(
       ChatHistoryService history,
       TargetRef target,
-      List<LogLine> linesOldestFirst,
+      List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       int fallbackPageSize);
 
@@ -55,7 +54,7 @@ public interface ChatHistoryReplayPort {
    */
   void renderReloaded(
       TargetRef target,
-      List<LogLine> linesOldestFirst,
+      List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       String dividerLabel,
       Runnable preparePagingControl);

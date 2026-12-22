@@ -1,17 +1,21 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.LogLine;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.util.SwingEdtScheduler;
+import cafe.woden.ircclient.ui.SwingEdt;
 import java.awt.Component;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import javax.swing.SwingUtilities;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jmolecules.architecture.layered.InfrastructureLayer;
+import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 
 /**
  * Drives the in-transcript "Load older messages…" control.
@@ -21,7 +25,8 @@ import org.slf4j.LoggerFactory;
  * is the history service's business; this class only knows the transcript.
  */
 @org.springframework.stereotype.Component
-@InfrastructureLayer
+@InterfaceLayer
+@Lazy
 @RequiredArgsConstructor
 public class OlderHistoryPager {
 
@@ -67,15 +72,15 @@ public class OlderHistoryPager {
 
       // When locked: keep a fixed anchor for the whole load.
       // When unlocked: adapt each chunk to the user's current scroll position.
-      final boolean lockViewport = ChatHistorySettings.lockViewportDuringLoadOlder(transcripts);
+      final boolean lockViewport = HistoryReplaySettings.lockViewportDuringLoadOlder(transcripts);
       final HistoryScrollAnchor fixedAnchor =
           lockViewport ? HistoryScrollAnchor.capture(control) : null;
-      final int limit = Math.max(1, ChatHistorySettings.pageSize(transcripts, fallbackPageSize));
+      final int limit = Math.max(1, HistoryReplaySettings.pageSize(transcripts, fallbackPageSize));
 
       var unused =
           history
               .loadOlder(target, limit)
-              .observeOn(SwingEdtScheduler.edt())
+              .observeOn(SwingEdt.scheduler())
               .subscribe(
                   loaded -> {
                     try {
@@ -83,7 +88,7 @@ public class OlderHistoryPager {
                       // across separate paging operations.
                       transcripts.beginHistoryInsertBatch(target);
 
-                      List<LogLine> lines = loaded.linesOldestFirst();
+                      List<HistoryLine> lines = loaded.linesOldestFirst();
                       int insertAt = transcripts.loadOlderInsertOffset(target);
                       OlderPage page =
                           new OlderPage(
@@ -93,9 +98,9 @@ public class OlderHistoryPager {
                               control,
                               fixedAnchor,
                               lockViewport,
-                              ChatHistorySettings.loadOlderChunkSize(transcripts),
-                              ChatHistorySettings.loadOlderChunkDelayMs(transcripts),
-                              ChatHistorySettings.loadOlderChunkEdtBudgetMs(transcripts),
+                              HistoryReplaySettings.loadOlderChunkSize(transcripts),
+                              HistoryReplaySettings.loadOlderChunkDelayMs(transcripts),
+                              HistoryReplaySettings.loadOlderChunkEdtBudgetMs(transcripts),
                               dividerLabel);
                       prependInChunks(page, lines.size() - 1, insertAt, 0, insertAt);
                     } catch (Exception e) {
@@ -114,7 +119,7 @@ public class OlderHistoryPager {
   /** Everything about one loaded page that stays fixed while its chunks are prepended. */
   private record OlderPage(
       TargetRef target,
-      List<LogLine> lines,
+      List<HistoryLine> lines,
       boolean hasMore,
       Component anchorControl,
       HistoryScrollAnchor fixedAnchor,

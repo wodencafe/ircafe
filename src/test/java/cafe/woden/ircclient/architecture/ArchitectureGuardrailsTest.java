@@ -508,18 +508,18 @@ class ArchitectureGuardrailsTest {
           .because("these IRCv3 runtime services have ports in irc::ircv3 that callers should use");
 
   @ArchTest
-  static final ArchRule chat_history_services_should_not_touch_swing =
+  static final ArchRule logging_should_not_touch_swing =
       noClasses()
           .that()
-          .resideInAPackage("cafe.woden.ircclient.logging.history..")
+          .resideInAPackage("cafe.woden.ircclient.logging..")
           .and()
-          .haveSimpleNameEndingWith("ChatHistoryService")
+          .doNotHaveSimpleName("ChatHistoryTranscriptPort")
           .should()
           .dependOnClassesThat()
           .resideInAnyPackage("javax.swing..", "java.awt..")
           .because(
-              "history services load pages and track cursors; rendering and EDT hops belong behind"
-                  + " ChatHistoryReplayPort");
+              "logging loads and stores history; rendering and EDT hops live in the UI module"
+                  + " behind ChatHistoryReplayPort");
 
   @ArchTest
   static final ArchRule other_modules_should_not_depend_on_monitor_module =

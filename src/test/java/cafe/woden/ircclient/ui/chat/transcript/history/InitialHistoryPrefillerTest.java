@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,8 +17,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.LogLine;
-import cafe.woden.ircclient.model.LogDirection;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.ArrayList;
@@ -182,7 +184,7 @@ class InitialHistoryPrefillerTest {
   /**
    * Subscribes off the EDT, as the history worker does; returns whether it completed on the EDT.
    */
-  private boolean prefillAndWait(List<LogLine> lines, boolean hasMore) throws Exception {
+  private boolean prefillAndWait(List<HistoryLine> lines, boolean hasMore) throws Exception {
     CompletableFuture<Boolean> completedOnEdt = new CompletableFuture<>();
     var unused =
         prefiller
@@ -196,21 +198,10 @@ class InitialHistoryPrefillerTest {
     return onEdt;
   }
 
-  private static List<LogLine> lines(int count) {
-    List<LogLine> lines = new ArrayList<>();
+  private static List<HistoryLine> lines(int count) {
+    List<HistoryLine> lines = new ArrayList<>();
     for (int i = 0; i < count; i++) {
-      lines.add(
-          new LogLine(
-              "libera",
-              "#ircafe",
-              DAY_START_MS + i,
-              LogDirection.IN,
-              LogKind.CHAT,
-              "nick",
-              "line-" + i,
-              false,
-              false,
-              null));
+      lines.add(new HistoryLine(LogKind.CHAT, "nick", "line-" + i, false, DAY_START_MS + i, ""));
     }
     return lines;
   }

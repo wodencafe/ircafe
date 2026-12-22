@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -17,8 +17,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.logging.LogLine;
-import cafe.woden.ircclient.model.LogDirection;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
+import cafe.woden.ircclient.logging.history.LoadOlderResult;
+import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Single;
@@ -202,21 +206,10 @@ class OlderHistoryPagerTest {
   }
 
   private static LoadOlderResult page(boolean hasMore, String... textsOldestFirst) {
-    List<LogLine> lines = new ArrayList<>();
+    List<HistoryLine> lines = new ArrayList<>();
     long ts = 1000L;
     for (String text : textsOldestFirst) {
-      lines.add(
-          new LogLine(
-              "libera",
-              "#ircafe",
-              ts++,
-              LogDirection.IN,
-              LogKind.CHAT,
-              "nick",
-              text,
-              false,
-              false,
-              null));
+      lines.add(new HistoryLine(LogKind.CHAT, "nick", text, false, ts++, ""));
     }
     return new LoadOlderResult(lines, new LogCursor(1L, 1L), hasMore);
   }

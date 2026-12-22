@@ -35,12 +35,8 @@ import cafe.woden.ircclient.logging.ChatLogRepository;
 import cafe.woden.ircclient.logging.LogLineFactory;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptReplayer;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
-import cafe.woden.ircclient.logging.history.InitialHistoryPrefiller;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
-import cafe.woden.ircclient.logging.history.OlderHistoryPager;
-import cafe.woden.ircclient.logging.history.TranscriptContentWatcher;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
@@ -52,7 +48,11 @@ import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.MentionPatternRegistry;
 import cafe.woden.ircclient.ui.chat.render.ChatRichTextRenderer;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
+import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryReplayAdapter;
 import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryTranscriptPortAdapter;
+import cafe.woden.ircclient.ui.chat.transcript.history.InitialHistoryPrefiller;
+import cafe.woden.ircclient.ui.chat.transcript.history.OlderHistoryPager;
+import cafe.woden.ircclient.ui.chat.transcript.history.TranscriptContentWatcher;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
@@ -240,8 +240,8 @@ class ChannelHistoryPreservationFunctionalTest {
     ChatHistoryTranscriptPort historyTranscripts =
         new FixedHistoryTranscriptPort(transcripts, 100, 200);
     OlderHistoryPager olderHistoryPager = new OlderHistoryPager(historyTranscripts);
-    ChatHistoryTranscriptReplayer historyReplay =
-        new ChatHistoryTranscriptReplayer(
+    ChatHistoryReplayAdapter historyReplay =
+        new ChatHistoryReplayAdapter(
             historyTranscripts,
             olderHistoryPager,
             new InitialHistoryPrefiller(historyTranscripts, olderHistoryPager),

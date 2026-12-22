@@ -209,7 +209,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
       lines.add(line);
     }
 
-    return new LoadOlderResult(List.copyOf(lines), newCursor, hasMore);
+    return new LoadOlderResult(HistoryLines.of(lines), newCursor, hasMore);
   }
 
   private static LoadOlderResult emptyPage(LogCursor cursor, boolean hasMore) {
@@ -412,7 +412,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
           final LogCursor cursorCandidateFinal = cursorCandidate;
           var unused =
               historyReplay
-                  .prefill(this, target, List.copyOf(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
+                  .prefill(this, target, HistoryLines.of(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
                   .subscribe(
                       () -> {
                         // Only a rendered prefill moves the cursor, so a failed one is retried the

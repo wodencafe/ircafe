@@ -1,6 +1,9 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
-import cafe.woden.ircclient.logging.LogLine;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.HistoryLine;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.CompletableEmitter;
@@ -13,9 +16,10 @@ import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.jmolecules.architecture.layered.InfrastructureLayer;
+import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -27,7 +31,8 @@ import org.springframework.stereotype.Component;
  * has already shown.
  */
 @Component
-@InfrastructureLayer
+@InterfaceLayer
+@Lazy
 @RequiredArgsConstructor
 public class InitialHistoryPrefiller {
 
@@ -56,7 +61,7 @@ public class InitialHistoryPrefiller {
   Completable prefill(
       ChatHistoryService history,
       TargetRef target,
-      List<LogLine> linesOldestFirst,
+      List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       int fallbackPageSize) {
     return Completable.create(
@@ -69,7 +74,7 @@ public class InitialHistoryPrefiller {
   private void start(
       ChatHistoryService history,
       TargetRef target,
-      List<LogLine> lines,
+      List<HistoryLine> lines,
       boolean hasMore,
       int fallbackPageSize,
       CompletableEmitter emitter) {
@@ -101,7 +106,7 @@ public class InitialHistoryPrefiller {
           int pos = insertAt;
           int inserted = 0;
           long newestHistoryTs = 0L;
-          for (LogLine line : lines) {
+          for (HistoryLine line : lines) {
             pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
             inserted++;
             newestHistoryTs = line.tsEpochMs();
@@ -116,9 +121,9 @@ public class InitialHistoryPrefiller {
         return;
       }
 
-      int chunkSize = ChatHistorySettings.loadOlderChunkSize(transcripts);
-      int chunkDelayMs = ChatHistorySettings.loadOlderChunkDelayMs(transcripts);
-      int chunkEdtBudgetMs = ChatHistorySettings.loadOlderChunkEdtBudgetMs(transcripts);
+      int chunkSize = HistoryReplaySettings.loadOlderChunkSize(transcripts);
+      int chunkDelayMs = HistoryReplaySettings.loadOlderChunkDelayMs(transcripts);
+      int chunkEdtBudgetMs = HistoryReplaySettings.loadOlderChunkEdtBudgetMs(transcripts);
       log.debug(
           "[history] initial-prefill start target={} mode=chunked lines={} hasMore={} "
               + "chunkSize={} chunkDelayMs={} chunkBudgetMs={} forceDeferRichText=true",
@@ -154,7 +159,7 @@ public class InitialHistoryPrefiller {
   /** Everything about one prefill that stays fixed while its chunks are prepended. */
   private record Prefill(
       TargetRef target,
-      List<LogLine> lines,
+      List<HistoryLine> lines,
       boolean hasMore,
       int chunkSize,
       int chunkDelayMs,
@@ -187,7 +192,7 @@ public class InitialHistoryPrefiller {
     }
 
     final TargetRef target = prefill.target();
-    final List<LogLine> lines = prefill.lines();
+    final List<HistoryLine> lines = prefill.lines();
     boolean finished = false;
     try {
       int maxLines = Math.max(1, prefill.chunkSize());
@@ -211,7 +216,7 @@ public class InitialHistoryPrefiller {
       int insertedThisChunk = 0;
 
       while (nextIndex < lines.size() && insertedThisChunk < maxLines) {
-        LogLine line = lines.get(nextIndex);
+        HistoryLine line = lines.get(nextIndex);
         safeInsertAt = HistoryLineInserter.insertAt(transcripts, target, safeInsertAt, line);
         nextIndex++;
         inserted++;

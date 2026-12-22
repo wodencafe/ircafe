@@ -366,7 +366,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       long nextBefore = earliest > 0 ? Math.max(0, earliest - 1) : 0;
 
       boolean hasMore = lines.size() >= limit;
-      return new LoadOlderResult(lines, new LogCursor(nextBefore, 0), hasMore);
+      return new LoadOlderResult(HistoryLines.of(lines), new LogCursor(nextBefore, 0), hasMore);
     }
 
     if (useZnc) {
@@ -464,7 +464,8 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
               : Math.max(0L, beforeExclusive - window.toMillis());
 
       // We don't know if more exists; if we got any lines, allow more.
-      return new LoadOlderResult(lines, new LogCursor(nextBefore, 0), nextBefore > 0);
+      return new LoadOlderResult(
+          HistoryLines.of(lines), new LogCursor(nextBefore, 0), nextBefore > 0);
     }
 
     // Neither CHATHISTORY nor ZNC playback is available.
