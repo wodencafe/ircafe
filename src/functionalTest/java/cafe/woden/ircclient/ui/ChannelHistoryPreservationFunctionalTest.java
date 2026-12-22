@@ -36,6 +36,7 @@ import cafe.woden.ircclient.logging.LogLineFactory;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
+import cafe.woden.ircclient.logging.history.InitialHistoryPrefiller;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.logging.history.OlderHistoryPager;
 import cafe.woden.ircclient.model.TargetRef;
@@ -249,7 +250,8 @@ class ChannelHistoryPreservationFunctionalTest {
                 mock(IrcNegotiatedFeaturePort.class),
                 bouncerPlayback),
             historyExec,
-            new OlderHistoryPager(historyTranscripts));
+            new InitialHistoryPrefiller(
+                historyTranscripts, new OlderHistoryPager(historyTranscripts)));
 
     TargetChatHistoryPort historyPort =
         new TargetChatHistoryPort() {

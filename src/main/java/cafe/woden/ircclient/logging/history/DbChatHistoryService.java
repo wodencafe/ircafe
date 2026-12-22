@@ -7,25 +7,18 @@ import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.logging.ChatLogRepository;
 import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.logging.LogRow;
-import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Single;
-import java.awt.Component;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.format.FormatStyle;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
-import javax.swing.SwingUtilities;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -41,11 +34,6 @@ public final class DbChatHistoryService implements ChatHistoryService {
   private static final Logger log = LoggerFactory.getLogger(DbChatHistoryService.class);
 
   private static final int DEFAULT_PAGE_SIZE = 200;
-  private static final int MIN_LOAD_OLDER_LINES_PER_CHUNK = 2;
-  private static final int INITIAL_PREFILL_FAST_PATH_MAX_LINES = 100;
-
-  private static final DateTimeFormatter HISTORY_DIVIDER_DATE_FMT =
-      DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM);
 
   private final ChatLogRepository repo;
   private final LogProperties props;
@@ -67,7 +55,7 @@ public final class DbChatHistoryService implements ChatHistoryService {
 
   @NonNull private final ExecutorService exec;
 
-  @NonNull private final OlderHistoryPager olderHistoryPager;
+  @NonNull private final InitialHistoryPrefiller initialHistoryPrefiller;
 
   /**
    * Filter which persisted lines are allowed to appear when replaying chat history.
@@ -94,20 +82,6 @@ public final class DbChatHistoryService implements ChatHistoryService {
     }
 
     return true;
-  }
-
-  private static String historyDividerLabel(long tsEpochMs) {
-    String date;
-    try {
-      date =
-          HISTORY_DIVIDER_DATE_FMT.format(
-              Instant.ofEpochMilli(tsEpochMs).atZone(ZoneId.systemDefault()).toLocalDate());
-    } catch (Exception ignored) {
-      date = "unknown";
-    }
-    // Keep it simple: a single-line divider. (Component will be inserted as an embedded Swing
-    // widget.)
-    return "────────  History — " + date + "  ────────";
   }
 
   @Override
@@ -436,360 +410,21 @@ public final class DbChatHistoryService implements ChatHistoryService {
 
           final boolean hasMoreFinal = hasMore;
           final LogCursor cursorCandidateFinal = cursorCandidate;
-          final List<LogLine> linesFinal = List.copyOf(lines);
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  // If older rows exist beyond this batch, render the in-transcript paging control
-                  // first,
-                  // so history gets inserted *below* it.
-                  if (hasMoreFinal) {
-                    try {
-                      transcripts.ensureLoadOlderMessagesControl(target);
-                      installLoadOlderHandler(target);
-                    } catch (Exception ignored) {
-                    }
-                  }
-
-                  int insertAt = hasMoreFinal ? transcripts.loadOlderInsertOffset(target) : 0;
-                  long startedNs = System.nanoTime();
-                  if (linesFinal.size() <= INITIAL_PREFILL_FAST_PATH_MAX_LINES) {
-                    log.debug(
-                        "[history] initial-prefill start target={} mode=small-batch lines={} hasMore={} "
-                            + "forceDeferRichText=true maxFastPathLines={}",
-                        target,
-                        linesFinal.size(),
-                        hasMoreFinal,
-                        INITIAL_PREFILL_FAST_PATH_MAX_LINES);
-                    transcripts.beginHistoryInsertBatch(target, true);
-                    try {
-                      int pos = insertAt;
-                      int inserted = 0;
-                      long newestHistoryTs = 0L;
-                      for (LogLine line : linesFinal) {
-                        pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
-                        inserted++;
-                        newestHistoryTs = line.tsEpochMs();
-                      }
-                      finishInitialPrefill(
-                          target,
-                          pos,
-                          inserted,
-                          newestHistoryTs,
-                          hasMoreFinal,
-                          cursorCandidateFinal,
-                          "small-batch",
-                          1,
-                          startedNs);
-                    } finally {
-                      try {
-                        transcripts.endHistoryInsertBatch(target);
-                      } catch (Exception ignored) {
-                      }
-                    }
-                    return;
-                  }
-
-                  int chunkSize = ChatHistorySettings.loadOlderChunkSize(transcripts);
-                  int chunkDelayMs = ChatHistorySettings.loadOlderChunkDelayMs(transcripts);
-                  int chunkEdtBudgetMs = ChatHistorySettings.loadOlderChunkEdtBudgetMs(transcripts);
-                  log.debug(
-                      "[history] initial-prefill start target={} mode=chunked lines={} hasMore={} "
-                          + "chunkSize={} chunkDelayMs={} chunkBudgetMs={} forceDeferRichText=true",
-                      target,
-                      linesFinal.size(),
-                      hasMoreFinal,
-                      chunkSize,
-                      chunkDelayMs,
-                      chunkEdtBudgetMs);
-                  transcripts.beginHistoryInsertBatch(target, true);
-                  prependInitialLinesInChunks(
-                      target,
-                      linesFinal,
-                      0,
-                      insertAt,
-                      0,
-                      0L,
-                      hasMoreFinal,
-                      cursorCandidateFinal,
-                      chunkSize,
-                      chunkDelayMs,
-                      chunkEdtBudgetMs,
-                      1,
-                      startedNs,
-                      0L,
-                      -1);
-                } catch (Exception e) {
-                  log.debug("History replay error for {} / {}", serverId, tgt, e);
-                }
-              });
+          var unused =
+              initialHistoryPrefiller
+                  .prefill(this, target, List.copyOf(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
+                  .subscribe(
+                      () -> {
+                        // Only a rendered prefill moves the cursor, so a failed one is retried the
+                        // next time the target is selected.
+                        oldestCursor.put(target, cursorCandidateFinal);
+                        if (!hasMoreFinal) {
+                          noMoreOlder.put(target, Boolean.TRUE);
+                        } else {
+                          noMoreOlder.remove(target);
+                        }
+                      },
+                      err -> log.debug("History replay error for {} / {}", serverId, tgt, err));
         });
-  }
-
-  private void prependInitialLinesInChunks(
-      TargetRef target,
-      List<LogLine> lines,
-      int nextIndexInclusive,
-      int insertAt,
-      int insertedSoFar,
-      long newestHistoryTs,
-      boolean hasMore,
-      LogCursor cursorCandidate,
-      int chunkSize,
-      int chunkDelayMs,
-      int chunkEdtBudgetMs,
-      int chunkNumber,
-      long startedNs,
-      long prevChunkEndNs,
-      int prevPlannedDelayMs) {
-    if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(
-          () ->
-              prependInitialLinesInChunks(
-                  target,
-                  lines,
-                  nextIndexInclusive,
-                  insertAt,
-                  insertedSoFar,
-                  newestHistoryTs,
-                  hasMore,
-                  cursorCandidate,
-                  chunkSize,
-                  chunkDelayMs,
-                  chunkEdtBudgetMs,
-                  chunkNumber,
-                  startedNs,
-                  prevChunkEndNs,
-                  prevPlannedDelayMs));
-      return;
-    }
-
-    boolean finished = false;
-    try {
-      int maxLines = Math.max(1, chunkSize);
-      long budgetNs = HistoryChunking.chunkBudgetNs(chunkEdtBudgetMs);
-      int minLinesBeforeBudget =
-          HistoryChunking.minLinesBeforeBudget(maxLines, MIN_LOAD_OLDER_LINES_PER_CHUNK);
-      long chunkStartNs = System.nanoTime();
-      long sincePrevChunkMs = -1L;
-      if (prevChunkEndNs > 0L && chunkStartNs >= prevChunkEndNs) {
-        sincePrevChunkMs = TimeUnit.NANOSECONDS.toMillis(chunkStartNs - prevChunkEndNs);
-      }
-      long delayOvershootMs = -1L;
-      if (sincePrevChunkMs >= 0L && prevPlannedDelayMs >= 0) {
-        delayOvershootMs = Math.max(0L, sincePrevChunkMs - prevPlannedDelayMs);
-      }
-      long deadlineNs = chunkStartNs + budgetNs;
-      int nextIndex = Math.max(0, nextIndexInclusive);
-      int safeInsertAt = Math.max(0, insertAt);
-      int inserted = Math.max(0, insertedSoFar);
-      long newestTs = newestHistoryTs;
-      int insertedThisChunk = 0;
-
-      while (nextIndex < lines.size() && insertedThisChunk < maxLines) {
-        LogLine line = lines.get(nextIndex);
-        safeInsertAt = HistoryLineInserter.insertAt(transcripts, target, safeInsertAt, line);
-        nextIndex++;
-        inserted++;
-        insertedThisChunk++;
-        newestTs = line != null ? line.tsEpochMs() : newestTs;
-        if (insertedThisChunk >= minLinesBeforeBudget && System.nanoTime() >= deadlineNs) break;
-      }
-
-      long chunkEndNs = System.nanoTime();
-      long elapsedNs = Math.max(0L, chunkEndNs - chunkStartNs);
-      int nextDelayMs = HistoryChunking.effectiveInterChunkDelayMs(chunkDelayMs, elapsedNs);
-      int remaining = Math.max(0, lines.size() - nextIndex);
-      long chunkElapsedMs = Math.max(0L, TimeUnit.NANOSECONDS.toMillis(Math.max(0L, elapsedNs)));
-      if (log.isTraceEnabled()) {
-        log.trace(
-            "[history] initial-prefill chunk target={} chunk={} insertedThisChunk={} insertedTotal={} "
-                + "remaining={} chunkElapsedMs={} sincePrevChunkMs={} prevPlannedDelayMs={} "
-                + "delayOvershootMs={} nextDelayMs={} budgetMs={} maxLines={}",
-            target,
-            chunkNumber,
-            insertedThisChunk,
-            inserted,
-            remaining,
-            chunkElapsedMs,
-            sincePrevChunkMs,
-            prevPlannedDelayMs,
-            delayOvershootMs,
-            nextDelayMs,
-            Math.max(1, Math.min(33, chunkEdtBudgetMs)),
-            maxLines);
-      }
-
-      if (nextIndex < lines.size()) {
-        final int nextIndexFinal = nextIndex;
-        final int nextInsertAt = safeInsertAt;
-        final int nextInserted = inserted;
-        final long nextNewestTs = newestTs;
-        HistoryChunking.scheduleNextChunk(
-            nextDelayMs,
-            () ->
-                prependInitialLinesInChunks(
-                    target,
-                    lines,
-                    nextIndexFinal,
-                    nextInsertAt,
-                    nextInserted,
-                    nextNewestTs,
-                    hasMore,
-                    cursorCandidate,
-                    chunkSize,
-                    chunkDelayMs,
-                    chunkEdtBudgetMs,
-                    chunkNumber + 1,
-                    startedNs,
-                    chunkEndNs,
-                    nextDelayMs));
-        return;
-      }
-
-      finished = true;
-      finishInitialPrefill(
-          target,
-          safeInsertAt,
-          inserted,
-          newestTs,
-          hasMore,
-          cursorCandidate,
-          "chunked",
-          chunkNumber,
-          startedNs);
-    } catch (Exception e) {
-      finished = true;
-      log.debug("Chunked initial history replay failed for {}", target, e);
-    } finally {
-      if (!finished) return;
-      try {
-        transcripts.endHistoryInsertBatch(target);
-      } catch (Exception ignored) {
-      }
-    }
-  }
-
-  private void finishInitialPrefill(
-      TargetRef target,
-      int pos,
-      int inserted,
-      long newestHistoryTs,
-      boolean hasMore,
-      LogCursor cursorCandidate,
-      String mode,
-      int chunks,
-      long startedNs) {
-    if (inserted > 0) {
-      try {
-        String label = historyDividerLabel(newestHistoryTs);
-        boolean hasAfter = transcripts.hasContentAfterOffset(target, pos);
-        log.debug(
-            "[history] {} insertedHistoryLines={} posAfter={} hasAfter={} divider={}",
-            target,
-            inserted,
-            pos,
-            hasAfter,
-            hasAfter ? "insert" : "pending");
-        if (hasAfter) {
-          transcripts.ensureHistoryDivider(target, pos, label);
-        } else {
-          // If there's nothing below the history we just inserted (e.g., transcript rebuild),
-          // defer the divider until the next live append.
-          transcripts.markHistoryDividerPending(target, label);
-        }
-      } catch (Exception ignored) {
-      }
-    }
-
-    oldestCursor.put(target, cursorCandidate);
-    if (!hasMore) {
-      noMoreOlder.put(target, Boolean.TRUE);
-    } else {
-      noMoreOlder.remove(target);
-    }
-
-    long elapsedMs =
-        Math.max(0L, TimeUnit.NANOSECONDS.toMillis(Math.max(0L, System.nanoTime() - startedNs)));
-    log.debug(
-        "[history] initial-prefill done target={} mode={} lines={} chunks={} elapsedMs={} hasMore={}",
-        target,
-        mode,
-        inserted,
-        Math.max(1, chunks),
-        elapsedMs,
-        hasMore);
-  }
-
-  private boolean isTranscriptEmpty(TargetRef target) {
-    try {
-      return transcripts.document(target).getLength() == 0;
-    } catch (Exception e) {
-      return false;
-    }
-  }
-
-  private void replayLine(TargetRef target, LogLine line) {
-    if (line == null) return;
-
-    if (!shouldIncludeInHistory(line)) return;
-
-    boolean outgoing = line.outgoingLocalEcho() || line.direction() == LogDirection.OUT;
-    String messageId = HistoryLineInserter.extractMessageId(line.metaJson());
-    Map<String, String> ircv3Tags = Map.of();
-
-    LogKind kind = line.kind();
-    if (kind == null) kind = LogKind.STATUS;
-
-    switch (kind) {
-      case CHAT ->
-          transcripts.appendChatFromHistory(
-              target,
-              line.fromNick(),
-              line.text(),
-              outgoing,
-              line.tsEpochMs(),
-              messageId,
-              ircv3Tags);
-      case ACTION ->
-          transcripts.appendActionFromHistory(
-              target,
-              line.fromNick(),
-              line.text(),
-              outgoing,
-              line.tsEpochMs(),
-              messageId,
-              ircv3Tags);
-      case NOTICE ->
-          transcripts.appendNoticeFromHistory(
-              target, line.fromNick(), line.text(), line.tsEpochMs(), messageId, ircv3Tags);
-      case STATUS ->
-          transcripts.appendStatusFromHistory(
-              target, line.fromNick(), line.text(), line.tsEpochMs());
-      case ERROR ->
-          transcripts.appendErrorFromHistory(
-              target, line.fromNick(), line.text(), line.tsEpochMs());
-      case PRESENCE -> transcripts.appendPresenceFromHistory(target, line.text(), line.tsEpochMs());
-      case SPOILER ->
-          transcripts.appendSpoilerChatFromHistory(
-              target, line.fromNick(), line.text(), line.tsEpochMs());
-    }
-  }
-
-  /**
-   * Wire the in-transcript "Load older messages…" control to the history paging API.
-   *
-   * <p>This runs on the EDT.
-   */
-  private void installLoadOlderHandler(TargetRef target) {
-    if (target == null) return;
-
-    final Component control = transcripts.ensureLoadOlderMessagesControl(target);
-
-    // Ensure READY state when installed.
-    transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
-
-    transcripts.setLoadOlderMessagesControlHandler(
-        target, olderHistoryPager.handler(this, target, control, DEFAULT_PAGE_SIZE, null));
   }
 }

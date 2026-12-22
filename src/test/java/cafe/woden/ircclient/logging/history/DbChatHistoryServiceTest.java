@@ -61,7 +61,7 @@ class DbChatHistoryServiceTest {
           mock(ChatHistoryIngestBus.class),
           mock(ChatHistoryFeaturePort.class),
           worker,
-          new OlderHistoryPager(transcripts));
+          new InitialHistoryPrefiller(transcripts, new OlderHistoryPager(transcripts)));
 
   private BooleanSupplier pagingControlHandler;
 

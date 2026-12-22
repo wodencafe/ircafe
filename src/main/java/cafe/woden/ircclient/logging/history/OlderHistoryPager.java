@@ -32,6 +32,19 @@ public class OlderHistoryPager {
   @NonNull private final ChatHistoryTranscriptPort transcripts;
 
   /**
+   * Makes a target's paging control page through {@code history}. Runs on the EDT.
+   *
+   * @param fallbackPageSize page size to request when the configured one cannot be read
+   * @param dividerLabel divider to leave below a prepended page, or {@code null} for none
+   */
+  void installHandler(
+      ChatHistoryService history, TargetRef target, int fallbackPageSize, String dividerLabel) {
+    Component control = transcripts.ensureLoadOlderMessagesControl(target);
+    transcripts.setLoadOlderMessagesControlHandler(
+        target, handler(history, target, control, fallbackPageSize, dividerLabel));
+  }
+
+  /**
    * Builds the handler to install on a target's paging control. The handler runs on the EDT and
    * returns whether it accepted the click.
    *

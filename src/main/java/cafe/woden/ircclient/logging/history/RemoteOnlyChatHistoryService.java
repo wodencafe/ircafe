@@ -339,7 +339,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   }
 
   private void ensureLoadOlderControlAndHandler(TargetRef target) {
-    final java.awt.Component control = transcripts.ensureLoadOlderMessagesControl(target);
+    transcripts.ensureLoadOlderMessagesControl(target);
 
     if (Boolean.TRUE.equals(noMoreOlder.getOrDefault(target, false))) {
       transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.EXHAUSTED);
@@ -358,9 +358,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       return;
     }
 
-    transcripts.setLoadOlderMessagesControlHandler(
-        target,
-        olderHistoryPager.handler(this, target, control, DEFAULT_PAGE_SIZE, "Earlier messages"));
+    olderHistoryPager.installHandler(this, target, DEFAULT_PAGE_SIZE, "Earlier messages");
   }
 
   private long seedCursorEpochMs(TargetRef target) {
