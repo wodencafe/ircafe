@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.app.core;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -8,10 +9,17 @@ import static org.mockito.Mockito.when;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.model.TargetRef;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.time.Instant;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
 
 class MediatorMemoServObserverTest {
 
@@ -81,6 +89,33 @@ class MediatorMemoServObserverTest {
         "libera", new IrcEvent.PrivateMessage(AT, "MemoServ", "hello"), "MemoServ");
 
     verify(ui).observeMemoServNotice("libera", AT, "MemoServ", "hello");
+  }
+
+  @Test
+  void memoTextIsOnlyLoggedAtDebug() {
+    Logger logger = (Logger) LoggerFactory.getLogger(MediatorMemoServObserver.class);
+    Level previousLevel = logger.getLevel();
+    ListAppender<ILoggingEvent> logs = new ListAppender<>();
+    logs.start();
+    logger.addAppender(logs);
+    logger.setLevel(Level.DEBUG);
+    try {
+      IrcEvent.Notice notice = new IrcEvent.Notice(AT, "MemoServ", "me", "secret memo");
+      observer.traceNotice("libera", notice, false, false, STATUS, "received");
+      observer.observeNotice("libera", notice, false, false, STATUS);
+      observer.observePrivateMessage(
+          "libera", new IrcEvent.PrivateMessage(AT, "MemoServ", "secret memo"), "MemoServ");
+    } finally {
+      logger.setLevel(previousLevel);
+      logger.detachAppender(logs);
+    }
+
+    assertEquals(
+        Set.of(Level.DEBUG),
+        logs.list.stream()
+            .filter(event -> event.getFormattedMessage().contains("secret"))
+            .map(ILoggingEvent::getLevel)
+            .collect(Collectors.toSet()));
   }
 
   private void observe(

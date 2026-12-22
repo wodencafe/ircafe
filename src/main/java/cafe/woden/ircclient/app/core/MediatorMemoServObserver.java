@@ -43,7 +43,7 @@ public class MediatorMemoServObserver {
     }
     boolean capture = signals.capture();
     log.info(
-        "[memoserv] notice decision serverId={} from={} target={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} capture={} textLength={} preview={}",
+        "[memoserv] notice decision serverId={} from={} target={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} capture={} textLength={}",
         sid,
         event.from(),
         event.target(),
@@ -52,23 +52,24 @@ public class MediatorMemoServObserver {
         signals.activeMatches(),
         signals.serviceLooks(),
         capture,
-        Objects.toString(event.text(), "").length(),
-        preview(event.text()));
+        Objects.toString(event.text(), "").length());
     if (!capture) {
       return;
     }
     log.info(
-        "[memoserv] captured notice serverId={} from={} target={} dest={} textLength={} preview={}",
+        "[memoserv] captured notice serverId={} from={} target={} dest={} textLength={}",
         sid,
         event.from(),
         event.target(),
         dest,
-        Objects.toString(event.text(), "").length(),
-        preview(event.text()));
+        Objects.toString(event.text(), "").length());
     ui.observeMemoServNotice(sid, event.at(), event.from(), event.text());
   }
 
-  /** Logs how a possible MemoServ notice moves through inbound handling. */
+  /**
+   * Logs how a possible MemoServ notice moves through inbound handling. Memos are private, so their
+   * text is only logged at debug level.
+   */
   void traceNotice(
       String sid,
       IrcEvent.Notice event,
@@ -81,7 +82,7 @@ public class MediatorMemoServObserver {
       return;
     }
     log.info(
-        "[memoserv] notice {} serverId={} from={} target={} dest={} fromSelf={} suppress={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} textLength={} preview={}",
+        "[memoserv] notice {} serverId={} from={} target={} dest={} fromSelf={} suppress={} activeTarget={} endpoint={} activeMatches={} serviceLooks={} textLength={}",
         phase,
         sid,
         event.from(),
@@ -93,8 +94,8 @@ public class MediatorMemoServObserver {
         signals.endpoint(),
         signals.activeMatches(),
         signals.serviceLooks(),
-        Objects.toString(event.text(), "").length(),
-        preview(event.text()));
+        Objects.toString(event.text(), "").length());
+    log.debug("[memoserv] notice text serverId={} preview={}", sid, preview(event.text()));
   }
 
   /** Forwards a private message already known to come from MemoServ. */
@@ -103,17 +104,20 @@ public class MediatorMemoServObserver {
     ui.observeMemoServNotice(sid, event.at(), event.from(), event.text());
   }
 
-  /** Logs how a MemoServ private message moves through inbound handling. */
+  /**
+   * Logs how a MemoServ private message moves through inbound handling. Memos are private, so their
+   * text is only logged at debug level.
+   */
   void tracePrivateMessage(String sid, IrcEvent.PrivateMessage event, String peer, String phase) {
     log.info(
-        "[memoserv] private message {} serverId={} from={} peer={} msgId={} textLength={} preview={}",
+        "[memoserv] private message {} serverId={} from={} peer={} msgId={} textLength={}",
         phase,
         sid,
         event.from(),
         peer,
         event.messageId(),
-        Objects.toString(event.text(), "").length(),
-        preview(event.text()));
+        Objects.toString(event.text(), "").length());
+    log.debug("[memoserv] private message text serverId={} preview={}", sid, preview(event.text()));
   }
 
   private Signals signals(String sid, IrcEvent.Notice event) {

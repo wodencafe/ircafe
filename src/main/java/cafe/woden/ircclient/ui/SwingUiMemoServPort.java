@@ -50,11 +50,11 @@ final class SwingUiMemoServPort implements UiMemoServPort {
             return;
           }
           log.info(
-              "[memoserv] Swing UI forwarding notice serverId={} from={} textLength={} preview={}",
+              "[memoserv] Swing UI forwarding notice serverId={} from={} textLength={}",
               sid,
               from,
-              Objects.toString(text, "").length(),
-              preview(text));
+              Objects.toString(text, "").length());
+          log.debug("[memoserv] Swing UI notice text serverId={} preview={}", sid, preview(text));
           serverTree.ensureNode(TargetRef.memoServ(sid));
           chat.observeMemoServNotice(sid, at, from, text);
         });

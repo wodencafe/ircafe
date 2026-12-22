@@ -1060,20 +1060,19 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
             return;
           }
+          log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
           if (t == null || !t.isMemoServ()) {
             log.info(
-                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={} preview={}",
+                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
                 t,
-                memoServCommandVerb(cmd),
-                memoServPreview(cmd));
+                memoServCommandVerb(cmd));
             return;
           }
           if (irc == null) {
             log.info(
-                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={} preview={}",
+                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
                 t.serverId(),
-                memoServCommandVerb(cmd),
-                memoServPreview(cmd));
+                memoServCommandVerb(cmd));
             return;
           }
           if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
@@ -1093,11 +1092,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             return;
           }
           log.info(
-              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={} preview={}",
+              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
               sid,
               memoServCommandVerb(cmd),
-              cmd.length(),
-              memoServPreview(cmd));
+              cmd.length());
           disposables.add(
               irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
                   .subscribe(
@@ -1108,9 +1106,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
                               memoServCommandVerb(cmd)),
                       err ->
                           log.warn(
-                              "[ircafe] MemoServ command send failed serverId={} command={}",
+                              "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
                               sid,
-                              cmd,
+                              memoServCommandVerb(cmd),
+                              cmd.length(),
                               err)));
         });
   }
@@ -1466,11 +1465,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   public void observeMemoServNotice(String serverId, Instant at, String from, String text) {
     log.info(
-        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={} preview={}",
+        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={}",
         serverId,
         from,
-        Objects.toString(text, "").length(),
-        memoServPreview(text));
+        Objects.toString(text, "").length());
+    log.debug(
+        "[memoserv] chat dock notice text serverId={} preview={}", serverId, memoServPreview(text));
     memoServPanel.observeMemoServNotice(serverId, at, from, text);
   }
 

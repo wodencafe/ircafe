@@ -182,20 +182,19 @@ public final class MemoServPanel extends JPanel {
 
     Row parsed = parseIncomingRow(at, from, body);
     log.info(
-        "[memoserv] panel observed inbound notice serverId={} activeServer={} from={} bodyLength={} preview={}",
+        "[memoserv] panel observed inbound notice serverId={} activeServer={} from={} bodyLength={}",
         sid,
         this.serverId,
         from,
-        body.length(),
-        preview(body));
+        body.length());
+    log.debug("[memoserv] panel notice text serverId={} preview={}", sid, preview(body));
     if (parsed.direction() == Direction.SERVICE && parsed.memoId().isEmpty()) {
       statusByServer.put(sid, summarizeNotice(body));
       trimServerBuckets();
       log.info(
-          "[memoserv] panel treated notice as service status serverId={} status={} preview={}",
+          "[memoserv] panel treated notice as service status serverId={} status={}",
           sid,
-          parsed.status(),
-          preview(body));
+          parsed.status());
       if (sid.equals(this.serverId)) {
         refreshRows();
       }
@@ -378,11 +377,11 @@ public final class MemoServPanel extends JPanel {
       return;
     }
     log.info(
-        "[memoserv] panel emitting command serverId={} verb={} commandLength={} preview={}",
+        "[memoserv] panel emitting command serverId={} verb={} commandLength={}",
         sid,
         commandVerb(cmd),
-        cmd.length(),
-        preview(cmd));
+        cmd.length());
+    log.debug("[memoserv] panel command text serverId={} preview={}", sid, preview(cmd));
     onEmitCommand.accept(cmd);
   }
 
