@@ -17,7 +17,6 @@ import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiEventPort;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
 import cafe.woden.ircclient.app.core.InboundMessageDeduplicator;
@@ -26,6 +25,7 @@ import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
 import cafe.woden.ircclient.app.core.MediatorConnectivityLifecycleOrchestrator;
+import cafe.woden.ircclient.app.core.MediatorCtcpRequestEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInboundEventPreparationService;
 import cafe.woden.ircclient.app.core.MediatorInboundTextEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInviteEventHandler;
@@ -416,7 +416,6 @@ class MemoServPanelContainerFunctionalTest {
             new MediatorPendingEchoResolver(ui, pendingEchoState, targetUiSupport),
             mock(OutboundDccCommandService.class),
             mock(TrayNotificationsPort.class),
-            mock(UiSettingsPort.class),
             mock(IrcEventNotifierPort.class),
             new MediatorMemoServObserver(ui, targetCoordinator),
             new MediatorNoticeRenderer(
@@ -449,7 +448,8 @@ class MemoServPanelContainerFunctionalTest {
             mock(MediatorUiSubscriptionBinder.class),
             targetCoordinator,
             preparationService,
-            inboundTextHandler);
+            inboundTextHandler,
+            mock(MediatorCtcpRequestEventHandler.class));
     mediator.start();
     return new MediatorFixture(mediator);
   }

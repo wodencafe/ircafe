@@ -42,6 +42,7 @@ import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
 import cafe.woden.ircclient.app.core.MediatorConnectivityLifecycleOrchestrator;
+import cafe.woden.ircclient.app.core.MediatorCtcpRequestEventHandler;
 import cafe.woden.ircclient.app.core.MediatorHistoryIngestOrchestrator;
 import cafe.woden.ircclient.app.core.MediatorInboundEventPreparationService;
 import cafe.woden.ircclient.app.core.MediatorInboundTextEventHandler;
@@ -284,7 +285,6 @@ class IrcMediatorMockVerifyTest {
           new MediatorPendingEchoResolver(ui, pendingEchoMessageState, mediatorTargetUiSupport),
           outboundDccCommandService,
           trayNotificationsPort,
-          uiSettingsPort,
           ircEventNotifierPort,
           new MediatorMemoServObserver(ui, targetCoordinator),
           new MediatorNoticeRenderer(
@@ -317,7 +317,13 @@ class IrcMediatorMockVerifyTest {
           mediatorUiSubscriptionBinder,
           targetCoordinator,
           eventPreparationService,
-          mediatorInboundTextEventHandler);
+          mediatorInboundTextEventHandler,
+          new MediatorCtcpRequestEventHandler(
+              ui,
+              outboundDccCommandService,
+              uiSettingsPort,
+              mediatorTargetUiSupport,
+              mediatorNotificationSupport));
 
   @Test
   void startBindsUiIrcAndConnectionCollaboratorsInOrderOnce() {

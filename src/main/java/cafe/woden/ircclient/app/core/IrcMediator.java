@@ -61,6 +61,7 @@ public class IrcMediator implements MediatorControlPort {
 
   private final MediatorInboundEventPreparationService eventPreparationService;
   private final MediatorInboundTextEventHandler mediatorInboundTextEventHandler;
+  private final MediatorCtcpRequestEventHandler mediatorCtcpRequestEventHandler;
 
   private final CompositeDisposable disposables = new CompositeDisposable();
 
@@ -94,7 +95,8 @@ public class IrcMediator implements MediatorControlPort {
       MediatorUiSubscriptionBinder mediatorUiSubscriptionBinder,
       TargetCoordinator targetCoordinator,
       MediatorInboundEventPreparationService eventPreparationService,
-      MediatorInboundTextEventHandler mediatorInboundTextEventHandler) {
+      MediatorInboundTextEventHandler mediatorInboundTextEventHandler,
+      MediatorCtcpRequestEventHandler mediatorCtcpRequestEventHandler) {
     this.irc = irc;
     this.uiEvents = uiEvents;
     this.ui = ui;
@@ -114,6 +116,7 @@ public class IrcMediator implements MediatorControlPort {
     this.targetCoordinator = targetCoordinator;
     this.eventPreparationService = eventPreparationService;
     this.mediatorInboundTextEventHandler = mediatorInboundTextEventHandler;
+    this.mediatorCtcpRequestEventHandler = mediatorCtcpRequestEventHandler;
   }
 
   @PostConstruct
@@ -342,7 +345,7 @@ public class IrcMediator implements MediatorControlPort {
         handleZncPlaybackBatchReceived(sid, ev);
       }
       case IrcEvent.CtcpRequestReceived ev -> {
-        mediatorInboundTextEventHandler.handleCtcpRequest(sid, status, prepared, ev);
+        mediatorCtcpRequestEventHandler.handleCtcpRequest(sid, status, prepared, ev);
       }
       case IrcEvent.AwayStatusChanged ev -> {
         mediatorServerStatusEventHandler.handleAwayStatusChanged(sid, status, ev);

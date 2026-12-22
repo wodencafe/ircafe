@@ -5,7 +5,6 @@ import cafe.woden.ircclient.app.api.IrcEventNotifierPort;
 import cafe.woden.ircclient.app.api.NotificationRuleMatch;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.outbound.dcc.OutboundDccCommandService;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
 import cafe.woden.ircclient.ignore.api.InboundIgnorePolicyPort;
@@ -16,7 +15,6 @@ import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
-import jakarta.annotation.Nullable;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Map;
@@ -44,7 +42,6 @@ public class MediatorInboundTextEventHandler {
   private final MediatorPendingEchoResolver pendingEchoResolver;
   private final OutboundDccCommandService outboundDccCommandService;
   private final TrayNotificationsPort trayNotificationService;
-  private final UiSettingsPort uiSettingsPort;
   private final IrcEventNotifierPort ircEventNotifierPort;
   private final MediatorMemoServObserver memoServObserver;
   private final MediatorNoticeRenderer noticeRenderer;
@@ -597,88 +594,6 @@ public class MediatorInboundTextEventHandler {
     }
   }
 
-  public void handleCtcpRequest(
-      String sid,
-      TargetRef status,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.CtcpRequestReceived event) {
-    PreparedCtcpRequest ctcpRequest = prepared.ctcpRequest();
-    String command = ctcpRequest.command();
-    String argument = ctcpRequest.argument();
-    String ctcpText = ctcpRequest.normalizedText();
-    InboundIgnorePolicyPort.Decision decision = ctcpRequest.decision();
-    if (decision == InboundIgnorePolicyPort.Decision.HARD_DROP) {
-      return;
-    }
-
-    if ("DCC".equalsIgnoreCase(command)
-        && Objects.toString(event.channel(), "").trim().isEmpty()
-        && outboundDccCommandService.handleInboundDccOffer(
-            event.at(),
-            sid,
-            event.from(),
-            argument,
-            decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER)) {
-      return;
-    }
-
-    TargetRef dest = resolveCtcpRequestDestination(sid, status, event);
-    maybeMarkPrivateMessagePeerOnlineForCtcp(sid, event, dest);
-
-    StringBuilder renderedBuilder =
-        new StringBuilder()
-            .append("\u2190 ")
-            .append(event.from())
-            .append(" CTCP ")
-            .append(command.isBlank() ? Objects.toString(event.command(), "").trim() : command);
-    if (!argument.isBlank()) {
-      renderedBuilder.append(' ').append(argument);
-    }
-    if (event.channel() != null && !event.channel().isBlank()) {
-      renderedBuilder.append(" in ").append(event.channel());
-    }
-    String rendered = renderedBuilder.toString();
-
-    if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
-      mediatorTargetUiSupport.postTo(
-          dest, true, target -> ui.appendSpoilerChatAt(target, event.at(), "(ctcp)", rendered));
-    } else {
-      mediatorTargetUiSupport.postTo(
-          dest, true, target -> ui.appendStatusAt(target, event.at(), "(ctcp)", rendered));
-    }
-    recordInterceptorEvent(
-        sid,
-        Objects.toString(event.channel(), "").trim().isEmpty() ? "status" : event.channel(),
-        event.from(),
-        ctcpText.isBlank() ? "CTCP" : ctcpText,
-        InterceptorEventType.CTCP,
-        "");
-
-    String fromNick = Objects.toString(event.from(), "").trim();
-    String channel = Objects.toString(event.channel(), "").trim();
-    if (channel.isBlank()) {
-      channel = null;
-    }
-    String title =
-        fromNick.isEmpty()
-            ? "CTCP request received"
-            : ("CTCP from " + fromNick + (channel == null ? "" : (" in " + channel)));
-    String body = command.isEmpty() ? "CTCP request" : command;
-    if (!argument.isEmpty()) {
-      body = body + " " + argument;
-    }
-
-    mediatorNotificationSupport.notifyIrcEvent(
-        IrcEventNotificationRule.EventType.CTCP_RECEIVED,
-        sid,
-        channel,
-        fromNick,
-        title,
-        body,
-        command,
-        argument);
-  }
-
   private void maybeNotifyInboundPrivateConversation(
       String sid, String fromNick, String title, String notifyBody, String trayBody) {
     boolean customPmNotified =
@@ -726,42 +641,6 @@ public class MediatorInboundTextEventHandler {
       dest = mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
     return dest;
-  }
-
-  private TargetRef resolveCtcpRequestDestination(
-      String sid, TargetRef status, IrcEvent.CtcpRequestReceived event) {
-    if (uiSettingsPort.get().ctcpRequestsInActiveTargetEnabled()) {
-      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
-    }
-    if (event.channel() != null && !event.channel().isBlank()) {
-      return new TargetRef(sid, event.channel());
-    }
-    if (event.from() != null && !event.from().isBlank()) {
-      return new TargetRef(sid, event.from());
-    }
-    return status != null ? status : mediatorTargetUiSupport.safeStatusTarget();
-  }
-
-  private void maybeMarkPrivateMessagePeerOnlineForCtcp(
-      String serverId, IrcEvent.CtcpRequestReceived event, @Nullable TargetRef destination) {
-    if (event == null || destination == null) {
-      return;
-    }
-    if (event.channel() != null && !event.channel().isBlank()) {
-      return;
-    }
-
-    String from = normalizePrivateMessagePeer(event.from());
-    if (from.isEmpty()) {
-      return;
-    }
-
-    String destinationPeer = normalizePrivateMessagePeer(destination.target());
-    if (destinationPeer.isEmpty() || !from.equalsIgnoreCase(destinationPeer)) {
-      return;
-    }
-
-    mediatorTargetUiSupport.markPrivateMessagePeerOnline(serverId, from);
   }
 
   private void recordRuleMatchIfPresent(
@@ -905,21 +784,6 @@ public class MediatorInboundTextEventHandler {
         text,
         eventType,
         messageId);
-  }
-
-  private static String normalizePrivateMessagePeer(String raw) {
-    String nick = MediatorInboundEventPreparationService.normalizeNickForCompare(raw);
-    nick = Objects.toString(nick, "").trim();
-    if (nick.isEmpty()) {
-      return "";
-    }
-    if ("server".equalsIgnoreCase(nick)) {
-      return "";
-    }
-    if (nick.startsWith("*")) {
-      return "";
-    }
-    return nick;
   }
 
   private static String snippetAround(String message, int start, int end) {
