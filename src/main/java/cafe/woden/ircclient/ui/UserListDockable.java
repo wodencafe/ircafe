@@ -9,6 +9,7 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.chat.NickColorService;
+import cafe.woden.ircclient.ui.chat.NickColorSettings;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.coordinator.DccActionCoordinator;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
@@ -39,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.*;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
@@ -76,7 +78,8 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
   private final UiSettingsBus settingsBus;
   private final UserListNickCellRenderer cellRenderer;
 
-  private final PropertyChangeListener nickColorSettingsListener = this::onNickColorSettingsChanged;
+  private final Consumer<NickColorSettings> nickColorSettingsListener =
+      settings -> repaintListLater();
   private final PropertyChangeListener uiSettingsListener = this::onUiSettingsChanged;
 
   private final TargetActivationBus activationBus;
@@ -564,8 +567,7 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     super.removeNotify();
   }
 
-  private void onNickColorSettingsChanged(PropertyChangeEvent evt) {
-    if (!NickColorSettingsBus.PROP_NICK_COLOR_SETTINGS.equals(evt.getPropertyName())) return;
+  private void repaintListLater() {
     SwingUtilities.invokeLater(list::repaint);
   }
 

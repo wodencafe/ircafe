@@ -108,4 +108,24 @@ class FilterEngineTest {
     assertFalse(engine.shouldHide(null));
     assertNotNull(engine.effectiveFor(null));
   }
+
+  @Test
+  void settingsChangesApplyUntilShutdown() {
+    FilterSettingsBus bus = new FilterSettingsBus(null);
+    FilterEngine engine = new FilterEngine(bus);
+    TargetRef target = new TargetRef("libera", "#ircafe");
+    boolean enabledByDefault = FilterSettings.defaults().filtersEnabledByDefault();
+    FilterSettings opposite =
+        FilterSettingsTestFixtures.builder().filtersEnabledByDefault(!enabledByDefault).build();
+
+    bus.set(opposite);
+    assertEquals(!enabledByDefault, engine.filtersEnabledFor(target));
+
+    bus.set(null);
+    assertEquals(enabledByDefault, engine.filtersEnabledFor(target));
+
+    engine.shutdown();
+    bus.set(opposite);
+    assertEquals(enabledByDefault, engine.filtersEnabledFor(target));
+  }
 }

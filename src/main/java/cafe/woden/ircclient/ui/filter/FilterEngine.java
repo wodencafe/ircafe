@@ -11,8 +11,6 @@ import cafe.woden.ircclient.model.RegexSpec;
 import cafe.woden.ircclient.model.TagSpec;
 import cafe.woden.ircclient.model.TargetRef;
 import jakarta.annotation.PreDestroy;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -21,6 +19,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -35,12 +34,13 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @InterfaceLayer
-public class FilterEngine implements PropertyChangeListener {
+public class FilterEngine {
 
   private static final Logger log = LoggerFactory.getLogger(FilterEngine.class);
 
   private final FilterSettingsBus bus;
   private final AtomicReference<Compiled> compiled;
+  private final Consumer<FilterSettings> settingsListener = this::recompile;
 
   /** Resolved, per-target effective settings (after applying scope overrides). */
   public record Effective(
@@ -94,14 +94,14 @@ public class FilterEngine implements PropertyChangeListener {
     this.bus = bus;
     this.compiled = new AtomicReference<>(compile(bus != null ? bus.get() : null));
     if (this.bus != null) {
-      this.bus.addListener(this);
+      this.bus.addListener(settingsListener);
     }
   }
 
   @PreDestroy
   void shutdown() {
     if (bus != null) {
-      bus.removeListener(this);
+      bus.removeListener(settingsListener);
     }
   }
 
@@ -290,12 +290,8 @@ public class FilterEngine implements PropertyChangeListener {
     }
   }
 
-  @Override
-  public void propertyChange(PropertyChangeEvent evt) {
-    if (evt == null) return;
-    if (!FilterSettingsBus.PROP_FILTER_SETTINGS.equals(evt.getPropertyName())) return;
+  private void recompile(FilterSettings next) {
     try {
-      FilterSettings next = (evt.getNewValue() instanceof FilterSettings fs) ? fs : bus.get();
       compiled.set(compile(next));
     } catch (Exception e) {
       log.warn("Failed to recompile filter settings; keeping prior snapshot", e);
