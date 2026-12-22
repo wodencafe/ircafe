@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.slf4j.Logger;
@@ -45,52 +44,6 @@ import org.springframework.stereotype.Component;
 public class MediatorInboundTextEventHandler {
 
   private static final Logger log = LoggerFactory.getLogger(MediatorInboundTextEventHandler.class);
-
-  interface Callbacks {
-    void observeChannelActivity(String serverId, String channel);
-
-    void postTo(
-        TargetRef dest, TargetRef active, boolean markUnreadIfNotActive, Consumer<TargetRef> write);
-
-    void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write);
-
-    boolean isFromSelf(String serverId, String from);
-
-    void markPrivateMessagePeerOnline(String serverId, String nick);
-
-    default void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String text,
-        InterceptorEventType eventType) {
-      recordInterceptorEvent(serverId, target, actorNick, text, eventType, "");
-    }
-
-    void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String text,
-        InterceptorEventType eventType,
-        String messageId);
-
-    boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body,
-        String ctcpCommand,
-        String ctcpValue);
-
-    TargetRef safeStatusTarget();
-
-    TargetRef resolveActiveOrStatus(String sid, TargetRef status);
-
-    boolean isMutedChannel(TargetRef target);
-  }
 
   private static final int INBOUND_MSGID_DEDUP_MAX_KEYS = 50_000;
   private static final Duration INBOUND_MSGID_DEDUP_TTL = Duration.ofMinutes(30);
@@ -113,6 +66,8 @@ public class MediatorInboundTextEventHandler {
   private final CtcpRoutingPort ctcpRoutingState;
   private final MediatorInboundEventPreparationService eventPreparationService;
   private final MessageTranslationDispatcher messageTranslationDispatcher;
+  private final MediatorTargetUiSupport mediatorTargetUiSupport;
+  private final MediatorNotificationSupport mediatorNotificationSupport;
 
   private final Cache<InboundMessageDedupKey, Boolean> inboundMessageIdDedup =
       Caffeine.newBuilder()
@@ -139,11 +94,8 @@ public class MediatorInboundTextEventHandler {
   private record InboundMessageDedupCounterKey(String serverId, String target, String eventType) {}
 
   public void handleChannelMessage(
-      Callbacks callbacks,
-      String sid,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.ChannelMessage event) {
-    callbacks.observeChannelActivity(sid, event.channel());
+      String sid, PreparedServerIrcEvent prepared, IrcEvent.ChannelMessage event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
     TargetRef channel = new TargetRef(sid, event.channel());
     TargetRef active = targetCoordinator.getActiveTarget();
     PreparedChannelText channelText = prepared.channelText();
@@ -157,7 +109,7 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    if (tryResolvePendingEchoChannelMessage(callbacks, sid, channel, active, event)) {
+    if (tryResolvePendingEchoChannelMessage(sid, channel, active, event)) {
       logChannelMessageRoute(sid, event, "pending-echo-resolved");
       return;
     }
@@ -182,7 +134,7 @@ public class MediatorInboundTextEventHandler {
     clearRemoteTypingIndicatorsForSender(channel, event.from());
 
     if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           channel,
           active,
           true,
@@ -196,7 +148,7 @@ public class MediatorInboundTextEventHandler {
                   event.ircv3Tags()));
       logChannelMessageRoute(sid, event, "spoiler-ui-submitted");
     } else {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           channel,
           active,
           true,
@@ -210,7 +162,7 @@ public class MediatorInboundTextEventHandler {
                 event.messageId(),
                 event.ircv3Tags(),
                 ruleMatch != null ? ruleMatch.highlightColor() : null);
-            if (!callbacks.isFromSelf(sid, event.from())) {
+            if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
               requestVisibleIncomingMessageTranslation(
                   dest,
                   active,
@@ -226,9 +178,9 @@ public class MediatorInboundTextEventHandler {
 
     String notificationMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
     recordRuleMatchIfPresent(
-        callbacks, channel, active, event.from(), event.text(), ruleMatch, notificationMessageId);
+        channel, active, event.from(), event.text(), ruleMatch, notificationMessageId);
     String interceptorMessageId = notificationMessageId;
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         event.channel(),
         event.from(),
@@ -237,17 +189,16 @@ public class MediatorInboundTextEventHandler {
         interceptorMessageId);
 
     if (channelText.mention()) {
-      callbacks.recordInterceptorEvent(
+      recordInterceptorEvent(
           sid,
           event.channel(),
           event.from(),
           event.text(),
           InterceptorEventType.HIGHLIGHT,
           interceptorMessageId);
-      recordMentionHighlight(
-          callbacks, channel, active, event.from(), event.text(), notificationMessageId);
+      recordMentionHighlight(channel, active, event.from(), event.text(), notificationMessageId);
 
-      if (!callbacks.isMutedChannel(channel)) {
+      if (!mediatorTargetUiSupport.isMutedChannel(channel)) {
         try {
           trayNotificationService.notifyHighlight(sid, event.channel(), event.from(), event.text());
         } catch (Exception ignored) {
@@ -270,11 +221,8 @@ public class MediatorInboundTextEventHandler {
   }
 
   public void handleChannelAction(
-      Callbacks callbacks,
-      String sid,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.ChannelAction event) {
-    callbacks.observeChannelActivity(sid, event.channel());
+      String sid, PreparedServerIrcEvent prepared, IrcEvent.ChannelAction event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
     TargetRef channel = new TargetRef(sid, event.channel());
     TargetRef active = targetCoordinator.getActiveTarget();
     PreparedChannelText channelText = prepared.channelText();
@@ -293,12 +241,12 @@ public class MediatorInboundTextEventHandler {
 
     clearRemoteTypingIndicatorsForSender(channel, event.from());
 
-    if (tryResolvePendingEchoChannelAction(callbacks, sid, channel, active, event)) {
+    if (tryResolvePendingEchoChannelAction(sid, channel, active, event)) {
       return;
     }
 
     if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           channel,
           active,
           true,
@@ -311,7 +259,7 @@ public class MediatorInboundTextEventHandler {
                   event.messageId(),
                   event.ircv3Tags()));
     } else {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           channel,
           active,
           true,
@@ -329,9 +277,9 @@ public class MediatorInboundTextEventHandler {
 
     String notificationMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
     recordRuleMatchIfPresent(
-        callbacks, channel, active, event.from(), event.action(), ruleMatch, notificationMessageId);
+        channel, active, event.from(), event.action(), ruleMatch, notificationMessageId);
     String interceptorMessageId = notificationMessageId;
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         event.channel(),
         event.from(),
@@ -340,7 +288,7 @@ public class MediatorInboundTextEventHandler {
         interceptorMessageId);
 
     if (channelText.mention()) {
-      callbacks.recordInterceptorEvent(
+      recordInterceptorEvent(
           sid,
           event.channel(),
           event.from(),
@@ -348,9 +296,9 @@ public class MediatorInboundTextEventHandler {
           InterceptorEventType.HIGHLIGHT,
           interceptorMessageId);
       recordMentionHighlight(
-          callbacks, channel, active, event.from(), "* " + event.action(), notificationMessageId);
+          channel, active, event.from(), "* " + event.action(), notificationMessageId);
 
-      if (!callbacks.isMutedChannel(channel)) {
+      if (!mediatorTargetUiSupport.isMutedChannel(channel)) {
         try {
           trayNotificationService.notifyHighlight(
               sid, event.channel(), event.from(), "* " + event.action());
@@ -361,10 +309,7 @@ public class MediatorInboundTextEventHandler {
   }
 
   public void handlePrivateMessage(
-      Callbacks callbacks,
-      String sid,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.PrivateMessage event) {
+      String sid, PreparedServerIrcEvent prepared, IrcEvent.PrivateMessage event) {
     PreparedPrivateMessage privateMessage = prepared.privateMessage();
     boolean fromSelf = privateMessage.fromSelf();
     String peer = privateMessage.peer();
@@ -403,7 +348,7 @@ public class MediatorInboundTextEventHandler {
 
     if (!fromSelf && !memoServPrivateMessage) {
       userInfoEnrichmentService.noteUserActivity(sid, event.from(), event.at());
-      callbacks.markPrivateMessagePeerOnline(sid, event.from());
+      mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.from());
     }
 
     ParsedCtcp ctcp = privateMessage.ctcp();
@@ -437,7 +382,7 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    if (tryResolvePendingEchoPrivateMessage(callbacks, sid, pm, event, allowAutoOpen)) {
+    if (tryResolvePendingEchoPrivateMessage(sid, pm, event, allowAutoOpen)) {
       if (memoServPrivateMessage) {
         log.info(
             "[memoserv] private message consumed as pending echo serverId={} from={} peer={}",
@@ -490,7 +435,7 @@ public class MediatorInboundTextEventHandler {
 
     if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
       if (allowAutoOpen) {
-        callbacks.postTo(
+        mediatorTargetUiSupport.postTo(
             pm,
             active,
             true,
@@ -507,7 +452,7 @@ public class MediatorInboundTextEventHandler {
             pm, event.at(), event.from(), event.text(), event.messageId(), event.ircv3Tags());
       }
     } else if (allowAutoOpen) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           pm,
           active,
           true,
@@ -553,7 +498,7 @@ public class MediatorInboundTextEventHandler {
     }
 
     String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         "pm:" + Objects.toString(peer, "").trim(),
         event.from(),
@@ -565,7 +510,6 @@ public class MediatorInboundTextEventHandler {
       String fromNick = Objects.toString(event.from(), "").trim();
       String title = fromNick.isEmpty() ? "Private message" : ("Private message from " + fromNick);
       maybeNotifyInboundPrivateConversation(
-          callbacks,
           sid,
           fromNick,
           title,
@@ -575,10 +519,7 @@ public class MediatorInboundTextEventHandler {
   }
 
   public void handlePrivateAction(
-      Callbacks callbacks,
-      String sid,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.PrivateAction event) {
+      String sid, PreparedServerIrcEvent prepared, IrcEvent.PrivateAction event) {
     PreparedPrivateAction privateAction = prepared.privateAction();
     boolean fromSelf = privateAction.fromSelf();
     String peer = privateAction.peer();
@@ -587,7 +528,7 @@ public class MediatorInboundTextEventHandler {
 
     if (!fromSelf) {
       userInfoEnrichmentService.noteUserActivity(sid, event.from(), event.at());
-      callbacks.markPrivateMessagePeerOnline(sid, event.from());
+      mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.from());
     }
 
     InboundIgnorePolicyPort.Decision decision = privateAction.decision();
@@ -603,13 +544,13 @@ public class MediatorInboundTextEventHandler {
       clearRemoteTypingIndicatorsForSender(pm, event.from());
     }
 
-    if (tryResolvePendingEchoPrivateAction(callbacks, sid, pm, event, allowAutoOpen)) {
+    if (tryResolvePendingEchoPrivateAction(sid, pm, event, allowAutoOpen)) {
       return;
     }
 
     if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
       if (allowAutoOpen) {
-        callbacks.postTo(
+        mediatorTargetUiSupport.postTo(
             pm,
             true,
             dest ->
@@ -630,7 +571,7 @@ public class MediatorInboundTextEventHandler {
             event.ircv3Tags());
       }
     } else if (allowAutoOpen) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           pm,
           true,
           dest ->
@@ -654,7 +595,7 @@ public class MediatorInboundTextEventHandler {
     }
 
     String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         "pm:" + Objects.toString(peer, "").trim(),
         event.from(),
@@ -666,24 +607,19 @@ public class MediatorInboundTextEventHandler {
       String fromNick = Objects.toString(event.from(), "").trim();
       String title = fromNick.isEmpty() ? "Private action" : ("Private action from " + fromNick);
       String body = "* " + Objects.toString(event.action(), "").trim();
-      maybeNotifyInboundPrivateConversation(
-          callbacks, sid, fromNick, title, body, "* " + event.action());
+      maybeNotifyInboundPrivateConversation(sid, fromNick, title, body, "* " + event.action());
     }
   }
 
   public void handleNotice(
-      Callbacks callbacks,
-      String sid,
-      TargetRef status,
-      PreparedServerIrcEvent prepared,
-      IrcEvent.Notice event) {
+      String sid, TargetRef status, PreparedServerIrcEvent prepared, IrcEvent.Notice event) {
     PreparedNotice notice = prepared.notice();
     boolean fromSelf = notice.fromSelf();
-    callbacks.markPrivateMessagePeerOnline(sid, event.from());
+    mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.from());
     InboundIgnorePolicyPort.Decision decision = notice.decision();
     boolean spoiler = decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER;
     boolean suppress = decision == InboundIgnorePolicyPort.Decision.HARD_DROP;
-    TargetRef dest = resolveNoticeDestination(callbacks, sid, status, event);
+    TargetRef dest = resolveNoticeDestination(sid, status, event);
     logMemoServNoticeCandidate(sid, event, fromSelf, suppress, dest, "received");
 
     if (maybeApplyMessageEditFromTaggedLine(
@@ -710,7 +646,6 @@ public class MediatorInboundTextEventHandler {
     }
 
     handleNoticeOrSpoiler(
-        callbacks,
         sid,
         dest,
         event.at(),
@@ -723,7 +658,7 @@ public class MediatorInboundTextEventHandler {
 
     String noticeChannel = notice.noticeChannel();
     String interceptorMessageId = effectiveMessageIdForDedup(event.messageId(), event.ircv3Tags());
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         noticeChannel.isBlank() ? "status" : noticeChannel,
         event.from(),
@@ -735,8 +670,7 @@ public class MediatorInboundTextEventHandler {
       String fromNick = Objects.toString(event.from(), "").trim();
       String title = fromNick.isEmpty() ? "Notice" : ("Notice from " + fromNick);
       String channel = noticeChannel.isBlank() ? null : noticeChannel;
-      notifyIrcEvent(
-          callbacks,
+      mediatorNotificationSupport.notifyIrcEvent(
           IrcEventNotificationRule.EventType.NOTICE_RECEIVED,
           sid,
           channel,
@@ -747,7 +681,6 @@ public class MediatorInboundTextEventHandler {
   }
 
   public void handleCtcpRequest(
-      Callbacks callbacks,
       String sid,
       TargetRef status,
       PreparedServerIrcEvent prepared,
@@ -772,8 +705,8 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    TargetRef dest = resolveCtcpRequestDestination(callbacks, sid, status, event);
-    maybeMarkPrivateMessagePeerOnlineForCtcp(callbacks, sid, event, dest);
+    TargetRef dest = resolveCtcpRequestDestination(sid, status, event);
+    maybeMarkPrivateMessagePeerOnlineForCtcp(sid, event, dest);
 
     StringBuilder renderedBuilder =
         new StringBuilder()
@@ -790,18 +723,19 @@ public class MediatorInboundTextEventHandler {
     String rendered = renderedBuilder.toString();
 
     if (decision == InboundIgnorePolicyPort.Decision.SOFT_SPOILER) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           dest, true, target -> ui.appendSpoilerChatAt(target, event.at(), "(ctcp)", rendered));
     } else {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           dest, true, target -> ui.appendStatusAt(target, event.at(), "(ctcp)", rendered));
     }
-    callbacks.recordInterceptorEvent(
+    recordInterceptorEvent(
         sid,
         Objects.toString(event.channel(), "").trim().isEmpty() ? "status" : event.channel(),
         event.from(),
         ctcpText.isBlank() ? "CTCP" : ctcpText,
-        InterceptorEventType.CTCP);
+        InterceptorEventType.CTCP,
+        "");
 
     String fromNick = Objects.toString(event.from(), "").trim();
     String channel = Objects.toString(event.channel(), "").trim();
@@ -817,8 +751,7 @@ public class MediatorInboundTextEventHandler {
       body = body + " " + argument;
     }
 
-    notifyIrcEvent(
-        callbacks,
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.CTCP_RECEIVED,
         sid,
         channel,
@@ -830,15 +763,9 @@ public class MediatorInboundTextEventHandler {
   }
 
   private void maybeNotifyInboundPrivateConversation(
-      Callbacks callbacks,
-      String sid,
-      String fromNick,
-      String title,
-      String notifyBody,
-      String trayBody) {
+      String sid, String fromNick, String title, String notifyBody, String trayBody) {
     boolean customPmNotified =
-        notifyIrcEvent(
-            callbacks,
+        mediatorNotificationSupport.notifyIrcEvent(
             IrcEventNotificationRule.EventType.PRIVATE_MESSAGE_RECEIVED,
             sid,
             null,
@@ -858,7 +785,6 @@ public class MediatorInboundTextEventHandler {
   }
 
   private void handleNoticeOrSpoiler(
-      Callbacks callbacks,
       String sid,
       TargetRef status,
       Instant at,
@@ -928,7 +854,8 @@ public class MediatorInboundTextEventHandler {
         } else {
           ui.appendStatusAt(dest, at, "(ctcp)", rendered);
         }
-        if (!dest.equals(targetCoordinator.getActiveTarget()) && !callbacks.isMutedChannel(dest)) {
+        if (!dest.equals(targetCoordinator.getActiveTarget())
+            && !mediatorTargetUiSupport.isMutedChannel(dest)) {
           ui.markUnread(dest);
         }
         return;
@@ -946,8 +873,7 @@ public class MediatorInboundTextEventHandler {
     }
   }
 
-  private TargetRef resolveNoticeDestination(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.Notice event) {
+  private TargetRef resolveNoticeDestination(String sid, TargetRef status, IrcEvent.Notice event) {
     TargetRef dest = null;
     String target = event.target();
     String from = Objects.toString(event.from(), "").trim();
@@ -960,7 +886,7 @@ public class MediatorInboundTextEventHandler {
         }
       }
       if (dest == null) {
-        dest = status != null ? status : callbacks.safeStatusTarget();
+        dest = status != null ? status : mediatorTargetUiSupport.safeStatusTarget();
       }
     } else if (target != null && !target.isBlank()) {
       TargetRef noticeTarget = new TargetRef(sid, target);
@@ -969,15 +895,15 @@ public class MediatorInboundTextEventHandler {
       }
     }
     if (dest == null) {
-      dest = callbacks.resolveActiveOrStatus(sid, status);
+      dest = mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
     return dest;
   }
 
   private TargetRef resolveCtcpRequestDestination(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.CtcpRequestReceived event) {
+      String sid, TargetRef status, IrcEvent.CtcpRequestReceived event) {
     if (uiSettingsPort.get().ctcpRequestsInActiveTargetEnabled()) {
-      return callbacks.resolveActiveOrStatus(sid, status);
+      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
     if (event.channel() != null && !event.channel().isBlank()) {
       return new TargetRef(sid, event.channel());
@@ -985,14 +911,11 @@ public class MediatorInboundTextEventHandler {
     if (event.from() != null && !event.from().isBlank()) {
       return new TargetRef(sid, event.from());
     }
-    return status != null ? status : callbacks.safeStatusTarget();
+    return status != null ? status : mediatorTargetUiSupport.safeStatusTarget();
   }
 
   private void maybeMarkPrivateMessagePeerOnlineForCtcp(
-      Callbacks callbacks,
-      String serverId,
-      IrcEvent.CtcpRequestReceived event,
-      @Nullable TargetRef destination) {
+      String serverId, IrcEvent.CtcpRequestReceived event, @Nullable TargetRef destination) {
     if (event == null || destination == null) {
       return;
     }
@@ -1010,11 +933,10 @@ public class MediatorInboundTextEventHandler {
       return;
     }
 
-    callbacks.markPrivateMessagePeerOnline(serverId, from);
+    mediatorTargetUiSupport.markPrivateMessagePeerOnline(serverId, from);
   }
 
   private void recordRuleMatchIfPresent(
-      Callbacks callbacks,
       TargetRef channel,
       TargetRef active,
       String from,
@@ -1024,7 +946,7 @@ public class MediatorInboundTextEventHandler {
     if (channel == null || match == null) {
       return;
     }
-    if (callbacks.isMutedChannel(channel)) {
+    if (mediatorTargetUiSupport.isMutedChannel(channel)) {
       return;
     }
     if (active == null || !channel.equals(active)) {
@@ -1039,16 +961,11 @@ public class MediatorInboundTextEventHandler {
   }
 
   private void recordMentionHighlight(
-      Callbacks callbacks,
-      TargetRef channel,
-      TargetRef active,
-      String fromNick,
-      String snippet,
-      String messageId) {
+      TargetRef channel, TargetRef active, String fromNick, String snippet, String messageId) {
     if (channel == null) {
       return;
     }
-    if (callbacks.isMutedChannel(channel)) {
+    if (mediatorTargetUiSupport.isMutedChannel(channel)) {
       return;
     }
     if (active == null || !channel.equals(active)) {
@@ -1058,12 +975,8 @@ public class MediatorInboundTextEventHandler {
   }
 
   private boolean tryResolvePendingEchoChannelMessage(
-      Callbacks callbacks,
-      String sid,
-      TargetRef channel,
-      TargetRef active,
-      IrcEvent.ChannelMessage event) {
-    if (!callbacks.isFromSelf(sid, event.from())) {
+      String sid, TargetRef channel, TargetRef active, IrcEvent.ChannelMessage event) {
+    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
       return false;
     }
     var pending =
@@ -1073,7 +986,7 @@ public class MediatorInboundTextEventHandler {
     }
 
     var entry = pending.get();
-    callbacks.postTo(
+    mediatorTargetUiSupport.postTo(
         channel,
         active,
         true,
@@ -1102,12 +1015,8 @@ public class MediatorInboundTextEventHandler {
   }
 
   private boolean tryResolvePendingEchoChannelAction(
-      Callbacks callbacks,
-      String sid,
-      TargetRef channel,
-      TargetRef active,
-      IrcEvent.ChannelAction event) {
-    if (!callbacks.isFromSelf(sid, event.from())) {
+      String sid, TargetRef channel, TargetRef active, IrcEvent.ChannelAction event) {
+    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
       return false;
     }
     var pending =
@@ -1117,7 +1026,7 @@ public class MediatorInboundTextEventHandler {
     }
 
     var entry = pending.get();
-    callbacks.postTo(
+    mediatorTargetUiSupport.postTo(
         channel,
         active,
         true,
@@ -1146,12 +1055,8 @@ public class MediatorInboundTextEventHandler {
   }
 
   private boolean tryResolvePendingEchoPrivateMessage(
-      Callbacks callbacks,
-      String sid,
-      TargetRef fallbackPm,
-      IrcEvent.PrivateMessage event,
-      boolean allowAutoOpen) {
-    if (!callbacks.isFromSelf(sid, event.from())) {
+      String sid, TargetRef fallbackPm, IrcEvent.PrivateMessage event, boolean allowAutoOpen) {
+    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
       return false;
     }
 
@@ -1167,7 +1072,7 @@ public class MediatorInboundTextEventHandler {
     var entry = pending.get();
     TargetRef dest = entry.target() != null ? entry.target() : fallbackPm;
     if (allowAutoOpen) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           dest,
           true,
           target -> {
@@ -1216,12 +1121,8 @@ public class MediatorInboundTextEventHandler {
   }
 
   private boolean tryResolvePendingEchoPrivateAction(
-      Callbacks callbacks,
-      String sid,
-      TargetRef fallbackPm,
-      IrcEvent.PrivateAction event,
-      boolean allowAutoOpen) {
-    if (!callbacks.isFromSelf(sid, event.from())) {
+      String sid, TargetRef fallbackPm, IrcEvent.PrivateAction event, boolean allowAutoOpen) {
+    if (!mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
       return false;
     }
 
@@ -1239,7 +1140,7 @@ public class MediatorInboundTextEventHandler {
     var entry = pending.get();
     TargetRef dest = entry.target() != null ? entry.target() : fallbackPm;
     if (allowAutoOpen) {
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           dest,
           true,
           target -> {
@@ -1453,30 +1354,21 @@ public class MediatorInboundTextEventHandler {
     ui.showUsersTypingIndicator(target, nick, "done");
   }
 
-  private boolean notifyIrcEvent(
-      Callbacks callbacks,
-      IrcEventNotificationRule.EventType eventType,
+  private void recordInterceptorEvent(
       String serverId,
-      String channel,
-      String sourceNick,
-      String title,
-      String body) {
-    return notifyIrcEvent(
-        callbacks, eventType, serverId, channel, sourceNick, title, body, null, null);
-  }
-
-  private boolean notifyIrcEvent(
-      Callbacks callbacks,
-      IrcEventNotificationRule.EventType eventType,
-      String serverId,
-      String channel,
-      String sourceNick,
-      String title,
-      String body,
-      String ctcpCommand,
-      String ctcpValue) {
-    return callbacks.notifyIrcEvent(
-        eventType, serverId, channel, sourceNick, title, body, ctcpCommand, ctcpValue);
+      String target,
+      String actorNick,
+      String text,
+      InterceptorEventType eventType,
+      String messageId) {
+    mediatorNotificationSupport.recordInterceptorEvent(
+        serverId,
+        target,
+        actorNick,
+        mediatorNotificationSupport.learnedHostmaskForNick(serverId, actorNick),
+        text,
+        eventType,
+        messageId);
   }
 
   private static String normalizePrivateMessagePeer(String raw) {

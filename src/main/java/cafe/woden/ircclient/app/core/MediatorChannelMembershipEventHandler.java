@@ -16,158 +16,80 @@ import cafe.woden.ircclient.state.api.JoinRoutingPort;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Consumer;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 /** Coordinates channel membership and join-flow side effects extracted from {@link IrcMediator}. */
 @Component
 @ApplicationLayer
+@RequiredArgsConstructor
 public class MediatorChannelMembershipEventHandler {
   private static final Duration JOIN_ROUTING_WINDOW = Duration.ofSeconds(15);
 
-  interface Callbacks {
-    void observeChannelActivity(String serverId, String channel);
-
-    void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write);
-
-    boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body);
-
-    void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType);
-
-    String learnedHostmaskForNick(String sid, String nick);
-
-    TargetRef resolveActiveOrStatus(String sid, TargetRef status);
-
-    TargetRef safeStatusTarget();
-
-    void markPrivateMessagePeerOffline(String serverId, String nick);
-
-    void maybeNotifyUserKlineFromQuit(String serverId, IrcEvent.UserQuitChannel event);
-
-    void maybeNotifyNetsplitDetected(String serverId, IrcEvent.UserQuitChannel event);
-  }
-
-  private final UiPort ui;
-  private final ConnectionCoordinator connectionCoordinator;
-  private final TargetCoordinator targetCoordinator;
-  private final InboundModeEventHandler inboundModeEventHandler;
-  private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
-  private final JoinRoutingPort joinRoutingState;
-  private final IrcSessionRuntimeConfigPort runtimeConfig;
-  private final ServerRegistryPort serverRegistry;
+  @NonNull private final UiPort ui;
+  @NonNull private final ConnectionCoordinator connectionCoordinator;
+  @NonNull private final TargetCoordinator targetCoordinator;
+  @NonNull private final InboundModeEventHandler inboundModeEventHandler;
+  @NonNull private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
+  @NonNull private final JoinRoutingPort joinRoutingState;
+  @NonNull private final IrcSessionRuntimeConfigPort runtimeConfig;
+  @NonNull private final ServerRegistryPort serverRegistry;
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
+  @NonNull private final MediatorTargetUiSupport mediatorTargetUiSupport;
+  @NonNull private final MediatorNotificationSupport mediatorNotificationSupport;
+  @NonNull private final MediatorAlertNotificationHandler mediatorAlertNotificationHandler;
 
-  public MediatorChannelMembershipEventHandler(
-      UiPort ui,
-      ConnectionCoordinator connectionCoordinator,
-      TargetCoordinator targetCoordinator,
-      InboundModeEventHandler inboundModeEventHandler,
-      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
-      JoinRoutingPort joinRoutingState,
-      IrcSessionRuntimeConfigPort runtimeConfig,
-      ServerRegistryPort serverRegistry) {
-    this(
-        ui,
-        connectionCoordinator,
-        targetCoordinator,
-        inboundModeEventHandler,
-        userInfoEnrichmentService,
-        joinRoutingState,
-        runtimeConfig,
-        serverRegistry,
-        null);
-  }
-
-  @Autowired
-  public MediatorChannelMembershipEventHandler(
-      UiPort ui,
-      ConnectionCoordinator connectionCoordinator,
-      TargetCoordinator targetCoordinator,
-      InboundModeEventHandler inboundModeEventHandler,
-      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
-      JoinRoutingPort joinRoutingState,
-      IrcSessionRuntimeConfigPort runtimeConfig,
-      ServerRegistryPort serverRegistry,
-      OutboundBackendCapabilityPolicy backendCapabilityPolicy) {
-    this.ui = Objects.requireNonNull(ui, "ui");
-    this.connectionCoordinator =
-        Objects.requireNonNull(connectionCoordinator, "connectionCoordinator");
-    this.targetCoordinator = Objects.requireNonNull(targetCoordinator, "targetCoordinator");
-    this.inboundModeEventHandler =
-        Objects.requireNonNull(inboundModeEventHandler, "inboundModeEventHandler");
-    this.userInfoEnrichmentService =
-        Objects.requireNonNull(userInfoEnrichmentService, "userInfoEnrichmentService");
-    this.joinRoutingState = Objects.requireNonNull(joinRoutingState, "joinRoutingState");
-    this.runtimeConfig = Objects.requireNonNull(runtimeConfig, "runtimeConfig");
-    this.serverRegistry = Objects.requireNonNull(serverRegistry, "serverRegistry");
-    this.backendCapabilityPolicy = backendCapabilityPolicy;
-  }
-
-  public void handleUserJoinedChannel(
-      Callbacks callbacks, String sid, IrcEvent.UserJoinedChannel event) {
-    callbacks.observeChannelActivity(sid, event.channel());
+  public void handleUserJoinedChannel(String sid, IrcEvent.UserJoinedChannel event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
     TargetRef channel = new TargetRef(sid, event.channel());
     ui.ensureTargetExists(channel);
     String joinedNick = Objects.toString(event.nick(), "").trim();
-    String joinedHostmask = callbacks.learnedHostmaskForNick(sid, joinedNick);
+    String joinedHostmask = mediatorNotificationSupport.learnedHostmaskForNick(sid, joinedNick);
     ui.appendPresence(channel, PresenceEvent.join(event.nick(), joinedHostmask));
     String body = (joinedNick.isEmpty() ? "Someone" : joinedNick) + " joined " + event.channel();
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.USER_JOINED,
         sid,
         event.channel(),
         joinedNick,
         "Join in " + event.channel(),
         body);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         event.channel(),
         joinedNick,
-        callbacks.learnedHostmaskForNick(sid, joinedNick),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, joinedNick),
         body,
         InterceptorEventType.JOIN);
   }
 
-  public void handleUserPartedChannel(
-      Callbacks callbacks, String sid, IrcEvent.UserPartedChannel event) {
-    callbacks.observeChannelActivity(sid, event.channel());
+  public void handleUserPartedChannel(String sid, IrcEvent.UserPartedChannel event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
     TargetRef channel = new TargetRef(sid, event.channel());
     ui.ensureTargetExists(channel);
     String targetChannel = Objects.toString(event.channel(), "").trim();
     String nick = Objects.toString(event.nick(), "").trim();
-    String hostmask = callbacks.learnedHostmaskForNick(sid, nick);
+    String hostmask = mediatorNotificationSupport.learnedHostmaskForNick(sid, nick);
     ui.appendPresence(channel, PresenceEvent.part(event.nick(), event.reason(), hostmask));
     String reason = Objects.toString(event.reason(), "").trim();
     String body = (nick.isEmpty() ? "Someone" : nick) + " parted " + targetChannel;
     if (!reason.isEmpty()) {
       body = body + " (" + reason + ")";
     }
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.USER_PARTED,
         sid,
         targetChannel,
         nick,
         "Part in " + targetChannel,
         body);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         targetChannel,
         nick,
-        callbacks.learnedHostmaskForNick(sid, nick),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, nick),
         body,
         InterceptorEventType.PART);
   }
@@ -187,29 +109,28 @@ public class MediatorChannelMembershipEventHandler {
     targetCoordinator.onChannelMembershipLost(sid, event.channel(), true, detachedWarning);
   }
 
-  public void handleUserKickedFromChannel(
-      Callbacks callbacks, String sid, IrcEvent.UserKickedFromChannel event) {
+  public void handleUserKickedFromChannel(String sid, IrcEvent.UserKickedFromChannel event) {
     TargetRef channel = new TargetRef(sid, event.channel());
     String rendered = renderOtherKick(event.nick(), event.by(), event.reason());
-    callbacks.postTo(channel, true, d -> ui.appendStatusAt(d, event.at(), "(kick)", rendered));
-    callbacks.notifyIrcEvent(
+    mediatorTargetUiSupport.postTo(
+        channel, true, d -> ui.appendStatusAt(d, event.at(), "(kick)", rendered));
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.KICKED,
         sid,
         event.channel(),
         event.by(),
         "Kick in " + event.channel(),
         rendered);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         event.channel(),
         event.by(),
-        callbacks.learnedHostmaskForNick(sid, event.by()),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, event.by()),
         rendered,
         InterceptorEventType.KICK);
   }
 
-  public void handleKickedFromChannel(
-      Callbacks callbacks, String sid, IrcEvent.KickedFromChannel event) {
+  public void handleKickedFromChannel(String sid, IrcEvent.KickedFromChannel event) {
     TargetRef channel = new TargetRef(sid, event.channel());
     TargetRef status = new TargetRef(sid, "status");
     String rendered = renderSelfKick(event.channel(), event.by(), event.reason());
@@ -227,31 +148,30 @@ public class MediatorChannelMembershipEventHandler {
       detachedWarning = detachedWarning + " (" + reason + ")";
     }
     targetCoordinator.onChannelMembershipLost(sid, event.channel(), true, detachedWarning);
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.YOU_KICKED,
         sid,
         event.channel(),
         event.by(),
         "You were kicked from " + event.channel(),
         rendered);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         event.channel(),
         event.by(),
-        callbacks.learnedHostmaskForNick(sid, event.by()),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, event.by()),
         rendered,
         InterceptorEventType.KICK);
   }
 
-  public void handleUserQuitChannel(
-      Callbacks callbacks, String sid, IrcEvent.UserQuitChannel event) {
-    callbacks.observeChannelActivity(sid, event.channel());
-    callbacks.markPrivateMessagePeerOffline(sid, event.nick());
+  public void handleUserQuitChannel(String sid, IrcEvent.UserQuitChannel event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
+    mediatorTargetUiSupport.markPrivateMessagePeerOffline(sid, event.nick());
     TargetRef channel = new TargetRef(sid, event.channel());
     ui.ensureTargetExists(channel);
     String targetChannel = Objects.toString(event.channel(), "").trim();
     String nick = Objects.toString(event.nick(), "").trim();
-    String hostmask = callbacks.learnedHostmaskForNick(sid, nick);
+    String hostmask = mediatorNotificationSupport.learnedHostmaskForNick(sid, nick);
     ui.appendPresence(channel, PresenceEvent.quit(event.nick(), event.reason(), hostmask));
     String reason = Objects.toString(event.reason(), "").trim();
     String body = (nick.isEmpty() ? "Someone" : nick) + " quit";
@@ -261,27 +181,26 @@ public class MediatorChannelMembershipEventHandler {
     if (!targetChannel.isEmpty()) {
       body = body + " while in " + targetChannel;
     }
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.USER_QUIT,
         sid,
         targetChannel,
         nick,
         "Quit" + (targetChannel.isEmpty() ? "" : " in " + targetChannel),
         body);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         targetChannel,
         nick,
-        callbacks.learnedHostmaskForNick(sid, nick),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, nick),
         body,
         InterceptorEventType.QUIT);
-    callbacks.maybeNotifyUserKlineFromQuit(sid, event);
-    callbacks.maybeNotifyNetsplitDetected(sid, event);
+    mediatorAlertNotificationHandler.maybeNotifyUserKlineFromQuit(sid, event);
+    mediatorAlertNotificationHandler.maybeNotifyNetsplitDetected(sid, event);
   }
 
-  public void handleUserNickChangedChannel(
-      Callbacks callbacks, String sid, IrcEvent.UserNickChangedChannel event) {
-    callbacks.observeChannelActivity(sid, event.channel());
+  public void handleUserNickChangedChannel(String sid, IrcEvent.UserNickChangedChannel event) {
+    mediatorTargetUiSupport.observeChannelActivity(sid, event.channel());
     TargetRef channel = new TargetRef(sid, event.channel());
     ui.ensureTargetExists(channel);
     ui.appendPresence(channel, PresenceEvent.nick(event.oldNick(), event.newNick()));
@@ -293,18 +212,18 @@ public class MediatorChannelMembershipEventHandler {
             + " is now known as "
             + (newNick.isEmpty() ? "(unknown)" : newNick)
             + (targetChannel.isEmpty() ? "" : " in " + targetChannel);
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.USER_NICK_CHANGED,
         sid,
         targetChannel,
         oldNick,
         "Nick changed" + (targetChannel.isEmpty() ? "" : " in " + targetChannel),
         body);
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         targetChannel,
         oldNick,
-        callbacks.learnedHostmaskForNick(sid, oldNick),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, oldNick),
         body,
         InterceptorEventType.NICK);
   }
@@ -363,18 +282,17 @@ public class MediatorChannelMembershipEventHandler {
     }
   }
 
-  public void handleJoinFailed(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.JoinFailed event) {
+  public void handleJoinFailed(String sid, TargetRef status, IrcEvent.JoinFailed event) {
     TargetRef origin =
         joinRoutingState.recentOriginIfFresh(sid, event.channel(), JOIN_ROUTING_WINDOW);
     joinRoutingState.clear(sid, event.channel());
 
     TargetRef dest = origin;
     if (dest == null) {
-      dest = callbacks.resolveActiveOrStatus(sid, status);
+      dest = mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
     if (dest == null) {
-      dest = callbacks.safeStatusTarget();
+      dest = mediatorTargetUiSupport.safeStatusTarget();
     }
 
     String message = Objects.toString(event.message(), "").trim();

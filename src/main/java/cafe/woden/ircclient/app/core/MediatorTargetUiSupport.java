@@ -101,6 +101,23 @@ public class MediatorTargetUiSupport {
     }
   }
 
+  public void observeChannelActivity(String serverId, String channel) {
+    String sid = Objects.toString(serverId, "").trim();
+    String ch = Objects.toString(channel, "").trim();
+    if (sid.isEmpty() || ch.isEmpty()) {
+      return;
+    }
+    try {
+      TargetRef target = new TargetRef(sid, ch);
+      if (!target.isChannel()) {
+        return;
+      }
+    } catch (IllegalArgumentException ignored) {
+      return;
+    }
+    targetCoordinator.onChannelActivityObserved(sid, ch);
+  }
+
   public void ensureTargetExists(TargetRef target) {
     ui.ensureTargetExists(target);
   }

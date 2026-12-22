@@ -21,7 +21,6 @@ import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
 import cafe.woden.ircclient.app.core.IrcMediator;
-import cafe.woden.ircclient.app.core.MediatorAlertNotificationHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
@@ -33,7 +32,6 @@ import cafe.woden.ircclient.app.core.MediatorIrcv3EventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
-import cafe.woden.ircclient.app.core.MediatorPendingEchoFailureHandler;
 import cafe.woden.ircclient.app.core.MediatorRosterStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorServerStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorTargetUiSupport;
@@ -416,7 +414,9 @@ class MemoServPanelContainerFunctionalTest {
             mock(ApplicationEventPublisher.class),
             mock(CtcpRoutingPort.class),
             preparationService,
-            mock(MessageTranslationDispatcher.class));
+            mock(MessageTranslationDispatcher.class),
+            targetUiSupport,
+            notificationSupport);
 
     IrcMediator mediator =
         new IrcMediator(
@@ -432,12 +432,8 @@ class MemoServPanelContainerFunctionalTest {
             mock(MediatorRosterStatusEventHandler.class),
             mock(MediatorIrcv3PresenceEventHandler.class),
             mock(MediatorIrcv3EventHandler.class),
-            mock(MediatorAlertNotificationHandler.class),
             mock(MediatorChannelStateEventHandler.class),
             mock(MediatorOutboundUiActionHandler.class),
-            notificationSupport,
-            mock(MediatorPendingEchoFailureHandler.class),
-            targetUiSupport,
             mock(MediatorConnectionSubscriptionBinder.class),
             mock(MediatorUiSubscriptionBinder.class),
             targetCoordinator,

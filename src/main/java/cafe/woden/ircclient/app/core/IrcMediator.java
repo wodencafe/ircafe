@@ -1,7 +1,6 @@
 package cafe.woden.ircclient.app.core;
 
 import cafe.woden.ircclient.app.AppSchedulers;
-import cafe.woden.ircclient.app.api.InterceptorEventType;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.app.api.MediatorControlPort;
 import cafe.woden.ircclient.app.api.UiEventPort;
@@ -12,19 +11,16 @@ import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
-import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
-import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import org.jmolecules.architecture.hexagonal.Application;
@@ -56,12 +52,8 @@ public class IrcMediator implements MediatorControlPort {
   private final MediatorRosterStatusEventHandler mediatorRosterStatusEventHandler;
   private final MediatorIrcv3PresenceEventHandler mediatorIrcv3PresenceEventHandler;
   private final MediatorIrcv3EventHandler mediatorIrcv3EventHandler;
-  private final MediatorAlertNotificationHandler mediatorAlertNotificationHandler;
   private final MediatorChannelStateEventHandler mediatorChannelStateEventHandler;
   private final MediatorOutboundUiActionHandler mediatorOutboundUiActionHandler;
-  private final MediatorNotificationSupport mediatorNotificationSupport;
-  private final MediatorPendingEchoFailureHandler mediatorPendingEchoFailureHandler;
-  private final MediatorTargetUiSupport mediatorTargetUiSupport;
   private final MediatorConnectionSubscriptionBinder mediatorConnectionSubscriptionBinder;
   private final MediatorUiSubscriptionBinder mediatorUiSubscriptionBinder;
 
@@ -74,25 +66,6 @@ public class IrcMediator implements MediatorControlPort {
 
   private final java.util.concurrent.atomic.AtomicBoolean started =
       new java.util.concurrent.atomic.AtomicBoolean(false);
-  private final MediatorConnectivityLifecycleOrchestrator.Callbacks connectivityLifecycleCallbacks =
-      new ConnectivityLifecycleCallbacks();
-  private final MediatorServerStatusEventHandler.Callbacks serverStatusEventCallbacks =
-      new ServerStatusEventCallbacks();
-  private final MediatorInviteEventHandler.Callbacks inviteEventCallbacks =
-      new InviteEventCallbacks();
-  private final MediatorChannelMembershipEventHandler.Callbacks channelMembershipEventCallbacks =
-      new ChannelMembershipEventCallbacks();
-  private final MediatorChannelStateEventHandler.Callbacks channelStateEventCallbacks =
-      new ChannelStateEventCallbacks();
-  private final MediatorRosterStatusEventHandler.Callbacks rosterStatusEventCallbacks =
-      new RosterStatusEventCallbacks();
-  private final MediatorIrcv3PresenceEventHandler.Callbacks ircv3PresenceEventCallbacks =
-      new Ircv3PresenceEventCallbacks();
-  private final MediatorIrcv3EventHandler.Callbacks ircv3EventCallbacks = new Ircv3EventCallbacks();
-  private final MediatorAlertNotificationHandler.Callbacks alertNotificationCallbacks =
-      new AlertNotificationCallbacks();
-  private final MediatorInboundTextEventHandler.Callbacks inboundTextEventCallbacks =
-      new InboundTextEventCallbacks();
 
   public record InboundMessageDedupDiagnostics(
       String serverId,
@@ -115,12 +88,8 @@ public class IrcMediator implements MediatorControlPort {
       MediatorRosterStatusEventHandler mediatorRosterStatusEventHandler,
       MediatorIrcv3PresenceEventHandler mediatorIrcv3PresenceEventHandler,
       MediatorIrcv3EventHandler mediatorIrcv3EventHandler,
-      MediatorAlertNotificationHandler mediatorAlertNotificationHandler,
       MediatorChannelStateEventHandler mediatorChannelStateEventHandler,
       MediatorOutboundUiActionHandler mediatorOutboundUiActionHandler,
-      MediatorNotificationSupport mediatorNotificationSupport,
-      MediatorPendingEchoFailureHandler mediatorPendingEchoFailureHandler,
-      MediatorTargetUiSupport mediatorTargetUiSupport,
       MediatorConnectionSubscriptionBinder mediatorConnectionSubscriptionBinder,
       MediatorUiSubscriptionBinder mediatorUiSubscriptionBinder,
       TargetCoordinator targetCoordinator,
@@ -138,361 +107,13 @@ public class IrcMediator implements MediatorControlPort {
     this.mediatorRosterStatusEventHandler = mediatorRosterStatusEventHandler;
     this.mediatorIrcv3PresenceEventHandler = mediatorIrcv3PresenceEventHandler;
     this.mediatorIrcv3EventHandler = mediatorIrcv3EventHandler;
-    this.mediatorAlertNotificationHandler = mediatorAlertNotificationHandler;
     this.mediatorChannelStateEventHandler = mediatorChannelStateEventHandler;
     this.mediatorOutboundUiActionHandler = mediatorOutboundUiActionHandler;
-    this.mediatorNotificationSupport = mediatorNotificationSupport;
-    this.mediatorPendingEchoFailureHandler = mediatorPendingEchoFailureHandler;
-    this.mediatorTargetUiSupport = mediatorTargetUiSupport;
     this.mediatorConnectionSubscriptionBinder = mediatorConnectionSubscriptionBinder;
     this.mediatorUiSubscriptionBinder = mediatorUiSubscriptionBinder;
     this.targetCoordinator = targetCoordinator;
     this.eventPreparationService = eventPreparationService;
     this.mediatorInboundTextEventHandler = mediatorInboundTextEventHandler;
-  }
-
-  private final class ConnectivityLifecycleCallbacks
-      implements MediatorConnectivityLifecycleOrchestrator.Callbacks {
-    @Override
-    public void failPendingEchoesForServer(String serverId, String reason) {
-      mediatorPendingEchoFailureHandler.failPendingEchoesForServer(serverId, reason);
-    }
-
-    @Override
-    public void clearNetsplitDebounceForServer(String serverId) {
-      mediatorAlertNotificationHandler.clearNetsplitDebounceForServer(serverId);
-    }
-  }
-
-  private final class ServerStatusEventCallbacks
-      implements MediatorServerStatusEventHandler.Callbacks {
-    @Override
-    public TargetRef safeStatusTarget() {
-      return mediatorTargetUiSupport.safeStatusTarget();
-    }
-
-    @Override
-    public void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write) {
-      mediatorTargetUiSupport.postTo(dest, markUnreadIfNotActive, write);
-    }
-
-    @Override
-    public TargetRef resolveActiveOrStatus(String sid, TargetRef status) {
-      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
-    }
-
-    @Override
-    public void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType) {
-      mediatorNotificationSupport.recordInterceptorEvent(
-          serverId, target, actorNick, hostmask, text, eventType);
-    }
-
-    @Override
-    public String learnedHostmaskForNick(String sid, String nick) {
-      return mediatorNotificationSupport.learnedHostmaskForNick(sid, nick);
-    }
-
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body);
-    }
-  }
-
-  private final class InviteEventCallbacks implements MediatorInviteEventHandler.Callbacks {
-    @Override
-    public void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write) {
-      mediatorTargetUiSupport.postTo(dest, markUnreadIfNotActive, write);
-    }
-
-    @Override
-    public void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType) {
-      mediatorNotificationSupport.recordInterceptorEvent(
-          serverId, target, actorNick, hostmask, text, eventType);
-    }
-
-    @Override
-    public String learnedHostmaskForNick(String sid, String nick) {
-      return mediatorNotificationSupport.learnedHostmaskForNick(sid, nick);
-    }
-
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body);
-    }
-
-    @Override
-    public boolean isMutedChannel(String serverId, String channel) {
-      return mediatorTargetUiSupport.isMutedChannel(serverId, channel);
-    }
-
-    @Override
-    public void addDisposable(Disposable disposable) {
-      disposables.add(disposable);
-    }
-  }
-
-  private final class ChannelMembershipEventCallbacks
-      implements MediatorChannelMembershipEventHandler.Callbacks {
-    @Override
-    public void observeChannelActivity(String serverId, String channel) {
-      IrcMediator.this.observeChannelActivity(serverId, channel);
-    }
-
-    @Override
-    public void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write) {
-      mediatorTargetUiSupport.postTo(dest, markUnreadIfNotActive, write);
-    }
-
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body);
-    }
-
-    @Override
-    public void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType) {
-      mediatorNotificationSupport.recordInterceptorEvent(
-          serverId, target, actorNick, hostmask, text, eventType);
-    }
-
-    @Override
-    public String learnedHostmaskForNick(String sid, String nick) {
-      return mediatorNotificationSupport.learnedHostmaskForNick(sid, nick);
-    }
-
-    @Override
-    public TargetRef resolveActiveOrStatus(String sid, TargetRef status) {
-      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
-    }
-
-    @Override
-    public TargetRef safeStatusTarget() {
-      return mediatorTargetUiSupport.safeStatusTarget();
-    }
-
-    @Override
-    public void markPrivateMessagePeerOffline(String serverId, String nick) {
-      mediatorTargetUiSupport.markPrivateMessagePeerOffline(serverId, nick);
-    }
-
-    @Override
-    public void maybeNotifyUserKlineFromQuit(String serverId, IrcEvent.UserQuitChannel event) {
-      mediatorAlertNotificationHandler.maybeNotifyUserKlineFromQuit(
-          alertNotificationCallbacks, serverId, event);
-    }
-
-    @Override
-    public void maybeNotifyNetsplitDetected(String serverId, IrcEvent.UserQuitChannel event) {
-      mediatorAlertNotificationHandler.maybeNotifyNetsplitDetected(
-          alertNotificationCallbacks, serverId, event);
-    }
-  }
-
-  private final class ChannelStateEventCallbacks
-      implements MediatorChannelStateEventHandler.Callbacks {
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body);
-    }
-
-    @Override
-    public void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType) {
-      mediatorNotificationSupport.recordInterceptorEvent(
-          serverId, target, actorNick, hostmask, text, eventType);
-    }
-
-    @Override
-    public String learnedHostmaskForNick(String serverId, String nick) {
-      return mediatorNotificationSupport.learnedHostmaskForNick(serverId, nick);
-    }
-  }
-
-  private final class RosterStatusEventCallbacks
-      implements MediatorRosterStatusEventHandler.Callbacks {
-    @Override
-    public void markPrivateMessagePeerOnline(String serverId, String nick) {
-      mediatorTargetUiSupport.markPrivateMessagePeerOnline(serverId, nick);
-    }
-
-    @Override
-    public void markPrivateMessagePeerOffline(String serverId, String nick) {
-      mediatorTargetUiSupport.markPrivateMessagePeerOffline(serverId, nick);
-    }
-  }
-
-  private final class Ircv3PresenceEventCallbacks
-      implements MediatorIrcv3PresenceEventHandler.Callbacks {
-    @Override
-    public boolean isFromSelf(String serverId, String from) {
-      return mediatorTargetUiSupport.isFromSelf(serverId, from);
-    }
-
-    @Override
-    public void markPrivateMessagePeerOnline(String serverId, String nick) {
-      mediatorTargetUiSupport.markPrivateMessagePeerOnline(serverId, nick);
-    }
-
-    @Override
-    public TargetRef resolveIrcv3Target(String sid, String target, String from, TargetRef status) {
-      return mediatorTargetUiSupport.resolveIrcv3Target(sid, target, from, status);
-    }
-
-    @Override
-    public TargetRef resolveActiveOrStatus(String sid, TargetRef status) {
-      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
-    }
-  }
-
-  private final class Ircv3EventCallbacks implements MediatorIrcv3EventHandler.Callbacks {
-    @Override
-    public TargetRef resolveIrcv3Target(String sid, String target, String from, TargetRef status) {
-      return mediatorTargetUiSupport.resolveIrcv3Target(sid, target, from, status);
-    }
-  }
-
-  private final class AlertNotificationCallbacks
-      implements MediatorAlertNotificationHandler.Callbacks {
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body);
-    }
-  }
-
-  private final class InboundTextEventCallbacks
-      implements MediatorInboundTextEventHandler.Callbacks {
-    @Override
-    public void observeChannelActivity(String serverId, String channel) {
-      IrcMediator.this.observeChannelActivity(serverId, channel);
-    }
-
-    @Override
-    public void postTo(
-        TargetRef dest,
-        TargetRef active,
-        boolean markUnreadIfNotActive,
-        Consumer<TargetRef> write) {
-      mediatorTargetUiSupport.postTo(dest, active, markUnreadIfNotActive, write);
-    }
-
-    @Override
-    public void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write) {
-      mediatorTargetUiSupport.postTo(dest, markUnreadIfNotActive, write);
-    }
-
-    @Override
-    public boolean isFromSelf(String serverId, String from) {
-      return mediatorTargetUiSupport.isFromSelf(serverId, from);
-    }
-
-    @Override
-    public void markPrivateMessagePeerOnline(String serverId, String nick) {
-      mediatorTargetUiSupport.markPrivateMessagePeerOnline(serverId, nick);
-    }
-
-    @Override
-    public void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String text,
-        InterceptorEventType eventType,
-        String messageId) {
-      mediatorNotificationSupport.recordInterceptorEvent(
-          serverId,
-          target,
-          actorNick,
-          mediatorNotificationSupport.learnedHostmaskForNick(serverId, actorNick),
-          text,
-          eventType,
-          messageId);
-    }
-
-    @Override
-    public boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body,
-        String ctcpCommand,
-        String ctcpValue) {
-      return mediatorNotificationSupport.notifyIrcEvent(
-          eventType, serverId, channel, sourceNick, title, body, ctcpCommand, ctcpValue);
-    }
-
-    @Override
-    public TargetRef safeStatusTarget() {
-      return mediatorTargetUiSupport.safeStatusTarget();
-    }
-
-    @Override
-    public TargetRef resolveActiveOrStatus(String sid, TargetRef status) {
-      return mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
-    }
-
-    @Override
-    public boolean isMutedChannel(TargetRef target) {
-      return mediatorTargetUiSupport.isMutedChannel(target);
-    }
   }
 
   @PostConstruct
@@ -569,8 +190,7 @@ public class IrcMediator implements MediatorControlPort {
         timeoutMaintenanceTicks(Schedulers.computation(), AppSchedulers.edt())
             .subscribe(
                 tick -> {
-                  mediatorServerStatusEventHandler.handleLabeledRequestTimeouts(
-                      serverStatusEventCallbacks);
+                  mediatorServerStatusEventHandler.handleLabeledRequestTimeouts();
                   mediatorServerStatusEventHandler.handlePendingEchoTimeouts();
                 },
                 err ->
@@ -607,10 +227,6 @@ public class IrcMediator implements MediatorControlPort {
 
   private void handleIrcv3CapabilityToggleRequest(Ircv3CapabilityToggleRequest req) {
     mediatorOutboundUiActionHandler.handleIrcv3CapabilityToggleRequest(disposables, req);
-  }
-
-  private void observeChannelActivity(String serverId, String channel) {
-    mediatorChannelStateEventHandler.observeChannelActivity(serverId, channel);
   }
 
   public void stop() {
@@ -656,8 +272,7 @@ public class IrcMediator implements MediatorControlPort {
 
     TargetRef status = new TargetRef(sid, "status");
     if (mediatorConnectivityLifecycleOrchestrator.isConnectivityLifecycleEvent(e)) {
-      mediatorConnectivityLifecycleOrchestrator.handleConnectivityLifecycleEvent(
-          connectivityLifecycleCallbacks, sid, e);
+      mediatorConnectivityLifecycleOrchestrator.handleConnectivityLifecycleEvent(sid, e);
       return;
     }
 
@@ -666,12 +281,10 @@ public class IrcMediator implements MediatorControlPort {
         mediatorServerStatusEventHandler.handleNickChanged(sid, status, ev);
       }
       case IrcEvent.ChannelMessage ev -> {
-        mediatorInboundTextEventHandler.handleChannelMessage(
-            inboundTextEventCallbacks, sid, prepared, ev);
+        mediatorInboundTextEventHandler.handleChannelMessage(sid, prepared, ev);
       }
       case IrcEvent.ChannelAction ev -> {
-        mediatorInboundTextEventHandler.handleChannelAction(
-            inboundTextEventCallbacks, sid, prepared, ev);
+        mediatorInboundTextEventHandler.handleChannelAction(sid, prepared, ev);
       }
       case IrcEvent.ChannelModeObserved ev -> {
         handleChannelModeObserved(sid, ev);
@@ -682,29 +295,23 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.PrivateMessage ev -> {
-        mediatorInboundTextEventHandler.handlePrivateMessage(
-            inboundTextEventCallbacks, sid, prepared, ev);
+        mediatorInboundTextEventHandler.handlePrivateMessage(sid, prepared, ev);
       }
 
       case IrcEvent.PrivateAction ev -> {
-        mediatorInboundTextEventHandler.handlePrivateAction(
-            inboundTextEventCallbacks, sid, prepared, ev);
+        mediatorInboundTextEventHandler.handlePrivateAction(sid, prepared, ev);
       }
       case IrcEvent.Notice ev -> {
-        mediatorInboundTextEventHandler.handleNotice(
-            inboundTextEventCallbacks, sid, status, prepared, ev);
+        mediatorInboundTextEventHandler.handleNotice(sid, status, prepared, ev);
       }
       case IrcEvent.WallopsReceived ev -> {
-        mediatorServerStatusEventHandler.handleWallopsReceived(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleWallopsReceived(sid, status, ev);
       }
       case IrcEvent.ServerTimeNotNegotiated ev -> {
-        mediatorServerStatusEventHandler.handleServerTimeNotNegotiated(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleServerTimeNotNegotiated(sid, status, ev);
       }
       case IrcEvent.StandardReply ev -> {
-        mediatorServerStatusEventHandler.handleStandardReplyEvent(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleStandardReplyEvent(sid, status, ev);
       }
       case IrcEvent.ChannelListStarted ev -> {
         mediatorServerStatusEventHandler.handleChannelListStarted(sid, ev);
@@ -725,8 +332,7 @@ public class IrcMediator implements MediatorControlPort {
         mediatorServerStatusEventHandler.handleChannelBanListEnded(sid, ev);
       }
       case cafe.woden.ircclient.irc.IrcEvent.ServerResponseLine ev -> {
-        mediatorServerStatusEventHandler.handleServerResponseLineEvent(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleServerResponseLineEvent(sid, status, ev);
       }
       case IrcEvent.ChatHistoryBatchReceived ev -> {
         handleChatHistoryBatchReceived(sid, ev);
@@ -736,30 +342,25 @@ public class IrcMediator implements MediatorControlPort {
         handleZncPlaybackBatchReceived(sid, ev);
       }
       case IrcEvent.CtcpRequestReceived ev -> {
-        mediatorInboundTextEventHandler.handleCtcpRequest(
-            inboundTextEventCallbacks, sid, status, prepared, ev);
+        mediatorInboundTextEventHandler.handleCtcpRequest(sid, status, prepared, ev);
       }
       case IrcEvent.AwayStatusChanged ev -> {
-        mediatorServerStatusEventHandler.handleAwayStatusChanged(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleAwayStatusChanged(sid, status, ev);
       }
       case IrcEvent.WhoisResult ev -> {
-        mediatorServerStatusEventHandler.handleWhoisResult(
-            serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleWhoisResult(sid, status, ev);
       }
 
       case IrcEvent.InvitedToChannel ev -> {
-        mediatorInviteEventHandler.handleInvitedToChannel(inviteEventCallbacks, sid, status, ev);
+        mediatorInviteEventHandler.handleInvitedToChannel(disposables, sid, status, ev);
       }
 
       case IrcEvent.UserJoinedChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleUserJoinedChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleUserJoinedChannel(sid, ev);
       }
 
       case IrcEvent.UserPartedChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleUserPartedChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleUserPartedChannel(sid, ev);
       }
 
       case IrcEvent.LeftChannel ev -> {
@@ -767,23 +368,19 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.UserKickedFromChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleUserKickedFromChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleUserKickedFromChannel(sid, ev);
       }
 
       case IrcEvent.KickedFromChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleKickedFromChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleKickedFromChannel(sid, ev);
       }
 
       case IrcEvent.UserQuitChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleUserQuitChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleUserQuitChannel(sid, ev);
       }
 
       case IrcEvent.UserNickChangedChannel ev -> {
-        mediatorChannelMembershipEventHandler.handleUserNickChangedChannel(
-            channelMembershipEventCallbacks, sid, ev);
+        mediatorChannelMembershipEventHandler.handleUserNickChangedChannel(sid, ev);
       }
 
       case IrcEvent.ChannelRedirected ev -> {
@@ -795,8 +392,7 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.JoinFailed ev -> {
-        mediatorChannelMembershipEventHandler.handleJoinFailed(
-            channelMembershipEventCallbacks, sid, status, ev);
+        mediatorChannelMembershipEventHandler.handleJoinFailed(sid, status, ev);
       }
 
       case IrcEvent.NickListUpdated ev -> {
@@ -812,23 +408,19 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.UserAwayStateObserved ev -> {
-        mediatorRosterStatusEventHandler.handleUserAwayStateObserved(
-            rosterStatusEventCallbacks, sid, ev);
+        mediatorRosterStatusEventHandler.handleUserAwayStateObserved(sid, ev);
       }
 
       case IrcEvent.UserAccountStateObserved ev -> {
-        mediatorRosterStatusEventHandler.handleUserAccountStateObserved(
-            rosterStatusEventCallbacks, sid, ev);
+        mediatorRosterStatusEventHandler.handleUserAccountStateObserved(sid, ev);
       }
 
       case IrcEvent.MonitorOnlineObserved ev -> {
-        mediatorRosterStatusEventHandler.handleMonitorOnlineObserved(
-            rosterStatusEventCallbacks, sid, ev);
+        mediatorRosterStatusEventHandler.handleMonitorOnlineObserved(sid, ev);
       }
 
       case IrcEvent.MonitorOfflineObserved ev -> {
-        mediatorRosterStatusEventHandler.handleMonitorOfflineObserved(
-            rosterStatusEventCallbacks, sid, ev);
+        mediatorRosterStatusEventHandler.handleMonitorOfflineObserved(sid, ev);
       }
 
       case IrcEvent.MonitorListObserved ev -> {
@@ -848,13 +440,11 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.UserTypingObserved ev -> {
-        mediatorIrcv3PresenceEventHandler.handleUserTypingObserved(
-            ircv3PresenceEventCallbacks, sid, status, ev);
+        mediatorIrcv3PresenceEventHandler.handleUserTypingObserved(sid, status, ev);
       }
 
       case IrcEvent.ReadMarkerObserved ev -> {
-        mediatorIrcv3PresenceEventHandler.handleReadMarkerObserved(
-            ircv3PresenceEventCallbacks, sid, status, ev);
+        mediatorIrcv3PresenceEventHandler.handleReadMarkerObserved(sid, status, ev);
       }
 
       case IrcEvent.MessageReplyObserved ev -> {
@@ -862,17 +452,15 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.MessageReactObserved ev -> {
-        mediatorIrcv3EventHandler.handleMessageReactObserved(ircv3EventCallbacks, sid, status, ev);
+        mediatorIrcv3EventHandler.handleMessageReactObserved(sid, status, ev);
       }
 
       case IrcEvent.MessageUnreactObserved ev -> {
-        mediatorIrcv3EventHandler.handleMessageUnreactObserved(
-            ircv3EventCallbacks, sid, status, ev);
+        mediatorIrcv3EventHandler.handleMessageUnreactObserved(sid, status, ev);
       }
 
       case IrcEvent.MessageRedactionObserved ev -> {
-        mediatorIrcv3EventHandler.handleMessageRedactionObserved(
-            ircv3EventCallbacks, sid, status, ev);
+        mediatorIrcv3EventHandler.handleMessageRedactionObserved(sid, status, ev);
       }
 
       case IrcEvent.LabeledResponseObserved ev -> {
@@ -884,7 +472,7 @@ public class IrcMediator implements MediatorControlPort {
       }
 
       case IrcEvent.Error ev -> {
-        mediatorServerStatusEventHandler.handleError(serverStatusEventCallbacks, sid, status, ev);
+        mediatorServerStatusEventHandler.handleError(sid, status, ev);
       }
 
       default -> {}
@@ -892,11 +480,11 @@ public class IrcMediator implements MediatorControlPort {
   }
 
   private void handleChannelModeObserved(String sid, IrcEvent.ChannelModeObserved ev) {
-    mediatorChannelStateEventHandler.handleChannelModeObserved(channelStateEventCallbacks, sid, ev);
+    mediatorChannelStateEventHandler.handleChannelModeObserved(sid, ev);
   }
 
   private void handleChannelTopicUpdated(String sid, IrcEvent.ChannelTopicUpdated ev) {
-    mediatorChannelStateEventHandler.handleChannelTopicUpdated(channelStateEventCallbacks, sid, ev);
+    mediatorChannelStateEventHandler.handleChannelTopicUpdated(sid, ev);
   }
 
   private void handleChatHistoryBatchReceived(String sid, IrcEvent.ChatHistoryBatchReceived ev) {

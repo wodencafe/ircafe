@@ -22,12 +22,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MediatorConnectivityLifecycleOrchestrator {
 
-  interface Callbacks {
-    void failPendingEchoesForServer(String serverId, String reason);
-
-    void clearNetsplitDebounceForServer(String serverId);
-  }
-
   private final UiPort ui;
   private final ConnectionCoordinator connectionCoordinator;
   private final TargetCoordinator targetCoordinator;
@@ -41,6 +35,8 @@ public class MediatorConnectivityLifecycleOrchestrator {
   private final PendingInvitePort pendingInviteState;
   private final ServerIsupportStatePort serverIsupportState;
   private final InboundModeEventHandler inboundModeEventHandler;
+  private final MediatorPendingEchoFailureHandler mediatorPendingEchoFailureHandler;
+  private final MediatorAlertNotificationHandler mediatorAlertNotificationHandler;
 
   public boolean isConnectivityLifecycleEvent(IrcEvent event) {
     return event instanceof IrcEvent.Connected
@@ -51,7 +47,7 @@ public class MediatorConnectivityLifecycleOrchestrator {
         || event instanceof IrcEvent.ConnectionFeaturesUpdated;
   }
 
-  public void handleConnectivityLifecycleEvent(Callbacks callbacks, String sid, IrcEvent event) {
+  public void handleConnectivityLifecycleEvent(String sid, IrcEvent event) {
     if (event instanceof IrcEvent.Connecting
         || event instanceof IrcEvent.Connected
         || event instanceof IrcEvent.Reconnecting) {
@@ -62,13 +58,13 @@ public class MediatorConnectivityLifecycleOrchestrator {
     }
     connectionCoordinator.handleConnectivityEvent(sid, event, targetCoordinator.getActiveTarget());
     if (event instanceof IrcEvent.Disconnected) {
-      clearDisconnectedServerState(callbacks, sid);
+      clearDisconnectedServerState(sid);
     }
     targetCoordinator.refreshInputEnabledForActiveTarget();
   }
 
-  private void clearDisconnectedServerState(Callbacks callbacks, String sid) {
-    callbacks.failPendingEchoesForServer(sid, "disconnected before echo");
+  private void clearDisconnectedServerState(String sid) {
+    mediatorPendingEchoFailureHandler.failPendingEchoesForServer(sid, "disconnected before echo");
     ui.clearPrivateMessageOnlineStates(sid);
     targetCoordinator.onServerDisconnected(sid);
     whoisRoutingState.clearServer(sid);
@@ -81,6 +77,6 @@ public class MediatorConnectivityLifecycleOrchestrator {
     pendingInviteState.clearServer(sid);
     serverIsupportState.clearServer(sid);
     inboundModeEventHandler.clearServer(sid);
-    callbacks.clearNetsplitDebounceForServer(sid);
+    mediatorAlertNotificationHandler.clearNetsplitDebounceForServer(sid);
   }
 }

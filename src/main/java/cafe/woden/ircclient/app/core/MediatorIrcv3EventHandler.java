@@ -6,31 +6,27 @@ import cafe.woden.ircclient.model.TargetRef;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.stereotype.Component;
 
 /** Coordinates IRCv3 transcript mutation and capability side effects. */
 @Component
 @ApplicationLayer
+@RequiredArgsConstructor
 public class MediatorIrcv3EventHandler {
 
-  interface Callbacks {
-    TargetRef resolveIrcv3Target(String sid, String target, String from, TargetRef status);
-  }
-
-  private final UiPort ui;
-  private final TargetCoordinator targetCoordinator;
-
-  public MediatorIrcv3EventHandler(UiPort ui, TargetCoordinator targetCoordinator) {
-    this.ui = Objects.requireNonNull(ui, "ui");
-    this.targetCoordinator = Objects.requireNonNull(targetCoordinator, "targetCoordinator");
-  }
+  @NonNull private final UiPort ui;
+  @NonNull private final TargetCoordinator targetCoordinator;
+  @NonNull private final MediatorTargetUiSupport mediatorTargetUiSupport;
 
   public void handleMessageReactObserved(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.MessageReactObserved event) {
+      String sid, TargetRef status, IrcEvent.MessageReactObserved event) {
     // Some servers relay mutation tags even when the corresponding CAP was never advertised.
     // Render observed inbound mutations leniently; outbound actions remain capability-gated.
-    TargetRef dest = callbacks.resolveIrcv3Target(sid, event.target(), event.from(), status);
+    TargetRef dest =
+        mediatorTargetUiSupport.resolveIrcv3Target(sid, event.target(), event.from(), status);
     String from = Objects.toString(event.from(), "").trim();
     if (from.isEmpty()) {
       return;
@@ -44,8 +40,9 @@ public class MediatorIrcv3EventHandler {
   }
 
   public void handleMessageUnreactObserved(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.MessageUnreactObserved event) {
-    TargetRef dest = callbacks.resolveIrcv3Target(sid, event.target(), event.from(), status);
+      String sid, TargetRef status, IrcEvent.MessageUnreactObserved event) {
+    TargetRef dest =
+        mediatorTargetUiSupport.resolveIrcv3Target(sid, event.target(), event.from(), status);
     String from = Objects.toString(event.from(), "").trim();
     if (from.isEmpty()) {
       return;
@@ -59,8 +56,9 @@ public class MediatorIrcv3EventHandler {
   }
 
   public void handleMessageRedactionObserved(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.MessageRedactionObserved event) {
-    TargetRef dest = callbacks.resolveIrcv3Target(sid, event.target(), event.from(), status);
+      String sid, TargetRef status, IrcEvent.MessageRedactionObserved event) {
+    TargetRef dest =
+        mediatorTargetUiSupport.resolveIrcv3Target(sid, event.target(), event.from(), status);
     String from = Objects.toString(event.from(), "").trim();
     String targetMsgId = Objects.toString(event.messageId(), "").trim();
     if (targetMsgId.isEmpty()) {

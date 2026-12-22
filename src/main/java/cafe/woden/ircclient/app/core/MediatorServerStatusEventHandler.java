@@ -17,7 +17,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.stereotype.Component;
@@ -33,32 +32,6 @@ public class MediatorServerStatusEventHandler {
   private static final Duration PENDING_ECHO_TIMEOUT = Duration.ofSeconds(45);
   private static final int PENDING_ECHO_TIMEOUT_BATCH_MAX = 64;
 
-  interface Callbacks {
-    TargetRef safeStatusTarget();
-
-    void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write);
-
-    TargetRef resolveActiveOrStatus(String sid, TargetRef status);
-
-    void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType);
-
-    String learnedHostmaskForNick(String sid, String nick);
-
-    boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body);
-  }
-
   private final IrcMediatorInteractionPort irc;
   private final UiPort ui;
   private final AwayRoutingPort awayRoutingState;
@@ -69,6 +42,8 @@ public class MediatorServerStatusEventHandler {
   private final ServerIsupportStatePort serverIsupportState;
   private final ConnectionCoordinator connectionCoordinator;
   private final Ircv3LabeledResponsePort labeledResponseRuntimeSupport;
+  private final MediatorTargetUiSupport mediatorTargetUiSupport;
+  private final MediatorNotificationSupport mediatorNotificationSupport;
 
   public void handleNickChanged(String sid, TargetRef status, IrcEvent.NickChanged event) {
     irc.currentNick(sid)
@@ -85,9 +60,8 @@ public class MediatorServerStatusEventHandler {
             });
   }
 
-  public void handleWallopsReceived(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.WallopsReceived event) {
-    TargetRef dest = statusOrSafe(callbacks, status);
+  public void handleWallopsReceived(String sid, TargetRef status, IrcEvent.WallopsReceived event) {
+    TargetRef dest = statusOrSafe(status);
     String from = Objects.toString(event.from(), "").trim();
     if (from.isEmpty()) {
       from = "server";
@@ -98,16 +72,17 @@ public class MediatorServerStatusEventHandler {
     }
 
     String rendered = from + ": " + body;
-    callbacks.postTo(dest, true, d -> ui.appendStatusAt(d, event.at(), "(wallops)", rendered));
-    callbacks.recordInterceptorEvent(
+    mediatorTargetUiSupport.postTo(
+        dest, true, d -> ui.appendStatusAt(d, event.at(), "(wallops)", rendered));
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         "status",
         from,
-        callbacks.learnedHostmaskForNick(sid, from),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, from),
         body,
         InterceptorEventType.SERVER);
 
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.WALLOPS_RECEIVED,
         sid,
         null,
@@ -117,17 +92,16 @@ public class MediatorServerStatusEventHandler {
   }
 
   public void handleServerTimeNotNegotiated(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.ServerTimeNotNegotiated event) {
-    TargetRef dest = statusOrSafe(callbacks, status);
+      String sid, TargetRef status, IrcEvent.ServerTimeNotNegotiated event) {
+    TargetRef dest = statusOrSafe(status);
     ui.appendStatus(dest, "(ircv3)", event.message());
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid, "status", "server", "", event.message(), InterceptorEventType.SERVER);
   }
 
-  public void handleStandardReplyEvent(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.StandardReply event) {
-    handleStandardReply(callbacks, sid, status, event);
-    callbacks.recordInterceptorEvent(
+  public void handleStandardReplyEvent(String sid, TargetRef status, IrcEvent.StandardReply event) {
+    handleStandardReply(sid, status, event);
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         "status",
         "server",
@@ -162,27 +136,27 @@ public class MediatorServerStatusEventHandler {
   }
 
   public void handleServerResponseLineEvent(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.ServerResponseLine event) {
-    handleServerResponseLine(callbacks, sid, status, event);
+      String sid, TargetRef status, IrcEvent.ServerResponseLine event) {
+    handleServerResponseLine(sid, status, event);
     String rawLine = Objects.toString(event.rawLine(), "").trim();
     if (rawLine.isEmpty()) {
       rawLine = Objects.toString(event.message(), "").trim();
     }
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid, "status", "server", "", rawLine, InterceptorEventType.SERVER);
   }
 
-  public void handleError(Callbacks callbacks, String sid, TargetRef status, IrcEvent.Error event) {
-    TargetRef dest = status != null ? status : callbacks.safeStatusTarget();
+  public void handleError(String sid, TargetRef status, IrcEvent.Error event) {
+    TargetRef dest = status != null ? status : mediatorTargetUiSupport.safeStatusTarget();
     connectionCoordinator.noteConnectionError(sid, event.message());
     ui.appendError(dest, "(error)", event.message());
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid, "status", "server", "", event.message(), InterceptorEventType.ERROR);
-    maybeNotifyKline(callbacks, sid, event.message(), "Server restriction");
+    maybeNotifyKline(sid, event.message(), "Server restriction");
   }
 
   public void handleAwayStatusChanged(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.AwayStatusChanged event) {
+      String sid, TargetRef status, IrcEvent.AwayStatusChanged event) {
     awayRoutingState.setAway(sid, event.away());
     if (!event.away()) {
       awayRoutingState.setLastReason(sid, null);
@@ -193,7 +167,7 @@ public class MediatorServerStatusEventHandler {
       dest = origin;
     }
     if (dest == null) {
-      dest = callbacks.resolveActiveOrStatus(sid, status);
+      dest = mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
 
     final String rendered;
@@ -209,16 +183,15 @@ public class MediatorServerStatusEventHandler {
     }
 
     TargetRef finalDest = dest;
-    callbacks.postTo(finalDest, true, d -> ui.appendStatus(d, "(away)", rendered));
+    mediatorTargetUiSupport.postTo(finalDest, true, d -> ui.appendStatus(d, "(away)", rendered));
   }
 
-  public void handleWhoisResult(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.WhoisResult event) {
+  public void handleWhoisResult(String sid, TargetRef status, IrcEvent.WhoisResult event) {
     TargetRef dest = whoisRoutingState.remove(sid, event.nick());
     if (dest == null) {
       dest = status;
     }
-    callbacks.postTo(
+    mediatorTargetUiSupport.postTo(
         dest,
         true,
         d -> {
@@ -229,7 +202,7 @@ public class MediatorServerStatusEventHandler {
         });
   }
 
-  public void handleLabeledRequestTimeouts(Callbacks callbacks) {
+  public void handleLabeledRequestTimeouts() {
     List<LabeledResponseRoutingPort.TimedOutLabeledRequest> timedOut =
         labeledResponseRoutingState.collectTimedOut(LABELED_RESPONSE_TIMEOUT, 32);
     if (timedOut == null || timedOut.isEmpty()) {
@@ -309,12 +282,12 @@ public class MediatorServerStatusEventHandler {
     }
   }
 
-  private static TargetRef statusOrSafe(Callbacks callbacks, TargetRef status) {
-    return status != null ? status : callbacks.safeStatusTarget();
+  private TargetRef statusOrSafe(TargetRef status) {
+    return status != null ? status : mediatorTargetUiSupport.safeStatusTarget();
   }
 
   private void handleServerResponseLine(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.ServerResponseLine event) {
+      String sid, TargetRef status, IrcEvent.ServerResponseLine event) {
     ui.ensureTargetExists(status);
     String msg = Objects.toString(event.message(), "");
     String rendered = "[" + event.code() + "] " + msg;
@@ -365,7 +338,7 @@ public class MediatorServerStatusEventHandler {
         String preview = Objects.toString(pending.requestPreview(), "").trim();
         String correlated = preview.isBlank() ? rendered : (rendered + " \u2190 " + preview);
         if (!suppressStatusLine) {
-          callbacks.postTo(
+          mediatorTargetUiSupport.postTo(
               dest,
               true,
               target ->
@@ -392,7 +365,7 @@ public class MediatorServerStatusEventHandler {
           msgTrim.isBlank()
               ? ("Server response [" + event.code() + "]")
               : ("[" + event.code() + "] " + msgTrim);
-      callbacks.notifyIrcEvent(
+      mediatorNotificationSupport.notifyIrcEvent(
           IrcEventNotificationRule.EventType.YOU_KLINED,
           sid,
           null,
@@ -400,7 +373,7 @@ public class MediatorServerStatusEventHandler {
           "Server restriction",
           body);
     } else if (isErrorNumeric(event.code())) {
-      maybeNotifyKline(callbacks, sid, event.message(), "Server restriction");
+      maybeNotifyKline(sid, event.message(), "Server restriction");
     }
   }
 
@@ -412,8 +385,7 @@ public class MediatorServerStatusEventHandler {
     return code >= 400 && code < 600;
   }
 
-  private void handleStandardReply(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.StandardReply event) {
+  private void handleStandardReply(String sid, TargetRef status, IrcEvent.StandardReply event) {
     ui.ensureTargetExists(status);
     String rendered = renderStandardReply(event);
     Ircv3LabeledResponsePort.Observation labeled =
@@ -440,7 +412,7 @@ public class MediatorServerStatusEventHandler {
 
         String preview = Objects.toString(pending.requestPreview(), "").trim();
         String correlated = preview.isBlank() ? rendered : (rendered + " \u2190 " + preview);
-        callbacks.postTo(
+        mediatorTargetUiSupport.postTo(
             dest,
             true,
             target ->
@@ -457,16 +429,15 @@ public class MediatorServerStatusEventHandler {
     }
     ui.appendStatusAt(
         status, event.at(), "(standard-reply)", rendered, event.messageId(), event.ircv3Tags());
-    maybeNotifyKline(callbacks, sid, event.description(), "Server restriction");
+    maybeNotifyKline(sid, event.description(), "Server restriction");
   }
 
-  private void maybeNotifyKline(
-      Callbacks callbacks, String serverId, String message, String title) {
+  private void maybeNotifyKline(String serverId, String message, String title) {
     String msg = Objects.toString(message, "").trim();
     if (msg.isEmpty() || !MediatorAlertNotificationHandler.looksLikeKlineMessage(msg)) {
       return;
     }
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.YOU_KLINED, serverId, null, null, title, msg);
   }
 

@@ -1,23 +1,31 @@
 package cafe.woden.ircclient.app.core;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.model.TargetRef;
 import java.time.Instant;
 import java.util.Map;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class MediatorIrcv3EventHandlerTest {
 
   private final UiPort ui = mock(UiPort.class);
   private final TargetCoordinator targetCoordinator = mock(TargetCoordinator.class);
+  private final MediatorTargetUiSupport targetUiSupport = mock(MediatorTargetUiSupport.class);
   private final MediatorIrcv3EventHandler handler =
-      new MediatorIrcv3EventHandler(ui, targetCoordinator);
-  private final MediatorIrcv3EventHandler.Callbacks callbacks =
-      (sid, target, from, status) -> new TargetRef(sid, target);
+      new MediatorIrcv3EventHandler(ui, targetCoordinator, targetUiSupport);
+
+  @BeforeEach
+  void resolveTargetsToTheNamedChannel() {
+    when(targetUiSupport.resolveIrcv3Target(any(), any(), any(), any()))
+        .thenAnswer(inv -> new TargetRef(inv.getArgument(0), inv.getArgument(1)));
+  }
 
   @Test
   void messageReactObservedAppliesReactionWithoutNegotiatedCapability() {
@@ -26,7 +34,7 @@ class MediatorIrcv3EventHandlerTest {
     IrcEvent.MessageReactObserved event =
         new IrcEvent.MessageReactObserved(at, "alice", "#ircafe", ":wave:", "msg-1");
 
-    handler.handleMessageReactObserved(callbacks, "libera", status, event);
+    handler.handleMessageReactObserved("libera", status, event);
 
     verify(ui)
         .applyMessageReaction(new TargetRef("libera", "#ircafe"), at, "alice", "msg-1", ":wave:");
@@ -39,7 +47,7 @@ class MediatorIrcv3EventHandlerTest {
     IrcEvent.MessageUnreactObserved event =
         new IrcEvent.MessageUnreactObserved(at, "alice", "#ircafe", ":wave:", "msg-1");
 
-    handler.handleMessageUnreactObserved(callbacks, "libera", status, event);
+    handler.handleMessageUnreactObserved("libera", status, event);
 
     verify(ui)
         .removeMessageReaction(new TargetRef("libera", "#ircafe"), at, "alice", "msg-1", ":wave:");
@@ -52,7 +60,7 @@ class MediatorIrcv3EventHandlerTest {
     IrcEvent.MessageRedactionObserved event =
         new IrcEvent.MessageRedactionObserved(at, "alice", "#ircafe", "msg-1");
 
-    handler.handleMessageRedactionObserved(callbacks, "libera", status, event);
+    handler.handleMessageRedactionObserved("libera", status, event);
 
     verify(ui)
         .applyMessageRedaction(
