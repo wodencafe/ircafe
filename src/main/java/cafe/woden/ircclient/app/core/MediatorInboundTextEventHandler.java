@@ -1,9 +1,7 @@
 package cafe.woden.ircclient.app.core;
 
 import cafe.woden.ircclient.app.api.InterceptorEventType;
-import cafe.woden.ircclient.app.api.IrcEventNotifierPort;
 import cafe.woden.ircclient.app.api.NotificationRuleMatch;
-import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.outbound.dcc.OutboundDccCommandService;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
@@ -13,7 +11,6 @@ import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationPort;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
 import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
-import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import java.time.Instant;
 import java.util.Locale;
@@ -41,13 +38,11 @@ public class MediatorInboundTextEventHandler {
   private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
   private final MediatorPendingEchoResolver pendingEchoResolver;
   private final OutboundDccCommandService outboundDccCommandService;
-  private final TrayNotificationsPort trayNotificationService;
-  private final IrcEventNotifierPort ircEventNotifierPort;
   private final MediatorMemoServObserver memoServObserver;
   private final MediatorNoticeRenderer noticeRenderer;
   private final MessageTranslationDispatcher messageTranslationDispatcher;
   private final MediatorTargetUiSupport mediatorTargetUiSupport;
-  private final MediatorNotificationSupport mediatorNotificationSupport;
+  private final MediatorInboundTextAlerts inboundTextAlerts;
 
   public void handleChannelMessage(
       String sid, PreparedServerIrcEvent prepared, IrcEvent.ChannelMessage event) {
@@ -132,36 +127,15 @@ public class MediatorInboundTextEventHandler {
       logChannelMessageRoute(sid, event, "chat-ui-submitted");
     }
 
-    String notificationMessageId =
-        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
-    recordRuleMatchIfPresent(
-        channel, active, event.from(), event.text(), ruleMatch, notificationMessageId);
-    String interceptorMessageId = notificationMessageId;
-    recordInterceptorEvent(
+    inboundTextAlerts.onChannelText(
         sid,
         event.channel(),
+        active,
         event.from(),
         event.text(),
         InterceptorEventType.MESSAGE,
-        interceptorMessageId);
-
-    if (channelText.mention()) {
-      recordInterceptorEvent(
-          sid,
-          event.channel(),
-          event.from(),
-          event.text(),
-          InterceptorEventType.HIGHLIGHT,
-          interceptorMessageId);
-      recordMentionHighlight(channel, active, event.from(), event.text(), notificationMessageId);
-
-      if (!mediatorTargetUiSupport.isMutedChannel(channel)) {
-        try {
-          trayNotificationService.notifyHighlight(sid, event.channel(), event.from(), event.text());
-        } catch (Exception ignored) {
-        }
-      }
-    }
+        channelText,
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags()));
   }
 
   private static void logChannelMessageRoute(
@@ -232,38 +206,15 @@ public class MediatorInboundTextEventHandler {
                   ruleMatch != null ? ruleMatch.highlightColor() : null));
     }
 
-    String notificationMessageId =
-        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
-    recordRuleMatchIfPresent(
-        channel, active, event.from(), event.action(), ruleMatch, notificationMessageId);
-    String interceptorMessageId = notificationMessageId;
-    recordInterceptorEvent(
+    inboundTextAlerts.onChannelText(
         sid,
         event.channel(),
+        active,
         event.from(),
         event.action(),
         InterceptorEventType.ACTION,
-        interceptorMessageId);
-
-    if (channelText.mention()) {
-      recordInterceptorEvent(
-          sid,
-          event.channel(),
-          event.from(),
-          event.action(),
-          InterceptorEventType.HIGHLIGHT,
-          interceptorMessageId);
-      recordMentionHighlight(
-          channel, active, event.from(), "* " + event.action(), notificationMessageId);
-
-      if (!mediatorTargetUiSupport.isMutedChannel(channel)) {
-        try {
-          trayNotificationService.notifyHighlight(
-              sid, event.channel(), event.from(), "* " + event.action());
-        } catch (Exception ignored) {
-        }
-      }
-    }
+        channelText,
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags()));
   }
 
   public void handlePrivateMessage(
@@ -418,26 +369,14 @@ public class MediatorInboundTextEventHandler {
       }
     }
 
-    String interceptorMessageId =
-        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
-    recordInterceptorEvent(
+    inboundTextAlerts.onPrivateText(
         sid,
-        "pm:" + Objects.toString(peer, "").trim(),
+        peer,
+        fromSelf,
         event.from(),
         event.text(),
         InterceptorEventType.PRIVATE_MESSAGE,
-        interceptorMessageId);
-
-    if (!fromSelf) {
-      String fromNick = Objects.toString(event.from(), "").trim();
-      String title = fromNick.isEmpty() ? "Private message" : ("Private message from " + fromNick);
-      maybeNotifyInboundPrivateConversation(
-          sid,
-          fromNick,
-          title,
-          Objects.toString(event.text(), "").trim(),
-          Objects.toString(event.text(), ""));
-    }
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags()));
   }
 
   public void handlePrivateAction(
@@ -516,22 +455,14 @@ public class MediatorInboundTextEventHandler {
           event.ircv3Tags());
     }
 
-    String interceptorMessageId =
-        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
-    recordInterceptorEvent(
+    inboundTextAlerts.onPrivateText(
         sid,
-        "pm:" + Objects.toString(peer, "").trim(),
+        peer,
+        fromSelf,
         event.from(),
         event.action(),
         InterceptorEventType.PRIVATE_ACTION,
-        interceptorMessageId);
-
-    if (!fromSelf) {
-      String fromNick = Objects.toString(event.from(), "").trim();
-      String title = fromNick.isEmpty() ? "Private action" : ("Private action from " + fromNick);
-      String body = "* " + Objects.toString(event.action(), "").trim();
-      maybeNotifyInboundPrivateConversation(sid, fromNick, title, body, "* " + event.action());
-    }
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags()));
   }
 
   public void handleNotice(
@@ -569,51 +500,13 @@ public class MediatorInboundTextEventHandler {
         event.messageId(),
         event.ircv3Tags());
 
-    String noticeChannel = notice.noticeChannel();
-    String interceptorMessageId =
-        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags());
-    recordInterceptorEvent(
+    inboundTextAlerts.onNotice(
         sid,
-        noticeChannel.isBlank() ? "status" : noticeChannel,
+        notice.noticeChannel(),
         event.from(),
         event.text(),
-        InterceptorEventType.NOTICE,
-        interceptorMessageId);
-
-    if (!fromSelf && !suppress) {
-      String fromNick = Objects.toString(event.from(), "").trim();
-      String title = fromNick.isEmpty() ? "Notice" : ("Notice from " + fromNick);
-      String channel = noticeChannel.isBlank() ? null : noticeChannel;
-      mediatorNotificationSupport.notifyIrcEvent(
-          IrcEventNotificationRule.EventType.NOTICE_RECEIVED,
-          sid,
-          channel,
-          fromNick,
-          title,
-          Objects.toString(event.text(), "").trim());
-    }
-  }
-
-  private void maybeNotifyInboundPrivateConversation(
-      String sid, String fromNick, String title, String notifyBody, String trayBody) {
-    boolean customPmNotified =
-        mediatorNotificationSupport.notifyIrcEvent(
-            IrcEventNotificationRule.EventType.PRIVATE_MESSAGE_RECEIVED,
-            sid,
-            null,
-            fromNick,
-            title,
-            notifyBody);
-    boolean pmRulesEnabled =
-        ircEventNotifierPort != null
-            && ircEventNotifierPort.hasEnabledRuleFor(
-                IrcEventNotificationRule.EventType.PRIVATE_MESSAGE_RECEIVED);
-    if (!customPmNotified && !pmRulesEnabled) {
-      try {
-        trayNotificationService.notifyPrivateMessage(sid, fromNick, trayBody);
-      } catch (Exception ignored) {
-      }
-    }
+        !fromSelf && !suppress,
+        messageDeduplicator.effectiveMessageId(event.messageId(), event.ircv3Tags()));
   }
 
   private TargetRef resolveNoticeDestination(String sid, TargetRef status, IrcEvent.Notice event) {
@@ -641,44 +534,6 @@ public class MediatorInboundTextEventHandler {
       dest = mediatorTargetUiSupport.resolveActiveOrStatus(sid, status);
     }
     return dest;
-  }
-
-  private void recordRuleMatchIfPresent(
-      TargetRef channel,
-      TargetRef active,
-      String from,
-      String text,
-      NotificationRuleMatch match,
-      String messageId) {
-    if (channel == null || match == null) {
-      return;
-    }
-    if (mediatorTargetUiSupport.isMutedChannel(channel)) {
-      return;
-    }
-    if (active == null || !channel.equals(active)) {
-      ui.markHighlight(channel);
-    }
-    ui.recordRuleMatch(
-        channel,
-        from,
-        match.ruleLabel(),
-        snippetAround(text, match.start(), match.end()),
-        messageId);
-  }
-
-  private void recordMentionHighlight(
-      TargetRef channel, TargetRef active, String fromNick, String snippet, String messageId) {
-    if (channel == null) {
-      return;
-    }
-    if (mediatorTargetUiSupport.isMutedChannel(channel)) {
-      return;
-    }
-    if (active == null || !channel.equals(active)) {
-      ui.markHighlight(channel);
-    }
-    ui.recordHighlight(channel, fromNick, snippet, messageId);
   }
 
   private boolean maybeApplyMessageEditFromTaggedLine(
@@ -767,58 +622,5 @@ public class MediatorInboundTextEventHandler {
 
     ui.showTypingActivity(target, "done");
     ui.showUsersTypingIndicator(target, nick, "done");
-  }
-
-  private void recordInterceptorEvent(
-      String serverId,
-      String target,
-      String actorNick,
-      String text,
-      InterceptorEventType eventType,
-      String messageId) {
-    mediatorNotificationSupport.recordInterceptorEvent(
-        serverId,
-        target,
-        actorNick,
-        mediatorNotificationSupport.learnedHostmaskForNick(serverId, actorNick),
-        text,
-        eventType,
-        messageId);
-  }
-
-  private static String snippetAround(String message, int start, int end) {
-    if (message == null) {
-      return "";
-    }
-    int len = message.length();
-    if (len == 0) {
-      return "";
-    }
-
-    int s = Math.max(0, Math.min(start, len));
-    int e = Math.max(0, Math.min(end, len));
-    if (e < s) {
-      int tmp = s;
-      s = e;
-      e = tmp;
-    }
-
-    int context = 70;
-    int from = Math.max(0, s - context);
-    int to = Math.min(len, e + context);
-
-    String snippet = message.substring(from, to).trim().replaceAll("\\s+", " ");
-    if (from > 0) {
-      snippet = "…" + snippet;
-    }
-    if (to < len) {
-      snippet = snippet + "…";
-    }
-
-    int max = 200;
-    if (snippet.length() > max) {
-      snippet = snippet.substring(0, max - 1) + "…";
-    }
-    return snippet;
   }
 }
