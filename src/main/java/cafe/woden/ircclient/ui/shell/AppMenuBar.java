@@ -181,7 +181,7 @@ public class AppMenuBar extends JMenuBar {
   private Timer warningTooltipHideTimer;
   private long lastWarningAtMs;
   private boolean warningThresholdActive;
-  private PropertyChangeListener uiSettingsListener;
+  private Consumer<UiSettings> uiSettingsListener;
   private PropertyChangeListener dccTransfersVisibilityListener;
   private PropertyChangeListener applicationRootVisibilityListener;
   private boolean externalListenersInstalled;
@@ -655,18 +655,15 @@ public class AppMenuBar extends JMenuBar {
         };
     syncThemeChecks.run();
     uiSettingsListener =
-        evt -> {
-          if (UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) {
-            syncThemeChecks.run();
-            UiSettings current = settingsBus.get();
-            applyMemoryUsageDisplayMode(
-                current != null
-                    ? current.memoryUsageDisplayMode()
-                    : MemoryUsageDisplayMode.fromToken(
-                        uiProps != null ? uiProps.memoryUsageDisplayMode() : null));
-            applyMemoryUsageRefreshIntervalMs(resolveMemoryUsageRefreshIntervalMs(current));
-            refreshMemoryUsage();
-          }
+        current -> {
+          syncThemeChecks.run();
+          applyMemoryUsageDisplayMode(
+              current != null
+                  ? current.memoryUsageDisplayMode()
+                  : MemoryUsageDisplayMode.fromToken(
+                      uiProps != null ? uiProps.memoryUsageDisplayMode() : null));
+          applyMemoryUsageRefreshIntervalMs(resolveMemoryUsageRefreshIntervalMs(current));
+          refreshMemoryUsage();
         };
 
     settings.add(themeMenu);

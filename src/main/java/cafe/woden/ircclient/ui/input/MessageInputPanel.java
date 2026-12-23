@@ -32,8 +32,6 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,7 +82,7 @@ public class MessageInputPanel extends JPanel {
   private final UiSettingsBus settingsBus;
   private final SpellcheckSettingsBus spellcheckSettingsBus;
   private final MessageInputHistorySupport historySupport;
-  private final PropertyChangeListener settingsListener = this::onSettingsChanged;
+  private final Consumer<UiSettings> settingsListener = this::applySettings;
   private final Consumer<SpellcheckSettings> spellcheckSettingsListener = this::onSpellcheckChanged;
   private boolean shutdown;
   private boolean inputEmojiRestyleQueued;
@@ -641,13 +639,6 @@ public class MessageInputPanel extends JPanel {
     if (spellcheckSettingsBus != null)
       spellcheckSettingsBus.removeListener(spellcheckSettingsListener);
     if (settingsBus != null) settingsBus.removeListener(settingsListener);
-  }
-
-  private void onSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
-    if (evt.getNewValue() instanceof UiSettings s) {
-      applySettings(s);
-    }
   }
 
   private void onSpellcheckChanged(SpellcheckSettings settings) {

@@ -3,13 +3,12 @@ package cafe.woden.ircclient.ui;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import jakarta.annotation.PreDestroy;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Component;
 public class CommandHistoryStore {
 
   private final UiSettingsBus settingsBus;
-  private final PropertyChangeListener settingsListener = this::onSettingsChanged;
+  private final Consumer<UiSettings> settingsListener = this::onSettingsChanged;
   private volatile int maxSize;
   private final Deque<String> history = new ArrayDeque<>();
 
@@ -38,11 +37,10 @@ public class CommandHistoryStore {
     }
   }
 
-  private void onSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
-    Object v = evt.getNewValue();
-    if (!(v instanceof UiSettings next)) return;
-    setMaxSize(next.commandHistoryMaxSize());
+  private void onSettingsChanged(UiSettings next) {
+    if (next != null) {
+      setMaxSize(next.commandHistoryMaxSize());
+    }
   }
 
   private static int clampMax(int v) {

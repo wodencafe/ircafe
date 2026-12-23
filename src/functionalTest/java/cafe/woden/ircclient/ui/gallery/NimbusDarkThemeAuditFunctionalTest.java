@@ -21,11 +21,7 @@ class NimbusDarkThemeAuditFunctionalTest {
 
   private final ThemeManager themeManager =
       new ThemeManager(
-          Mockito.mock(ChatStyles.class),
-          Mockito.mock(ChatTranscriptStore.class),
-          null,
-          null,
-          null);
+          Mockito.mock(ChatStyles.class), Mockito.mock(ChatTranscriptStore.class), null, null);
 
   private final String initialLookAndFeelClassName =
       UIManager.getLookAndFeel() != null ? UIManager.getLookAndFeel().getClass().getName() : null;

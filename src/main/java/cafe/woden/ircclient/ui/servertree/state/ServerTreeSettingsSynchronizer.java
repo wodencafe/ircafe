@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui.servertree.state;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTypingIndicatorStyle;
+import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.awt.Color;
 import java.beans.PropertyChangeListener;
@@ -142,7 +143,7 @@ public final class ServerTreeSettingsSynchronizer {
   private final Context context;
   private final int defaultBadgeScalePercent;
 
-  private PropertyChangeListener settingsListener;
+  private Consumer<UiSettings> settingsListener;
   private PropertyChangeListener jfrStateListener;
 
   public ServerTreeSettingsSynchronizer(Context context, int defaultBadgeScalePercent) {
@@ -162,8 +163,7 @@ public final class ServerTreeSettingsSynchronizer {
     UiSettingsBus settingsBus = context.settingsBus();
     if (settingsBus != null) {
       settingsListener =
-          event -> {
-            if (!UiSettingsBus.PROP_UI_SETTINGS.equals(event.getPropertyName())) return;
+          settings -> {
             syncTypingTreeEnabledFromSettings(true);
             syncTypingIndicatorStyleFromSettings();
             syncUnreadBadgeScaleFromRuntimeConfig();

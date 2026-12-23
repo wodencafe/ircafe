@@ -35,7 +35,6 @@ class TranslationPreferencesFunctionalTest {
                   Mockito.mock(ChatStyles.class),
                   Mockito.mock(ChatTranscriptStore.class),
                   null,
-                  null,
                   null);
           var closeables = new ArrayList<AutoCloseable>();
           JFrame frame = new JFrame();
@@ -103,7 +102,6 @@ class TranslationPreferencesFunctionalTest {
               new ThemeManager(
                   Mockito.mock(ChatStyles.class),
                   Mockito.mock(ChatTranscriptStore.class),
-                  null,
                   null,
                   null);
           JFrame frame = new JFrame();

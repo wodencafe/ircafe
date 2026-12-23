@@ -24,7 +24,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class MessageInputThemeFunctionalTest {
   private final ThemeManager themes =
-      new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null, null);
+      new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
 
   @ParameterizedTest
   @ValueSource(strings = {"nimbus-dark-orange", "nimbus-dark-blue", "nimbus-orange", "darcula"})

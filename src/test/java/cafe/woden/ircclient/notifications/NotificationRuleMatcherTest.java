@@ -8,10 +8,10 @@ import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.api.UiSettingsSnapshot;
 import cafe.woden.ircclient.app.api.UiSettingsSnapshotTestFixtures;
 import cafe.woden.ircclient.config.api.NotificationRule;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class NotificationRuleMatcherTest {
@@ -103,7 +103,8 @@ class NotificationRuleMatcherTest {
   }
 
   private static final class MutableUiSettingsPort implements UiSettingsPort {
-    private final List<PropertyChangeListener> listeners = new CopyOnWriteArrayList<>();
+    private final List<Consumer<? super UiSettingsSnapshot>> listeners =
+        new CopyOnWriteArrayList<>();
     private volatile UiSettingsSnapshot snapshot;
 
     private MutableUiSettingsPort(UiSettingsSnapshot snapshot) {
@@ -116,22 +117,14 @@ class NotificationRuleMatcherTest {
     }
 
     @Override
-    public void addListener(PropertyChangeListener listener) {
-      if (listener == null) return;
+    public Disposable onChange(Consumer<? super UiSettingsSnapshot> listener) {
       listeners.add(listener);
-    }
-
-    @Override
-    public void removeListener(PropertyChangeListener listener) {
-      listeners.remove(listener);
+      return Disposable.fromRunnable(() -> listeners.remove(listener));
     }
 
     private void set(UiSettingsSnapshot next) {
       this.snapshot = next;
-      PropertyChangeEvent event = new PropertyChangeEvent(this, "settings", null, next);
-      for (PropertyChangeListener listener : listeners) {
-        listener.propertyChange(event);
-      }
+      listeners.forEach(listener -> listener.accept(next));
     }
   }
 }

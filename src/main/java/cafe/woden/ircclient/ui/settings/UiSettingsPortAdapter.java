@@ -2,8 +2,9 @@ package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.api.UiSettingsSnapshot;
-import java.beans.PropertyChangeListener;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.util.Objects;
+import java.util.function.Consumer;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,17 @@ public class UiSettingsPortAdapter implements UiSettingsPort {
 
   @Override
   public UiSettingsSnapshot get() {
-    UiSettings settings = bus.get();
+    return snapshot(bus.get());
+  }
+
+  @Override
+  public Disposable onChange(Consumer<? super UiSettingsSnapshot> listener) {
+    Consumer<UiSettings> busListener = settings -> listener.accept(snapshot(settings));
+    bus.addListener(busListener);
+    return Disposable.fromRunnable(() -> bus.removeListener(busListener));
+  }
+
+  private static UiSettingsSnapshot snapshot(UiSettings settings) {
     if (settings == null) {
       return UiSettingsSnapshot.defaults();
     }
@@ -35,15 +46,5 @@ public class UiSettingsPortAdapter implements UiSettingsPort {
         settings.typingIndicatorsTreeEnabled(),
         settings.typingIndicatorsUsersListEnabled(),
         settings.typingIndicatorsTranscriptEnabled());
-  }
-
-  @Override
-  public void addListener(PropertyChangeListener listener) {
-    bus.addListener(listener);
-  }
-
-  @Override
-  public void removeListener(PropertyChangeListener listener) {
-    bus.removeListener(listener);
   }
 }

@@ -35,8 +35,7 @@ class ChatTopicNotificationsFunctionalTest {
         () -> {
           var originalLaf = UIManager.getLookAndFeel();
           ThemeManager themes =
-              new ThemeManager(
-                  mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null, null);
+              new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
           try {
             themes.installLookAndFeel(theme);
             NotificationStore store = new NotificationStore();

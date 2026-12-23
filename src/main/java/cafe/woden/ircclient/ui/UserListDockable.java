@@ -14,6 +14,7 @@ import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.coordinator.DccActionCoordinator;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.userlist.UserListIgnorePromptHandler;
 import cafe.woden.ircclient.ui.userlist.UserListNickCellRenderer;
@@ -31,8 +32,6 @@ import java.awt.*;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -80,7 +79,7 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
 
   private final Consumer<NickColorSettings> nickColorSettingsListener =
       settings -> repaintListLater();
-  private final PropertyChangeListener uiSettingsListener = this::onUiSettingsChanged;
+  private final Consumer<UiSettings> uiSettingsListener = settings -> onUiSettingsChanged();
 
   private final TargetActivationBus activationBus;
   private final OutboundLineBus outboundBus;
@@ -571,8 +570,7 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     SwingUtilities.invokeLater(list::repaint);
   }
 
-  private void onUiSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
+  private void onUiSettingsChanged() {
     Runnable applyUpdate =
         () -> {
           String matrixUserListNameDisplayMode =

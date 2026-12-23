@@ -45,7 +45,6 @@ class NimbusUiFontFunctionalTest {
                   mock(ChatStyles.class),
                   mock(ChatTranscriptStore.class),
                   null,
-                  null,
                   tweaks,
                   new ThemeCatalog(),
                   service,
@@ -106,7 +105,6 @@ class NimbusUiFontFunctionalTest {
               new ThemeManager(
                   mock(ChatStyles.class),
                   mock(ChatTranscriptStore.class),
-                  null,
                   null,
                   tweaks,
                   new ThemeCatalog(),
