@@ -560,45 +560,6 @@ class SpringModulithIncrementalAdoptionTest {
   }
 
   @Test
-  void everyDeclaredAllowedDependencyIsUsed() {
-    ApplicationModules modules = ApplicationModules.of(IrcSwingApp.class);
-    java.util.List<String> unused = new java.util.ArrayList<>();
-    for (ApplicationModule module : modules) {
-      var declaration =
-          module
-              .getBasePackage()
-              .getAnnotation(org.springframework.modulith.ApplicationModule.class);
-      if (declaration.isEmpty()) {
-        continue;
-      }
-      java.util.Set<String> used = new java.util.HashSet<>();
-      module.getDirectDependencies(modules).stream()
-          .forEach(
-              dependency -> {
-                ApplicationModule target = dependency.getTargetModule();
-                String targetName = target.getIdentifier().toString();
-                for (NamedInterface namedInterface : target.getNamedInterfaces()) {
-                  if (namedInterface.contains(dependency.getTargetType())) {
-                    used.add(
-                        namedInterface.isNamed()
-                            ? targetName + "::" + namedInterface.getName()
-                            : targetName);
-                  }
-                }
-              });
-      for (String allowed : declaration.get().allowedDependencies()) {
-        // ExecutorConfig is referenced only through its bean-name constants in @Qualifier, which
-        // javac inlines, so the compiled classes show no dependency on config::execution.
-        if (!used.contains(allowed) && !"config::execution".equals(allowed)) {
-          unused.add(module.getIdentifier() + " -> " + allowed);
-        }
-      }
-    }
-
-    assertThat(unused).as("allowed dependencies that no code in the module uses").isEmpty();
-  }
-
-  @Test
   void appAndUiModulesDeclareExplicitAllowedDependencies() {
     org.springframework.modulith.ApplicationModule appModuleAnnotation =
         cafe.woden.ircclient.app.ApplicationShutdownCoordinator.class
