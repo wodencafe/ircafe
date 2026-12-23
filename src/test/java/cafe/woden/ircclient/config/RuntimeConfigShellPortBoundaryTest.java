@@ -3,6 +3,7 @@ package cafe.woden.ircclient.config;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cafe.woden.ircclient.config.adapter.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.api.ApplicationRootVisibilityConfigPort;
 import cafe.woden.ircclient.config.api.DockLayoutRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.LagIndicatorRuntimeConfigPort;

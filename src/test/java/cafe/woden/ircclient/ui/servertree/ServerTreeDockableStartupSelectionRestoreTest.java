@@ -3,8 +3,8 @@ package cafe.woden.ircclient.ui.servertree;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
-import cafe.woden.ircclient.config.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.RuntimeConfigStoreTestFixtures;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.model.TargetRef;

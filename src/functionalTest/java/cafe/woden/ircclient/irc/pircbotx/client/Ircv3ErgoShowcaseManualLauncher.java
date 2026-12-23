@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.client;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.RuntimeConfigCtcpReplyAdapter;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigCtcpReplyAdapter;
 import cafe.woden.ircclient.config.properties.SojuProperties;
 import cafe.woden.ircclient.config.properties.ZncProperties;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;

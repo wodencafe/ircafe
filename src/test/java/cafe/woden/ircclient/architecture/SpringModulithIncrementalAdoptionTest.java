@@ -780,6 +780,15 @@ class SpringModulithIncrementalAdoptionTest {
                 .filter(NamedInterface::isNamed)
                 .map(NamedInterface::getName))
         .containsExactlyInAnyOrder("api", "execution", "properties");
+    // The base package is open to every module that may use config, so nothing else belongs there.
+    assertThat(
+            config
+                .getNamedInterfaces()
+                .getUnnamedInterface()
+                .asJavaClasses()
+                .filter(type -> type.isTopLevelClass())
+                .map(type -> type.getSimpleName()))
+        .containsExactlyInAnyOrder("IrcProperties", "StartupTlsSettings");
     assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerCatalog.class)).isFalse();
     assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerRegistry.class))
         .isFalse();
