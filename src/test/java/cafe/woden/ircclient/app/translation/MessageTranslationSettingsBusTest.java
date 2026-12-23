@@ -1,11 +1,11 @@
 package cafe.woden.ircclient.app.translation;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import java.beans.PropertyChangeEvent;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 
 class MessageTranslationSettingsBusTest {
@@ -13,19 +13,24 @@ class MessageTranslationSettingsBusTest {
   @Test
   void notifiesListenersWhenSettingsChange() {
     MessageTranslationSettingsBus bus = new MessageTranslationSettingsBus(props(false, "", ""));
-    List<PropertyChangeEvent> events = new CopyOnWriteArrayList<>();
-    bus.addListener(events::add);
+    List<IrcProperties.Client.Translation> seen = new ArrayList<>();
+    bus.addListener(seen::add);
+    IrcProperties.Client.Translation next = props(true, "google-web", "es").client().translation();
 
-    bus.set(props(true, "google-web", "es").client().translation());
+    bus.set(next);
+    bus.set(next);
 
-    assertEquals(1, events.size());
-    assertEquals(
-        MessageTranslationSettingsBus.PROP_TRANSLATION_SETTINGS,
-        events.getFirst().getPropertyName());
-    assertEquals(
-        false, ((IrcProperties.Client.Translation) events.getFirst().getOldValue()).enabled());
-    assertEquals(
-        true, ((IrcProperties.Client.Translation) events.getFirst().getNewValue()).enabled());
+    assertEquals(List.of(next), seen);
+  }
+
+  @Test
+  void settingNullTurnsTranslationOff() {
+    MessageTranslationSettingsBus bus =
+        new MessageTranslationSettingsBus(props(true, "google-web", "es"));
+
+    bus.set(null);
+
+    assertFalse(bus.get().enabled());
   }
 
   @Test

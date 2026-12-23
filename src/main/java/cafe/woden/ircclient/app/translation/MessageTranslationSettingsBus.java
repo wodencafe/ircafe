@@ -2,9 +2,7 @@ package cafe.woden.ircclient.app.translation;
 
 import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.config.IrcProperties;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
-import java.util.Objects;
+import cafe.woden.ircclient.util.ObservableSettings;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.stereotype.Component;
 
@@ -12,47 +10,21 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 public class MessageTranslationSettingsBus
+    extends ObservableSettings<IrcProperties.Client.Translation>
     implements MessageTranslationSettingsProvider, MessageTranslationSettingsPort {
 
-  private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
-  private volatile IrcProperties.Client.Translation current;
-
   public MessageTranslationSettingsBus(IrcProperties properties) {
-    this.current = sanitize(properties != null ? properties.client().translation() : null);
-  }
-
-  @Override
-  public IrcProperties.Client.Translation get() {
-    return current;
+    super(sanitize(properties != null ? properties.client().translation() : null));
   }
 
   @Override
   public MessageTranslationSettingsSnapshot snapshot() {
-    return snapshot(current);
+    return snapshot(get());
   }
 
   @Override
   public void set(IrcProperties.Client.Translation next) {
-    IrcProperties.Client.Translation old = this.current;
-    IrcProperties.Client.Translation updated = sanitize(next);
-    this.current = updated;
-    if (!Objects.equals(old, updated)) {
-      pcs.firePropertyChange(PROP_TRANSLATION_SETTINGS, old, updated);
-    }
-  }
-
-  @Override
-  public void addListener(PropertyChangeListener listener) {
-    if (listener != null) {
-      pcs.addPropertyChangeListener(listener);
-    }
-  }
-
-  @Override
-  public void removeListener(PropertyChangeListener listener) {
-    if (listener != null) {
-      pcs.removePropertyChangeListener(listener);
-    }
+    super.set(sanitize(next));
   }
 
   public static MessageTranslationSettingsSnapshot snapshot(

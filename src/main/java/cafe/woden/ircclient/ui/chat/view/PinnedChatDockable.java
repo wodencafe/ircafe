@@ -34,8 +34,6 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
@@ -94,8 +92,8 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   private final MessageTranslationRequestPort messageTranslationDispatcher;
   private final MessageTranslationSettingsPort translationSettingsBus;
   private final DraftTranslationPort outboundMessageTranslationService;
-  private final PropertyChangeListener translationSettingsListener =
-      this::onTranslationSettingsChanged;
+  private final Consumer<IrcProperties.Client.Translation> translationSettingsListener =
+      settings -> refreshOutboundTranslationButtonLater();
   private final Function<String, String> currentNickLookup;
   private final BiConsumer<TargetRef, String> onDraftChanged;
   private final BiConsumer<TargetRef, String> onClosed;
@@ -471,10 +469,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     refreshOutboundTranslationButtonVisibility();
   }
 
-  private void onTranslationSettingsChanged(PropertyChangeEvent evt) {
-    if (!MessageTranslationSettingsPort.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
-      return;
-    }
+  private void refreshOutboundTranslationButtonLater() {
     SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);
   }
 

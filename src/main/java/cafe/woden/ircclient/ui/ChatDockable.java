@@ -89,8 +89,6 @@ import io.reactivex.rxjava3.processors.FlowableProcessor;
 import io.reactivex.rxjava3.processors.PublishProcessor;
 import jakarta.annotation.PreDestroy;
 import java.awt.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -98,6 +96,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.swing.*;
@@ -144,8 +143,8 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final MessageTranslationRequestPort messageTranslationDispatcher;
   private final MessageTranslationSettingsPort translationSettingsBus;
   private final DraftTranslationPort outboundMessageTranslationService;
-  private final PropertyChangeListener translationSettingsListener =
-      this::onTranslationSettingsChanged;
+  private final Consumer<IrcProperties.Client.Translation> translationSettingsListener =
+      settings -> refreshOutboundTranslationButtonLater();
 
   private final ActiveInputRouter activeInputRouter;
 
@@ -1218,10 +1217,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     refreshOutboundTranslationButtonVisibility();
   }
 
-  private void onTranslationSettingsChanged(PropertyChangeEvent evt) {
-    if (!MessageTranslationSettingsPort.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
-      return;
-    }
+  private void refreshOutboundTranslationButtonLater() {
     SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);
   }
 

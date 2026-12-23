@@ -17,7 +17,6 @@ import cafe.woden.ircclient.notify.api.sound.NotificationSoundPlaybackPolicy;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
 import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
 import jakarta.annotation.PreDestroy;
-import java.beans.PropertyChangeListener;
 import java.io.BufferedInputStream;
 import java.net.URL;
 import java.nio.file.Files;
@@ -27,6 +26,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
 import org.jmolecules.architecture.layered.ApplicationLayer;
@@ -48,7 +48,7 @@ public class NotificationSoundService implements NotificationSoundPort {
   private final NotificationSoundSettingsBus settingsBus;
   private final RuntimeConfigPathPort runtimeConfig;
   private final List<CustomSoundPlaybackProvider> customPlaybackProviders;
-  private final PropertyChangeListener settingsListener;
+  private final Consumer<NotificationSoundSettings> settingsListener = this::onSettingsChanged;
 
   private final AtomicReference<Instant> lastPlayed = new AtomicReference<>(Instant.EPOCH);
   private final AtomicLong previewRequestSeq = new AtomicLong(0L);
@@ -93,17 +93,6 @@ public class NotificationSoundService implements NotificationSoundPort {
 
     NotificationSoundSettings seed = settingsBus != null ? settingsBus.get() : null;
     applySettings(seed);
-
-    this.settingsListener =
-        evt -> {
-          if (evt == null) return;
-          if (!NotificationSoundSettingsBus.PROP_NOTIFICATION_SOUND_SETTINGS.equals(
-              evt.getPropertyName())) return;
-          Object v = evt.getNewValue();
-          if (v instanceof NotificationSoundSettings s) {
-            applySettings(s);
-          }
-        };
 
     if (settingsBus != null) {
       settingsBus.addListener(settingsListener);
@@ -156,6 +145,12 @@ public class NotificationSoundService implements NotificationSoundPort {
     if (plan.skipPlayback()) return;
     long seq = previewRequestSeq.incrementAndGet();
     playPlan(plan, p, true, seq);
+  }
+
+  private void onSettingsChanged(NotificationSoundSettings settings) {
+    if (settings != null) {
+      applySettings(settings);
+    }
   }
 
   private void applySettings(NotificationSoundSettings s) {
@@ -301,7 +296,7 @@ public class NotificationSoundService implements NotificationSoundPort {
   @PreDestroy
   public void shutdown() {
     try {
-      if (settingsBus != null && settingsListener != null) {
+      if (settingsBus != null) {
         settingsBus.removeListener(settingsListener);
       }
     } catch (Exception ignored) {
