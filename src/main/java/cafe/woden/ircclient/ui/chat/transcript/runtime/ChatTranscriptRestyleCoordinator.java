@@ -1,11 +1,11 @@
 package cafe.woden.ircclient.ui.chat.transcript.runtime;
 
+import cafe.woden.ircclient.ui.chat.NickColorSettings;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import java.awt.Color;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
@@ -19,7 +19,8 @@ public final class ChatTranscriptRestyleCoordinator {
   private final Function<UiSettings, Color> outgoingColorResolver;
   private final Supplier<List<StyledDocument>> documentSnapshotSupplier;
   private final NickColorSettingsBus nickColorSettingsBus;
-  private final PropertyChangeListener nickColorSettingsListener = this::onNickColorSettingsChanged;
+  private final Consumer<NickColorSettings> nickColorSettingsListener =
+      settings -> restyleAllDocumentsCoalesced();
 
   private List<StyledDocument> restylePassDocs = List.of();
   private int restylePassDocIndex = 0;
@@ -157,12 +158,5 @@ public final class ChatTranscriptRestyleCoordinator {
     if (scheduleNext) {
       SwingUtilities.invokeLater(this::runRestylePassSliceSafely);
     }
-  }
-
-  private void onNickColorSettingsChanged(PropertyChangeEvent evt) {
-    if (!NickColorSettingsBus.PROP_NICK_COLOR_SETTINGS.equals(evt.getPropertyName())) {
-      return;
-    }
-    restyleAllDocumentsCoalesced();
   }
 }

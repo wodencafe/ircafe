@@ -5,7 +5,7 @@ import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.BackendMetadataPort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
 import cafe.woden.ircclient.irc.IrcClientService;
 import cafe.woden.ircclient.irc.IrcDisconnectWithSourcePort;
@@ -59,7 +59,7 @@ public class BackendRoutingIrcClientService
   private static final BackendDescriptorCatalog BACKEND_DESCRIPTORS =
       BackendDescriptorCatalog.builtIns();
 
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final BackendMetadataPort backendMetadata;
   private final Map<String, IrcBackendRuntimeClientService> backendsById;
   private final List<IrcBackendRuntimeClientService> backends;
@@ -70,7 +70,7 @@ public class BackendRoutingIrcClientService
 
   @Autowired
   public BackendRoutingIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       InstalledPluginsPort installedPluginsPort,
       ObjectProvider<BackendMetadataPort> backendMetadataProvider,
       List<IrcBackendRuntimeClientService> backendServices) {
@@ -83,7 +83,7 @@ public class BackendRoutingIrcClientService
   }
 
   public BackendRoutingIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       RuntimeConfigPathPort runtimeConfigPathPort,
       ObjectProvider<BackendMetadataPort> backendMetadataProvider,
       List<IrcBackendRuntimeClientService> backendServices) {
@@ -100,14 +100,14 @@ public class BackendRoutingIrcClientService
   }
 
   public BackendRoutingIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       BackendMetadataPort backendMetadata,
       List<IrcBackendRuntimeClientService> backendServices) {
     this(serverCatalog, backendMetadata, backendServices, List.of());
   }
 
   private BackendRoutingIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       BackendMetadataPort backendMetadata,
       LoadedBackendServices loadedBackendServices) {
     this(
@@ -118,7 +118,7 @@ public class BackendRoutingIrcClientService
   }
 
   private BackendRoutingIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       BackendMetadataPort backendMetadata,
       List<IrcBackendRuntimeClientService> backendServices,
       List<URLClassLoader> pluginClassLoaders) {
@@ -170,7 +170,7 @@ public class BackendRoutingIrcClientService
   }
 
   static BackendRoutingIrcClientService installed(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       BackendMetadataPort backendMetadata,
       Path pluginDirectory,
       ClassLoader applicationClassLoader,
@@ -185,7 +185,7 @@ public class BackendRoutingIrcClientService
   }
 
   static BackendRoutingIrcClientService installed(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       BackendMetadataPort backendMetadata,
       RuntimeConfigPathPort runtimeConfigPathPort,
       ClassLoader applicationClassLoader,

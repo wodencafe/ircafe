@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.irc.backend.BackendNotAvailableException;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryRuntimeSupport.Plan;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryCommandPort.Plan;
 import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeCatalogs;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandOperation;
 import cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.BufferInfoValue;

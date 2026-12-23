@@ -2,17 +2,19 @@ package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.UserActionRequest;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.chat.NickColorService;
+import cafe.woden.ircclient.ui.chat.NickColorSettings;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.coordinator.DccActionCoordinator;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.userlist.UserListIgnorePromptHandler;
 import cafe.woden.ircclient.ui.userlist.UserListNickCellRenderer;
@@ -30,8 +32,6 @@ import java.awt.*;
 import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.*;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
@@ -76,15 +77,16 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
   private final UiSettingsBus settingsBus;
   private final UserListNickCellRenderer cellRenderer;
 
-  private final PropertyChangeListener nickColorSettingsListener = this::onNickColorSettingsChanged;
-  private final PropertyChangeListener uiSettingsListener = this::onUiSettingsChanged;
+  private final Consumer<NickColorSettings> nickColorSettingsListener =
+      settings -> repaintListLater();
+  private final Consumer<UiSettings> uiSettingsListener = settings -> onUiSettingsChanged();
 
   private final TargetActivationBus activationBus;
   private final OutboundLineBus outboundBus;
 
-  private final IgnoreListService ignoreListService;
+  private final IgnoreListQueryPort ignoreListQueries;
 
-  private final IgnoreStatusService ignoreStatusService;
+  private final IgnoreStatusPort ignoreStatus;
   private final NickContextMenuFactory.NickContextMenu nickContextMenu;
   private final JScrollPane scroll;
   private final DccActionCoordinator dccActionCoordinator;
@@ -102,9 +104,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
       NickColorService nickColors,
       NickColorSettingsBus nickColorSettingsBus,
       UiSettingsBus settingsBus,
-      IgnoreListService ignoreListService,
+      IgnoreListQueryPort ignoreListQueries,
       IgnoreListDialog ignoreDialog,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreStatusPort ignoreStatus,
       TargetActivationBus activationBus,
       OutboundLineBus outboundBus,
       NickContextMenuFactory nickContextMenuFactory,
@@ -116,9 +118,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     this.nickColorSettingsBus = nickColorSettingsBus;
     this.settingsBus = settingsBus;
 
-    this.ignoreListService = ignoreListService;
+    this.ignoreListQueries = ignoreListQueries;
     this.tooltipBuilder = Objects.requireNonNull(tooltipBuilder, "tooltipBuilder");
-    this.ignoreStatusService = ignoreStatusService;
+    this.ignoreStatus = ignoreStatus;
     this.ignorePromptHandler = Objects.requireNonNull(ignorePromptHandler, "ignorePromptHandler");
     this.activationBus = activationBus;
     this.outboundBus = outboundBus;
@@ -230,9 +232,9 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
       this.settingsBus.addListener(uiSettingsListener);
       closeables.addCleanup(() -> this.settingsBus.removeListener(uiSettingsListener));
     }
-    if (ignoreListService != null) {
+    if (ignoreListQueries != null) {
       var d =
-          ignoreListService
+          ignoreListQueries
               .changes()
               .observeOn(SwingEdt.scheduler())
               .subscribe(
@@ -383,8 +385,8 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private UserListNickCellRenderer.IgnoreMark ignoreMark(NickInfo ni) {
-    if (ignoreListService == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
-    if (ignoreStatusService == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
+    if (ignoreListQueries == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
+    if (ignoreStatus == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
     if (ni == null) return new UserListNickCellRenderer.IgnoreMark(false, false);
     if (active == null || active.serverId() == null || active.serverId().isBlank())
       return new UserListNickCellRenderer.IgnoreMark(false, false);
@@ -394,7 +396,7 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     if (nick.isEmpty() && hostmask.isEmpty())
       return new UserListNickCellRenderer.IgnoreMark(false, false);
 
-    IgnoreStatusService.Status st = ignoreStatusService.status(active.serverId(), nick, hostmask);
+    IgnoreStatusPort.Status st = ignoreStatus.status(active.serverId(), nick, hostmask);
     return new UserListNickCellRenderer.IgnoreMark(st.hard(), st.soft());
   }
 
@@ -564,13 +566,11 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
     super.removeNotify();
   }
 
-  private void onNickColorSettingsChanged(PropertyChangeEvent evt) {
-    if (!NickColorSettingsBus.PROP_NICK_COLOR_SETTINGS.equals(evt.getPropertyName())) return;
+  private void repaintListLater() {
     SwingUtilities.invokeLater(list::repaint);
   }
 
-  private void onUiSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
+  private void onUiSettingsChanged() {
     Runnable applyUpdate =
         () -> {
           String matrixUserListNameDisplayMode =

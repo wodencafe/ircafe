@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -25,11 +24,12 @@ import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.subjects.SingleSubject;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -59,18 +59,9 @@ class MediatorHistoryIngestOrchestratorTest {
 
   @BeforeEach
   void setUp() {
-    doAnswer(
-            inv -> {
-              @SuppressWarnings("unchecked")
-              Consumer<ChatHistoryIngestionPort.IngestResult> cb =
-                  inv.getArgument(4, Consumer.class);
-              if (cb != null) {
-                cb.accept(new ChatHistoryIngestionPort.IngestResult(true, null, 2, 2, 0L, 0L));
-              }
-              return null;
-            })
-        .when(ingestionPort)
-        .ingestAsync(anyString(), anyString(), anyString(), any(), any());
+    when(ingestionPort.ingest(anyString(), anyString(), anyString(), any()))
+        .thenReturn(
+            Single.just(new ChatHistoryIngestionPort.IngestResult(true, null, 2, 2, 0L, 0L)));
   }
 
   @Test
@@ -293,5 +284,75 @@ class MediatorHistoryIngestOrchestratorTest {
             t1.toEpochMilli(),
             msgId,
             java.util.Map.of("msgid", msgId));
+  }
+
+  @Test
+  void reportsPersistOutcomeOnlyOnceIngestionCompletes() {
+    TargetRef chan = new TargetRef("libera", "#ircafe");
+    SingleSubject<ChatHistoryIngestionPort.IngestResult> persisting = SingleSubject.create();
+    when(ingestionPort.ingest(anyString(), anyString(), anyString(), any())).thenReturn(persisting);
+    List<ChatHistoryEntry> entries =
+        List.of(
+            new ChatHistoryEntry(
+                Instant.parse("2026-02-16T00:00:01Z"),
+                ChatHistoryEntry.Kind.PRIVMSG,
+                "#ircafe",
+                "alice",
+                "hello"));
+
+    orchestrator.onChatHistoryBatchReceived(
+        "libera",
+        new IrcEvent.ChatHistoryBatchReceived(Instant.now(), "#ircafe", "batch-7", entries));
+
+    verify(ingestionPort).ingest("libera", "#ircafe", "batch-7", entries);
+    verify(ui, never()).appendStatus(eq(chan), eq("(history)"), contains("Persisted"));
+    verify(ingestEventsPort, never()).publish(any());
+
+    persisting.onSuccess(new ChatHistoryIngestionPort.IngestResult(true, null, 1, 1, 1000L, 2000L));
+
+    verify(ui).appendStatus(chan, "(history)", "Persisted 1/1 history lines.");
+    verify(ingestEventsPort)
+        .publish(
+            new ChatHistoryIngestEventsPort.IngestEvent(
+                "libera", "#ircafe", "batch-7", 1, 1, 1000L, 2000L));
+  }
+
+  @Test
+  void zncPlaybackPersistOutcomeIsPublishedUnderTheDeterministicBatchId() {
+    Instant from = Instant.parse("2026-02-15T23:59:00Z");
+    Instant to = Instant.parse("2026-02-16T00:04:00Z");
+    List<ChatHistoryEntry> entries =
+        List.of(
+            new ChatHistoryEntry(
+                Instant.parse("2026-02-16T00:00:01Z"),
+                ChatHistoryEntry.Kind.PRIVMSG,
+                "#ircafe",
+                "alice",
+                "one"));
+    String batchId = "znc-playback:" + from.toEpochMilli() + "-" + to.toEpochMilli();
+
+    orchestrator.onZncPlaybackBatchReceived(
+        "libera",
+        new IrcEvent.ZncPlaybackBatchReceived(Instant.now(), "#ircafe", from, to, entries));
+
+    verify(ingestionPort).ingest("libera", "#ircafe", batchId, entries);
+    verify(ingestEventsPort)
+        .publish(
+            new ChatHistoryIngestEventsPort.IngestEvent(
+                "libera", "#ircafe", batchId, 2, 2, 0L, 0L));
+  }
+
+  @Test
+  void reportsWhenIngestionCannotRun() {
+    TargetRef chan = new TargetRef("libera", "#ircafe");
+    when(ingestionPort.ingest(anyString(), anyString(), anyString(), any()))
+        .thenReturn(Single.error(new IllegalStateException("executor shut down")));
+
+    orchestrator.onChatHistoryBatchReceived(
+        "libera",
+        new IrcEvent.ChatHistoryBatchReceived(Instant.now(), "#ircafe", "batch-8", List.of()));
+
+    verify(ui).appendStatus(chan, "(history)", "History batch could not be persisted.");
+    verify(ingestEventsPort, never()).publish(any());
   }
 }

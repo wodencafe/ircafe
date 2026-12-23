@@ -28,16 +28,6 @@ public class MediatorIrcv3PresenceEventHandler {
   private static final long TYPING_LOG_DEDUP_MS = 5_000;
   private static final int TYPING_LOG_MAX_KEYS = 512;
 
-  interface Callbacks {
-    boolean isFromSelf(String serverId, String from);
-
-    void markPrivateMessagePeerOnline(String serverId, String nick);
-
-    TargetRef resolveIrcv3Target(String sid, String target, String from, TargetRef status);
-
-    TargetRef resolveActiveOrStatus(String sid, TargetRef status);
-  }
-
   private record TypingLogState(String state, long atMs) {}
 
   @Qualifier("ircMediatorInteractionPort")
@@ -48,15 +38,17 @@ public class MediatorIrcv3PresenceEventHandler {
   @NonNull private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport;
   @NonNull private final UiPort ui;
   @NonNull private final UiSettingsPort uiSettingsPort;
+  @NonNull private final MediatorTargetUiSupport mediatorTargetUiSupport;
   private final Map<String, TypingLogState> lastTypingByKey = new ConcurrentHashMap<>();
 
   public void handleUserTypingObserved(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.UserTypingObserved event) {
-    if (callbacks.isFromSelf(sid, event.from())) {
+      String sid, TargetRef status, IrcEvent.UserTypingObserved event) {
+    if (mediatorTargetUiSupport.isFromSelf(sid, event.from())) {
       return;
     }
-    callbacks.markPrivateMessagePeerOnline(sid, event.from());
-    TargetRef dest = callbacks.resolveIrcv3Target(sid, event.target(), event.from(), status);
+    mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.from());
+    TargetRef dest =
+        mediatorTargetUiSupport.resolveIrcv3Target(sid, event.target(), event.from(), status);
     String from = Objects.toString(event.from(), "").trim();
     if (from.isEmpty()) {
       from = "Someone";
@@ -100,12 +92,12 @@ public class MediatorIrcv3PresenceEventHandler {
   }
 
   public void handleReadMarkerObserved(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.ReadMarkerObserved event) {
+      String sid, TargetRef status, IrcEvent.ReadMarkerObserved event) {
     if (!readMarkerFeatureSupport.isAvailable(sid)) {
       return;
     }
     if (!readMarkerFeatureSupport.shouldApplyObservedSource(
-        sid, event.from(), callbacks::isFromSelf)) {
+        sid, event.from(), mediatorTargetUiSupport::isFromSelf)) {
       return;
     }
     TargetRef dest =
@@ -113,7 +105,7 @@ public class MediatorIrcv3PresenceEventHandler {
             sid,
             event.target(),
             irc.currentNick(sid).orElse(""),
-            callbacks.resolveActiveOrStatus(sid, status));
+            mediatorTargetUiSupport.resolveActiveOrStatus(sid, status));
     long markerEpochMs =
         readMarkerFeatureSupport.parseObservedMarkerEpochMs(event.marker(), event.at());
     ui.setReadMarker(dest, markerEpochMs);

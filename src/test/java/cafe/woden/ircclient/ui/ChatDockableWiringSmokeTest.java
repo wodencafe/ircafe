@@ -44,12 +44,18 @@ import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.message.ReactionChipActionHandler;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
+import cafe.woden.ircclient.ui.memoserv.MemoServPanel;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.terminal.ConsoleTeeService;
 import cafe.woden.ircclient.ui.terminal.TerminalDockable;
 import cafe.woden.ircclient.util.VirtualThreads;
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.subjects.CompletableSubject;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
@@ -57,17 +63,22 @@ import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 import javax.swing.JButton;
 import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import javax.swing.text.DefaultStyledDocument;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 
 class ChatDockableWiringSmokeTest {
 
@@ -137,6 +148,49 @@ class ChatDockableWiringSmokeTest {
       outbound.cancel();
       fixture.shutdown();
     }
+  }
+
+  @Test
+  void memoTextIsOnlyLoggedAtDebugEvenWhenSendingFails() throws Exception {
+    Fixture fixture = createFixture();
+    Logger logger = (Logger) LoggerFactory.getLogger("cafe.woden.ircclient.ui");
+    Level previousLevel = logger.getLevel();
+    ListAppender<ILoggingEvent> logs = new ListAppender<>();
+    logs.start();
+    logger.addAppender(logs);
+    logger.setLevel(Level.DEBUG);
+    try {
+      String command = "SEND alice secret memo";
+      when(fixture.irc.sendRaw("libera", "PRIVMSG MemoServ :" + command))
+          .thenReturn(Completable.error(new IllegalStateException("offline")));
+      onEdt(() -> fixture.chat.setActiveTarget(TargetRef.memoServ("libera")));
+      flushEdt();
+
+      onEdt(() -> emitMemoServCommand(fixture.chat, command));
+      new SwingUiMemoServPort(new SwingEdtExecutor(), fixture.serverTree, fixture.chat)
+          .observeMemoServNotice(
+              "libera", Instant.EPOCH, "MemoServ", "Memo 1 from alice: secret reply");
+      new SwingUiMemoServPort(new SwingEdtExecutor(), fixture.serverTree, fixture.chat)
+          .observeMemoServNotice("libera", Instant.EPOCH, "MemoServ", "a secret status line");
+      flushEdt();
+    } finally {
+      logger.setLevel(previousLevel);
+      logger.detachAppender(logs);
+      fixture.shutdown();
+    }
+
+    assertTrue(
+        logs.list.stream()
+            .anyMatch(
+                event ->
+                    event.getLevel() == Level.WARN
+                        && event.getFormattedMessage().contains("command send failed")));
+    assertEquals(
+        Set.of(Level.DEBUG),
+        logs.list.stream()
+            .filter(event -> event.getFormattedMessage().contains("secret"))
+            .map(ILoggingEvent::getLevel)
+            .collect(Collectors.toSet()));
   }
 
   @Test
@@ -519,6 +573,14 @@ class ChatDockableWiringSmokeTest {
     Object value = field.get(chat);
     if (!(value instanceof Map<?, ?> map)) return Map.of();
     return Map.copyOf(map);
+  }
+
+  private static void emitMemoServCommand(ChatDockable chat, String command) throws Exception {
+    Field panel = ChatDockable.class.getDeclaredField("memoServPanel");
+    panel.setAccessible(true);
+    Method emit = MemoServPanel.class.getDeclaredMethod("emitMemoServCommand", String.class);
+    emit.setAccessible(true);
+    emit.invoke(panel.get(chat), command);
   }
 
   @FunctionalInterface

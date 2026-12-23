@@ -24,6 +24,7 @@ import cafe.woden.ircclient.testutil.SwingComponentSnapshotSupport;
 import cafe.woden.ircclient.ui.WrapTextPane;
 import cafe.woden.ircclient.ui.chat.render.ChatRichTextRenderer;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
+import io.reactivex.rxjava3.core.Single;
 import java.awt.geom.Rectangle2D;
 import java.time.Instant;
 import java.util.List;
@@ -131,6 +132,11 @@ class QuasselHistoryTranscriptFunctionalTest {
         Map.of());
   }
 
+  /** The transcript is what these tests assert on, so batches are never reported as persisted. */
+  private static ChatHistoryIngestionPort neverPersistingIngestionPort() {
+    return (serverId, targetHint, batchId, entries) -> Single.never();
+  }
+
   private static void onEdt(ThrowingRunnable action) throws Exception {
     SwingUtilities.invokeAndWait(
         () -> {
@@ -172,7 +178,7 @@ class QuasselHistoryTranscriptFunctionalTest {
       history =
           new MediatorHistoryIngestOrchestrator(
               mock(UiPort.class),
-              mock(ChatHistoryIngestionPort.class),
+              neverPersistingIngestionPort(),
               mock(ChatHistoryIngestEventsPort.class),
               mock(ChatHistoryBatchEventsPort.class),
               mock(ZncPlaybackEventsPort.class),

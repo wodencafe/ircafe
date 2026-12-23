@@ -8,10 +8,9 @@ import cafe.woden.ircclient.config.api.NotificationRule;
 import cafe.woden.ircclient.notifications.api.NotificationTextRuleAdapters;
 import cafe.woden.ircclient.notify.api.text.NotificationTextMatch;
 import cafe.woden.ircclient.notify.api.text.NotificationTextRuleMatcher;
+import io.reactivex.rxjava3.disposables.Disposable;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Objects;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -36,7 +35,7 @@ public class NotificationRuleMatcher implements NotificationRuleMatcherPort {
   private static final Logger log = LoggerFactory.getLogger(NotificationRuleMatcher.class);
 
   private final UiSettingsPort uiSettingsPort;
-  private final PropertyChangeListener settingsListener = this::onSettingsChanged;
+  private Disposable settingsSubscription;
 
   private volatile NotificationTextRuleMatcher compiled;
 
@@ -47,12 +46,14 @@ public class NotificationRuleMatcher implements NotificationRuleMatcherPort {
 
   @PostConstruct
   public void start() {
-    uiSettingsPort.addListener(settingsListener);
+    settingsSubscription = uiSettingsPort.onChange(this::onSettingsChanged);
   }
 
   @PreDestroy
   public void stop() {
-    uiSettingsPort.removeListener(settingsListener);
+    if (settingsSubscription != null) {
+      settingsSubscription.dispose();
+    }
   }
 
   /** Returns all rule matches for the given message. At most one match is returned per rule. */
@@ -61,9 +62,9 @@ public class NotificationRuleMatcher implements NotificationRuleMatcherPort {
     return compiled.matchAll(message).stream().map(NotificationRuleMatcher::toAppMatch).toList();
   }
 
-  private void onSettingsChanged(PropertyChangeEvent ev) {
+  private void onSettingsChanged(UiSettingsSnapshot settings) {
     try {
-      this.compiled = compile(uiSettingsPort.get());
+      this.compiled = compile(settings);
     } catch (Exception e) {
       // Don't let a bad rule list take down the app; keep last known good.
       log.warn("Failed to refresh notification rule matcher; keeping previous compiled rules.", e);

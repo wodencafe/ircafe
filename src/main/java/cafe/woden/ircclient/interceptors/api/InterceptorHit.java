@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.interceptors;
+package cafe.woden.ircclient.interceptors.api;
 
 import java.time.Instant;
 import java.util.Objects;

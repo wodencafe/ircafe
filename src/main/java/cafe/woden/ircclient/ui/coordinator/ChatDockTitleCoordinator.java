@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.coordinator;
 
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -20,7 +20,7 @@ public final class ChatDockTitleCoordinator {
 
   private final Component dockComponent;
   private final Supplier<TargetRef> activeTargetSupplier;
-  private final InterceptorStore interceptorStore;
+  private final InterceptorStorePort interceptorStore;
   private final Supplier<String> dockNameSupplier;
   private final Consumer<String> dockNameSetter;
   private final Consumer<Runnable> laterInvoker;
@@ -29,7 +29,7 @@ public final class ChatDockTitleCoordinator {
   public ChatDockTitleCoordinator(
       Component dockComponent,
       Supplier<TargetRef> activeTargetSupplier,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       Supplier<String> dockNameSupplier,
       Consumer<String> dockNameSetter,
       Consumer<Runnable> laterInvoker) {
@@ -46,7 +46,7 @@ public final class ChatDockTitleCoordinator {
   public ChatDockTitleCoordinator(
       Component dockComponent,
       Supplier<TargetRef> activeTargetSupplier,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       Supplier<String> dockNameSupplier,
       Consumer<String> dockNameSetter,
       Consumer<Runnable> laterInvoker,

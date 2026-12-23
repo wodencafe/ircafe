@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /** Runtime catalog for built-in and installed outbound IRCv3 command providers. */
 @Component
 @InfrastructureLayer
-public final class Ircv3OutboundCommandRuntimeCatalog {
+public final class Ircv3OutboundCommandRuntimeCatalog implements Ircv3OutboundCommandPort {
 
   private final Ircv3RuntimeProviderSupport.OperationIndex<
           Ircv3OutboundCommandOperation, Ircv3OutboundCommandProvider>
@@ -52,14 +52,17 @@ public final class Ircv3OutboundCommandRuntimeCatalog {
         Ircv3RuntimeProviderSupport.copyRequired(providers));
   }
 
+  @Override
   public List<String> providerIds() {
     return providers.providerIds();
   }
 
+  @Override
   public boolean supports(Ircv3OutboundCommandOperation operation) {
     return providers.supports(operation);
   }
 
+  @Override
   public List<String> build(
       Ircv3OutboundCommandOperation operation, Ircv3OutboundCommandRequest request) {
     if (operation == null || request == null) {
@@ -83,6 +86,7 @@ public final class Ircv3OutboundCommandRuntimeCatalog {
     return List.copyOf(lines);
   }
 
+  @Override
   public String buildSingle(
       Ircv3OutboundCommandOperation operation, Ircv3OutboundCommandRequest request) {
     List<String> lines = build(operation, request);

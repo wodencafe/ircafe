@@ -17,23 +17,26 @@ import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiEventPort;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.api.UiSettingsPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.InboundMessageDeduplicator;
 import cafe.woden.ircclient.app.core.IrcMediator;
-import cafe.woden.ircclient.app.core.MediatorAlertNotificationHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
 import cafe.woden.ircclient.app.core.MediatorConnectivityLifecycleOrchestrator;
+import cafe.woden.ircclient.app.core.MediatorCtcpRequestEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInboundEventPreparationService;
+import cafe.woden.ircclient.app.core.MediatorInboundTextAlerts;
 import cafe.woden.ircclient.app.core.MediatorInboundTextEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInviteEventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3EventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
+import cafe.woden.ircclient.app.core.MediatorMemoServObserver;
+import cafe.woden.ircclient.app.core.MediatorNoticeRenderer;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
-import cafe.woden.ircclient.app.core.MediatorPendingEchoFailureHandler;
+import cafe.woden.ircclient.app.core.MediatorPendingEchoResolver;
 import cafe.woden.ircclient.app.core.MediatorRosterStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorServerStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorTargetUiSupport;
@@ -404,19 +407,30 @@ class MemoServPanelContainerFunctionalTest {
         new MediatorInboundTextEventHandler(
             mock(IrcNegotiatedFeaturePort.class),
             ircv3Runtime.messageMutation(),
-            ircv3Runtime.messageId(),
+            new InboundMessageDeduplicator(
+                ircv3Runtime.messageId(),
+                ircv3Runtime.messageMutation(),
+                mock(ApplicationEventPublisher.class)),
             ui,
             targetCoordinator,
             mock(cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService.class),
-            pendingEchoState,
+            new MediatorPendingEchoResolver(ui, pendingEchoState, targetUiSupport),
             mock(OutboundDccCommandService.class),
-            mock(TrayNotificationsPort.class),
-            mock(UiSettingsPort.class),
-            mock(IrcEventNotifierPort.class),
-            mock(ApplicationEventPublisher.class),
-            mock(CtcpRoutingPort.class),
-            preparationService,
-            mock(MessageTranslationDispatcher.class));
+            new MediatorMemoServObserver(ui, targetCoordinator),
+            new MediatorNoticeRenderer(
+                ui,
+                targetCoordinator,
+                mock(CtcpRoutingPort.class),
+                preparationService,
+                targetUiSupport),
+            mock(MessageTranslationDispatcher.class),
+            targetUiSupport,
+            new MediatorInboundTextAlerts(
+                ui,
+                mock(TrayNotificationsPort.class),
+                mock(IrcEventNotifierPort.class),
+                targetUiSupport,
+                notificationSupport));
 
     IrcMediator mediator =
         new IrcMediator(
@@ -432,17 +446,14 @@ class MemoServPanelContainerFunctionalTest {
             mock(MediatorRosterStatusEventHandler.class),
             mock(MediatorIrcv3PresenceEventHandler.class),
             mock(MediatorIrcv3EventHandler.class),
-            mock(MediatorAlertNotificationHandler.class),
             mock(MediatorChannelStateEventHandler.class),
             mock(MediatorOutboundUiActionHandler.class),
-            notificationSupport,
-            mock(MediatorPendingEchoFailureHandler.class),
-            targetUiSupport,
             mock(MediatorConnectionSubscriptionBinder.class),
             mock(MediatorUiSubscriptionBinder.class),
             targetCoordinator,
             preparationService,
-            inboundTextHandler);
+            inboundTextHandler,
+            mock(MediatorCtcpRequestEventHandler.class));
     mediator.start();
     return new MediatorFixture(mediator);
   }

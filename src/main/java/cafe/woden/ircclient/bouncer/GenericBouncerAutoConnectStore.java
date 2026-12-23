@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.bouncer;
 
+import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import java.util.Objects;
 import org.jmolecules.architecture.layered.ApplicationLayer;
@@ -25,6 +26,11 @@ public class GenericBouncerAutoConnectStore extends AbstractBouncerAutoConnectSt
     this.networkKeyNormalizer =
         Objects.requireNonNull(networkKeyNormalizer, "networkKeyNormalizer");
     initialize(runtimeConfig.readGenericBouncerAutoConnectRules());
+  }
+
+  @Override
+  public String backendId() {
+    return BuiltInBouncerBackendIds.GENERIC;
   }
 
   @Override

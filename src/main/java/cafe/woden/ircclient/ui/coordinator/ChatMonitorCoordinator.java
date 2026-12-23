@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.coordinator;
 
+import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.monitor.MonitorListService;
 import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.monitor.MonitorPanel;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -19,24 +19,25 @@ import javax.swing.SwingUtilities;
 public final class ChatMonitorCoordinator {
 
   private final MonitorPanel monitorPanel;
-  private final MonitorListService monitorListService;
+  private final MonitorRosterPort monitorRoster;
   private final Supplier<TargetRef> activeTargetSupplier;
   private final Map<String, Map<String, Boolean>> privateMessageOnlineByServer = new HashMap<>();
 
   public ChatMonitorCoordinator(
       MonitorPanel monitorPanel,
-      MonitorListService monitorListService,
+      MonitorRosterPort monitorRoster,
       Supplier<TargetRef> activeTargetSupplier) {
     this.monitorPanel = Objects.requireNonNull(monitorPanel, "monitorPanel");
-    this.monitorListService = Objects.requireNonNull(monitorListService, "monitorListService");
+    this.monitorRoster = Objects.requireNonNull(monitorRoster, "monitorRoster");
     this.activeTargetSupplier =
         Objects.requireNonNull(activeTargetSupplier, "activeTargetSupplier");
+    monitorPanel.setNickInputParser(monitorRoster::parseNickInput);
   }
 
   public void bind(CompositeDisposable disposables) {
     Objects.requireNonNull(disposables, "disposables");
     disposables.add(
-        monitorListService
+        monitorRoster
             .changes()
             .subscribe(
                 change -> {
@@ -80,7 +81,7 @@ public final class ChatMonitorCoordinator {
       return;
     }
 
-    java.util.List<String> nicks = monitorListService.listNicks(sid);
+    java.util.List<String> nicks = monitorRoster.listNicks(sid);
     Map<String, Boolean> onlineByNick = privateMessageOnlineByServer.get(sid);
 
     ArrayList<MonitorPanel.Row> rows = new ArrayList<>(nicks.size());

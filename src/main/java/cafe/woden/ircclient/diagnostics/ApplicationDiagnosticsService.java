@@ -1,6 +1,8 @@
 package cafe.woden.ircclient.diagnostics;
 
 import cafe.woden.ircclient.app.api.UiPort;
+import cafe.woden.ircclient.diagnostics.api.ApplicationDiagnosticsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.FlowableProcessor;
@@ -27,7 +29,7 @@ import org.springframework.stereotype.Component;
 /** Routes non-IRC application diagnostics into dedicated application buffers. */
 @Component
 @ApplicationLayer
-public class ApplicationDiagnosticsService {
+public class ApplicationDiagnosticsService implements ApplicationDiagnosticsPort {
   private static final Logger log = LoggerFactory.getLogger(ApplicationDiagnosticsService.class);
   private static final int MAX_STACK_LINES = 20;
   private static final int MAX_CAUSE_DEPTH = 4;
@@ -51,6 +53,10 @@ public class ApplicationDiagnosticsService {
   private long jhiccupChangeSeq;
   private volatile Thread.UncaughtExceptionHandler previousDefaultHandler;
 
+  /**
+   * The UI is resolved on first use: it shows this service's diagnostics, so the two need each
+   * other, and uncaught errors must be captured before the UI exists.
+   */
   public ApplicationDiagnosticsService(@Lazy UiPort ui) {
     this.ui = ui;
   }
@@ -93,42 +99,51 @@ public class ApplicationDiagnosticsService {
     ui.enqueueStatusNotice(message, TargetRef.applicationAssertjSwing());
   }
 
+  @Override
   public synchronized List<RuntimeDiagnosticEvent> recentAssertjSwingEvents(int limit) {
     return recentEvents(assertjSwingEvents, limit);
   }
 
+  @Override
   public synchronized List<RuntimeDiagnosticEvent> recentUnhandledErrorEvents(int limit) {
     return recentEvents(unhandledErrorEvents, limit);
   }
 
+  @Override
   public synchronized List<RuntimeDiagnosticEvent> recentJhiccupEvents(int limit) {
     return recentEvents(jhiccupEvents, limit);
   }
 
+  @Override
   public Flowable<Long> unhandledErrorChangeStream() {
     return unhandledErrorChangeSignals.onBackpressureLatest();
   }
 
+  @Override
   public Flowable<Long> assertjSwingChangeStream() {
     return assertjSwingChangeSignals.onBackpressureLatest();
   }
 
+  @Override
   public Flowable<Long> jhiccupChangeStream() {
     return jhiccupChangeSignals.onBackpressureLatest();
   }
 
+  @Override
   public synchronized void clearAssertjSwingEvents() {
     if (assertjSwingEvents.isEmpty()) return;
     assertjSwingEvents.clear();
     emitAssertjSwingChangeLocked();
   }
 
+  @Override
   public synchronized void clearUnhandledErrorEvents() {
     if (unhandledErrorEvents.isEmpty()) return;
     unhandledErrorEvents.clear();
     emitUnhandledErrorChangeLocked();
   }
 
+  @Override
   public synchronized void clearJhiccupEvents() {
     if (jhiccupEvents.isEmpty()) return;
     jhiccupEvents.clear();

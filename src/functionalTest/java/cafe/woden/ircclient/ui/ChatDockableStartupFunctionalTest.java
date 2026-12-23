@@ -29,7 +29,7 @@ class ChatDockableStartupFunctionalTest {
     assumeFalse(GraphicsEnvironment.isHeadless(), "requires a desktop or xvfb-run");
     String originalLaf = UIManager.getLookAndFeel().getClass().getName();
     ThemeManager themes =
-        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null, null);
+        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
     AtomicReference<ChatDockableWiringSmokeTest.Fixture> fixture = new AtomicReference<>();
     AtomicReference<JFrame> window = new AtomicReference<>();
     try {

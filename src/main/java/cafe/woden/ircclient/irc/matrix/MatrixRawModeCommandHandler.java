@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.matrix;
 import static cafe.woden.ircclient.irc.backend.IrcBackendValidationMessages.SERVER_ID_BLANK;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
 import cafe.woden.ircclient.irc.backend.BackendNotAvailableException;
@@ -34,7 +34,7 @@ final class MatrixRawModeCommandHandler {
     void rememberJoinedAlias(String roomAlias, String roomId);
   }
 
-  @NonNull private final ServerCatalog serverCatalog;
+  @NonNull private final ServerCatalogPort serverCatalog;
   @NonNull private final MatrixRoomMembershipClient roomMembershipClient;
   @NonNull private final MatrixRoomStateClient roomStateClient;
   @NonNull private final MatrixRoomDirectoryClient roomDirectoryClient;

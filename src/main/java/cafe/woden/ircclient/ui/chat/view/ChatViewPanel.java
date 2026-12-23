@@ -35,12 +35,11 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -85,7 +84,7 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
 
   private final ChatTranscriptContextMenuDecorator transcriptMenu;
 
-  private final PropertyChangeListener settingsListener = this::onSettingsChanged;
+  private final Consumer<UiSettings> settingsListener = this::applySettings;
 
   protected ChatViewPanel(UiSettingsBus settingsBus) {
     super(new BorderLayout());
@@ -246,14 +245,6 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
             onTranslateMessage);
       }
     } catch (Exception ignored) {
-    }
-  }
-
-  private void onSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
-    Object o = evt.getNewValue();
-    if (o instanceof UiSettings s) {
-      applySettings(s);
     }
   }
 

@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.tray;
 
-import cafe.woden.ircclient.app.ApplicationShutdownCoordinator;
+import cafe.woden.ircclient.app.api.ApplicationShutdownPort;
 import cafe.woden.ircclient.config.api.TrayCloseHintRuntimeConfigPort;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -30,7 +30,7 @@ public class TrayService {
   private final UiSettingsBus settingsBus;
   private final ObjectProvider<MainFrame> frameProvider;
   private final ObjectProvider<TrayNotificationService> trayNotificationServiceProvider;
-  private final ApplicationShutdownCoordinator shutdownCoordinator;
+  private final ApplicationShutdownPort shutdownCoordinator;
   private final TrayCloseHintRuntimeConfigPort runtimeConfig;
 
   private final AtomicBoolean installed = new AtomicBoolean(false);
@@ -46,7 +46,7 @@ public class TrayService {
       UiSettingsBus settingsBus,
       ObjectProvider<MainFrame> frameProvider,
       ObjectProvider<TrayNotificationService> trayNotificationServiceProvider,
-      ApplicationShutdownCoordinator shutdownCoordinator,
+      ApplicationShutdownPort shutdownCoordinator,
       TrayCloseHintRuntimeConfigPort runtimeConfig) {
     this.settingsBus = settingsBus;
     this.frameProvider = frameProvider;

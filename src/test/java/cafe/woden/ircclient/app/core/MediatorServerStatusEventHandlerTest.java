@@ -26,13 +26,15 @@ import org.junit.jupiter.api.Test;
 
 class MediatorServerStatusEventHandlerTest {
 
+  private final MediatorNotificationSupport notificationSupport =
+      mock(MediatorNotificationSupport.class);
+
   @Test
   void serverUserModeReplyUpdatesUiModeSnapshot() {
     UiPort ui = mock(UiPort.class);
     MediatorServerStatusEventHandler handler = newHandler(null, ui);
 
     handler.handleServerResponseLineEvent(
-        callbacks(),
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(Instant.EPOCH, 221, "+g", ":irc.example 221 agarose :+g"));
@@ -48,7 +50,6 @@ class MediatorServerStatusEventHandlerTest {
     MediatorServerStatusEventHandler handler = newHandler(irc, ui);
 
     handler.handleServerResponseLineEvent(
-        callbacks(),
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(Instant.EPOCH, 0, "+i", ":agarose MODE agarose :+i"));
@@ -64,7 +65,6 @@ class MediatorServerStatusEventHandlerTest {
     MediatorServerStatusEventHandler handler = newHandler(irc, ui);
 
     handler.handleServerResponseLineEvent(
-        callbacks(),
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(Instant.EPOCH, 0, "+i", ":alice MODE alice :+i"));
@@ -75,11 +75,9 @@ class MediatorServerStatusEventHandlerTest {
   @Test
   void namesReplyContainingKlineNickDoesNotNotifyServerRestriction() {
     UiPort ui = mock(UiPort.class);
-    MediatorServerStatusEventHandler.Callbacks callbacks = callbacks();
     MediatorServerStatusEventHandler handler = newHandler(null, ui);
 
     handler.handleServerResponseLineEvent(
-        callbacks,
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(
@@ -88,17 +86,15 @@ class MediatorServerStatusEventHandlerTest {
             "hostghost @kline Teto",
             ":irc.example 353 agarose = #ircafe :hostghost @kline Teto"));
 
-    verify(callbacks, never()).notifyIrcEvent(any(), any(), any(), any(), any(), any());
+    verify(notificationSupport, never()).notifyIrcEvent(any(), any(), any(), any(), any(), any());
   }
 
   @Test
   void explicitServerRestrictionNumericNotifiesServerRestriction() {
     UiPort ui = mock(UiPort.class);
-    MediatorServerStatusEventHandler.Callbacks callbacks = callbacks();
     MediatorServerStatusEventHandler handler = newHandler(null, ui);
 
     handler.handleServerResponseLineEvent(
-        callbacks,
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(
@@ -107,7 +103,7 @@ class MediatorServerStatusEventHandlerTest {
             "You are banned from this server",
             ":irc.example 465 agarose :You are banned from this server"));
 
-    verify(callbacks)
+    verify(notificationSupport)
         .notifyIrcEvent(
             eq(IrcEventNotificationRule.EventType.YOU_KLINED),
             eq("libera"),
@@ -152,7 +148,6 @@ class MediatorServerStatusEventHandlerTest {
     routingState.remember("libera", "mode-1", channel, "MODE #ircafe +q trouble", startedAt);
 
     handler.handleServerResponseLineEvent(
-        callbacks(),
         "libera",
         new TargetRef("libera", "status"),
         new IrcEvent.ServerResponseLine(
@@ -175,12 +170,11 @@ class MediatorServerStatusEventHandlerTest {
     assertTrue(routingState.collectTimedOut(Duration.ofNanos(1), 1).isEmpty());
   }
 
-  private static MediatorServerStatusEventHandler newHandler(
-      IrcMediatorInteractionPort irc, UiPort ui) {
+  private MediatorServerStatusEventHandler newHandler(IrcMediatorInteractionPort irc, UiPort ui) {
     return newHandler(irc, ui, null);
   }
 
-  private static MediatorServerStatusEventHandler newHandler(
+  private MediatorServerStatusEventHandler newHandler(
       IrcMediatorInteractionPort irc,
       UiPort ui,
       LabeledResponseRoutingState labeledResponseRoutingState) {
@@ -194,11 +188,9 @@ class MediatorServerStatusEventHandlerTest {
         null,
         null,
         null,
-        Ircv3RuntimeTestFixtures.labeledResponse());
-  }
-
-  private static MediatorServerStatusEventHandler.Callbacks callbacks() {
-    return mock(MediatorServerStatusEventHandler.Callbacks.class);
+        Ircv3RuntimeTestFixtures.labeledResponse(),
+        mock(MediatorTargetUiSupport.class),
+        notificationSupport);
   }
 
   private static void verifyNoInteractionsBeyondStatusRendering(UiPort ui) {

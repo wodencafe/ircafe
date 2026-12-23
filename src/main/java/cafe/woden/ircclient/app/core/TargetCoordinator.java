@@ -8,16 +8,16 @@ import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import cafe.woden.ircclient.config.api.ServerTreeChannelStateConfigPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
 import cafe.woden.ircclient.irc.IrcEvent;
-import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcTargetMembershipPort;
+import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
+import cafe.woden.ircclient.irc.port.IrcUserhostQueryPort;
 import cafe.woden.ircclient.irc.roster.UserListPort;
-import cafe.woden.ircclient.irc.roster.UserhostQueryService;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
@@ -59,14 +59,14 @@ public class TargetCoordinator implements ActiveTargetPort {
   @Qualifier("ircClientService")
   private final IrcBouncerPlaybackPort bouncerPlayback;
 
-  @NonNull private final ServerRegistry serverRegistry;
+  @NonNull private final ServerRegistryPort serverRegistry;
   @NonNull private final IrcSessionRuntimeConfigPort runtimeConfig;
   @NonNull private final ServerTreeChannelStateConfigPort channelStateConfig;
   @NonNull private final ConnectionCoordinator connectionCoordinator;
   @NonNull private final IgnoreListQueryPort ignoreList;
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
-  @NonNull private final UserhostQueryService userhostQueryService;
-  @NonNull private final UserInfoEnrichmentService userInfoEnrichmentService;
+  @NonNull private final IrcUserhostQueryPort userhostQueryService;
+  @NonNull private final IrcUserInfoEnrichmentPort userInfoEnrichmentService;
   @NonNull private final TargetChatHistoryPort targetChatHistoryPort;
   @NonNull private final TargetLogMaintenancePort targetLogMaintenancePort;
 
@@ -99,12 +99,12 @@ public class TargetCoordinator implements ActiveTargetPort {
       UserListPort userListStore,
       IrcTargetMembershipPort targetMembership,
       IrcBouncerPlaybackPort bouncerPlayback,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ConnectionCoordinator connectionCoordinator,
       IgnoreListQueryPort ignoreList,
-      UserhostQueryService userhostQueryService,
-      UserInfoEnrichmentService userInfoEnrichmentService,
+      IrcUserhostQueryPort userhostQueryService,
+      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
       TargetChatHistoryPort targetChatHistoryPort,
       TargetLogMaintenancePort targetLogMaintenancePort,
       ExecutorService maintenanceExec,
@@ -134,13 +134,13 @@ public class TargetCoordinator implements ActiveTargetPort {
       UserListPort userListStore,
       @Qualifier("ircTargetMembershipPort") IrcTargetMembershipPort targetMembership,
       @Qualifier("ircClientService") IrcBouncerPlaybackPort bouncerPlayback,
-      ServerRegistry serverRegistry,
+      ServerRegistryPort serverRegistry,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ServerTreeChannelStateConfigPort channelStateConfig,
       ConnectionCoordinator connectionCoordinator,
       IgnoreListQueryPort ignoreList,
-      UserhostQueryService userhostQueryService,
-      UserInfoEnrichmentService userInfoEnrichmentService,
+      IrcUserhostQueryPort userhostQueryService,
+      IrcUserInfoEnrichmentPort userInfoEnrichmentService,
       TargetChatHistoryPort targetChatHistoryPort,
       TargetLogMaintenancePort targetLogMaintenancePort,
       @Qualifier(ExecutorConfig.TARGET_COORDINATOR_MAINTENANCE_EXECUTOR)
@@ -1108,7 +1108,7 @@ public class TargetCoordinator implements ActiveTargetPort {
   }
 
   /**
-   * This is deliberately conservative and relies on {@link UserhostQueryService} for anti-flood
+   * This is deliberately conservative and relies on {@link IrcUserhostQueryPort} for anti-flood
    * behavior.
    */
   private void maybeRequestMissingHostmasks(String serverId, List<IrcEvent.NickInfo> nicks) {

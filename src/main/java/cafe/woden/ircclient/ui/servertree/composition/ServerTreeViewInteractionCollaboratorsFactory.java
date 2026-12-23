@@ -1,11 +1,11 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
-import cafe.woden.ircclient.bouncer.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -280,7 +280,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     return choice == JOptionPane.YES_OPTION;
   }
 
-  private static Optional<ServerEntry> serverEntry(ServerCatalog serverCatalog, String serverId) {
+  private static Optional<ServerEntry> serverEntry(
+      ServerCatalogPort serverCatalog, String serverId) {
     return serverCatalog == null ? Optional.empty() : serverCatalog.findEntry(serverId);
   }
 
@@ -482,7 +483,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
   }
 
   private static InterceptorDefinition interceptorDefinition(
-      InterceptorStore interceptorStore, TargetRef target) {
+      InterceptorStorePort interceptorStore, TargetRef target) {
     if (interceptorStore == null || target == null || !target.isInterceptor()) return null;
     String serverId = InterceptorScope.scopedServerIdForTarget(target);
     String interceptorId = Objects.toString(target.interceptorId(), "").trim();
@@ -509,12 +510,12 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId,
       Supplier<Boolean> isApplicationJfrActive,
       ServerTreeServerActionOverlay serverActionOverlay,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       Supplier<Action> moveNodeUpAction,
       Supplier<Action> moveNodeDownAction,
       java.util.function.Consumer<String> openServerInfoDialog,
       ServerTreeRequestEmitter requestEmitter,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       ServerTreeInterceptorActions interceptorActions,
       ServerTreeInterceptorActions.Context interceptorActionsContext,
       ServerDialogs serverDialogs,

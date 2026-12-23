@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 /** Validates runtime-provider MONITOR commands before application transport writes. */
 @Component
 @InfrastructureLayer
-public final class Ircv3MonitorCommandRuntimeSupport {
+public final class Ircv3MonitorCommandRuntimeSupport implements Ircv3MonitorCommandPort {
 
   private static final int MAX_RAW_LINE_LENGTH = 4096;
 
@@ -23,22 +23,27 @@ public final class Ircv3MonitorCommandRuntimeSupport {
     this.catalog = Objects.requireNonNull(catalog, "catalog");
   }
 
+  @Override
   public String listCommand() {
     return buildSingle(Ircv3OutboundCommandOperation.MONITOR_LIST);
   }
 
+  @Override
   public String statusCommand() {
     return buildSingle(Ircv3OutboundCommandOperation.MONITOR_STATUS);
   }
 
+  @Override
   public String clearCommand() {
     return buildSingle(Ircv3OutboundCommandOperation.MONITOR_CLEAR);
   }
 
+  @Override
   public List<String> addCommands(List<String> nicks, int negotiatedLimit) {
     return buildModification(Ircv3OutboundCommandOperation.MONITOR_ADD, nicks, negotiatedLimit);
   }
 
+  @Override
   public List<String> removeCommands(List<String> nicks, int negotiatedLimit) {
     return buildModification(Ircv3OutboundCommandOperation.MONITOR_REMOVE, nicks, negotiatedLimit);
   }

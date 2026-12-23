@@ -4,10 +4,12 @@ import cafe.woden.ircclient.model.TargetRef;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for explicit CHATHISTORY request routing. */
 @ApplicationLayer
+@SecondaryPort
 public interface ChatHistoryRequestRoutingPort {
 
   enum QueryMode {

@@ -7,7 +7,7 @@ import cafe.woden.ircclient.app.api.TargetChatHistoryPort;
 import cafe.woden.ircclient.app.api.ZncPlaybackEventsPort;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
 import cafe.woden.ircclient.model.TargetRef;
-import java.util.function.Consumer;
+import io.reactivex.rxjava3.core.Single;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
@@ -36,34 +36,22 @@ public class LoggingAppHistoryPortsAdapter
   @NonNull private final ChatHistoryService historyService;
 
   @Override
-  public void ingestAsync(
+  public Single<IngestResult> ingest(
       String serverId,
       String targetHint,
       String batchId,
-      java.util.List<ChatHistoryEntry> entries,
-      Consumer<IngestResult> callback) {
-    ingestor.ingestAsync(
-        serverId,
-        targetHint,
-        batchId,
-        entries,
-        result -> {
-          if (callback == null) {
-            return;
-          }
-          if (result == null) {
-            callback.accept(null);
-            return;
-          }
-          callback.accept(
-              new IngestResult(
-                  result.enabled(),
-                  result.message(),
-                  result.total(),
-                  result.inserted(),
-                  result.earliestInsertedEpochMs(),
-                  result.latestInsertedEpochMs()));
-        });
+      java.util.List<ChatHistoryEntry> entries) {
+    return ingestor
+        .ingest(serverId, targetHint, batchId, entries)
+        .map(
+            result ->
+                new IngestResult(
+                    result.enabled(),
+                    result.message(),
+                    result.total(),
+                    result.inserted(),
+                    result.earliestInsertedEpochMs(),
+                    result.latestInsertedEpochMs()));
   }
 
   @Override

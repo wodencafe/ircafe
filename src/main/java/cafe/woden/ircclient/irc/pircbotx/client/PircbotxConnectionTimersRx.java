@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.pircbotx.client;
 
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.irc.*;
 import cafe.woden.ircclient.irc.backend.*;
 import cafe.woden.ircclient.irc.ircv3.*;
@@ -42,7 +42,7 @@ import org.springframework.stereotype.Component;
 final class PircbotxConnectionTimersRx {
   private static final Logger log = LoggerFactory.getLogger(PircbotxConnectionTimersRx.class);
 
-  private final ServerCatalog serverCatalog;
+  private final ServerCatalogPort serverCatalog;
   private final IrcProperties.Reconnect reconnectPolicy;
   private final IrcProperties.Heartbeat heartbeatPolicy;
 
@@ -57,7 +57,7 @@ final class PircbotxConnectionTimersRx {
 
   PircbotxConnectionTimersRx(
       IrcProperties props,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       @Qualifier(ExecutorConfig.PIRCBOTX_HEARTBEAT_SCHEDULER)
           ScheduledExecutorService heartbeatExec,
       @Qualifier(ExecutorConfig.PIRCBOTX_RECONNECT_SCHEDULER)

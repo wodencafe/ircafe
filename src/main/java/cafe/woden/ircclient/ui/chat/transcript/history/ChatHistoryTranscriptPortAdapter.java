@@ -1,7 +1,6 @@
 package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
@@ -19,7 +18,7 @@ import org.springframework.stereotype.Component;
 @SecondaryAdapter
 @InterfaceLayer
 @Lazy
-public class ChatHistoryTranscriptPortAdapter implements ChatHistoryTranscriptPort {
+public class ChatHistoryTranscriptPortAdapter implements HistoryReplayTranscript {
 
   private final ChatHistoryTranscriptAdapters adapters;
 
@@ -183,79 +182,6 @@ public class ChatHistoryTranscriptPortAdapter implements ChatHistoryTranscriptPo
   }
 
   @Override
-  public void appendChatFromHistory(
-      TargetRef ref, String from, String text, boolean outgoingLocalEcho, long tsEpochMs) {
-    append().appendChat(ref, from, text, outgoingLocalEcho, tsEpochMs);
-  }
-
-  @Override
-  public void appendChatFromHistory(
-      TargetRef ref,
-      String from,
-      String text,
-      boolean outgoingLocalEcho,
-      long tsEpochMs,
-      String messageId,
-      Map<String, String> ircv3Tags) {
-    append().appendChat(ref, from, text, outgoingLocalEcho, tsEpochMs, messageId, ircv3Tags);
-  }
-
-  @Override
-  public void appendActionFromHistory(
-      TargetRef ref, String from, String text, boolean outgoingLocalEcho, long tsEpochMs) {
-    append().appendAction(ref, from, text, outgoingLocalEcho, tsEpochMs);
-  }
-
-  @Override
-  public void appendActionFromHistory(
-      TargetRef ref,
-      String from,
-      String text,
-      boolean outgoingLocalEcho,
-      long tsEpochMs,
-      String messageId,
-      Map<String, String> ircv3Tags) {
-    append().appendAction(ref, from, text, outgoingLocalEcho, tsEpochMs, messageId, ircv3Tags);
-  }
-
-  @Override
-  public void appendNoticeFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-    append().appendNotice(ref, from, text, tsEpochMs);
-  }
-
-  @Override
-  public void appendNoticeFromHistory(
-      TargetRef ref,
-      String from,
-      String text,
-      long tsEpochMs,
-      String messageId,
-      Map<String, String> ircv3Tags) {
-    append().appendNotice(ref, from, text, tsEpochMs, messageId, ircv3Tags);
-  }
-
-  @Override
-  public void appendStatusFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-    append().appendStatus(ref, from, text, tsEpochMs);
-  }
-
-  @Override
-  public void appendErrorFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-    append().appendError(ref, from, text, tsEpochMs);
-  }
-
-  @Override
-  public void appendPresenceFromHistory(TargetRef ref, String text, long tsEpochMs) {
-    append().appendPresence(ref, text, tsEpochMs);
-  }
-
-  @Override
-  public void appendSpoilerChatFromHistory(
-      TargetRef ref, String from, String text, long tsEpochMs) {
-    append().appendSpoilerChat(ref, from, text, tsEpochMs);
-  }
-
-  @Override
   public int chatHistoryInitialLoadLines() {
     return settings().initialLoadLines();
   }
@@ -263,11 +189,6 @@ public class ChatHistoryTranscriptPortAdapter implements ChatHistoryTranscriptPo
   @Override
   public int chatHistoryPageSize() {
     return settings().pageSize();
-  }
-
-  @Override
-  public int chatHistoryAutoLoadWheelDebounceMs() {
-    return settings().autoLoadWheelDebounceMs();
   }
 
   @Override
@@ -322,10 +243,6 @@ public class ChatHistoryTranscriptPortAdapter implements ChatHistoryTranscriptPo
   }
 
   private ChatHistoryTranscriptInsertAdapter insert() {
-    return adapters.messages().insert();
-  }
-
-  private ChatHistoryTranscriptAppendAdapter append() {
-    return adapters.messages().append();
+    return adapters.insert();
   }
 }

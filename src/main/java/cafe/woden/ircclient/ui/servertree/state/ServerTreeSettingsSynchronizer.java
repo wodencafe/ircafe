@@ -1,8 +1,9 @@
 package cafe.woden.ircclient.ui.servertree.state;
 
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTypingIndicatorStyle;
+import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.awt.Color;
 import java.beans.PropertyChangeListener;
@@ -18,7 +19,7 @@ public final class ServerTreeSettingsSynchronizer {
   public interface Context {
     UiSettingsBus settingsBus();
 
-    JfrRuntimeEventsService jfrRuntimeEventsService();
+    JfrRuntimeEventsPort jfrRuntimeEventsService();
 
     UiSettingsRuntimeConfigPort runtimeConfig();
 
@@ -45,7 +46,7 @@ public final class ServerTreeSettingsSynchronizer {
 
   public static Context context(
       UiSettingsBus settingsBus,
-      JfrRuntimeEventsService jfrRuntimeEventsService,
+      JfrRuntimeEventsPort jfrRuntimeEventsService,
       UiSettingsRuntimeConfigPort runtimeConfig,
       Supplier<Boolean> typingIndicatorsTreeEnabled,
       Consumer<Boolean> setTypingIndicatorsTreeEnabled,
@@ -75,7 +76,7 @@ public final class ServerTreeSettingsSynchronizer {
       }
 
       @Override
-      public JfrRuntimeEventsService jfrRuntimeEventsService() {
+      public JfrRuntimeEventsPort jfrRuntimeEventsService() {
         return jfrRuntimeEventsService;
       }
 
@@ -142,7 +143,7 @@ public final class ServerTreeSettingsSynchronizer {
   private final Context context;
   private final int defaultBadgeScalePercent;
 
-  private PropertyChangeListener settingsListener;
+  private Consumer<UiSettings> settingsListener;
   private PropertyChangeListener jfrStateListener;
 
   public ServerTreeSettingsSynchronizer(Context context, int defaultBadgeScalePercent) {
@@ -162,8 +163,7 @@ public final class ServerTreeSettingsSynchronizer {
     UiSettingsBus settingsBus = context.settingsBus();
     if (settingsBus != null) {
       settingsListener =
-          event -> {
-            if (!UiSettingsBus.PROP_UI_SETTINGS.equals(event.getPropertyName())) return;
+          settings -> {
             syncTypingTreeEnabledFromSettings(true);
             syncTypingIndicatorStyleFromSettings();
             syncUnreadBadgeScaleFromRuntimeConfig();
@@ -174,11 +174,11 @@ public final class ServerTreeSettingsSynchronizer {
       settingsBus.addListener(settingsListener);
     }
 
-    JfrRuntimeEventsService jfrRuntimeEventsService = context.jfrRuntimeEventsService();
+    JfrRuntimeEventsPort jfrRuntimeEventsService = context.jfrRuntimeEventsService();
     if (jfrRuntimeEventsService != null) {
       jfrStateListener =
           event -> {
-            if (!JfrRuntimeEventsService.PROP_STATE.equals(event.getPropertyName())) return;
+            if (!JfrRuntimeEventsPort.PROP_STATE.equals(event.getPropertyName())) return;
             SwingUtilities.invokeLater(context::refreshApplicationJfrNode);
           };
       jfrRuntimeEventsService.addStateListener(jfrStateListener);
@@ -192,7 +192,7 @@ public final class ServerTreeSettingsSynchronizer {
       settingsListener = null;
     }
 
-    JfrRuntimeEventsService jfrRuntimeEventsService = context.jfrRuntimeEventsService();
+    JfrRuntimeEventsPort jfrRuntimeEventsService = context.jfrRuntimeEventsService();
     if (jfrRuntimeEventsService != null && jfrStateListener != null) {
       jfrRuntimeEventsService.removeStateListener(jfrStateListener);
       jfrStateListener = null;

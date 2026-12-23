@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.coordinator;
 
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.interceptors.InterceptorPanel;
@@ -17,7 +17,7 @@ import javax.swing.SwingUtilities;
  */
 public final class ChatInterceptorCoordinator {
 
-  private final InterceptorStore interceptorStore;
+  private final InterceptorStorePort interceptorStore;
   private final InterceptorPanel interceptorPanel;
   private final Supplier<TargetRef> activeTargetSupplier;
   private final Runnable dockTitleRefresher;
@@ -25,7 +25,7 @@ public final class ChatInterceptorCoordinator {
   private final BiConsumer<TargetRef, String> hitMessageNavigator;
 
   public ChatInterceptorCoordinator(
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       InterceptorPanel interceptorPanel,
       Supplier<TargetRef> activeTargetSupplier,
       Runnable dockTitleRefresher,

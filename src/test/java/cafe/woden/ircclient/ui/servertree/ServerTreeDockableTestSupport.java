@@ -1,6 +1,8 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
@@ -61,6 +63,9 @@ import cafe.woden.ircclient.ui.servertree.view.ServerTreeTargetNodeMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipResolver;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipTextPolicy;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
+import java.util.ArrayList;
+import java.util.List;
+import org.mockito.Mockito;
 
 final class ServerTreeDockableTestSupport {
 
@@ -111,9 +116,7 @@ final class ServerTreeDockableTestSupport {
         serverCatalog,
         runtimeConfig,
         logProps,
-        genericAutoConnect,
-        sojuAutoConnect,
-        zncAutoConnect,
+        autoConnectStores(genericAutoConnect, sojuAutoConnect, zncAutoConnect),
         connectBtn,
         disconnectBtn,
         notificationStore,
@@ -188,5 +191,24 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeTargetLifecycleCoordinatorFactory(),
         new ServerTreeChannelInteractionCollaboratorsFactory(),
         new ServerTreeTreeInteractionBindingsFactory(nodeActionsFactory));
+  }
+
+  /** The stores as Spring would inject them; mocks are taught the backend id they stand for. */
+  static List<BouncerAutoConnectStore> autoConnectStores(
+      BouncerAutoConnectStore generic, BouncerAutoConnectStore soju, BouncerAutoConnectStore znc) {
+    List<BouncerAutoConnectStore> stores = new ArrayList<>();
+    addAutoConnectStore(stores, soju, BuiltInBouncerBackendIds.SOJU);
+    addAutoConnectStore(stores, znc, BuiltInBouncerBackendIds.ZNC);
+    addAutoConnectStore(stores, generic, BuiltInBouncerBackendIds.GENERIC);
+    return stores;
+  }
+
+  private static void addAutoConnectStore(
+      List<BouncerAutoConnectStore> stores, BouncerAutoConnectStore store, String backendId) {
+    if (store == null) return;
+    if (Mockito.mockingDetails(store).isMock()) {
+      Mockito.lenient().when(store.backendId()).thenReturn(backendId);
+    }
+    stores.add(store);
   }
 }

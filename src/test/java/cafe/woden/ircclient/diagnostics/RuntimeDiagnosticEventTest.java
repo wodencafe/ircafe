@@ -3,6 +3,7 @@ package cafe.woden.ircclient.diagnostics;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 

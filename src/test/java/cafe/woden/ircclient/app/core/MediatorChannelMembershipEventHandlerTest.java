@@ -21,17 +21,18 @@ import org.mockito.ArgumentCaptor;
 
 class MediatorChannelMembershipEventHandlerTest {
 
+  private final MediatorNotificationSupport notificationSupport =
+      mock(MediatorNotificationSupport.class);
+
   @Test
   void handleUserJoinedChannelUsesLearnedHostmaskInPresenceText() {
     UiPort ui = mock(UiPort.class);
     MediatorChannelMembershipEventHandler handler = newHandler(ui);
-    MediatorChannelMembershipEventHandler.Callbacks callbacks =
-        mock(MediatorChannelMembershipEventHandler.Callbacks.class);
-    when(callbacks.learnedHostmaskForNick("libera", "quodlibet"))
+    when(notificationSupport.learnedHostmaskForNick("libera", "quodlibet"))
         .thenReturn("quodlibet!~openSUSE@user/quodlibet");
 
     handler.handleUserJoinedChannel(
-        callbacks, "libera", new IrcEvent.UserJoinedChannel(Instant.now(), "#ircafe", "quodlibet"));
+        "libera", new IrcEvent.UserJoinedChannel(Instant.now(), "#ircafe", "quodlibet"));
 
     ArgumentCaptor<PresenceEvent> presence = ArgumentCaptor.forClass(PresenceEvent.class);
     verify(ui).appendPresence(eq(new TargetRef("libera", "#ircafe")), presence.capture());
@@ -44,15 +45,11 @@ class MediatorChannelMembershipEventHandlerTest {
   void handleUserPartedChannelUsesLearnedHostmaskInPresenceText() {
     UiPort ui = mock(UiPort.class);
     MediatorChannelMembershipEventHandler handler = newHandler(ui);
-    MediatorChannelMembershipEventHandler.Callbacks callbacks =
-        mock(MediatorChannelMembershipEventHandler.Callbacks.class);
-    when(callbacks.learnedHostmaskForNick("libera", "quodlibet"))
+    when(notificationSupport.learnedHostmaskForNick("libera", "quodlibet"))
         .thenReturn("quodlibet!~openSUSE@user/quodlibet");
 
     handler.handleUserPartedChannel(
-        callbacks,
-        "libera",
-        new IrcEvent.UserPartedChannel(Instant.now(), "#ircafe", "quodlibet", "bye"));
+        "libera", new IrcEvent.UserPartedChannel(Instant.now(), "#ircafe", "quodlibet", "bye"));
 
     ArgumentCaptor<PresenceEvent> presence = ArgumentCaptor.forClass(PresenceEvent.class);
     verify(ui).appendPresence(eq(new TargetRef("libera", "#ircafe")), presence.capture());
@@ -65,13 +62,10 @@ class MediatorChannelMembershipEventHandlerTest {
   void handleUserQuitChannelUsesLearnedHostmaskInPresenceText() {
     UiPort ui = mock(UiPort.class);
     MediatorChannelMembershipEventHandler handler = newHandler(ui);
-    MediatorChannelMembershipEventHandler.Callbacks callbacks =
-        mock(MediatorChannelMembershipEventHandler.Callbacks.class);
-    when(callbacks.learnedHostmaskForNick("libera", "quodlibet"))
+    when(notificationSupport.learnedHostmaskForNick("libera", "quodlibet"))
         .thenReturn("quodlibet!~openSUSE@user/quodlibet");
 
     handler.handleUserQuitChannel(
-        callbacks,
         "libera",
         new IrcEvent.UserQuitChannel(Instant.now(), "#ircafe", "quodlibet", "Ping timeout"));
 
@@ -82,7 +76,7 @@ class MediatorChannelMembershipEventHandlerTest {
         presence.getValue().displayText());
   }
 
-  private static MediatorChannelMembershipEventHandler newHandler(UiPort ui) {
+  private MediatorChannelMembershipEventHandler newHandler(UiPort ui) {
     return new MediatorChannelMembershipEventHandler(
         ui,
         mock(ConnectionCoordinator.class),
@@ -91,6 +85,10 @@ class MediatorChannelMembershipEventHandlerTest {
         mock(UserInfoEnrichmentService.class),
         mock(JoinRoutingPort.class),
         mock(IrcSessionRuntimeConfigPort.class),
-        mock(ServerRegistry.class));
+        mock(ServerRegistry.class),
+        null,
+        mock(MediatorTargetUiSupport.class),
+        notificationSupport,
+        mock(MediatorAlertNotificationHandler.class));
   }
 }

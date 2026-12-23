@@ -7,7 +7,7 @@ import cafe.woden.ircclient.app.outbound.backend.spi.OutboundBackendFeatureAdapt
 import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationOutboundCommands;
 import cafe.woden.ircclient.app.outbound.upload.spi.UploadCommandTranslationHandler;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationCatalogPort;
 import jakarta.annotation.PreDestroy;
 import java.util.List;
 import lombok.AccessLevel;
@@ -28,14 +28,13 @@ public final class BackendExtensionCatalog implements AvailableBackendIdsPort {
   }
 
   public static BackendExtensionCatalog fromApplicationClasspath(
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     return new BackendExtensionCatalog(
         BackendExtensionCatalogState.fromApplicationClasspath(mutationRuntimeCatalog));
   }
 
   public static BackendExtensionCatalog fromExtensions(
-      List<BackendExtension> extensions,
-      Ircv3MessageMutationRuntimeCatalog mutationRuntimeCatalog) {
+      List<BackendExtension> extensions, Ircv3MessageMutationCatalogPort mutationRuntimeCatalog) {
     return new BackendExtensionCatalog(
         BackendExtensionCatalogState.fromExtensions(extensions, mutationRuntimeCatalog));
   }

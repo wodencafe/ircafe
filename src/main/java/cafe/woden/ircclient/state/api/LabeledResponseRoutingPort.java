@@ -5,10 +5,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for IRCv3 labeled-response correlation. */
 @ApplicationLayer
+@SecondaryPort
 public interface LabeledResponseRoutingPort {
 
   enum Outcome {

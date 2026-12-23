@@ -6,7 +6,7 @@ import cafe.woden.ircclient.irc.backend.*;
 import cafe.woden.ircclient.irc.ircv3.*;
 import cafe.woden.ircclient.net.NetTlsContext;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @InfrastructureLayer
 @RequiredArgsConstructor
 public class QuasselCoreSocketConnector {
-  @NonNull private final ServerProxyResolver proxyResolver;
+  @NonNull private final ServerProxyPlanPort proxyResolver;
 
   public Socket connect(IrcProperties.Server server) throws IOException {
     IrcProperties.Server s = Objects.requireNonNull(server, "server");

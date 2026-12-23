@@ -3,10 +3,12 @@ package cafe.woden.ircclient.state.api;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for pending invite tracking and collapse policy. */
 @ApplicationLayer
+@SecondaryPort
 public interface PendingInvitePort {
 
   record PendingInvite(

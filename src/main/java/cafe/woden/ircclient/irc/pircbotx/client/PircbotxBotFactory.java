@@ -15,7 +15,7 @@ import cafe.woden.ircclient.net.DeferredConnectSocksSocketFactory;
 import cafe.woden.ircclient.net.NetFloodProtectionContext;
 import cafe.woden.ircclient.net.NetTlsContext;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.util.VirtualThreads;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -55,7 +55,7 @@ public class PircbotxBotFactory {
   private static final long LISTENER_THREAD_KEEP_ALIVE_SECONDS = 30L;
   private static final AtomicInteger LISTENER_THREAD_SEQ = new AtomicInteger();
 
-  private final ServerProxyResolver proxyResolver;
+  private final ServerProxyPlanPort proxyResolver;
   private final SojuProperties sojuProps;
   private final IrcSessionRuntimeConfigPort runtimeConfig;
   private final Ircv3ExtensionCatalog ircv3ExtensionCatalog;
@@ -63,7 +63,7 @@ public class PircbotxBotFactory {
 
   @Autowired
   public PircbotxBotFactory(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       SojuProperties sojuProps,
       IrcSessionRuntimeConfigPort runtimeConfig,
       Ircv3ExtensionCatalog ircv3ExtensionCatalog,
@@ -77,7 +77,7 @@ public class PircbotxBotFactory {
   }
 
   public PircbotxBotFactory(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       SojuProperties sojuProps,
       IrcSessionRuntimeConfigPort runtimeConfig,
       Ircv3ExtensionCatalog ircv3ExtensionCatalog,

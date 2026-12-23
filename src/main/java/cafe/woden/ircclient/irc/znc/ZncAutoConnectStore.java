@@ -2,6 +2,7 @@ package cafe.woden.ircclient.irc.znc;
 
 import cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore;
 import cafe.woden.ircclient.bouncer.ZncAutoConnectNetworkKeyNormalizer;
+import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import cafe.woden.ircclient.config.properties.ZncProperties;
 import java.util.Map;
@@ -41,6 +42,11 @@ public class ZncAutoConnectStore extends AbstractBouncerAutoConnectStore {
     this.networkKeyNormalizer =
         Objects.requireNonNull(networkKeyNormalizer, "networkKeyNormalizer");
     initialize(props == null ? Map.of() : props.autoConnectCopy());
+  }
+
+  @Override
+  public String backendId() {
+    return BuiltInBouncerBackendIds.ZNC;
   }
 
   @Override

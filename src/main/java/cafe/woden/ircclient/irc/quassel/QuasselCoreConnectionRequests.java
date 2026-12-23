@@ -3,7 +3,7 @@ package cafe.woden.ircclient.irc.quassel;
 import static cafe.woden.ircclient.irc.backend.IrcBackendValidationMessages.SERVER_ID_BLANK;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -19,7 +19,7 @@ import lombok.RequiredArgsConstructor;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class QuasselCoreConnectionRequests {
-  @NonNull private final ServerCatalog serverCatalog;
+  @NonNull private final ServerCatalogPort serverCatalog;
   @NonNull private final Map<String, QuasselCoreSession> sessions;
   @NonNull private final BiConsumer<String, String> rememberAvailability;
   @NonNull private final BooleanSupplier shuttingDown;

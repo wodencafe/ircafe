@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.shell;
 
-import cafe.woden.ircclient.app.ApplicationShutdownCoordinator;
+import cafe.woden.ircclient.app.api.ApplicationShutdownPort;
 import cafe.woden.ircclient.config.api.DockLayoutRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.LagIndicatorRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.SelectedTargetRuntimeConfigPort;
@@ -73,7 +73,7 @@ public class MainFrame extends JFrame {
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       StatusBar statusBar,
-      ApplicationShutdownCoordinator shutdownCoordinator) {
+      ApplicationShutdownPort shutdownCoordinator) {
     super(AppVersion.windowTitle());
 
     this.selectedTargetRuntimeConfig = selectedTargetRuntimeConfig;

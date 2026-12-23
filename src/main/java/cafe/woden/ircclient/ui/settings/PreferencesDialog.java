@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesPort;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
 import cafe.woden.ircclient.config.api.ChatAppearanceRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatBehaviorRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatHistoryRuntimeConfigPort;
@@ -38,14 +38,14 @@ import cafe.woden.ircclient.config.api.UserLookupRuntimeConfigPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.irc.backend.IrcHeartbeatMaintenanceService;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalogPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
 import cafe.woden.ircclient.notify.api.sound.CustomSoundPluginProviders;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
@@ -143,17 +143,17 @@ public class PreferencesDialog {
   private final UpdateNotifierService updateNotifierService;
   private final LagIndicatorService lagIndicatorService;
   private final GnomeDbusNotificationBackend gnomeDbusBackend;
-  private final NotificationSoundSettingsBus notificationSoundSettingsBus;
-  private final PushySettingsBus pushySettingsBus;
+  private final NotificationSoundSettingsPort notificationSoundSettingsBus;
+  private final PushySettingsPort pushySettingsBus;
   private final PushyNotificationPort pushyNotificationService;
   private final IrcEventNotificationRulesPort ircEventNotificationRulesBus;
   private final UserCommandAliasesPort userCommandAliasesBus;
   private final NotificationSoundPort notificationSoundService;
   private final ServerDialogs serverDialogs;
-  private final MessageTranslationSettingsBus translationSettingsBus;
+  private final MessageTranslationSettingsPort translationSettingsBus;
   private final ExecutorService pushyTestExecutor;
   private final ExecutorService notificationRuleTestExecutor;
-  private final Ircv3ExtensionCatalog ircv3ExtensionCatalog;
+  private final Ircv3ExtensionCatalogPort ircv3ExtensionCatalog;
   private final UiMessages messages;
   private InstalledPluginsPort installedPlugins;
 
@@ -211,14 +211,14 @@ public class PreferencesDialog {
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       GnomeDbusNotificationBackend gnomeDbusBackend,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,
       NotificationSoundPort notificationSoundService,
       ServerDialogs serverDialogs,
-      MessageTranslationSettingsBus translationSettingsBus,
+      MessageTranslationSettingsPort translationSettingsBus,
       @Qualifier(ExecutorConfig.PREFERENCES_PUSHY_TEST_EXECUTOR) ExecutorService pushyTestExecutor,
       @Qualifier(ExecutorConfig.PREFERENCES_NOTIFICATION_RULE_TEST_EXECUTOR)
           ExecutorService notificationRuleTestExecutor) {
@@ -284,7 +284,7 @@ public class PreferencesDialog {
         translationSettingsBus,
         pushyTestExecutor,
         notificationRuleTestExecutor,
-        Ircv3ExtensionCatalog.builtInCatalog(),
+        Ircv3ExtensionCatalogPort.builtInCatalog(),
         UiMessages.bundledDefaults());
   }
 
@@ -341,18 +341,18 @@ public class PreferencesDialog {
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       GnomeDbusNotificationBackend gnomeDbusBackend,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,
       NotificationSoundPort notificationSoundService,
       ServerDialogs serverDialogs,
-      MessageTranslationSettingsBus translationSettingsBus,
+      MessageTranslationSettingsPort translationSettingsBus,
       @Qualifier(ExecutorConfig.PREFERENCES_PUSHY_TEST_EXECUTOR) ExecutorService pushyTestExecutor,
       @Qualifier(ExecutorConfig.PREFERENCES_NOTIFICATION_RULE_TEST_EXECUTOR)
           ExecutorService notificationRuleTestExecutor,
-      Ircv3ExtensionCatalog ircv3ExtensionCatalog,
+      Ircv3ExtensionCatalogPort ircv3ExtensionCatalog,
       UiMessages messages) {
     this.settingsBus = settingsBus;
     this.embedCardStyleBus = embedCardStyleBus;
@@ -418,7 +418,7 @@ public class PreferencesDialog {
         Objects.requireNonNull(notificationRuleTestExecutor, "notificationRuleTestExecutor");
     this.ircv3ExtensionCatalog =
         ircv3ExtensionCatalog == null
-            ? Ircv3ExtensionCatalog.builtInCatalog()
+            ? Ircv3ExtensionCatalogPort.builtInCatalog()
             : ircv3ExtensionCatalog;
     this.messages = Objects.requireNonNull(messages, "messages");
     if (this.pushyTestExecutor.isShutdown()) {

@@ -4,8 +4,6 @@ import cafe.woden.ircclient.config.properties.IrcEventNotificationRuleProperties
 import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
 import java.util.List;
 import java.util.Objects;
 import org.jmolecules.architecture.layered.ApplicationLayer;
@@ -17,9 +15,6 @@ import org.springframework.stereotype.Component;
 @ApplicationLayer
 public class IrcEventNotificationRulesBus implements IrcEventNotificationRulesPort {
 
-  public static final String PROP_IRC_EVENT_NOTIFICATION_RULES = "ircEventNotificationRules";
-
-  private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
   private volatile List<IrcEventNotificationRule> current;
 
   public IrcEventNotificationRulesBus(UiProperties props) {
@@ -38,22 +33,7 @@ public class IrcEventNotificationRulesBus implements IrcEventNotificationRulesPo
 
   public void set(List<IrcEventNotificationRule> next) {
     List<IrcEventNotificationRule> safe = sanitize(next);
-    List<IrcEventNotificationRule> prev = this.current;
     this.current = safe;
-    pcs.firePropertyChange(PROP_IRC_EVENT_NOTIFICATION_RULES, prev, safe);
-  }
-
-  public void refresh() {
-    List<IrcEventNotificationRule> cur = this.current;
-    pcs.firePropertyChange(PROP_IRC_EVENT_NOTIFICATION_RULES, cur, cur);
-  }
-
-  public void addListener(PropertyChangeListener l) {
-    pcs.addPropertyChangeListener(l);
-  }
-
-  public void removeListener(PropertyChangeListener l) {
-    pcs.removePropertyChangeListener(l);
   }
 
   private static List<IrcEventNotificationRule> mapRules(

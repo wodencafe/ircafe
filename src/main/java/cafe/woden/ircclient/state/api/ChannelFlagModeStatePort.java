@@ -1,9 +1,11 @@
 package cafe.woden.ircclient.state.api;
 
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for tracked arg-less channel MODE flags. */
 @ApplicationLayer
+@SecondaryPort
 public interface ChannelFlagModeStatePort {
 
   boolean applyDelta(String serverId, String channel, String details);

@@ -2,8 +2,8 @@ package cafe.woden.ircclient.app.outbound.backend;
 
 import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationOutboundCommands;
 import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationTargetView;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeCatalog;
-import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationCatalogPort;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationPort;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -11,15 +11,14 @@ import java.util.Objects;
 public final class Ircv3MessageMutationOutboundCommands implements MessageMutationOutboundCommands {
 
   private final String backendId;
-  private final Ircv3MessageMutationRuntimeSupport runtimeSupport;
+  private final Ircv3MessageMutationPort runtimeSupport;
 
   public Ircv3MessageMutationOutboundCommands(
-      String backendId, Ircv3MessageMutationRuntimeCatalog runtimeCatalog) {
-    this(backendId, Ircv3MessageMutationRuntimeSupport.outboundOnly(runtimeCatalog));
+      String backendId, Ircv3MessageMutationCatalogPort runtimeCatalog) {
+    this(backendId, Objects.requireNonNull(runtimeCatalog, "runtimeCatalog").outboundRenderer());
   }
 
-  Ircv3MessageMutationOutboundCommands(
-      String backendId, Ircv3MessageMutationRuntimeSupport runtimeSupport) {
+  Ircv3MessageMutationOutboundCommands(String backendId, Ircv3MessageMutationPort runtimeSupport) {
     this.backendId = Objects.toString(backendId, "").trim().toLowerCase(Locale.ROOT);
     if (this.backendId.isEmpty()) {
       throw new IllegalArgumentException("backendId must not be blank");
@@ -37,7 +36,7 @@ public final class Ircv3MessageMutationOutboundCommands implements MessageMutati
       MessageMutationTargetView target, String replyToMessageId, String message) {
     return runtimeSupport
         .renderReply(targetValue(target), replyToMessageId, message)
-        .map(Ircv3MessageMutationRuntimeSupport.OutboundPlan::rawLine)
+        .map(Ircv3MessageMutationPort.OutboundPlan::rawLine)
         .orElse("");
   }
 
@@ -46,7 +45,7 @@ public final class Ircv3MessageMutationOutboundCommands implements MessageMutati
       MessageMutationTargetView target, String replyToMessageId, String reaction) {
     return runtimeSupport
         .renderReaction(targetValue(target), replyToMessageId, reaction, false)
-        .map(Ircv3MessageMutationRuntimeSupport.OutboundPlan::rawLine)
+        .map(Ircv3MessageMutationPort.OutboundPlan::rawLine)
         .orElse("");
   }
 
@@ -55,7 +54,7 @@ public final class Ircv3MessageMutationOutboundCommands implements MessageMutati
       MessageMutationTargetView target, String replyToMessageId, String reaction) {
     return runtimeSupport
         .renderReaction(targetValue(target), replyToMessageId, reaction, true)
-        .map(Ircv3MessageMutationRuntimeSupport.OutboundPlan::rawLine)
+        .map(Ircv3MessageMutationPort.OutboundPlan::rawLine)
         .orElse("");
   }
 
@@ -64,7 +63,7 @@ public final class Ircv3MessageMutationOutboundCommands implements MessageMutati
       MessageMutationTargetView target, String targetMessageId, String editedText) {
     return runtimeSupport
         .renderEdit(targetValue(target), targetMessageId, editedText)
-        .map(Ircv3MessageMutationRuntimeSupport.OutboundPlan::rawLine)
+        .map(Ircv3MessageMutationPort.OutboundPlan::rawLine)
         .orElse("");
   }
 
@@ -73,7 +72,7 @@ public final class Ircv3MessageMutationOutboundCommands implements MessageMutati
       MessageMutationTargetView target, String targetMessageId, String reason) {
     return runtimeSupport
         .renderRedaction(targetValue(target), targetMessageId, reason)
-        .map(Ircv3MessageMutationRuntimeSupport.OutboundPlan::rawLine)
+        .map(Ircv3MessageMutationPort.OutboundPlan::rawLine)
         .orElse("");
   }
 

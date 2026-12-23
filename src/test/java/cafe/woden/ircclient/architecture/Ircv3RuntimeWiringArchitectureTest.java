@@ -5,13 +5,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import cafe.woden.ircclient.app.outbound.chathistory.OutboundChatHistoryCommandService;
 import cafe.woden.ircclient.app.outbound.monitor.OutboundMonitorCommandService;
 import cafe.woden.ircclient.app.outbound.support.OutboundRawLineCorrelationService;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryCommandPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryRuntimeSupport;
 import cafe.woden.ircclient.irc.ircv3.Ircv3InboundCommandSignalRuntimeCatalog;
 import cafe.woden.ircclient.irc.ircv3.Ircv3InboundTagSignalRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponsePort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseRuntimeSupport;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeCatalog;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MessageTagsRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MonitorCommandPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MonitorCommandRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3OutboundCommandPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3OutboundCommandRuntimeCatalog;
 import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeCatalogs;
 import cafe.woden.ircclient.irc.matrix.MatrixIrcv3RuntimeSupport;
@@ -58,15 +62,32 @@ class Ircv3RuntimeWiringArchitectureTest {
   }
 
   @Test
-  void outboundServicesInjectRuntimeSupport() {
+  void outboundServicesInjectRuntimeSupportThroughItsPorts() {
     assertSpringConstructorInjects(
-        OutboundChatHistoryCommandService.class, Ircv3ChatHistoryRuntimeSupport.class);
+        OutboundChatHistoryCommandService.class, Ircv3ChatHistoryCommandPort.class);
     assertSpringConstructorInjects(
-        OutboundMonitorCommandService.class, Ircv3MonitorCommandRuntimeSupport.class);
+        OutboundMonitorCommandService.class, Ircv3MonitorCommandPort.class);
     assertSpringConstructorInjects(
         OutboundRawLineCorrelationService.class,
-        Ircv3OutboundCommandRuntimeCatalog.class,
-        Ircv3LabeledResponseRuntimeSupport.class);
+        Ircv3OutboundCommandPort.class,
+        Ircv3LabeledResponsePort.class);
+  }
+
+  @Test
+  void runtimeSupportIsTheSpringImplementationOfEachPort() {
+    assertSpringComponentImplements(
+        Ircv3ChatHistoryRuntimeSupport.class, Ircv3ChatHistoryCommandPort.class);
+    assertSpringComponentImplements(
+        Ircv3MonitorCommandRuntimeSupport.class, Ircv3MonitorCommandPort.class);
+    assertSpringComponentImplements(
+        Ircv3OutboundCommandRuntimeCatalog.class, Ircv3OutboundCommandPort.class);
+    assertSpringComponentImplements(
+        Ircv3LabeledResponseRuntimeSupport.class, Ircv3LabeledResponsePort.class);
+  }
+
+  private static void assertSpringComponentImplements(Class<?> type, Class<?> port) {
+    assertThat(type.isAnnotationPresent(Component.class)).isTrue();
+    assertThat(port).isAssignableFrom(type);
   }
 
   private static void assertSpringConstructorInjects(Class<?> type, Class<?>... dependencies) {

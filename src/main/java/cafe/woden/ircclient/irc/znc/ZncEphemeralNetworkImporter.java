@@ -1,15 +1,15 @@
 package cafe.woden.ircclient.irc.znc;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
 import cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator;
+import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
-import cafe.woden.ircclient.config.servers.EphemeralServerRegistry;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.EphemeralServerRegistryPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import java.util.Objects;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.slf4j.Logger;
@@ -33,12 +33,12 @@ public class ZncEphemeralNetworkImporter implements BouncerBackendDiscoveryHandl
 
   @Autowired
   public ZncEphemeralNetworkImporter(
-      ServerRegistry serverRegistry,
-      EphemeralServerRegistry ephemeralServers,
+      ServerRegistryPort serverRegistry,
+      EphemeralServerRegistryPort ephemeralServers,
       ZncAutoConnectStore autoConnect,
       BouncerDiscoveryConfigPort runtimeConfig,
       BouncerConnectionPort connectionPort,
-      BouncerBackendRegistry bouncerBackends) {
+      BouncerBackendsPort bouncerBackends) {
     this(
         mappingStrategy(bouncerBackends),
         serverRegistry,
@@ -50,8 +50,8 @@ public class ZncEphemeralNetworkImporter implements BouncerBackendDiscoveryHandl
 
   ZncEphemeralNetworkImporter(
       BouncerNetworkMappingStrategy mappingStrategy,
-      ServerRegistry serverRegistry,
-      EphemeralServerRegistry ephemeralServers,
+      ServerRegistryPort serverRegistry,
+      EphemeralServerRegistryPort ephemeralServers,
       ZncAutoConnectStore autoConnect,
       BouncerDiscoveryConfigPort runtimeConfig,
       BouncerConnectionPort connectionPort) {
@@ -67,7 +67,7 @@ public class ZncEphemeralNetworkImporter implements BouncerBackendDiscoveryHandl
   }
 
   private static BouncerNetworkMappingStrategy mappingStrategy(
-      BouncerBackendRegistry bouncerBackends) {
+      BouncerBackendsPort bouncerBackends) {
     return Objects.requireNonNull(bouncerBackends, "bouncerBackends")
         .mappingStrategyOrMissing(BuiltInBouncerBackendIds.ZNC);
   }

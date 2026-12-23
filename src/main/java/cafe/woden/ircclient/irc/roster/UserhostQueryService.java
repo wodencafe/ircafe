@@ -2,6 +2,7 @@ package cafe.woden.ircclient.irc.roster;
 
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.port.IrcUserhostQueryPort;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettings;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettingsProvider;
 import io.reactivex.rxjava3.core.Completable;
@@ -40,7 +41,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ApplicationLayer
-public class UserhostQueryService {
+public class UserhostQueryService implements IrcUserhostQueryPort {
   private static final Logger log = LoggerFactory.getLogger(UserhostQueryService.class);
 
   // USERHOST typically allows up to 5 nick arguments.
@@ -81,12 +82,14 @@ public class UserhostQueryService {
     }
   }
 
+  @Override
   public void clearServer(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;
     stateByServer.remove(sid);
   }
 
+  @Override
   public void enqueue(String serverId, Collection<String> nicks) {
     if (!config().enabled) return;
     String sid = norm(serverId);

@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.ignore;
 
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -8,25 +9,9 @@ public final class IgnoreMaskMatcher {
 
   private IgnoreMaskMatcher() {}
 
-  /**
-   * True if the hostmask resembles a real "nick!ident@host" (with non-trivial ident/host).
-   *
-   * <p>We treat "*!*@*"-ish values as not useful.
-   */
+  /** See {@link IgnoreMaskNormalizer#isUsefulHostmask(String)}. */
   public static boolean isUsefulHostmask(String hostmask) {
-    String hm = Objects.toString(hostmask, "").trim();
-    if (hm.isEmpty()) return false;
-
-    int bang = hm.indexOf('!');
-    int at = hm.indexOf('@');
-    if (bang <= 0 || at <= bang + 1 || at >= hm.length() - 1) return false;
-
-    String ident = hm.substring(bang + 1, at).trim();
-    String host = hm.substring(at + 1).trim();
-
-    boolean identUnknown = ident.isEmpty() || "*".equals(ident);
-    boolean hostUnknown = host.isEmpty() || "*".equals(host);
-    return !(identUnknown && hostUnknown);
+    return IgnoreMaskNormalizer.isUsefulHostmask(hostmask);
   }
 
   public static boolean hostmaskTargetedByAny(List<String> masks, String hostmask) {

@@ -1,8 +1,6 @@
 package cafe.woden.ircclient.ui.settings.theme;
 
 import cafe.woden.ircclient.config.properties.UiProperties;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -12,9 +10,6 @@ import org.springframework.stereotype.Component;
 @Lazy
 public class ChatThemeSettingsBus {
 
-  public static final String PROP_CHAT_THEME_SETTINGS = "chatThemeSettings";
-
-  private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
   private volatile ChatThemeSettings current;
 
   public ChatThemeSettingsBus(UiProperties props) {
@@ -47,7 +42,6 @@ public class ChatThemeSettingsBus {
   }
 
   public void set(ChatThemeSettings next) {
-    ChatThemeSettings prev = this.current;
     this.current =
         next != null
             ? next
@@ -62,19 +56,5 @@ public class ChatThemeSettingsBus {
                 null,
                 null,
                 null);
-    pcs.firePropertyChange(PROP_CHAT_THEME_SETTINGS, prev, this.current);
-  }
-
-  public void refresh() {
-    ChatThemeSettings cur = this.current;
-    pcs.firePropertyChange(PROP_CHAT_THEME_SETTINGS, cur, cur);
-  }
-
-  public void addListener(PropertyChangeListener l) {
-    pcs.addPropertyChangeListener(l);
-  }
-
-  public void removeListener(PropertyChangeListener l) {
-    pcs.removePropertyChangeListener(l);
   }
 }

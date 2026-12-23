@@ -19,9 +19,9 @@ import java.awt.RenderingHints;
 import java.awt.Toolkit;
 import java.awt.Window;
 import java.awt.datatransfer.StringSelection;
-import java.beans.PropertyChangeListener;
 import java.net.URI;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JButton;
@@ -82,13 +82,9 @@ final class ChatImageComponent extends JPanel {
   private javax.swing.Timer deferredDisposeTimer;
 
   private boolean settingsListenerInstalled;
-  private final PropertyChangeListener settingsListener =
-      evt -> {
-        if (evt == null) return;
-        if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
-        // Re-render when the user changes max-width, font, etc.
-        SwingUtilities.invokeLater(this::renderForCurrentWidth);
-      };
+  // Re-render when the user changes max-width, font, etc.
+  private final Consumer<UiSettings> settingsListener =
+      settings -> SwingUtilities.invokeLater(this::renderForCurrentWidth);
 
   private java.awt.Component resizeListeningOn;
   private boolean visibilityListenerInstalled;

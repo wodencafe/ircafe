@@ -2,8 +2,10 @@ package cafe.woden.ircclient.notifications.api;
 
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /** Write-side contract exported by the notifications module. */
+@SecondaryPort
 public interface NotificationCommandPort {
 
   void recordHighlight(TargetRef channelTarget, String fromNick);

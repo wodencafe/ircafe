@@ -85,33 +85,31 @@ public class IgnoreListService implements IgnoreListQueryPort, IgnoreListCommand
   private final ConcurrentHashMap<String, List<String>> softMasksByServer =
       new ConcurrentHashMap<>();
 
-  public enum ListKind {
-    IGNORE,
-    SOFT_IGNORE
-  }
-
-  public record Change(String serverId, ListKind kind) {}
-
   private final FlowableProcessor<Change> changes =
       PublishProcessor.<Change>create().toSerialized();
 
+  @Override
   public Flowable<Change> changes() {
     return changes.onBackpressureBuffer();
   }
 
+  @Override
   public boolean hardIgnoreIncludesCtcp() {
     return hardIgnoreIncludesCtcp;
   }
 
+  @Override
   public boolean softIgnoreIncludesCtcp() {
     return softIgnoreIncludesCtcp;
   }
 
+  @Override
   public void setHardIgnoreIncludesCtcp(boolean enabled) {
     this.hardIgnoreIncludesCtcp = enabled;
     runtimeConfig.rememberHardIgnoreIncludesCtcp(enabled);
   }
 
+  @Override
   public void setSoftIgnoreIncludesCtcp(boolean enabled) {
     this.softIgnoreIncludesCtcp = enabled;
     runtimeConfig.rememberSoftIgnoreIncludesCtcp(enabled);

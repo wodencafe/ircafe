@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.coordinator;
 
-import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
-import cafe.woden.ircclient.app.api.Ircv3MessageRedactionFeatureSupport;
+import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
+import cafe.woden.ircclient.app.api.MessageRedactionFeaturePort;
 import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -19,8 +19,8 @@ public final class IrcMessageActionCapabilityPolicy implements MessageActionCapa
   @Qualifier("ircNegotiatedFeaturePort")
   private final IrcNegotiatedFeaturePort irc;
 
-  @NonNull private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport;
-  @NonNull private final Ircv3MessageRedactionFeatureSupport messageRedactionFeatureSupport;
+  @NonNull private final ChatHistoryFeaturePort chatHistoryFeatureSupport;
+  @NonNull private final MessageRedactionFeaturePort messageRedactionFeatureSupport;
 
   @Override
   public boolean canReply(String serverId) {

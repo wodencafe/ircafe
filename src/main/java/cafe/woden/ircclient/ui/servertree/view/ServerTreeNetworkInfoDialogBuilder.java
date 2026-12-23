@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.servertree.view;
 
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalogPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionRegistry;
 import cafe.woden.ircclient.irc.ircv3.Ircv3FeatureAvailabilityEvaluator;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -140,7 +140,7 @@ public final class ServerTreeNetworkInfoDialogBuilder {
       DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.systemDefault());
 
   private final IrcSessionRuntimeConfigPort runtimeConfig;
-  @NonNull private final Ircv3ExtensionCatalog ircv3ExtensionCatalog;
+  @NonNull private final Ircv3ExtensionCatalogPort ircv3ExtensionCatalog;
 
   public void open(
       java.awt.Component ownerComponent,

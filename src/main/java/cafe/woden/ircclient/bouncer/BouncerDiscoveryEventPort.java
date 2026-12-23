@@ -1,10 +1,12 @@
 package cafe.woden.ircclient.bouncer;
 
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
+import org.jmolecules.architecture.hexagonal.PrimaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** App-facing ingress for backend-agnostic bouncer discovery events. */
 @ApplicationLayer
+@PrimaryPort
 public interface BouncerDiscoveryEventPort {
 
   BouncerDiscoveryEventPort NO_OP =

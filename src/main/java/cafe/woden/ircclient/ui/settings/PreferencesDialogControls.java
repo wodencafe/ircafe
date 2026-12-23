@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesPort;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
 import cafe.woden.ircclient.config.api.ChatBehaviorRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatHistoryRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatLoggingRuntimeConfigPort;
@@ -20,7 +20,7 @@ import cafe.woden.ircclient.config.api.UpdateNotifierRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UserCommandAliasesConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.properties.PushyProperties;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalogPort;
 import cafe.woden.ircclient.model.BuiltInSound;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.UserCommandAlias;
@@ -28,9 +28,9 @@ import cafe.woden.ircclient.net.NetTlsContext;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettings;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.chat.transcript.rebuild.TranscriptRebuildService;
@@ -522,18 +522,18 @@ record PreferencesDialogControls(
       ActiveTargetPort targetCoordinator,
       GnomeDbusNotificationBackend gnomeDbusBackend,
       TrayNotificationService trayNotificationService,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       PushyNotificationPort pushyNotificationService,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,
       NotificationSoundPort notificationSoundService,
       ServerDialogs serverDialogs,
-      MessageTranslationSettingsBus translationSettingsBus,
+      MessageTranslationSettingsPort translationSettingsBus,
       InstalledPluginsPort installedPlugins,
       ExecutorService pushyTestExecutor,
       ExecutorService notificationRuleTestExecutor,
-      Ircv3ExtensionCatalog ircv3ExtensionCatalog,
+      Ircv3ExtensionCatalogPort ircv3ExtensionCatalog,
       NotificationSoundControlsSupport.SoundFileImporter notificationSoundImporter,
       boolean defaultGenericBouncerPreferLoginHint,
       String defaultGenericBouncerLoginTemplate) {}

@@ -13,7 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public final class Ircv3MessageRedactionFeatureSupport implements Ircv3FeatureAvailabilitySupport {
+public final class Ircv3MessageRedactionFeatureSupport
+    implements Ircv3FeatureAvailabilitySupport, MessageRedactionFeaturePort {
 
   private static final String FEATURE_ID = MESSAGE_REDACTION;
   private static final String REQUIREMENT_HINT =

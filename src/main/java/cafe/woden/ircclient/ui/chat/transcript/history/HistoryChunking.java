@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.ui.chat.transcript.history;
 
 import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;

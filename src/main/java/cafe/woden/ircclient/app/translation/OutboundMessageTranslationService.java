@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.app.translation;
 
+import cafe.woden.ircclient.app.api.DraftTranslationPort;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.model.TargetRef;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 /** Adapts root chat targets to the feature-owned outbound draft translation service. */
 @Component
 @ApplicationLayer
-public class OutboundMessageTranslationService {
+public class OutboundMessageTranslationService implements DraftTranslationPort {
 
   private final OutboundDraftTranslationService delegate;
 
@@ -33,6 +34,7 @@ public class OutboundMessageTranslationService {
     this.delegate = Objects.requireNonNull(delegate, "delegate");
   }
 
+  @Override
   public CompletionStage<MessageTranslationResult> translateDraft(
       TargetRef target, String text, String targetLanguage) {
     if (MessageTranslationTargetRefAdapter.unavailableOrUiOnly(target)) {

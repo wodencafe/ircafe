@@ -5,6 +5,9 @@ import cafe.woden.ircclient.app.api.InterceptorIngestPort;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.config.api.InterceptorConfigPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
+import cafe.woden.ircclient.interceptors.api.InterceptorHit;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.BuiltInSound;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.InterceptorRule;
@@ -44,21 +47,16 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /** In-memory interceptor definitions and captured hits. */
 @Component
 @ApplicationLayer
-public class InterceptorStore implements InterceptorIngestPort {
+public class InterceptorStore implements InterceptorIngestPort, InterceptorStorePort {
   private static final Logger log = LoggerFactory.getLogger(InterceptorStore.class);
 
   public static final int DEFAULT_MAX_HITS_PER_INTERCEPTOR = 4000;
   private static final long SCRIPT_TIMEOUT_SECONDS = 8L;
-
-  public record Change(String serverId, String interceptorId) {}
-
-  public record ScopedInterceptorRef(String serverId, String interceptorId) {}
 
   private final InterceptorConfigPort runtimeConfig;
   private final NotificationSoundPort notificationSoundService;
@@ -89,7 +87,7 @@ public class InterceptorStore implements InterceptorIngestPort {
   public InterceptorStore(
       InterceptorConfigPort runtimeConfig,
       NotificationSoundPort notificationSoundService,
-      @Lazy TrayNotificationsPort trayNotificationService,
+      TrayNotificationsPort trayNotificationService,
       InterceptorSoundFileImporter soundFileImporter,
       @Qualifier(ExecutorConfig.IRC_EVENT_SCRIPT_EXECUTOR) ExecutorService actionScriptExecutor,
       @Qualifier(ExecutorConfig.INTERCEPTOR_STORE_INGEST_EXECUTOR) ExecutorService ingestExecutor,
@@ -164,15 +162,18 @@ public class InterceptorStore implements InterceptorIngestPort {
     }
   }
 
+  @Override
   public Flowable<Change> changes() {
     return changes.onBackpressureBuffer();
   }
 
+  @Override
   public List<CustomSoundFileExtensionProvider> soundFileExtensionProviders() {
     return soundFileImporter.soundFileExtensionProviders();
   }
 
   /** Preview interceptor sound settings without waiting for a real interceptor hit. */
+  @Override
   public void previewSoundOverride(String soundId, boolean useCustom, String customPath) {
     if (notificationSoundService == null) return;
     try {
@@ -192,10 +193,12 @@ public class InterceptorStore implements InterceptorIngestPort {
    * Import a custom interceptor sound into IRCafe's runtime sounds directory and return its
    * relative path.
    */
+  @Override
   public String importInterceptorCustomSoundFile(File source) throws Exception {
     return soundFileImporter.importCustomSoundFile(source);
   }
 
+  @Override
   public InterceptorDefinition createInterceptor(String serverId, String requestedName) {
     String sid = norm(serverId);
     if (sid.isEmpty()) throw new IllegalArgumentException("serverId must not be blank");
@@ -247,6 +250,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return def;
   }
 
+  @Override
   public boolean renameInterceptor(String serverId, String interceptorId, String requestedName) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -295,6 +299,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return changed;
   }
 
+  @Override
   public boolean setInterceptorEnabled(String serverId, String interceptorId, boolean enabled) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -340,6 +345,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return changed;
   }
 
+  @Override
   public boolean removeInterceptor(String serverId, String interceptorId) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -366,6 +372,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return true;
   }
 
+  @Override
   public List<InterceptorDefinition> listInterceptors(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return List.of();
@@ -376,6 +383,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     }
   }
 
+  @Override
   public List<ScopedInterceptorRef> listInterceptorRefsForBaseServer(String serverId) {
     String baseServerId = InterceptorScope.baseServerId(serverId);
     if (baseServerId.isEmpty()) return List.of();
@@ -403,6 +411,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return refs.isEmpty() ? List.of() : List.copyOf(refs);
   }
 
+  @Override
   public InterceptorDefinition interceptor(String serverId, String interceptorId) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -414,11 +423,13 @@ public class InterceptorStore implements InterceptorIngestPort {
     }
   }
 
+  @Override
   public String interceptorName(String serverId, String interceptorId) {
     InterceptorDefinition def = interceptor(serverId, interceptorId);
     return def == null ? "" : def.name();
   }
 
+  @Override
   public boolean saveInterceptor(String serverId, InterceptorDefinition updated) {
     String sid = norm(serverId);
     if (sid.isEmpty() || updated == null || updated.id().isBlank()) return false;
@@ -442,6 +453,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return changed;
   }
 
+  @Override
   public List<InterceptorHit> listHits(String serverId, String interceptorId, int maxRows) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -457,6 +469,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     }
   }
 
+  @Override
   public int totalHitCount(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return 0;
@@ -472,6 +485,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return Math.max(0, total);
   }
 
+  @Override
   public int hitCount(String serverId, String interceptorId) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -485,6 +499,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     }
   }
 
+  @Override
   public void clearHits(String serverId, String interceptorId) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -501,6 +516,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     changes.onNext(new Change(sid, iid));
   }
 
+  @Override
   public int clearHits(String serverId, String interceptorId, List<InterceptorHit> selectedHits) {
     String sid = norm(serverId);
     String iid = norm(interceptorId);
@@ -532,6 +548,7 @@ public class InterceptorStore implements InterceptorIngestPort {
     return removed;
   }
 
+  @Override
   public void clearServer(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;
@@ -542,6 +559,7 @@ public class InterceptorStore implements InterceptorIngestPort {
   }
 
   /** Clears only captured hits for a server while preserving persisted interceptor definitions. */
+  @Override
   public void clearServerHits(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;

@@ -1,5 +1,8 @@
 package cafe.woden.ircclient.architecture;
 
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
+import static com.tngtech.archunit.core.domain.JavaClass.Predicates.simpleNameEndingWith;
+import static com.tngtech.archunit.lang.conditions.ArchConditions.be;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
@@ -84,6 +87,24 @@ class JmoleculesDependencyRulesTest {
           .and(hasRole(org.springframework.stereotype.Component.class))
           .should()
           .beAnnotatedWith(SecondaryAdapter.class);
+
+  // Mirrors the architecture report's JMOLECULES_PORT_ROLE candidates, so the count stays at zero.
+  @ArchTest
+  static final ArchRule port_interfaces_must_declare_a_hexagonal_role =
+      classes()
+          .that()
+          .areInterfaces()
+          .and()
+          .areTopLevelClasses()
+          .and()
+          .doNotHaveSimpleName("package-info")
+          .and(
+              simpleNameEndingWith("Port")
+                  .or(resideInAPackage("..port.."))
+                  .as("are named *Port or live in a port package"))
+          .should(be(hasRole(Port.class)))
+          .because(
+              "a port without a primary or secondary role has no direction that rules can enforce");
 
   // Include package roles and their descendants so moving a type into a subpackage cannot evade it.
   private static DescribedPredicate<JavaClass> hasRole(Class<? extends Annotation> role) {

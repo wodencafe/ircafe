@@ -7,8 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 
 /** Quassel Core setup/network administration extension operations. */
+@SecondaryPort
 public interface QuasselCoreControlPort {
   /** Quassel Core initial-setup metadata exposed when the core reports setup is required. */
   record QuasselCoreSetupPrompt(

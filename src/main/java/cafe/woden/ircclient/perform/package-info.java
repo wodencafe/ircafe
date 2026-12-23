@@ -4,7 +4,7 @@
       "app::api",
       "app::commands",
       "config",
-      "config::servers",
+      "config::api",
       "irc",
       "irc::port",
       "irc::backend",

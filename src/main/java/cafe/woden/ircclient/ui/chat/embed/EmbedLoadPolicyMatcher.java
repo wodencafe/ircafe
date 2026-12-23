@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.chat.embed;
 
 import cafe.woden.ircclient.config.api.EmbedLoadPolicyConfigPort.EmbedLoadPolicyScope;
 import cafe.woden.ircclient.config.api.EmbedLoadPolicyConfigPort.EmbedLoadPolicySnapshot;
-import cafe.woden.ircclient.ignore.IgnoreMaskMatcher;
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
 import cafe.woden.ircclient.irc.IrcEvent.AccountState;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.irc.roster.UserListPort;
@@ -104,7 +104,7 @@ public class EmbedLoadPolicyMatcher {
 
     if (nickInfo != null) {
       String hm = Objects.toString(nickInfo.hostmask(), "").trim();
-      if (IgnoreMaskMatcher.isUsefulHostmask(hm)) {
+      if (IgnoreMaskNormalizer.isUsefulHostmask(hm)) {
         hostmask = hm;
       }
       String prefix = Objects.toString(nickInfo.prefix(), "");
@@ -116,7 +116,7 @@ public class EmbedLoadPolicyMatcher {
 
     if (hostmask.isBlank()) {
       String learned = userListStore.getLearnedHostmask(serverId, nick);
-      if (IgnoreMaskMatcher.isUsefulHostmask(learned)) {
+      if (IgnoreMaskNormalizer.isUsefulHostmask(learned)) {
         hostmask = learned;
       }
     }

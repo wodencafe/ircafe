@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.logging;
 
-import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
+import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
@@ -8,6 +8,7 @@ import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
@@ -270,8 +271,9 @@ public class ChatLogDatabaseConfig {
       IrcChatHistoryPort irc,
       @Qualifier("ircClientService") IrcBouncerPlaybackPort bouncerPlayback,
       ChatHistoryIngestBus ingestBus,
-      Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport,
-      @Qualifier(ExecutorConfig.DB_CHAT_HISTORY_EXECUTOR) ExecutorService chatHistoryExecutor) {
+      ChatHistoryFeaturePort chatHistoryFeatureSupport,
+      @Qualifier(ExecutorConfig.DB_CHAT_HISTORY_EXECUTOR) ExecutorService chatHistoryExecutor,
+      ChatHistoryReplayPort historyReplay) {
     return new DbChatHistoryService(
         repo,
         props,
@@ -280,7 +282,8 @@ public class ChatLogDatabaseConfig {
         bouncerPlayback,
         ingestBus,
         chatHistoryFeatureSupport,
-        chatHistoryExecutor);
+        chatHistoryExecutor,
+        historyReplay);
   }
 
   @Bean

@@ -49,7 +49,7 @@ class MessageInputDockEditingFunctionalTest {
         "Robot requires X11 with WAYLAND_DISPLAY unset");
     String originalLaf = UIManager.getLookAndFeel().getClass().getName();
     ThemeManager themes =
-        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null, null);
+        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
     JFrame[] frame = new JFrame[1];
     InputDock[] main = new InputDock[1];
     InputDock[] separate = new InputDock[1];

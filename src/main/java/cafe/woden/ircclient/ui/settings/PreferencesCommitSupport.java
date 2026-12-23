@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesPort;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
 import cafe.woden.ircclient.config.api.ChatAppearanceRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatBehaviorRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ChatHistoryRuntimeConfigPort;
@@ -36,8 +36,8 @@ import cafe.woden.ircclient.config.api.UserLookupRuntimeConfigPort;
 import cafe.woden.ircclient.irc.backend.IrcHeartbeatMaintenanceService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.chat.embed.EmbedLoadPolicyBus;
 import cafe.woden.ircclient.ui.chat.transcript.rebuild.TranscriptRebuildService;
@@ -290,8 +290,8 @@ final class PreferencesCommitSupport {
       ThemeAccentSettingsBus accentSettingsBus,
       ThemeTweakSettingsBus tweakSettingsBus,
       ChatThemeSettingsBus chatThemeSettingsBus,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       TrayService trayService,
@@ -299,7 +299,7 @@ final class PreferencesCommitSupport {
       EmbedLoadPolicyBus embedLoadPolicyBus,
       IrcEventNotificationRulesPort ircEventNotificationRulesBus,
       UserCommandAliasesPort userCommandAliasesBus,
-      MessageTranslationSettingsBus translationSettingsBus,
+      MessageTranslationSettingsPort translationSettingsBus,
       IrcHeartbeatMaintenanceService ircHeartbeatMaintenancePort,
       ThemeManager themeManager,
       ActiveTargetPort targetCoordinator,

@@ -1,8 +1,12 @@
 package cafe.woden.ircclient.config.api;
 
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
+import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Stores spellcheck and TAB-completion tuning preferences. */
+@SecondaryPort
+@ApplicationLayer
 public interface SpellcheckRuntimeConfigPort {
   void rememberSpellcheckEnabled(boolean enabled);
 

@@ -3,10 +3,10 @@ package cafe.woden.ircclient.perform;
 import cafe.woden.ircclient.app.api.AvailableBackendIdsPort;
 import cafe.woden.ircclient.app.api.BackendAvailabilityReasonFormatter;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.commands.CommandParser;
+import cafe.woden.ircclient.app.commands.CommandParserPort;
 import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
@@ -62,8 +62,8 @@ public class PerformOnConnectService {
   private final IrcMessagingPort messaging;
   private final IrcBackendAvailabilityPort backendAvailability;
   private final AvailableBackendIdsPort backendMetadata;
-  private final ServerCatalog serverCatalog;
-  private final CommandParser commandParser;
+  private final ServerCatalogPort serverCatalog;
+  private final CommandParserPort commandParser;
   private final UiPort ui;
 
   private final ConcurrentHashMap<String, Disposable> activeRunsByServer =
@@ -81,8 +81,8 @@ public class PerformOnConnectService {
       IrcMessagingPort messaging,
       @Qualifier("ircClientService") IrcBackendAvailabilityPort backendAvailability,
       ObjectProvider<AvailableBackendIdsPort> backendMetadataProvider,
-      ServerCatalog serverCatalog,
-      CommandParser commandParser,
+      ServerCatalogPort serverCatalog,
+      CommandParserPort commandParser,
       UiPort ui) {
     this(
         irc,
@@ -105,8 +105,8 @@ public class PerformOnConnectService {
       IrcMessagingPort messaging,
       IrcBackendAvailabilityPort backendAvailability,
       AvailableBackendIdsPort backendMetadata,
-      ServerCatalog serverCatalog,
-      CommandParser commandParser,
+      ServerCatalogPort serverCatalog,
+      CommandParserPort commandParser,
       UiPort ui) {
     this.irc = Objects.requireNonNull(irc, "irc");
     this.membership = Objects.requireNonNull(membership, "membership");

@@ -266,14 +266,14 @@ class ArchitectureGuardrailsTest {
           .because("application code should only depend on state::api, not state internals");
 
   @ArchTest
-  static final ArchRule non_ui_modules_should_not_depend_on_ignore_module_internals =
+  static final ArchRule other_modules_should_not_depend_on_ignore_module_internals =
       noClasses()
           .that()
-          .resideOutsideOfPackages("cafe.woden.ircclient.ignore..", "cafe.woden.ircclient.ui..")
+          .resideOutsideOfPackage("cafe.woden.ircclient.ignore..")
           .should()
           .dependOnClassesThat(IGNORE_INTERNAL_CLASSES)
           .because(
-              "non-UI modules should depend only on ignore::api and remain decoupled from ignore internals");
+              "every other module, UI included, should depend only on ignore::api and remain decoupled from ignore internals");
 
   @ArchTest
   static final ArchRule ignore_api_should_remain_dependency_light =
@@ -365,6 +365,169 @@ class ArchitectureGuardrailsTest {
           .areAssignableTo(IrcClientService.class)
           .because(
               "history loaders should use history and nickname ports instead of the full IRC client");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_interceptors_module_internals =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.interceptors..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.interceptors")
+          .because("interceptor state is reached through interceptors::api or app::api ports");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_diagnostics_module_internals =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.diagnostics..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.diagnostics")
+          .because("diagnostics services are reached through diagnostics::api ports");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_notify_settings_buses =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.notify..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.notify.pushy..", "cafe.woden.ircclient.notify.sound..")
+          .because("pushy and sound settings are reached through the notify::api-* ports");
+
+  @ArchTest
+  static final ArchRule non_irc_modules_should_not_depend_on_bouncer_backend_packages =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("cafe.woden.ircclient.irc.soju..", "cafe.woden.ircclient.irc.znc..")
+          .because(
+              "backend-specific bouncer stores are reached through bouncer::api by their backend id");
+
+  @ArchTest
+  static final ArchRule ui_should_not_depend_on_bouncer_module_internals =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient.ui..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.bouncer")
+          .because("the UI reaches bouncer auto-connect state through bouncer::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_resolve_proxy_plans_through_the_port =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.net..")
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("cafe.woden.ircclient.net.ServerProxyResolver")
+          .because("callers only need a server's proxy plan, which ServerProxyPlanPort provides");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_the_app_base_package =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient..")
+          .and()
+          .resideOutsideOfPackage("cafe.woden.ircclient.app..")
+          .and()
+          .doNotHaveFullyQualifiedName("cafe.woden.ircclient.IrcSwingApp")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.app")
+          .because("the app module is reached through its named interfaces, such as app::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_app_services_through_their_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.app..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.app\\.(api\\.Ircv3(ReadMarker|ChatHistory|MessageRedaction)FeatureSupport"
+                  + "|translation\\.(MessageTranslationSettingsBus|MessageTranslationDispatcher"
+                  + "|OutboundMessageTranslationService)"
+                  + "|commands\\.(SlashCommandPresentationCatalog|CommandParser))")
+          .because(
+              "these app services have ports in app::api and app::commands that callers should use");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_server_registries_through_config_api =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient..")
+          .and()
+          .resideOutsideOfPackage("cafe.woden.ircclient.config..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.config.servers..")
+          .because(
+              "the server catalog and registries are reached through their ports in config::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_bouncer_backends_through_the_port =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.bouncer..")
+          .should()
+          .dependOnClassesThat()
+          .haveFullyQualifiedName("cafe.woden.ircclient.bouncer.BouncerBackendRegistry")
+          .because("callers look up bouncer backends through BouncerBackendsPort in bouncer::api");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_user_lookup_services_through_irc_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.irc\\.(enrichment\\.UserInfoEnrichmentService"
+                  + "|roster\\.UserhostQueryService)")
+          .because("WHO, WHOIS and USERHOST lookups are requested through their irc::port ports");
+
+  @ArchTest
+  static final ArchRule other_modules_should_reach_ircv3_runtime_services_through_their_ports =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.irc..")
+          .should()
+          .dependOnClassesThat()
+          .haveNameMatching(
+              "cafe\\.woden\\.ircclient\\.irc\\.ircv3\\.Ircv3(ExtensionCatalog"
+                  + "|MessageMutationRuntimeCatalog|MessageMutationRuntimeSupport"
+                  + "|LabeledResponseRuntimeSupport|MonitorCommandRuntimeSupport"
+                  + "|ChatHistoryRuntimeSupport|OutboundCommandRuntimeCatalog"
+                  + "|MessageIdRuntimeSupport)")
+          .because("these IRCv3 runtime services have ports in irc::ircv3 that callers should use");
+
+  @ArchTest
+  static final ArchRule logging_should_not_touch_swing =
+      noClasses()
+          .that()
+          .resideInAPackage("cafe.woden.ircclient.logging..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAnyPackage("javax.swing..", "java.awt..")
+          .because(
+              "logging loads and stores history; rendering and EDT hops live in the UI module"
+                  + " behind ChatHistoryReplayPort");
+
+  @ArchTest
+  static final ArchRule other_modules_should_not_depend_on_monitor_module =
+      noClasses()
+          .that()
+          .resideOutsideOfPackage("cafe.woden.ircclient.monitor..")
+          .should()
+          .dependOnClassesThat()
+          .resideInAPackage("cafe.woden.ircclient.monitor..")
+          .because("the monitor roster is reached through app::api ports, not its services");
 
   @ArchTest
   static final ArchRule monitor_should_not_depend_on_broad_irc_client =

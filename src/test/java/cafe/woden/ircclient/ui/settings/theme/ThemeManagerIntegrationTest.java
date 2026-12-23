@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
-import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.lang.reflect.InvocationTargetException;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +30,6 @@ class ThemeManagerIntegrationTest {
             "install",
             "applyCommonTweaks",
             "applyAccentOverrides",
-            "settingsRefresh",
             "syncTextComponents",
             "chatReload",
             "restyle"),
@@ -53,7 +51,6 @@ class ThemeManagerIntegrationTest {
         List.of(
             "applyCommonTweaks",
             "applyAccentOverrides",
-            "settingsRefresh",
             "syncTextComponents",
             "chatReload",
             "restyle"),
@@ -65,7 +62,6 @@ class ThemeManagerIntegrationTest {
   private static Fixture createFixture() {
     ChatStyles chatStyles = Mockito.mock(ChatStyles.class);
     ChatTranscriptStore transcripts = Mockito.mock(ChatTranscriptStore.class);
-    UiSettingsBus settingsBus = Mockito.mock(UiSettingsBus.class);
     ThemeAccentSettingsBus accentBus = Mockito.mock(ThemeAccentSettingsBus.class);
     ThemeTweakSettingsBus tweakBus = Mockito.mock(ThemeTweakSettingsBus.class);
     ThemeCatalog themeCatalog = Mockito.mock(ThemeCatalog.class);
@@ -104,13 +100,6 @@ class ThemeManagerIntegrationTest {
         .applyAccentOverrides(Mockito.any());
     Mockito.doAnswer(
             invocation -> {
-              recordStep("settingsRefresh", steps, onEdtByStep);
-              return null;
-            })
-        .when(settingsBus)
-        .refresh();
-    Mockito.doAnswer(
-            invocation -> {
               recordStep("syncTextComponents", steps, onEdtByStep);
               return null;
             })
@@ -135,7 +124,6 @@ class ThemeManagerIntegrationTest {
         new ThemeManager(
             chatStyles,
             transcripts,
-            settingsBus,
             accentBus,
             tweakBus,
             themeCatalog,

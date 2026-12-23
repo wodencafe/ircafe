@@ -4,7 +4,7 @@ import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
 import cafe.woden.ircclient.app.core.TargetCoordinator;
 import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpContributor;
 import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpSink;
-import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3ChatHistoryCommandPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort.QueryMode;
@@ -27,7 +27,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
   @NonNull private final TargetCoordinator targetCoordinator;
   @NonNull private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport;
   @NonNull private final OutboundChatHistoryRequestSupport chatHistoryRequestSupport;
-  @NonNull private final Ircv3ChatHistoryRuntimeSupport chatHistoryRuntimeSupport;
+  @NonNull private final Ircv3ChatHistoryCommandPort chatHistoryRuntimeSupport;
 
   @Autowired
   public OutboundChatHistoryCommandService(
@@ -35,7 +35,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
       TargetCoordinator targetCoordinator,
       Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport,
       OutboundChatHistoryRequestSupport chatHistoryRequestSupport,
-      Ircv3ChatHistoryRuntimeSupport chatHistoryRuntimeSupport) {
+      Ircv3ChatHistoryCommandPort chatHistoryRuntimeSupport) {
     this.irc = Objects.requireNonNull(irc, "irc");
     this.targetCoordinator = Objects.requireNonNull(targetCoordinator, "targetCoordinator");
     this.chatHistoryFeatureSupport =
@@ -68,7 +68,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
       appendChatHistoryUsage(at);
       return;
     }
-    Ircv3ChatHistoryRuntimeSupport.Plan plan;
+    Ircv3ChatHistoryCommandPort.Plan plan;
     try {
       plan = chatHistoryRuntimeSupport.before(at.target(), selector, limit, Instant.now());
     } catch (IllegalArgumentException error) {
@@ -96,7 +96,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
       appendChatHistoryUsage(at);
       return;
     }
-    Ircv3ChatHistoryRuntimeSupport.Plan plan;
+    Ircv3ChatHistoryCommandPort.Plan plan;
     try {
       plan = chatHistoryRuntimeSupport.latest(at.target(), selector, limit);
     } catch (IllegalArgumentException error) {
@@ -125,7 +125,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
       appendChatHistoryUsage(at);
       return;
     }
-    Ircv3ChatHistoryRuntimeSupport.Plan plan;
+    Ircv3ChatHistoryCommandPort.Plan plan;
     try {
       plan = chatHistoryRuntimeSupport.around(at.target(), selector, limit);
     } catch (IllegalArgumentException error) {
@@ -155,7 +155,7 @@ public final class OutboundChatHistoryCommandService implements OutboundHelpCont
       appendChatHistoryUsage(at);
       return;
     }
-    Ircv3ChatHistoryRuntimeSupport.Plan plan;
+    Ircv3ChatHistoryCommandPort.Plan plan;
     try {
       plan = chatHistoryRuntimeSupport.between(at.target(), startSelector, endSelector, limit);
     } catch (IllegalArgumentException error) {

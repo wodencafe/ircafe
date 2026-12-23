@@ -2,6 +2,7 @@ package cafe.woden.ircclient.config.servers;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerRegistryConfigPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.BehaviorProcessor;
 import java.util.LinkedHashMap;
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ApplicationLayer
-public class ServerRegistry {
+public class ServerRegistry implements ServerRegistryPort {
 
   private final ServerRegistryConfigPort runtimeConfig;
   private final LinkedHashMap<String, IrcProperties.Server> byId = new LinkedHashMap<>();
@@ -46,38 +47,46 @@ public class ServerRegistry {
     updates.onNext(snapshot());
   }
 
+  @Override
   public synchronized Set<String> serverIds() {
     return java.util.Collections.unmodifiableSet(new java.util.LinkedHashSet<>(byId.keySet()));
   }
 
+  @Override
   public synchronized Map<String, IrcProperties.Server> byId() {
     return Map.copyOf(byId);
   }
 
+  @Override
   public synchronized List<IrcProperties.Server> servers() {
     return snapshot();
   }
 
+  @Override
   public synchronized Optional<IrcProperties.Server> find(String serverId) {
     String id = Objects.toString(serverId, "").trim();
     if (id.isEmpty()) return Optional.empty();
     return Optional.ofNullable(byId.get(id));
   }
 
+  @Override
   public synchronized IrcProperties.Server require(String serverId) {
     return find(serverId)
         .orElseThrow(() -> new IllegalArgumentException("Unknown server id: " + serverId));
   }
 
+  @Override
   public synchronized boolean containsId(String serverId) {
     String id = Objects.toString(serverId, "").trim();
     return !id.isEmpty() && byId.containsKey(id);
   }
 
+  @Override
   public Flowable<List<IrcProperties.Server>> updates() {
     return updates.onBackpressureLatest();
   }
 
+  @Override
   public synchronized void setAll(List<IrcProperties.Server> servers) {
     byId.clear();
     if (servers != null) {
@@ -91,6 +100,7 @@ public class ServerRegistry {
     persistAndEmit();
   }
 
+  @Override
   public synchronized void upsert(IrcProperties.Server server) {
     if (server == null) return;
     String id = Objects.toString(server.id(), "").trim();
@@ -99,6 +109,7 @@ public class ServerRegistry {
     persistAndEmit();
   }
 
+  @Override
   public synchronized void remove(String serverId) {
     String id = Objects.toString(serverId, "").trim();
     if (id.isEmpty()) return;
@@ -113,6 +124,7 @@ public class ServerRegistry {
    * <p>This is used after runtime config mutations that already persisted the authoritative
    * auto-join override on disk; reconnect logic needs the in-process registry view refreshed too.
    */
+  @Override
   public synchronized void syncRuntimeAutoJoin(String serverId, List<String> autoJoin) {
     String requestedId = Objects.toString(serverId, "").trim();
     if (requestedId.isEmpty()) return;

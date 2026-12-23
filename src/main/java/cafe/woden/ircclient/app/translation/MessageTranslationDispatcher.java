@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.app.translation;
 
 import cafe.woden.ircclient.app.api.MessageTranslation;
+import cafe.woden.ircclient.app.api.MessageTranslationRequestPort;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
 import cafe.woden.ircclient.config.IrcProperties;
@@ -24,7 +25,7 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public final class MessageTranslationDispatcher {
+public final class MessageTranslationDispatcher implements MessageTranslationRequestPort {
 
   private static final Logger log = LoggerFactory.getLogger(MessageTranslationDispatcher.class);
 
@@ -51,6 +52,7 @@ public final class MessageTranslationDispatcher {
     return requestMessageTranslation(target, at, fromNick, messageId, text, "", true);
   }
 
+  @Override
   public boolean requestManualMessageTranslation(
       TargetRef target,
       Instant at,

@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.settings.translation;
 
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
 import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ClientTranslationRuntimeConfigPort;
@@ -386,7 +386,7 @@ public final class TranslationControlsSupport {
 
   public static void rememberSettings(
       ClientTranslationRuntimeConfigPort runtimeConfig,
-      MessageTranslationSettingsBus settingsBus,
+      MessageTranslationSettingsPort settingsBus,
       IrcProperties.Client.Translation settings) {
     if (settingsBus != null) {
       settingsBus.set(settings);

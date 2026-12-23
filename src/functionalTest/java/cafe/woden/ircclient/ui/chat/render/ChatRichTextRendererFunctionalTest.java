@@ -24,7 +24,7 @@ class ChatRichTextRendererFunctionalTest {
   void startupTextBurstUsesOneUpdatePerPlainLineAndPreservesBidi(String theme) throws Exception {
     String originalLaf = UIManager.getLookAndFeel().getClass().getName();
     ThemeManager themes =
-        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null, null);
+        new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
     try {
       SwingUtilities.invokeAndWait(
           () -> {

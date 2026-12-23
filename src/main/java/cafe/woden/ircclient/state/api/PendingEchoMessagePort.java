@@ -5,10 +5,12 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for pending echo-message reconciliation state. */
 @ApplicationLayer
+@SecondaryPort
 public interface PendingEchoMessagePort {
 
   record PendingOutboundChat(

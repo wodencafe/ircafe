@@ -2,7 +2,7 @@ package cafe.woden.ircclient.logging.history;
 
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.CHATHISTORY;
 
-import cafe.woden.ircclient.app.api.Ircv3ChatHistoryFeatureSupport;
+import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
@@ -14,15 +14,13 @@ import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Completable;
-import java.awt.Point;
-import java.awt.Rectangle;
+import io.reactivex.rxjava3.core.Single;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -30,14 +28,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import javax.swing.JViewport;
-import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
-import javax.swing.text.BadLocationException;
-import javax.swing.text.Document;
-import javax.swing.text.Position;
-import javax.swing.text.StyledDocument;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InfrastructureLayer;
@@ -61,13 +51,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   private static final Logger log = LoggerFactory.getLogger(RemoteOnlyChatHistoryService.class);
 
   private static final int DEFAULT_PAGE_SIZE = 75;
-  private static final int DEFAULT_LOAD_OLDER_INSERT_CHUNK_SIZE = 20;
-  private static final int DEFAULT_LOAD_OLDER_CHUNK_DELAY_MS = 10;
-  private static final int DEFAULT_LOAD_OLDER_CHUNK_EDT_BUDGET_MS = 6;
-  private static final int MIN_LOAD_OLDER_LINES_PER_CHUNK = 2;
-  private static final int DEFAULT_REMOTE_TIMEOUT_SECONDS = 6;
-  private static final int DEFAULT_REMOTE_ZNC_PLAYBACK_TIMEOUT_SECONDS = 18;
-  private static final int DEFAULT_REMOTE_ZNC_PLAYBACK_WINDOW_MINUTES = 360;
+  private static final String EARLIER_MESSAGES_DIVIDER = "Earlier messages";
 
   @NonNull private final IrcChatHistoryPort irc;
   @NonNull private final IrcCurrentNickPort currentNickPort;
@@ -79,79 +63,25 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
   @NonNull private final ChatHistoryBatchBus batchBus;
   private final ZncPlaybackBus zncPlaybackBus;
   @NonNull private final ChatHistoryTranscriptPort transcripts;
-  @NonNull private final Ircv3ChatHistoryFeatureSupport chatHistoryFeatureSupport;
+  @NonNull private final ChatHistoryFeaturePort chatHistoryFeatureSupport;
 
   @NonNull
   @Qualifier(ExecutorConfig.REMOTE_CHAT_HISTORY_EXECUTOR)
   private final ExecutorService exec;
 
+  @NonNull private final ChatHistoryReplayPort historyReplay;
+
   private final ConcurrentHashMap<TargetRef, LogCursor> oldestCursor = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> noMoreOlder = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> inFlight = new ConcurrentHashMap<>();
   private final ConcurrentHashMap<TargetRef, Boolean> handlerInstalled = new ConcurrentHashMap<>();
-  private final ConcurrentHashMap<TargetRef, DocumentListener> docListeners =
-      new ConcurrentHashMap<>();
 
   @Override
   public void onTargetSelected(TargetRef target) {
     if (!shouldOfferPaging(target)) return;
 
-    SwingUtilities.invokeLater(
-        () -> {
-          StyledDocument doc = transcripts.document(target);
-          if (doc == null) return;
-
-          if (doc.getLength() > 0) {
-            ensureLoadOlderControlAndHandler(target);
-            return;
-          }
-
-          // Don’t show “Load older” on an empty transcript. Arm it for when local messages arrive.
-          docListeners.computeIfAbsent(
-              target,
-              t -> {
-                DocumentListener l =
-                    new DocumentListener() {
-                      @Override
-                      public void insertUpdate(DocumentEvent e) {
-                        arm();
-                      }
-
-                      @Override
-                      public void removeUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      @Override
-                      public void changedUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      private void arm() {
-                        SwingUtilities.invokeLater(
-                            () -> {
-                              StyledDocument d = transcripts.document(target);
-                              if (d == null || d.getLength() == 0) return;
-
-                              ensureLoadOlderControlAndHandler(target);
-
-                              DocumentListener existing = docListeners.remove(target);
-                              if (existing != null) {
-                                try {
-                                  d.removeDocumentListener(existing);
-                                } catch (Exception ignored) {
-                                }
-                              }
-                            });
-                      }
-                    };
-                try {
-                  doc.addDocumentListener(l);
-                } catch (Exception ignored) {
-                }
-                return l;
-              });
-        });
+    // Don’t show “Load older” on an empty transcript. Arm it for when local messages arrive.
+    historyReplay.whenTranscriptHasContent(target, () -> ensureLoadOlderControlAndHandler(target));
   }
 
   @Override
@@ -167,13 +97,9 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
     inFlight.remove(target);
     handlerInstalled.remove(target);
 
-    DocumentListener l = docListeners.remove(target);
-    if (l != null) {
-      try {
-        StyledDocument doc = transcripts.document(target);
-        if (doc != null) doc.removeDocumentListener(l);
-      } catch (Exception ignored) {
-      }
+    try {
+      historyReplay.cancelWaitForContent(target);
+    } catch (Exception ignored) {
     }
 
     try {
@@ -214,66 +140,18 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
         () -> {
           try {
             LoadOlderResult res = fetchRemote(target, limitFinal);
-            if (res != null) {
-              try {
-                oldestCursor.put(target, res.newOldestCursor());
-                if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
-              } catch (Exception ignored) {
-              }
+            try {
+              oldestCursor.put(target, res.newOldestCursor());
+              if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
+            } catch (Exception ignored) {
             }
 
-            SwingUtilities.invokeLater(
-                () -> {
-                  try {
-                    if (res == null) return;
-                    List<LogLine> lines = res.linesOldestFirst();
-                    if (lines == null || lines.isEmpty()) return;
-
-                    // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-                    // separate loads.
-                    transcripts.beginHistoryInsertBatch(target);
-
-                    // Now that we have something to show, enable the paging control (if available).
-                    try {
-                      ensureLoadOlderControlAndHandler(target);
-                    } catch (Exception ignored) {
-                    }
-
-                    int insertAt = 0;
-                    try {
-                      insertAt = transcripts.loadOlderInsertOffset(target);
-                    } catch (Exception ignored) {
-                      insertAt = 0;
-                    }
-                    int pos = insertAt;
-                    int inserted = 0;
-                    for (LogLine line : lines) {
-                      pos = insertLineFromHistoryAt(target, pos, line);
-                      inserted++;
-                    }
-
-                    if (inserted > 0) {
-                      try {
-                        transcripts.ensureHistoryDivider(target, pos, "Earlier messages");
-                      } catch (Exception ignored) {
-                      }
-                    }
-
-                    try {
-                      transcripts.setLoadOlderMessagesControlState(
-                          target,
-                          res.hasMore()
-                              ? LoadOlderControlState.READY
-                              : LoadOlderControlState.EXHAUSTED);
-                    } catch (Exception ignored) {
-                    }
-                  } finally {
-                    try {
-                      transcripts.endHistoryInsertBatch(target);
-                    } catch (Exception ignored) {
-                    }
-                  }
-                });
+            historyReplay.renderReloaded(
+                target,
+                res.linesOldestFirst(),
+                res.hasMore(),
+                EARLIER_MESSAGES_DIVIDER,
+                () -> ensureLoadOlderControlAndHandler(target));
           } finally {
             inFlight.remove(target);
           }
@@ -289,51 +167,67 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
 
     // Don’t advertise paging if the transcript is still empty.
     try {
-      StyledDocument doc = transcripts.document(target);
-      if (doc == null || doc.getLength() == 0) return false;
+      if (!historyReplay.transcriptHasContent(target)) return false;
     } catch (Exception ignored) {
     }
     return true;
   }
 
   @Override
-  public void loadOlder(
-      TargetRef target, int limit, java.util.function.Consumer<LoadOlderResult> callback) {
-    if (callback == null) return;
+  public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
+    return Single.defer(() -> startLoadOlder(target, limit));
+  }
+
+  private Single<LoadOlderResult> startLoadOlder(TargetRef target, int limit) {
     if (target == null) {
-      callback.accept(new LoadOlderResult(List.of(), new LogCursor(0, 0), false));
-      return;
+      return Single.just(emptyPage(new LogCursor(0, 0), false));
     }
     if (!shouldOfferPaging(target)) {
-      callback.accept(
-          new LoadOlderResult(
-              List.of(), oldestCursor.getOrDefault(target, new LogCursor(0, 0)), false));
-      return;
+      return Single.just(emptyPage(currentCursorOrOrigin(target), false));
     }
 
     final int pageSize = Math.max(1, limit);
     if (Boolean.TRUE.equals(inFlight.putIfAbsent(target, Boolean.TRUE))) {
-      callback.accept(
-          new LoadOlderResult(
-              List.of(), oldestCursor.getOrDefault(target, new LogCursor(0, 0)), true));
-      return;
+      return Single.just(emptyPage(currentCursorOrOrigin(target), true));
     }
 
-    exec.execute(
-        () -> {
+    return Single.create(
+        emitter -> {
           try {
-            LoadOlderResult res = fetchRemote(target, pageSize);
-            oldestCursor.put(target, res.newOldestCursor());
-            if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
-            SwingUtilities.invokeLater(() -> callback.accept(res));
-          } finally {
+            exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, pageSize)));
+          } catch (RuntimeException e) {
+            // The executor refused the task, so no worker will ever release the guard.
             inFlight.remove(target);
+            emitter.onError(e);
           }
         });
   }
 
+  /** Fetches one page and releases the in-flight guard before the result is handed on. */
+  private LoadOlderResult fetchOlderPageSafely(TargetRef target, int pageSize) {
+    try {
+      LoadOlderResult res = fetchRemote(target, pageSize);
+      oldestCursor.put(target, res.newOldestCursor());
+      if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
+      return res;
+    } catch (Exception e) {
+      log.warn("Remote older-history fetch failed for {}", target, e);
+      return emptyPage(currentCursorOrOrigin(target), true);
+    } finally {
+      inFlight.remove(target);
+    }
+  }
+
+  private LogCursor currentCursorOrOrigin(TargetRef target) {
+    return oldestCursor.getOrDefault(target, new LogCursor(0, 0));
+  }
+
+  private static LoadOlderResult emptyPage(LogCursor cursor, boolean hasMore) {
+    return new LoadOlderResult(List.of(), cursor, hasMore);
+  }
+
   private void ensureLoadOlderControlAndHandler(TargetRef target) {
-    final java.awt.Component control = transcripts.ensureLoadOlderMessagesControl(target);
+    transcripts.showLoadOlderMessagesControl(target);
 
     if (Boolean.TRUE.equals(noMoreOlder.getOrDefault(target, false))) {
       transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.EXHAUSTED);
@@ -352,276 +246,8 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       return;
     }
 
-    transcripts.setLoadOlderMessagesControlHandler(
-        target,
-        () -> {
-          if (!canLoadOlder(target)) return false;
-
-          transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.LOADING);
-          final boolean lockViewportDuringLoad = configuredLockViewportDuringLoadOlder();
-          final ScrollAnchor fixedAnchor =
-              lockViewportDuringLoad ? ScrollAnchor.capture(control) : null;
-
-          int pageSize = DEFAULT_PAGE_SIZE;
-          try {
-            pageSize = transcripts.chatHistoryPageSize();
-          } catch (Exception ignored) {
-            pageSize = DEFAULT_PAGE_SIZE;
-          }
-          final int limit = Math.max(1, pageSize);
-
-          loadOlder(
-              target,
-              limit,
-              res -> {
-                List<LogLine> lines =
-                    (res == null || res.linesOldestFirst() == null)
-                        ? List.of()
-                        : res.linesOldestFirst();
-                boolean hasMore = res != null && res.hasMore();
-                try {
-                  // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-                  // separate paging operations.
-                  transcripts.beginHistoryInsertBatch(target);
-
-                  int insertAt = transcripts.loadOlderInsertOffset(target);
-                  int chunkSize = configuredLoadOlderChunkSize();
-                  int chunkDelayMs = configuredLoadOlderChunkDelayMs();
-                  int chunkEdtBudgetMs = configuredLoadOlderChunkEdtBudgetMs();
-                  prependOlderLinesInChunks(
-                      target,
-                      lines,
-                      lines.size() - 1,
-                      insertAt,
-                      0,
-                      insertAt,
-                      hasMore,
-                      control,
-                      fixedAnchor,
-                      lockViewportDuringLoad,
-                      chunkSize,
-                      chunkDelayMs,
-                      chunkEdtBudgetMs,
-                      1);
-                } catch (Exception e) {
-                  // Fail open: allow retry.
-                  transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
-                  try {
-                    transcripts.endHistoryInsertBatch(target);
-                  } catch (Exception ignored) {
-                  }
-                  if (lockViewportDuringLoad && fixedAnchor != null) {
-                    SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
-                  }
-                }
-              });
-
-          return true;
-        });
-  }
-
-  private void prependOlderLinesInChunks(
-      TargetRef target,
-      List<LogLine> lines,
-      int nextIndexInclusive,
-      int insertAt,
-      int insertedSoFar,
-      int dividerInsertAt,
-      boolean hasMore,
-      java.awt.Component anchorControl,
-      ScrollAnchor fixedAnchor,
-      boolean lockViewportDuringLoad,
-      int chunkSize,
-      int chunkDelayMs,
-      int chunkEdtBudgetMs,
-      int chunkNumber) {
-    if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(
-          () ->
-              prependOlderLinesInChunks(
-                  target,
-                  lines,
-                  nextIndexInclusive,
-                  insertAt,
-                  insertedSoFar,
-                  dividerInsertAt,
-                  hasMore,
-                  anchorControl,
-                  fixedAnchor,
-                  lockViewportDuringLoad,
-                  chunkSize,
-                  chunkDelayMs,
-                  chunkEdtBudgetMs,
-                  chunkNumber));
-      return;
-    }
-
-    boolean finished = false;
-    try {
-      int maxLines = Math.max(1, chunkSize);
-      long budgetNs = HistoryChunking.chunkBudgetNs(chunkEdtBudgetMs);
-      int minLinesBeforeBudget =
-          HistoryChunking.minLinesBeforeBudget(maxLines, MIN_LOAD_OLDER_LINES_PER_CHUNK);
-      long chunkStartNs = System.nanoTime();
-      long deadlineNs = chunkStartNs + budgetNs;
-      int safeInsertAt = Math.max(0, insertAt);
-      int inserted = insertedSoFar;
-      int dividerPos = Math.max(0, dividerInsertAt);
-      int nextIndex = nextIndexInclusive;
-      int insertedThisChunk = 0;
-      // Insert newest-to-oldest at a fixed prepend offset so users see lines nearest the current
-      // transcript first, while final transcript order stays chronological.
-      while (nextIndex >= 0 && insertedThisChunk < maxLines) {
-        int beforeInsertAt = safeInsertAt;
-        int nextInsertAt = insertLineFromHistoryAt(target, safeInsertAt, lines.get(nextIndex));
-        dividerPos = Math.max(0, dividerPos + (nextInsertAt - beforeInsertAt));
-        if (nextInsertAt < safeInsertAt) {
-          // Transcript line-cap trimming can shift the fixed prepend point downward.
-          safeInsertAt = nextInsertAt;
-        }
-        nextIndex--;
-        inserted++;
-        insertedThisChunk++;
-        if (insertedThisChunk >= minLinesBeforeBudget && System.nanoTime() >= deadlineNs) break;
-      }
-      long elapsedNs = Math.max(0L, System.nanoTime() - chunkStartNs);
-      int nextDelayMs = HistoryChunking.effectiveInterChunkDelayMs(chunkDelayMs, elapsedNs);
-
-      ScrollAnchor effectiveAnchor =
-          lockViewportDuringLoad ? fixedAnchor : ScrollAnchor.capture(anchorControl);
-      if (effectiveAnchor != null) {
-        effectiveAnchor.restoreDuringInsertIfNeeded();
-      }
-
-      if (nextIndex >= 0) {
-        final int nextIndexFinal = nextIndex;
-        final int nextInsertAt = safeInsertAt;
-        final int nextInserted = inserted;
-        final int nextDividerPos = dividerPos;
-        HistoryChunking.scheduleNextChunk(
-            nextDelayMs,
-            () ->
-                prependOlderLinesInChunks(
-                    target,
-                    lines,
-                    nextIndexFinal,
-                    nextInsertAt,
-                    nextInserted,
-                    nextDividerPos,
-                    hasMore,
-                    anchorControl,
-                    fixedAnchor,
-                    lockViewportDuringLoad,
-                    chunkSize,
-                    chunkDelayMs,
-                    chunkEdtBudgetMs,
-                    chunkNumber + 1));
-        return;
-      }
-
-      finished = true;
-      if (inserted > 0) {
-        try {
-          transcripts.ensureHistoryDivider(target, dividerPos, "Earlier messages");
-        } catch (Exception ignored) {
-        }
-      }
-      transcripts.setLoadOlderMessagesControlState(
-          target, hasMore ? LoadOlderControlState.READY : LoadOlderControlState.EXHAUSTED);
-    } catch (Exception e) {
-      finished = true;
-      transcripts.setLoadOlderMessagesControlState(target, LoadOlderControlState.READY);
-    } finally {
-      if (!finished) return;
-      try {
-        transcripts.endHistoryInsertBatch(target);
-      } catch (Exception ignored) {
-      }
-      if (lockViewportDuringLoad && fixedAnchor != null) {
-        SwingUtilities.invokeLater(fixedAnchor::restoreAfterFinalInsertIfNeeded);
-      }
-    }
-  }
-
-  private int configuredLoadOlderChunkSize() {
-    int v = 0;
-    try {
-      v = transcripts.chatHistoryLoadOlderChunkSize();
-    } catch (Exception ignored) {
-      v = 0;
-    }
-    if (v <= 0) v = DEFAULT_LOAD_OLDER_INSERT_CHUNK_SIZE;
-    if (v > 500) v = 500;
-    return v;
-  }
-
-  private int configuredLoadOlderChunkDelayMs() {
-    int v = 0;
-    try {
-      v = transcripts.chatHistoryLoadOlderChunkDelayMs();
-    } catch (Exception ignored) {
-      v = 0;
-    }
-    if (v < 0) v = DEFAULT_LOAD_OLDER_CHUNK_DELAY_MS;
-    if (v > 1_000) v = 1_000;
-    return v;
-  }
-
-  private int configuredLoadOlderChunkEdtBudgetMs() {
-    int v = 0;
-    try {
-      v = transcripts.chatHistoryLoadOlderChunkEdtBudgetMs();
-    } catch (Exception ignored) {
-      v = 0;
-    }
-    if (v <= 0) v = DEFAULT_LOAD_OLDER_CHUNK_EDT_BUDGET_MS;
-    if (v < 1) v = 1;
-    if (v > 33) v = 33;
-    return v;
-  }
-
-  private Duration configuredRemoteTimeout() {
-    int seconds = 0;
-    try {
-      seconds = transcripts.chatHistoryRemoteRequestTimeoutSeconds();
-    } catch (Exception ignored) {
-      seconds = 0;
-    }
-    if (seconds <= 0) seconds = DEFAULT_REMOTE_TIMEOUT_SECONDS;
-    if (seconds > 120) seconds = 120;
-    return Duration.ofSeconds(seconds);
-  }
-
-  private Duration configuredRemoteZncPlaybackTimeout() {
-    int seconds = 0;
-    try {
-      seconds = transcripts.chatHistoryRemoteZncPlaybackTimeoutSeconds();
-    } catch (Exception ignored) {
-      seconds = 0;
-    }
-    if (seconds <= 0) seconds = DEFAULT_REMOTE_ZNC_PLAYBACK_TIMEOUT_SECONDS;
-    if (seconds > 300) seconds = 300;
-    return Duration.ofSeconds(seconds);
-  }
-
-  private Duration configuredRemoteZncPlaybackWindow() {
-    int minutes = 0;
-    try {
-      minutes = transcripts.chatHistoryRemoteZncPlaybackWindowMinutes();
-    } catch (Exception ignored) {
-      minutes = 0;
-    }
-    if (minutes <= 0) minutes = DEFAULT_REMOTE_ZNC_PLAYBACK_WINDOW_MINUTES;
-    if (minutes > 1440) minutes = 1440;
-    return Duration.ofMinutes(minutes);
-  }
-
-  private boolean configuredLockViewportDuringLoadOlder() {
-    try {
-      return transcripts.chatHistoryLockViewportDuringLoadOlder();
-    } catch (Exception ignored) {
-      return true;
-    }
+    historyReplay.installOlderHistoryPaging(
+        this, target, DEFAULT_PAGE_SIZE, EARLIER_MESSAGES_DIVIDER);
   }
 
   private long seedCursorEpochMs(TargetRef target) {
@@ -662,9 +288,9 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
 
     boolean useChatHistory = chatHistoryFeatureSupport.isAvailable(sid);
     boolean useZnc = !useChatHistory && chatHistoryFeatureSupport.isZncPlaybackAvailable(sid);
-    Duration remoteTimeout = configuredRemoteTimeout();
-    Duration remoteZncPlaybackTimeout = configuredRemoteZncPlaybackTimeout();
-    Duration remoteZncPlaybackWindow = configuredRemoteZncPlaybackWindow();
+    Duration remoteTimeout = ChatHistorySettings.remoteRequestTimeout(transcripts);
+    Duration remoteZncPlaybackTimeout = ChatHistorySettings.remoteZncPlaybackTimeout(transcripts);
+    Duration remoteZncPlaybackWindow = ChatHistorySettings.remoteZncPlaybackWindow(transcripts);
 
     if (useChatHistory) {
       var wait = batchBus.awaitNext(sid, tgt, remoteTimeout);
@@ -740,7 +366,7 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       long nextBefore = earliest > 0 ? Math.max(0, earliest - 1) : 0;
 
       boolean hasMore = lines.size() >= limit;
-      return new LoadOlderResult(lines, new LogCursor(nextBefore, 0), hasMore);
+      return new LoadOlderResult(HistoryLines.of(lines), new LogCursor(nextBefore, 0), hasMore);
     }
 
     if (useZnc) {
@@ -838,7 +464,8 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
               : Math.max(0L, beforeExclusive - window.toMillis());
 
       // We don't know if more exists; if we got any lines, allow more.
-      return new LoadOlderResult(lines, new LogCursor(nextBefore, 0), nextBefore > 0);
+      return new LoadOlderResult(
+          HistoryLines.of(lines), new LogCursor(nextBefore, 0), nextBefore > 0);
     }
 
     // Neither CHATHISTORY nor ZNC playback is available.
@@ -851,91 +478,6 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
     String t = Objects.toString(target.target(), "");
     if (t.isBlank()) return false;
     return !"status".equalsIgnoreCase(t);
-  }
-
-  private int insertLineFromHistoryAt(TargetRef target, int insertAt, LogLine line) {
-    if (line == null || target == null) return insertAt;
-    boolean outgoing = line.outgoingLocalEcho() || line.direction() == LogDirection.OUT;
-    LogKind kind = line.kind() == null ? LogKind.STATUS : line.kind();
-    String messageId = extractMessageId(line.metaJson());
-    Map<String, String> ircv3Tags = Map.of();
-    return switch (kind) {
-      case CHAT ->
-          transcripts.insertChatFromHistoryAt(
-              target,
-              insertAt,
-              line.fromNick(),
-              line.text(),
-              outgoing,
-              line.tsEpochMs(),
-              messageId,
-              ircv3Tags);
-      case ACTION ->
-          transcripts.insertActionFromHistoryAt(
-              target,
-              insertAt,
-              line.fromNick(),
-              line.text(),
-              outgoing,
-              line.tsEpochMs(),
-              messageId,
-              ircv3Tags);
-      case NOTICE ->
-          transcripts.insertNoticeFromHistoryAt(
-              target,
-              insertAt,
-              line.fromNick(),
-              line.text(),
-              line.tsEpochMs(),
-              messageId,
-              ircv3Tags);
-      case STATUS ->
-          transcripts.insertStatusFromHistoryAt(
-              target, insertAt, line.fromNick(), line.text(), line.tsEpochMs());
-      case ERROR ->
-          transcripts.insertErrorFromHistoryAt(
-              target, insertAt, line.fromNick(), line.text(), line.tsEpochMs());
-      case PRESENCE ->
-          transcripts.insertPresenceFromHistoryAt(target, insertAt, line.text(), line.tsEpochMs());
-      case SPOILER ->
-          transcripts.insertSpoilerChatFromHistoryAt(
-              target, insertAt, line.fromNick(), line.text(), line.tsEpochMs());
-      default ->
-          transcripts.insertStatusFromHistoryAt(
-              target, insertAt, line.fromNick(), line.text(), line.tsEpochMs());
-    };
-  }
-
-  private static String extractMessageId(String metaJson) {
-    String meta = Objects.toString(metaJson, "").trim();
-    if (meta.isEmpty()) return "";
-    String key = "\"messageId\"";
-    int keyPos = meta.indexOf(key);
-    if (keyPos < 0) return "";
-    int colon = meta.indexOf(':', keyPos + key.length());
-    if (colon < 0) return "";
-    int firstQuote = meta.indexOf('"', colon + 1);
-    if (firstQuote < 0) return "";
-
-    StringBuilder out = new StringBuilder(32);
-    boolean escaped = false;
-    for (int i = firstQuote + 1; i < meta.length(); i++) {
-      char c = meta.charAt(i);
-      if (escaped) {
-        out.append(c);
-        escaped = false;
-        continue;
-      }
-      if (c == '\\') {
-        escaped = true;
-        continue;
-      }
-      if (c == '"') {
-        break;
-      }
-      out.append(c);
-    }
-    return out.toString().trim();
   }
 
   private static String safe(String s) {
@@ -967,122 +509,5 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
     String bid = escapeJson(batchId);
     if (bid == null || bid.isBlank()) return "{\"source\":\"" + src + "\"}";
     return "{\"source\":\"" + src + "\",\"batch\":\"" + bid + "\"}";
-  }
-
-  private static final class ScrollAnchor {
-    private final JViewport viewport;
-    private final Point beforePos;
-    private final int beforeViewHeight;
-    private final Position anchor;
-    private final int intraLineDeltaY;
-
-    private ScrollAnchor(
-        JViewport viewport,
-        Point beforePos,
-        int beforeViewHeight,
-        Position anchor,
-        int intraLineDeltaY) {
-      this.viewport = viewport;
-      this.beforePos = beforePos;
-      this.beforeViewHeight = beforeViewHeight;
-      this.anchor = anchor;
-      this.intraLineDeltaY = intraLineDeltaY;
-    }
-
-    static ScrollAnchor capture(java.awt.Component control) {
-      if (control == null) return null;
-      try {
-        JViewport vp = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, control);
-        if (vp == null) return null;
-        var view = vp.getView();
-        if (view == null) return null;
-        if (!(view instanceof javax.swing.text.JTextComponent text)) return null;
-        Document doc = text.getDocument();
-        if (doc == null) return null;
-
-        Point p = vp.getViewPosition();
-        if (p == null) p = new Point(0, 0);
-        int viewHeight =
-            view.getPreferredSize() != null ? view.getPreferredSize().height : view.getHeight();
-        if (viewHeight < 0) viewHeight = 0;
-
-        int anchorOffset = text.viewToModel2D(new Point(p));
-        if (anchorOffset < 0) anchorOffset = 0;
-        if (anchorOffset > doc.getLength()) anchorOffset = doc.getLength();
-
-        Position pos;
-        try {
-          pos = doc.createPosition(anchorOffset);
-        } catch (BadLocationException e) {
-          return null;
-        }
-
-        int rectY = 0;
-        try {
-          Rectangle r = text.modelToView2D(anchorOffset).getBounds();
-          rectY = r != null ? r.y : 0;
-        } catch (Exception ignored) {
-          rectY = 0;
-        }
-        int deltaY = p.y - rectY;
-        if (deltaY < 0) deltaY = 0;
-
-        return new ScrollAnchor(vp, new Point(p), viewHeight, pos, deltaY);
-      } catch (Exception ignored) {
-        return null;
-      }
-    }
-
-    void restoreDuringInsertIfNeeded() {
-      restoreIfNeeded(false);
-    }
-
-    void restoreAfterFinalInsertIfNeeded() {
-      restoreIfNeeded(true);
-    }
-
-    private void restoreIfNeeded(boolean preciseAnchor) {
-      try {
-        if (viewport == null) return;
-        var view = viewport.getView();
-        if (view == null) return;
-        if (!(view instanceof javax.swing.text.JTextComponent text)) return;
-
-        int viewH =
-            view.getPreferredSize() != null ? view.getPreferredSize().height : view.getHeight();
-        if (viewH < 0) viewH = 0;
-        int extentH = viewport.getExtentSize() != null ? viewport.getExtentSize().height : 0;
-        int maxY = Math.max(0, viewH - extentH);
-
-        if (beforePos == null) return;
-
-        int currentViewHeight =
-            view.getPreferredSize() != null ? view.getPreferredSize().height : view.getHeight();
-        if (currentViewHeight < 0) currentViewHeight = 0;
-        int prependedHeightDelta = Math.max(0, currentViewHeight - beforeViewHeight);
-
-        int newY = beforePos.y + prependedHeightDelta;
-        if (preciseAnchor && anchor != null) {
-          int off = anchor.getOffset();
-          if (off < 0) off = 0;
-          Document doc = text.getDocument();
-          if (doc != null && off > doc.getLength()) off = doc.getLength();
-          try {
-            Rectangle r = text.modelToView2D(off).getBounds();
-            if (r != null) {
-              int anchorY = r.y + intraLineDeltaY;
-              newY = Math.max(anchorY, beforePos.y + prependedHeightDelta);
-            }
-          } catch (Exception ignored) {
-          }
-        }
-
-        if (newY > maxY) newY = maxY;
-        if (newY < 0) newY = 0;
-
-        viewport.setViewPosition(new Point(beforePos.x, newY));
-      } catch (Exception ignored) {
-      }
-    }
   }
 }

@@ -14,11 +14,11 @@ import cafe.woden.ircclient.ui.settings.SettingsTableSupport;
 import java.awt.Window;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 import javax.swing.DefaultCellEditor;
 import javax.swing.DropMode;
 import javax.swing.JButton;
@@ -65,11 +65,9 @@ final class FilterRuleControlsSupport {
     } catch (Exception ignored) {
     }
 
-    PropertyChangeListener rulesListener =
-        evt -> {
-          if (!FilterSettingsBus.PROP_FILTER_SETTINGS.equals(evt.getPropertyName())) return;
-          Object nv = evt.getNewValue();
-          if (!(nv instanceof FilterSettings fs)) return;
+    Consumer<FilterSettings> rulesListener =
+        fs -> {
+          if (fs == null) return;
 
           SwingUtilities.invokeLater(
               () -> {

@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.input;
 
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionDraftPolicy;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyDraftPolicy;
@@ -32,8 +32,6 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,8 +82,8 @@ public class MessageInputPanel extends JPanel {
   private final UiSettingsBus settingsBus;
   private final SpellcheckSettingsBus spellcheckSettingsBus;
   private final MessageInputHistorySupport historySupport;
-  private final PropertyChangeListener settingsListener = this::onSettingsChanged;
-  private final PropertyChangeListener spellcheckSettingsListener = this::onSpellcheckChanged;
+  private final Consumer<UiSettings> settingsListener = this::applySettings;
+  private final Consumer<SpellcheckSettings> spellcheckSettingsListener = this::onSpellcheckChanged;
   private boolean shutdown;
   private boolean inputEmojiRestyleQueued;
   private boolean outboundTranslationActionVisible;
@@ -105,7 +103,7 @@ public class MessageInputPanel extends JPanel {
       UiSettingsBus settingsBus,
       CommandHistoryStore historyStore,
       SpellcheckSettingsBus spellcheckSettingsBus,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog) {
+      SlashCommandAutocompletePort slashCommandPresentationCatalog) {
     this(settingsBus, historyStore, spellcheckSettingsBus, slashCommandPresentationCatalog, null);
   }
 
@@ -113,7 +111,7 @@ public class MessageInputPanel extends JPanel {
       UiSettingsBus settingsBus,
       CommandHistoryStore historyStore,
       SpellcheckSettingsBus spellcheckSettingsBus,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       InstalledPluginsPort installedPlugins) {
     super(new BorderLayout(0, 0));
     this.settingsBus = settingsBus;
@@ -643,21 +641,11 @@ public class MessageInputPanel extends JPanel {
     if (settingsBus != null) settingsBus.removeListener(settingsListener);
   }
 
-  private void onSettingsChanged(PropertyChangeEvent evt) {
-    if (!UiSettingsBus.PROP_UI_SETTINGS.equals(evt.getPropertyName())) return;
-    if (evt.getNewValue() instanceof UiSettings s) {
-      applySettings(s);
-    }
-  }
-
-  private void onSpellcheckChanged(PropertyChangeEvent evt) {
-    if (!SpellcheckSettingsBus.PROP_SPELLCHECK_SETTINGS.equals(evt.getPropertyName())) return;
-    if (evt.getNewValue() instanceof SpellcheckSettings s) {
-      spellcheckHoverPopupSupport.onSettingsApplied(s);
-      spellcheckSupport.onSettingsApplied(s);
-      hintPopupSupport.updateHint();
-      nickCompletionSupport.markUiDirty();
-    }
+  private void onSpellcheckChanged(SpellcheckSettings settings) {
+    spellcheckHoverPopupSupport.onSettingsApplied(settings);
+    spellcheckSupport.onSettingsApplied(settings);
+    hintPopupSupport.updateHint();
+    nickCompletionSupport.markUiDirty();
   }
 
   private void applySettings(UiSettings s) {

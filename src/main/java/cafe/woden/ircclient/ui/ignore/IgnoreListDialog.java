@@ -1,8 +1,10 @@
 package cafe.woden.ircclient.ui.ignore;
 
-import cafe.woden.ircclient.ignore.IgnoreListService;
 import cafe.woden.ircclient.ignore.api.IgnoreAddMaskResult;
 import cafe.woden.ircclient.ignore.api.IgnoreLevels;
+import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
+import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
 import cafe.woden.ircclient.ignore.api.IgnoreTextPatternMode;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -54,7 +56,8 @@ public class IgnoreListDialog {
     SOFT_IGNORE
   }
 
-  private final IgnoreListService ignores;
+  private final IgnoreListQueryPort ignoreQueries;
+  private final IgnoreListCommandPort ignoreCommands;
   private final UiMessages messages;
 
   private JDialog dialog;
@@ -65,8 +68,12 @@ public class IgnoreListDialog {
   private DefaultListModel<MaskRow> ignoreModel;
   private DefaultListModel<MaskRow> softModel;
 
-  public IgnoreListDialog(IgnoreListService ignores, UiMessages messages) {
-    this.ignores = ignores;
+  public IgnoreListDialog(
+      IgnoreListQueryPort ignoreQueries,
+      IgnoreListCommandPort ignoreCommands,
+      UiMessages messages) {
+    this.ignoreQueries = ignoreQueries;
+    this.ignoreCommands = ignoreCommands;
     this.messages = messages == null ? UiMessages.bundledDefaults() : messages;
   }
 
@@ -124,21 +131,21 @@ public class IgnoreListDialog {
     close.addActionListener(e -> dialog.dispose());
 
     JCheckBox hardCtcpToggle = new JCheckBox(message("ignoreLists.ctcp.hard"));
-    hardCtcpToggle.setSelected(ignores != null && ignores.hardIgnoreIncludesCtcp());
+    hardCtcpToggle.setSelected(ignoreQueries != null && ignoreQueries.hardIgnoreIncludesCtcp());
     hardCtcpToggle.setToolTipText(message("ignoreLists.ctcp.hard.tooltip"));
     hardCtcpToggle.addActionListener(
         e -> {
-          if (ignores == null) return;
-          ignores.setHardIgnoreIncludesCtcp(hardCtcpToggle.isSelected());
+          if (ignoreCommands == null) return;
+          ignoreCommands.setHardIgnoreIncludesCtcp(hardCtcpToggle.isSelected());
         });
 
     JCheckBox softCtcpToggle = new JCheckBox(message("ignoreLists.ctcp.soft"));
-    softCtcpToggle.setSelected(ignores != null && ignores.softIgnoreIncludesCtcp());
+    softCtcpToggle.setSelected(ignoreQueries != null && ignoreQueries.softIgnoreIncludesCtcp());
     softCtcpToggle.setToolTipText(message("ignoreLists.ctcp.soft.tooltip"));
     softCtcpToggle.addActionListener(
         e -> {
-          if (ignores == null) return;
-          ignores.setSoftIgnoreIncludesCtcp(softCtcpToggle.isSelected());
+          if (ignoreCommands == null) return;
+          ignoreCommands.setSoftIgnoreIncludesCtcp(softCtcpToggle.isSelected());
         });
 
     JPanel toggles = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
@@ -256,12 +263,12 @@ public class IgnoreListDialog {
 
           boolean added;
           if (kind == Kind.SOFT_IGNORE) {
-            added = ignores.addSoftMask(serverId, trimmed);
+            added = ignoreCommands.addSoftMask(serverId, trimmed);
           } else {
-            added = ignores.addMask(serverId, trimmed);
+            added = ignoreCommands.addMask(serverId, trimmed);
           }
 
-          String stored = IgnoreListService.normalizeMaskOrNickToHostmask(trimmed);
+          String stored = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(trimmed);
           if (!added) {
             JOptionPane.showMessageDialog(
                 dialog,
@@ -316,9 +323,9 @@ public class IgnoreListDialog {
           for (MaskRow row : sel) {
             if (row == null || row.mask().isBlank()) continue;
             if (kind == Kind.SOFT_IGNORE) {
-              ignores.removeSoftMask(serverId, row.mask());
+              ignoreCommands.removeSoftMask(serverId, row.mask());
             } else {
-              ignores.removeMask(serverId, row.mask());
+              ignoreCommands.removeMask(serverId, row.mask());
             }
           }
           refresh(model, serverId, kind);
@@ -363,9 +370,11 @@ public class IgnoreListDialog {
 
   private void refresh(DefaultListModel<MaskRow> model, String serverId, Kind kind) {
     model.clear();
-    if (ignores == null) return;
+    if (ignoreQueries == null) return;
     List<String> masks =
-        (kind == Kind.SOFT_IGNORE) ? ignores.listSoftMasks(serverId) : ignores.listMasks(serverId);
+        (kind == Kind.SOFT_IGNORE)
+            ? ignoreQueries.listSoftMasks(serverId)
+            : ignoreQueries.listMasks(serverId);
     for (String m : masks) {
       if (m == null || m.isBlank()) continue;
       if (kind == Kind.SOFT_IGNORE) {
@@ -377,12 +386,12 @@ public class IgnoreListDialog {
                 formatHardMaskDisplay(
                     messages,
                     m,
-                    ignores.levelsForHardMask(serverId, m),
-                    ignores.channelsForHardMask(serverId, m),
-                    ignores.expiresAtEpochMsForHardMask(serverId, m),
-                    ignores.patternForHardMask(serverId, m),
-                    ignores.patternModeForHardMask(serverId, m),
-                    ignores.repliesForHardMask(serverId, m))));
+                    ignoreQueries.levelsForHardMask(serverId, m),
+                    ignoreQueries.channelsForHardMask(serverId, m),
+                    ignoreQueries.expiresAtEpochMsForHardMask(serverId, m),
+                    ignoreQueries.patternForHardMask(serverId, m),
+                    ignoreQueries.patternModeForHardMask(serverId, m),
+                    ignoreQueries.repliesForHardMask(serverId, m))));
       }
     }
   }
@@ -399,23 +408,23 @@ public class IgnoreListDialog {
       String serverId, String mask, HardIgnoreEditorMode editorMode) {
     String sid = Objects.toString(serverId, "").trim();
     String m = Objects.toString(mask, "").trim();
-    if (sid.isEmpty() || ignores == null) return false;
+    if (sid.isEmpty() || ignoreQueries == null || ignoreCommands == null) return false;
     if (editorMode == HardIgnoreEditorMode.EDIT && m.isEmpty()) return false;
 
     JTextField maskField = new JTextField(m);
     JTextField levelsField =
-        new JTextField(renderLevelsForEditor(ignores.levelsForHardMask(sid, m)));
+        new JTextField(renderLevelsForEditor(ignoreQueries.levelsForHardMask(sid, m)));
     JTextField channelsField =
-        new JTextField(String.join(",", ignores.channelsForHardMask(sid, m)));
+        new JTextField(String.join(",", ignoreQueries.channelsForHardMask(sid, m)));
     JTextField expiresField =
-        new JTextField(renderExpiryForEditor(ignores.expiresAtEpochMsForHardMask(sid, m)));
+        new JTextField(renderExpiryForEditor(ignoreQueries.expiresAtEpochMsForHardMask(sid, m)));
     JTextField patternField =
-        new JTextField(Objects.toString(ignores.patternForHardMask(sid, m), ""));
+        new JTextField(Objects.toString(ignoreQueries.patternForHardMask(sid, m), ""));
     JComboBox<IgnoreTextPatternMode> patternModeBox =
         new JComboBox<>(IgnoreTextPatternMode.values());
-    patternModeBox.setSelectedItem(ignores.patternModeForHardMask(sid, m));
+    patternModeBox.setSelectedItem(ignoreQueries.patternModeForHardMask(sid, m));
     JCheckBox repliesBox = new JCheckBox(message("ignoreLists.editor.replies"));
-    repliesBox.setSelected(ignores.repliesForHardMask(sid, m));
+    repliesBox.setSelected(ignoreQueries.repliesForHardMask(sid, m));
 
     JPanel form = new JPanel();
     form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
@@ -488,7 +497,7 @@ public class IgnoreListDialog {
       }
 
       IgnoreAddMaskResult addResult =
-          ignores.addMaskWithLevels(
+          ignoreCommands.addMaskWithLevels(
               sid,
               normalizedMask.value(),
               levels.value(),
@@ -631,7 +640,7 @@ public class IgnoreListDialog {
   }
 
   static ParseResult<String> parseMaskInput(UiMessages messages, String raw) {
-    String normalized = IgnoreListService.normalizeMaskOrNickToHostmask(raw);
+    String normalized = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(raw);
     if (normalized.isBlank()) {
       return ParseResult.error(message(messages, "ignoreLists.validation.maskRequired"));
     }

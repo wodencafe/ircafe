@@ -1,11 +1,11 @@
 @ApplicationModule(
     displayName = "Notifications",
     allowedDependencies = {
-      "config",
       "config::execution",
       "config::properties",
       "config::api",
-      "model"
+      "model",
+      "util"
     })
 package cafe.woden.ircclient.notify;
 

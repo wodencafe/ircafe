@@ -41,8 +41,6 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Duration;
@@ -53,6 +51,7 @@ import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
@@ -113,8 +112,8 @@ class ServerTreeDockableFunctionalTest {
                     null,
                     settingsBus,
                     null));
-    ArgumentCaptor<PropertyChangeListener> listener =
-        ArgumentCaptor.forClass(PropertyChangeListener.class);
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<Consumer<UiSettings>> listener = ArgumentCaptor.forClass(Consumer.class);
     verify(settingsBus).addListener(listener.capture());
     TargetRef channel = new TargetRef("libera", "#colors");
     try {
@@ -129,13 +128,7 @@ class ServerTreeDockableFunctionalTest {
 
       when(settings.serverTreeUnreadChannelColor()).thenReturn("#345678");
       when(settings.serverTreeHighlightChannelColor()).thenReturn("#AB2345");
-      onEdt(
-          () ->
-              listener
-                  .getValue()
-                  .propertyChange(
-                      new PropertyChangeEvent(
-                          settingsBus, UiSettingsBus.PROP_UI_SETTINGS, null, settings)));
+      onEdt(() -> listener.getValue().accept(settings));
       assertEquals(new Color(0xAB2345), renderedChannelColor(dockable, channel));
       onEdt(
           () -> {

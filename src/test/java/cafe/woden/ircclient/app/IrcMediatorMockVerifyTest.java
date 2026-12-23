@@ -35,21 +35,27 @@ import cafe.woden.ircclient.app.commands.ParsedInput;
 import cafe.woden.ircclient.app.commands.UserCommandAliasEngine;
 import cafe.woden.ircclient.app.commands.spi.BuiltInBackendNamedCommandNames;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.InboundMessageDeduplicator;
 import cafe.woden.ircclient.app.core.IrcMediator;
 import cafe.woden.ircclient.app.core.MediatorAlertNotificationHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelMembershipEventHandler;
 import cafe.woden.ircclient.app.core.MediatorChannelStateEventHandler;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
 import cafe.woden.ircclient.app.core.MediatorConnectivityLifecycleOrchestrator;
+import cafe.woden.ircclient.app.core.MediatorCtcpRequestEventHandler;
 import cafe.woden.ircclient.app.core.MediatorHistoryIngestOrchestrator;
 import cafe.woden.ircclient.app.core.MediatorInboundEventPreparationService;
+import cafe.woden.ircclient.app.core.MediatorInboundTextAlerts;
 import cafe.woden.ircclient.app.core.MediatorInboundTextEventHandler;
 import cafe.woden.ircclient.app.core.MediatorInviteEventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3EventHandler;
 import cafe.woden.ircclient.app.core.MediatorIrcv3PresenceEventHandler;
+import cafe.woden.ircclient.app.core.MediatorMemoServObserver;
+import cafe.woden.ircclient.app.core.MediatorNoticeRenderer;
 import cafe.woden.ircclient.app.core.MediatorNotificationSupport;
 import cafe.woden.ircclient.app.core.MediatorOutboundUiActionHandler;
 import cafe.woden.ircclient.app.core.MediatorPendingEchoFailureHandler;
+import cafe.woden.ircclient.app.core.MediatorPendingEchoResolver;
 import cafe.woden.ircclient.app.core.MediatorRosterStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorServerStatusEventHandler;
 import cafe.woden.ircclient.app.core.MediatorTargetUiSupport;
@@ -155,86 +161,7 @@ class IrcMediatorMockVerifyTest {
   private final ServerIsupportStatePort serverIsupportState = mock(ServerIsupportStatePort.class);
   private final InboundModeEventHandler inboundModeEventHandler =
       mock(InboundModeEventHandler.class);
-  private final MediatorConnectivityLifecycleOrchestrator
-      mediatorConnectivityLifecycleOrchestrator =
-          new MediatorConnectivityLifecycleOrchestrator(
-              ui,
-              connectionCoordinator,
-              targetCoordinator,
-              whoisRoutingState,
-              ctcpRoutingState,
-              modeRoutingState,
-              awayRoutingState,
-              chatHistoryRequestRoutingState,
-              joinRoutingState,
-              labeledResponseRoutingState,
-              pendingInviteState,
-              serverIsupportState,
-              inboundModeEventHandler);
-  private final MonitorFallbackPort monitorFallbackPort = mock(MonitorFallbackPort.class);
-  private final MediatorServerStatusEventHandler mediatorServerStatusEventHandler =
-      new MediatorServerStatusEventHandler(
-          irc,
-          ui,
-          awayRoutingState,
-          whoisRoutingState,
-          monitorFallbackPort,
-          labeledResponseRoutingState,
-          pendingEchoMessageState,
-          serverIsupportState,
-          connectionCoordinator,
-          Ircv3RuntimeTestFixtures.labeledResponse());
   private final IrcEventNotifierPort ircEventNotifierPort = mock(IrcEventNotifierPort.class);
-  private final MediatorInviteEventHandler mediatorInviteEventHandler =
-      new MediatorInviteEventHandler(
-          irc,
-          ui,
-          pendingInviteState,
-          trayNotificationsPort,
-          connectionCoordinator,
-          ircEventNotifierPort);
-  private final MediatorChannelMembershipEventHandler mediatorChannelMembershipEventHandler =
-      new MediatorChannelMembershipEventHandler(
-          ui,
-          connectionCoordinator,
-          targetCoordinator,
-          inboundModeEventHandler,
-          userInfoEnrichmentService,
-          joinRoutingState,
-          new RuntimeConfigServerTreeAdapter(runtimeConfig),
-          serverRegistry);
-  private final MediatorRosterStatusEventHandler mediatorRosterStatusEventHandler =
-      new MediatorRosterStatusEventHandler(ui, targetCoordinator);
-  private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport =
-      new Ircv3ReadMarkerFeatureSupport(
-          readMarkerPort, outboundBackendCapabilityPolicy, ircv3CapabilityNameResolver);
-  private final MediatorIrcv3PresenceEventHandler mediatorIrcv3PresenceEventHandler =
-      new MediatorIrcv3PresenceEventHandler(
-          irc, typingPort, readMarkerFeatureSupport, ui, uiSettingsPort);
-  private final MediatorIrcv3EventHandler mediatorIrcv3EventHandler =
-      new MediatorIrcv3EventHandler(ui, targetCoordinator);
-  private final MediatorAlertNotificationHandler mediatorAlertNotificationHandler =
-      new MediatorAlertNotificationHandler(irc, serverIsupportState);
-  private final MediatorChannelStateEventHandler mediatorChannelStateEventHandler =
-      new MediatorChannelStateEventHandler(
-          ui,
-          targetCoordinator,
-          inboundModeEventHandler,
-          mediatorHistoryIngestOrchestrator,
-          mediatorAlertNotificationHandler);
-  private final MediatorOutboundUiActionHandler mediatorOutboundUiActionHandler =
-      new MediatorOutboundUiActionHandler(
-          irc,
-          ui,
-          commandParser,
-          userCommandAliasEngine,
-          new RuntimeConfigServerTreeAdapter(runtimeConfig),
-          connectionCoordinator,
-          outboundCommandDispatcher,
-          targetCoordinator,
-          whoisRoutingState,
-          ctcpRoutingState,
-          ircv3CapabilityNameResolver);
   private final cafe.woden.ircclient.app.api.InterceptorIngestPort interceptorIngestPort =
       mock(cafe.woden.ircclient.app.api.InterceptorIngestPort.class);
   private final InboundIgnorePolicyPort inboundIgnorePolicy = mock(InboundIgnorePolicyPort.class);
@@ -256,23 +183,123 @@ class IrcMediatorMockVerifyTest {
           mediatorTargetUiSupport);
   private final MediatorPendingEchoFailureHandler mediatorPendingEchoFailureHandler =
       new MediatorPendingEchoFailureHandler(ui, pendingEchoMessageState);
+  private final MediatorAlertNotificationHandler mediatorAlertNotificationHandler =
+      new MediatorAlertNotificationHandler(irc, serverIsupportState, mediatorNotificationSupport);
+  private final MediatorConnectivityLifecycleOrchestrator
+      mediatorConnectivityLifecycleOrchestrator =
+          new MediatorConnectivityLifecycleOrchestrator(
+              ui,
+              connectionCoordinator,
+              targetCoordinator,
+              whoisRoutingState,
+              ctcpRoutingState,
+              modeRoutingState,
+              awayRoutingState,
+              chatHistoryRequestRoutingState,
+              joinRoutingState,
+              labeledResponseRoutingState,
+              pendingInviteState,
+              serverIsupportState,
+              inboundModeEventHandler,
+              mediatorPendingEchoFailureHandler,
+              mediatorAlertNotificationHandler);
+  private final MonitorFallbackPort monitorFallbackPort = mock(MonitorFallbackPort.class);
+  private final MediatorServerStatusEventHandler mediatorServerStatusEventHandler =
+      new MediatorServerStatusEventHandler(
+          irc,
+          ui,
+          awayRoutingState,
+          whoisRoutingState,
+          monitorFallbackPort,
+          labeledResponseRoutingState,
+          pendingEchoMessageState,
+          serverIsupportState,
+          connectionCoordinator,
+          Ircv3RuntimeTestFixtures.labeledResponse(),
+          mediatorTargetUiSupport,
+          mediatorNotificationSupport);
+  private final MediatorInviteEventHandler mediatorInviteEventHandler =
+      new MediatorInviteEventHandler(
+          irc,
+          ui,
+          pendingInviteState,
+          trayNotificationsPort,
+          connectionCoordinator,
+          ircEventNotifierPort,
+          mediatorTargetUiSupport,
+          mediatorNotificationSupport);
+  private final MediatorChannelMembershipEventHandler mediatorChannelMembershipEventHandler =
+      new MediatorChannelMembershipEventHandler(
+          ui,
+          connectionCoordinator,
+          targetCoordinator,
+          inboundModeEventHandler,
+          userInfoEnrichmentService,
+          joinRoutingState,
+          new RuntimeConfigServerTreeAdapter(runtimeConfig),
+          serverRegistry,
+          null,
+          mediatorTargetUiSupport,
+          mediatorNotificationSupport,
+          mediatorAlertNotificationHandler);
+  private final MediatorRosterStatusEventHandler mediatorRosterStatusEventHandler =
+      new MediatorRosterStatusEventHandler(ui, targetCoordinator, mediatorTargetUiSupport);
+  private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport =
+      new Ircv3ReadMarkerFeatureSupport(
+          readMarkerPort, outboundBackendCapabilityPolicy, ircv3CapabilityNameResolver);
+  private final MediatorIrcv3PresenceEventHandler mediatorIrcv3PresenceEventHandler =
+      new MediatorIrcv3PresenceEventHandler(
+          irc, typingPort, readMarkerFeatureSupport, ui, uiSettingsPort, mediatorTargetUiSupport);
+  private final MediatorIrcv3EventHandler mediatorIrcv3EventHandler =
+      new MediatorIrcv3EventHandler(ui, targetCoordinator, mediatorTargetUiSupport);
+  private final MediatorChannelStateEventHandler mediatorChannelStateEventHandler =
+      new MediatorChannelStateEventHandler(
+          ui,
+          targetCoordinator,
+          inboundModeEventHandler,
+          mediatorHistoryIngestOrchestrator,
+          mediatorAlertNotificationHandler,
+          mediatorTargetUiSupport,
+          mediatorNotificationSupport);
+  private final MediatorOutboundUiActionHandler mediatorOutboundUiActionHandler =
+      new MediatorOutboundUiActionHandler(
+          irc,
+          ui,
+          commandParser,
+          userCommandAliasEngine,
+          new RuntimeConfigServerTreeAdapter(runtimeConfig),
+          connectionCoordinator,
+          outboundCommandDispatcher,
+          targetCoordinator,
+          whoisRoutingState,
+          ctcpRoutingState,
+          ircv3CapabilityNameResolver);
   private final MediatorInboundTextEventHandler mediatorInboundTextEventHandler =
       new MediatorInboundTextEventHandler(
           negotiatedFeaturePort,
           ircv3Runtime.messageMutation(),
-          ircv3Runtime.messageId(),
+          new InboundMessageDeduplicator(
+              ircv3Runtime.messageId(), ircv3Runtime.messageMutation(), applicationEventPublisher),
           ui,
           targetCoordinator,
           userInfoEnrichmentService,
-          pendingEchoMessageState,
+          new MediatorPendingEchoResolver(ui, pendingEchoMessageState, mediatorTargetUiSupport),
           outboundDccCommandService,
-          trayNotificationsPort,
-          uiSettingsPort,
-          ircEventNotifierPort,
-          applicationEventPublisher,
-          ctcpRoutingState,
-          eventPreparationService,
-          messageTranslationDispatcher);
+          new MediatorMemoServObserver(ui, targetCoordinator),
+          new MediatorNoticeRenderer(
+              ui,
+              targetCoordinator,
+              ctcpRoutingState,
+              eventPreparationService,
+              mediatorTargetUiSupport),
+          messageTranslationDispatcher,
+          mediatorTargetUiSupport,
+          new MediatorInboundTextAlerts(
+              ui,
+              trayNotificationsPort,
+              ircEventNotifierPort,
+              mediatorTargetUiSupport,
+              mediatorNotificationSupport));
 
   private final IrcMediator mediator =
       new IrcMediator(
@@ -288,17 +315,19 @@ class IrcMediatorMockVerifyTest {
           mediatorRosterStatusEventHandler,
           mediatorIrcv3PresenceEventHandler,
           mediatorIrcv3EventHandler,
-          mediatorAlertNotificationHandler,
           mediatorChannelStateEventHandler,
           mediatorOutboundUiActionHandler,
-          mediatorNotificationSupport,
-          mediatorPendingEchoFailureHandler,
-          mediatorTargetUiSupport,
           mediatorConnectionSubscriptionBinder,
           mediatorUiSubscriptionBinder,
           targetCoordinator,
           eventPreparationService,
-          mediatorInboundTextEventHandler);
+          mediatorInboundTextEventHandler,
+          new MediatorCtcpRequestEventHandler(
+              ui,
+              outboundDccCommandService,
+              uiSettingsPort,
+              mediatorTargetUiSupport,
+              mediatorNotificationSupport));
 
   @Test
   void startBindsUiIrcAndConnectionCollaboratorsInOrderOnce() {

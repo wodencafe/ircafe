@@ -2,10 +2,12 @@ package cafe.woden.ircclient.state.api;
 
 import cafe.woden.ircclient.model.TargetRef;
 import java.time.Duration;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** Public state-module contract for away-state routing and correlation. */
 @ApplicationLayer
+@SecondaryPort
 public interface AwayRoutingPort {
 
   boolean isAway(String serverId);

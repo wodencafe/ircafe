@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.monitor;
 
-import cafe.woden.ircclient.monitor.MonitorListService;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
@@ -17,6 +16,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -60,6 +60,7 @@ public final class MonitorPanel extends JPanel {
 
   private volatile String serverId = "";
   private volatile Consumer<String> onEmitCommand;
+  private volatile Function<String, List<String>> nickInputParser = MonitorPanel::splitNickInput;
 
   public MonitorPanel() {
     super(new BorderLayout());
@@ -205,6 +206,20 @@ public final class MonitorPanel extends JPanel {
     updateButtonState();
   }
 
+  /** Sets how the add prompt turns typed text into nicks; the monitor roster owns the rules. */
+  public void setNickInputParser(Function<String, List<String>> nickInputParser) {
+    this.nickInputParser = nickInputParser != null ? nickInputParser : MonitorPanel::splitNickInput;
+  }
+
+  /** Plain comma/space split, used until a roster-backed parser is supplied. */
+  private static List<String> splitNickInput(String rawInput) {
+    ArrayList<String> nicks = new ArrayList<>();
+    for (String token : Objects.toString(rawInput, "").split("[,\\s]+")) {
+      if (!token.isBlank()) nicks.add(token.trim());
+    }
+    return nicks;
+  }
+
   private void addRequested() {
     List<String> nicks = promptForNicks();
     if (nicks.isEmpty()) return;
@@ -224,7 +239,8 @@ public final class MonitorPanel extends JPanel {
             JOptionPane.OK_CANCEL_OPTION,
             JOptionPane.PLAIN_MESSAGE);
     if (option != JOptionPane.OK_OPTION) return List.of();
-    return MonitorListService.tokenizeNickInput(field.getText());
+    List<String> nicks = nickInputParser.apply(field.getText());
+    return nicks != null ? nicks : List.of();
   }
 
   private void removeSelectedRequested() {

@@ -9,11 +9,11 @@ import static cafe.woden.ircclient.util.Ircv3CapabilityNames.REACT;
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.REPLY;
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.TYPING;
 
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
-import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
-import cafe.woden.ircclient.app.translation.OutboundMessageTranslationService;
+import cafe.woden.ircclient.app.api.DraftTranslationPort;
+import cafe.woden.ircclient.app.api.MessageTranslationRequestPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
+import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
 import cafe.woden.ircclient.irc.port.IrcTypingPort;
@@ -71,18 +71,18 @@ public class ChatDockManager {
   private final SpellcheckSettingsBus spellcheckSettingsBus;
   private final OutboundLineBus outboundBus;
   private final IrcTypingPort typingPort;
-  private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport;
+  private final ReadMarkerFeaturePort readMarkerFeatureSupport;
   private final Function<String, String> currentNickLookup;
   private final BackendUiProfileProvider backendUiProfileProvider;
   private final MessageActionCapabilityPolicy messageActionCapabilityPolicy;
-  private final MessageTranslationDispatcher messageTranslationDispatcher;
-  private final MessageTranslationSettingsBus translationSettingsBus;
-  private final OutboundMessageTranslationService outboundMessageTranslationService;
+  private final MessageTranslationRequestPort messageTranslationDispatcher;
+  private final MessageTranslationSettingsPort translationSettingsBus;
+  private final DraftTranslationPort outboundMessageTranslationService;
   private final ChatRedactionAuditService redactionAuditService;
   private final ActiveInputRouter activeInputRouter;
   private final CommandHistoryStore commandHistoryStore;
   private final ChatHistoryService chatHistoryService;
-  private final SlashCommandPresentationCatalog slashCommandPresentationCatalog;
+  private final SlashCommandAutocompletePort slashCommandPresentationCatalog;
   private final InstalledPluginsPort installedPluginsPort;
   private final ExternalBrowserLauncher externalBrowserLauncher;
 
@@ -113,16 +113,16 @@ public class ChatDockManager {
       SpellcheckSettingsBus spellcheckSettingsBus,
       OutboundLineBus outboundBus,
       IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       IrcCurrentNickPort currentNickPort,
       BackendUiProfileProvider backendUiProfileProvider,
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
-      MessageTranslationDispatcher messageTranslationDispatcher,
-      MessageTranslationSettingsBus translationSettingsBus,
-      OutboundMessageTranslationService outboundMessageTranslationService,
+      MessageTranslationRequestPort messageTranslationDispatcher,
+      MessageTranslationSettingsPort translationSettingsBus,
+      DraftTranslationPort outboundMessageTranslationService,
       ChatRedactionAuditService redactionAuditService,
       ActiveInputRouter activeInputRouter,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       InstalledPluginsPort installedPluginsPort,
       ChatHistoryService chatHistoryService,
       CommandHistoryStore commandHistoryStore,

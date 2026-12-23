@@ -3,7 +3,6 @@ package cafe.woden.ircclient.ui.settings.theme;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
-import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
 import com.formdev.flatlaf.FlatLaf;
 import com.formdev.flatlaf.extras.FlatAnimatedLafChange;
@@ -22,7 +21,6 @@ public class ThemeManager {
 
   private final ChatStyles chatStyles;
   private final ChatTranscriptStore transcripts;
-  private final UiSettingsBus settingsBus;
   private final ThemeAccentSettingsBus accentSettingsBus;
   private final ThemeTweakSettingsBus tweakSettingsBus;
   private final ThemeCatalog themeCatalog;
@@ -33,13 +31,11 @@ public class ThemeManager {
   public ThemeManager(
       ChatStyles chatStyles,
       ChatTranscriptStore transcripts,
-      UiSettingsBus settingsBus,
       ThemeAccentSettingsBus accentSettingsBus,
       ThemeTweakSettingsBus tweakSettingsBus) {
     this(
         chatStyles,
         transcripts,
-        settingsBus,
         accentSettingsBus,
         tweakSettingsBus,
         new ThemeCatalog(),
@@ -51,7 +47,6 @@ public class ThemeManager {
   public ThemeManager(
       ChatStyles chatStyles,
       ChatTranscriptStore transcripts,
-      UiSettingsBus settingsBus,
       ThemeAccentSettingsBus accentSettingsBus,
       ThemeTweakSettingsBus tweakSettingsBus,
       ThemeCatalog themeCatalog,
@@ -60,7 +55,6 @@ public class ThemeManager {
     this(
         chatStyles,
         transcripts,
-        settingsBus,
         accentSettingsBus,
         tweakSettingsBus,
         themeCatalog,
@@ -73,7 +67,6 @@ public class ThemeManager {
   public ThemeManager(
       ChatStyles chatStyles,
       ChatTranscriptStore transcripts,
-      UiSettingsBus settingsBus,
       ThemeAccentSettingsBus accentSettingsBus,
       ThemeTweakSettingsBus tweakSettingsBus,
       ThemeCatalog themeCatalog,
@@ -82,7 +75,6 @@ public class ThemeManager {
       ThemeTextComponentPaletteSyncService textComponentPaletteSyncService) {
     this.chatStyles = chatStyles;
     this.transcripts = transcripts;
-    this.settingsBus = settingsBus;
     this.accentSettingsBus = accentSettingsBus;
     this.tweakSettingsBus = tweakSettingsBus;
     this.themeCatalog = themeCatalog;
@@ -176,11 +168,6 @@ public class ThemeManager {
             SwingUtilities.updateComponentTreeUI(w);
           });
     }
-
-    safeRun(
-        () -> {
-          if (settingsBus != null) settingsBus.refresh();
-        });
 
     safeRun(textComponentPaletteSyncService::syncAllWindows);
 

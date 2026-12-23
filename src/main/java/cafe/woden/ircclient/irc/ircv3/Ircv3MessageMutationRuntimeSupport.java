@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 /** Validates runtime-provider message mutations before events or transport writes. */
 @Component
 @InfrastructureLayer
-public final class Ircv3MessageMutationRuntimeSupport {
+public final class Ircv3MessageMutationRuntimeSupport implements Ircv3MessageMutationPort {
 
   private static final int MAX_RAW_LINE_LENGTH = 4096;
   private static final int MAX_TARGET_LENGTH = 512;
@@ -70,10 +70,12 @@ public final class Ircv3MessageMutationRuntimeSupport {
     return outboundCatalog.supports(operation);
   }
 
+  @Override
   public Optional<OutboundPlan> renderReply(String target, String messageId, String message) {
     return render(Ircv3MessageMutationOperation.REPLY, target, messageId, message);
   }
 
+  @Override
   public Optional<OutboundPlan> renderReaction(
       String target, String messageId, String reaction, boolean remove) {
     return render(
@@ -83,10 +85,12 @@ public final class Ircv3MessageMutationRuntimeSupport {
         reaction);
   }
 
+  @Override
   public Optional<OutboundPlan> renderEdit(String target, String messageId, String editedText) {
     return render(Ircv3MessageMutationOperation.EDIT, target, messageId, editedText);
   }
 
+  @Override
   public Optional<OutboundPlan> renderRedaction(String target, String messageId, String reason) {
     return render(Ircv3MessageMutationOperation.REDACT, target, messageId, reason);
   }
@@ -133,6 +137,7 @@ public final class Ircv3MessageMutationRuntimeSupport {
         : Optional.empty();
   }
 
+  @Override
   public Optional<MessageEditObservation> messageEditFromTags(Ircv3InboundTagRequest request) {
     if (request == null) return Optional.empty();
     String accepted = "";
@@ -206,6 +211,7 @@ public final class Ircv3MessageMutationRuntimeSupport {
     return List.copyOf(signals);
   }
 
+  @Override
   public boolean hasNonReplyMutationTag(Ircv3InboundTagRequest request) {
     return messageEditFromTags(request).isPresent()
         || reactionFromTags(request).isPresent()
@@ -557,21 +563,6 @@ public final class Ircv3MessageMutationRuntimeSupport {
     }
   }
 
-  public record OutboundPlan(
-      Ircv3MessageMutationOperation operation,
-      String rawLine,
-      String target,
-      String messageId,
-      String payload) {
-    public OutboundPlan {
-      Objects.requireNonNull(operation, "operation");
-      Objects.requireNonNull(rawLine, "rawLine");
-      Objects.requireNonNull(target, "target");
-      Objects.requireNonNull(messageId, "messageId");
-      Objects.requireNonNull(payload, "payload");
-    }
-  }
-
   public record ReplyObservation(String messageId) {
     public ReplyObservation {
       Objects.requireNonNull(messageId, "messageId");
@@ -583,12 +574,6 @@ public final class Ircv3MessageMutationRuntimeSupport {
     public ReactionObservation {
       Objects.requireNonNull(operation, "operation");
       Objects.requireNonNull(reaction, "reaction");
-      Objects.requireNonNull(messageId, "messageId");
-    }
-  }
-
-  public record MessageEditObservation(String messageId) {
-    public MessageEditObservation {
       Objects.requireNonNull(messageId, "messageId");
     }
   }

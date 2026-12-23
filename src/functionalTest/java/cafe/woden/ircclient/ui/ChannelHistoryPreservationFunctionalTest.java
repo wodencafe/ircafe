@@ -34,7 +34,6 @@ import cafe.woden.ircclient.irc.roster.UserhostQueryService;
 import cafe.woden.ircclient.logging.ChatLogRepository;
 import cafe.woden.ircclient.logging.LogLineFactory;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestBus;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.DbChatHistoryService;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
@@ -48,7 +47,12 @@ import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.MentionPatternRegistry;
 import cafe.woden.ircclient.ui.chat.render.ChatRichTextRenderer;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
+import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryReplayAdapter;
 import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryTranscriptPortAdapter;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;
+import cafe.woden.ircclient.ui.chat.transcript.history.InitialHistoryPrefiller;
+import cafe.woden.ircclient.ui.chat.transcript.history.OlderHistoryPager;
+import cafe.woden.ircclient.ui.chat.transcript.history.TranscriptContentWatcher;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
@@ -233,11 +237,20 @@ class ChannelHistoryPreservationFunctionalTest {
     ExecutorService historyExec = Executors.newSingleThreadExecutor();
     ScheduledExecutorService ingestBusScheduler = Executors.newSingleThreadScheduledExecutor();
     ChatHistoryIngestBus ingestBus = new ChatHistoryIngestBus(ingestBusScheduler);
+    HistoryReplayTranscript historyTranscripts =
+        new FixedHistoryTranscriptPort(transcripts, 100, 200);
+    OlderHistoryPager olderHistoryPager = new OlderHistoryPager(historyTranscripts);
+    ChatHistoryReplayAdapter historyReplay =
+        new ChatHistoryReplayAdapter(
+            historyTranscripts,
+            olderHistoryPager,
+            new InitialHistoryPrefiller(historyTranscripts, olderHistoryPager),
+            new TranscriptContentWatcher(historyTranscripts));
     DbChatHistoryService historyService =
         new DbChatHistoryService(
             repo,
             new LogProperties(true, true, false, true, true, true, 0, null, null, null),
-            new FixedHistoryTranscriptPort(transcripts, 100, 200),
+            historyTranscripts,
             new IrcChatHistoryPortAdapter(irc),
             bouncerPlayback,
             ingestBus,
@@ -245,7 +258,8 @@ class ChannelHistoryPreservationFunctionalTest {
                 mock(OutboundBackendCapabilityPolicy.class),
                 mock(IrcNegotiatedFeaturePort.class),
                 bouncerPlayback),
-            historyExec);
+            historyExec,
+            historyReplay);
 
     TargetChatHistoryPort historyPort =
         new TargetChatHistoryPort() {
@@ -390,7 +404,7 @@ class ChannelHistoryPreservationFunctionalTest {
     }
   }
 
-  private static final class FixedHistoryTranscriptPort implements ChatHistoryTranscriptPort {
+  private static final class FixedHistoryTranscriptPort implements HistoryReplayTranscript {
     private final ChatHistoryTranscriptPortAdapter delegate;
     private final int initialLoadLines;
     private final int pageSize;
@@ -513,44 +527,6 @@ class ChannelHistoryPreservationFunctionalTest {
     }
 
     @Override
-    public void appendChatFromHistory(
-        TargetRef ref, String from, String text, boolean outgoingLocalEcho, long tsEpochMs) {
-      delegate.appendChatFromHistory(ref, from, text, outgoingLocalEcho, tsEpochMs);
-    }
-
-    @Override
-    public void appendActionFromHistory(
-        TargetRef ref, String from, String text, boolean outgoingLocalEcho, long tsEpochMs) {
-      delegate.appendActionFromHistory(ref, from, text, outgoingLocalEcho, tsEpochMs);
-    }
-
-    @Override
-    public void appendNoticeFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-      delegate.appendNoticeFromHistory(ref, from, text, tsEpochMs);
-    }
-
-    @Override
-    public void appendStatusFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-      delegate.appendStatusFromHistory(ref, from, text, tsEpochMs);
-    }
-
-    @Override
-    public void appendErrorFromHistory(TargetRef ref, String from, String text, long tsEpochMs) {
-      delegate.appendErrorFromHistory(ref, from, text, tsEpochMs);
-    }
-
-    @Override
-    public void appendPresenceFromHistory(TargetRef ref, String text, long tsEpochMs) {
-      delegate.appendPresenceFromHistory(ref, text, tsEpochMs);
-    }
-
-    @Override
-    public void appendSpoilerChatFromHistory(
-        TargetRef ref, String from, String text, long tsEpochMs) {
-      delegate.appendSpoilerChatFromHistory(ref, from, text, tsEpochMs);
-    }
-
-    @Override
     public int chatHistoryInitialLoadLines() {
       return initialLoadLines;
     }
@@ -558,11 +534,6 @@ class ChannelHistoryPreservationFunctionalTest {
     @Override
     public int chatHistoryPageSize() {
       return pageSize;
-    }
-
-    @Override
-    public int chatHistoryAutoLoadWheelDebounceMs() {
-      return 2000;
     }
 
     @Override

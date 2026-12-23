@@ -24,10 +24,12 @@ import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
-import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
 import cafe.woden.ircclient.logging.history.LoggingAppHistoryPortsAdapter;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.modulith.AbstractApplicationModuleIntegrationTest;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
+import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;
 import com.zaxxer.hikari.HikariDataSource;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -37,14 +39,30 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Answers;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.modulith.test.ApplicationModuleTest;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @ApplicationModuleTest(mode = ApplicationModuleTest.BootstrapMode.STANDALONE)
 @TestPropertySource(properties = {ConfigPropertyKeys.LOGGING_ENABLED_TRUE})
+@Import(LoggingModuleIntegrationTest.HistoryReplayConfig.class)
 class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationTest {
+
+  /**
+   * The module is bootstrapped on its own, so the UI's replay adapter is not on hand. Supply the
+   * real one over the transcript double so replay is still exercised end to end.
+   */
+  @TestConfiguration
+  static class HistoryReplayConfig {
+    @Bean
+    ChatHistoryReplayPort chatHistoryReplayPort(HistoryReplayTranscript transcripts) {
+      return HistoryReplayTestSupport.replayAdapterFor(transcripts);
+    }
+  }
 
   @MockitoBean(name = "ircChatHistoryPort")
   IrcChatHistoryPort ircChatHistoryPort;
@@ -54,7 +72,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
 
   @MockitoBean Ircv3ChatHistoryFeatureSupport ircv3ChatHistoryFeatureSupport;
 
-  @MockitoBean ChatHistoryTranscriptPort chatHistoryTranscriptPortDouble;
+  @MockitoBean HistoryReplayTranscript chatHistoryTranscriptPortDouble;
 
   @MockitoBean(name = "swingUiPort", answers = Answers.RETURNS_DEEP_STUBS)
   UiPort swingUiPort;
@@ -74,7 +92,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
   private final ChatHistoryIngestEventsPort chatHistoryIngestEventsPort;
   private final ChatHistoryBatchEventsPort chatHistoryBatchEventsPort;
   private final ZncPlaybackEventsPort zncPlaybackEventsPort;
-  private final ChatHistoryTranscriptPort chatHistoryTranscriptPort;
+  private final HistoryReplayTranscript chatHistoryTranscriptPort;
 
   LoggingModuleIntegrationTest(
       ApplicationContext applicationContext,
@@ -89,7 +107,7 @@ class LoggingModuleIntegrationTest extends AbstractApplicationModuleIntegrationT
       ChatHistoryIngestEventsPort chatHistoryIngestEventsPort,
       ChatHistoryBatchEventsPort chatHistoryBatchEventsPort,
       ZncPlaybackEventsPort zncPlaybackEventsPort,
-      ChatHistoryTranscriptPort chatHistoryTranscriptPort) {
+      HistoryReplayTranscript chatHistoryTranscriptPort) {
     this.applicationContext = applicationContext;
     this.writer = writer;
     this.repo = repo;

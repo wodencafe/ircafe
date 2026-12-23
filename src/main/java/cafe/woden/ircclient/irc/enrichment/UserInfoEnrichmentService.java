@@ -5,6 +5,7 @@ import cafe.woden.ircclient.irc.IrcClientService;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
 import cafe.woden.ircclient.irc.backend.IrcBackendAvailabilityPort;
+import cafe.woden.ircclient.irc.port.IrcUserInfoEnrichmentPort;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettings;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettingsProvider;
 import io.reactivex.rxjava3.core.Completable;
@@ -48,7 +49,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ApplicationLayer
-public class UserInfoEnrichmentService {
+public class UserInfoEnrichmentService implements IrcUserInfoEnrichmentPort {
   private static final Logger log = LoggerFactory.getLogger(UserInfoEnrichmentService.class);
 
   private static final String IRCafe_WHOX_TOKEN = "1";
@@ -131,6 +132,7 @@ public class UserInfoEnrichmentService {
     }
   }
 
+  @Override
   public void clearServer(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;
@@ -153,6 +155,7 @@ public class UserInfoEnrichmentService {
    *   <li>Observed WHOX support via RPL_ISUPPORT
    * </ul>
    */
+  @Override
   public boolean shouldUseWhoxForChannelScan(String serverId) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return false;
@@ -168,6 +171,7 @@ public class UserInfoEnrichmentService {
    *
    * <p>This does not enqueue probes by itself.
    */
+  @Override
   public void setRosterSnapshot(String serverId, Collection<String> nicks) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;
@@ -177,6 +181,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Enqueue USERHOST probes for these nicks (best-effort). */
+  @Override
   public void enqueueUserhost(String serverId, Collection<String> nicks) {
     String sid = norm(serverId);
     if (sid.isEmpty()) return;
@@ -186,6 +191,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Enqueue WHOIS probes for these nicks (only executed if WHOIS fallback is enabled). */
+  @Override
   public void enqueueWhois(String serverId, Collection<String> nicks) {
     IrcRuntimeSettings s = currentSettings();
     if (!s.userInfoEnrichmentEnabled() || !s.userInfoEnrichmentWhoisFallbackEnabled()) return;
@@ -198,6 +204,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Enqueue a channel WHO scan (best-effort, rate limited). */
+  @Override
   public void enqueueWhoChannel(String serverId, String channel) {
     IrcRuntimeSettings s = currentSettings();
     if (!s.userInfoEnrichmentEnabled()) return;
@@ -210,6 +217,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Enqueue a channel WHO scan as high priority (promoted to the front of the queue). */
+  @Override
   public void enqueueWhoChannelPrioritized(String serverId, String channel) {
     IrcRuntimeSettings s = currentSettings();
     if (!s.userInfoEnrichmentEnabled()) return;
@@ -222,6 +230,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Enqueue WHOIS probes as high priority (promoted to the front of the queue). */
+  @Override
   public void enqueueWhoisPrioritized(String serverId, List<String> nicks) {
     IrcRuntimeSettings s = currentSettings();
     if (!s.userInfoEnrichmentEnabled() || !s.userInfoEnrichmentWhoisFallbackEnabled()) return;
@@ -236,6 +245,7 @@ public class UserInfoEnrichmentService {
   /**
    * Record that we saw a user do something (e.g., speak), so WHOIS fallback can prioritize them.
    */
+  @Override
   public void noteUserActivity(String serverId, String nick, Instant at) {
     String sid = norm(serverId);
     String nk = norm(nick);
@@ -249,6 +259,7 @@ public class UserInfoEnrichmentService {
   }
 
   /** Returns the last-seen activity time for a nick (best-effort), or null if unknown. */
+  @Override
   public Instant lastActiveAt(String serverId, String nick) {
     String sid = norm(serverId);
     String nk = norm(nick);

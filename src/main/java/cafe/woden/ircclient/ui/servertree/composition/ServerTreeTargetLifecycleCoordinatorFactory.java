@@ -1,9 +1,9 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
@@ -88,7 +88,7 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
   public record Inputs(
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
       ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
       ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,

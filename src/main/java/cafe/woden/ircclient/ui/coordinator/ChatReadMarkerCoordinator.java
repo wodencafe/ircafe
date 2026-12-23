@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.coordinator;
 
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
+import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
@@ -21,7 +21,7 @@ public final class ChatReadMarkerCoordinator {
   private static final int MAX_TRACKED_TARGET_STATES = 1024;
 
   private final ChatTranscriptStore transcripts;
-  private final Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport;
+  private final ReadMarkerFeaturePort readMarkerFeatureSupport;
   private final Supplier<TargetRef> activeTargetSupplier;
   private final IntConsumer scrollToTranscriptOffset;
   private final Runnable updateScrollStateFromBar;
@@ -39,7 +39,7 @@ public final class ChatReadMarkerCoordinator {
 
   public ChatReadMarkerCoordinator(
       ChatTranscriptStore transcripts,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       Supplier<TargetRef> activeTargetSupplier,
       IntConsumer scrollToTranscriptOffset,
       Runnable updateScrollStateFromBar,
@@ -56,7 +56,7 @@ public final class ChatReadMarkerCoordinator {
 
   public ChatReadMarkerCoordinator(
       ChatTranscriptStore transcripts,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       Supplier<TargetRef> activeTargetSupplier,
       IntConsumer scrollToTranscriptOffset,
       Runnable updateScrollStateFromBar,

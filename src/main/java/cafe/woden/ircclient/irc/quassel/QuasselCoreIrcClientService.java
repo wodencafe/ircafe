@@ -10,7 +10,7 @@ import static cafe.woden.ircclient.util.Ircv3CapabilityNames.STANDARD_REPLIES;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.irc.*;
 import cafe.woden.ircclient.irc.backend.*;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
@@ -71,7 +71,7 @@ public class QuasselCoreIrcClientService implements IrcBackendRuntimeClientServi
 
   @Autowired
   public QuasselCoreIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       QuasselCoreSocketConnector socketConnector,
       QuasselCoreProtocolProbe protocolProbe,
       QuasselCoreAuthHandshake authHandshake,
@@ -88,7 +88,7 @@ public class QuasselCoreIrcClientService implements IrcBackendRuntimeClientServi
   }
 
   public QuasselCoreIrcClientService(
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       QuasselCoreSocketConnector socketConnector,
       QuasselCoreProtocolProbe protocolProbe,
       QuasselCoreAuthHandshake authHandshake,

@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.bouncer;
 
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;
@@ -8,8 +9,8 @@ import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
 import cafe.woden.ircclient.bouncer.spi.ResolvedBouncerNetwork;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
-import cafe.woden.ircclient.config.servers.EphemeralServerRegistry;
-import cafe.woden.ircclient.config.servers.ServerRegistry;
+import cafe.woden.ircclient.config.api.EphemeralServerRegistryPort;
+import cafe.woden.ircclient.config.api.ServerRegistryPort;
 import java.util.List;
 import java.util.Optional;
 import lombok.NonNull;
@@ -28,8 +29,8 @@ public final class BouncerNetworkDiscoveryOrchestrator {
 
   @NonNull private final Logger log;
   @NonNull private final BouncerNetworkMappingStrategy mappingStrategy;
-  @NonNull private final ServerRegistry serverRegistry;
-  @NonNull private final EphemeralServerRegistry ephemeralServers;
+  @NonNull private final ServerRegistryPort serverRegistry;
+  @NonNull private final EphemeralServerRegistryPort ephemeralServers;
   @NonNull private final BouncerAutoConnectStore autoConnect;
   @NonNull private final BouncerDiscoveryConfigPort runtimeConfig;
   @NonNull private final BouncerConnectionPort connectionPort;

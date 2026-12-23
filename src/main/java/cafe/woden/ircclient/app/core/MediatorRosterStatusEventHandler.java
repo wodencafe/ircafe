@@ -15,14 +15,9 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MediatorRosterStatusEventHandler {
 
-  interface Callbacks {
-    void markPrivateMessagePeerOnline(String serverId, String nick);
-
-    void markPrivateMessagePeerOffline(String serverId, String nick);
-  }
-
   private final cafe.woden.ircclient.app.api.UiPort ui;
   private final TargetCoordinator targetCoordinator;
+  private final MediatorTargetUiSupport mediatorTargetUiSupport;
 
   public void handleUserHostChanged(String sid, TargetRef status, IrcEvent.UserHostChanged event) {
     targetCoordinator.onUserHostChanged(sid, event);
@@ -44,45 +39,41 @@ public class MediatorRosterStatusEventHandler {
         sharedChannels, status, event.at(), "(chghost)", rendered);
   }
 
-  public void handleUserAwayStateObserved(
-      Callbacks callbacks, String sid, IrcEvent.UserAwayStateObserved event) {
+  public void handleUserAwayStateObserved(String sid, IrcEvent.UserAwayStateObserved event) {
     if (event.awayState() == IrcEvent.AwayState.AWAY
         || event.awayState() == IrcEvent.AwayState.HERE) {
-      callbacks.markPrivateMessagePeerOnline(sid, event.nick());
+      mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.nick());
     }
     targetCoordinator.onUserAwayStateObserved(sid, event);
   }
 
-  public void handleUserAccountStateObserved(
-      Callbacks callbacks, String sid, IrcEvent.UserAccountStateObserved event) {
+  public void handleUserAccountStateObserved(String sid, IrcEvent.UserAccountStateObserved event) {
     if (event.accountState() == IrcEvent.AccountState.LOGGED_IN
         || event.accountState() == IrcEvent.AccountState.LOGGED_OUT) {
-      callbacks.markPrivateMessagePeerOnline(sid, event.nick());
+      mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, event.nick());
     }
     targetCoordinator.onUserAccountStateObserved(sid, event);
   }
 
-  public void handleMonitorOnlineObserved(
-      Callbacks callbacks, String sid, IrcEvent.MonitorOnlineObserved event) {
+  public void handleMonitorOnlineObserved(String sid, IrcEvent.MonitorOnlineObserved event) {
     TargetRef monitor = monitorTarget(sid);
     ui.ensureTargetExists(monitor);
     List<String> nicks = event.nicks();
     if (!nicks.isEmpty()) {
       for (String nick : nicks) {
-        callbacks.markPrivateMessagePeerOnline(sid, nick);
+        mediatorTargetUiSupport.markPrivateMessagePeerOnline(sid, nick);
       }
       ui.appendStatusAt(monitor, event.at(), "(monitor)", "Online: " + String.join(", ", nicks));
     }
   }
 
-  public void handleMonitorOfflineObserved(
-      Callbacks callbacks, String sid, IrcEvent.MonitorOfflineObserved event) {
+  public void handleMonitorOfflineObserved(String sid, IrcEvent.MonitorOfflineObserved event) {
     TargetRef monitor = monitorTarget(sid);
     ui.ensureTargetExists(monitor);
     List<String> nicks = event.nicks();
     if (!nicks.isEmpty()) {
       for (String nick : nicks) {
-        callbacks.markPrivateMessagePeerOffline(sid, nick);
+        mediatorTargetUiSupport.markPrivateMessagePeerOffline(sid, nick);
       }
       ui.appendStatusAt(monitor, event.at(), "(monitor)", "Offline: " + String.join(", ", nicks));
     }

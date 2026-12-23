@@ -1,8 +1,6 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.config.properties.UiProperties;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -13,9 +11,6 @@ import org.springframework.stereotype.Component;
 @Lazy
 public class EmbedCardStyleBus {
 
-  public static final String PROP_EMBED_CARD_STYLE = "embedCardStyle";
-
-  private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
   private volatile EmbedCardStyle current;
 
   public EmbedCardStyleBus(UiProperties props) {
@@ -27,20 +22,6 @@ public class EmbedCardStyleBus {
   }
 
   public void set(EmbedCardStyle next) {
-    EmbedCardStyle normalized = next != null ? next : EmbedCardStyle.DEFAULT;
-    EmbedCardStyle prev = this.current;
-    if (prev == normalized) return;
-    this.current = normalized;
-    pcs.firePropertyChange(PROP_EMBED_CARD_STYLE, prev, normalized);
-  }
-
-  public void addListener(PropertyChangeListener listener) {
-    if (listener == null) return;
-    pcs.addPropertyChangeListener(listener);
-  }
-
-  public void removeListener(PropertyChangeListener listener) {
-    if (listener == null) return;
-    pcs.removePropertyChangeListener(listener);
+    this.current = next != null ? next : EmbedCardStyle.DEFAULT;
   }
 }

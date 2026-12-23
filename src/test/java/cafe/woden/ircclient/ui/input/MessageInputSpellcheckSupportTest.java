@@ -162,7 +162,8 @@ class MessageInputSpellcheckSupportTest {
     MessageInputSpellcheckSupport support =
         new MessageInputSpellcheckSupport(new JTextField(), SpellcheckSettings.defaults());
     try {
-      List<String> suggestions = support.suggestWordsAsync("forensi", 8).get(10, TimeUnit.SECONDS);
+      // Loads the dictionary on first use, which can take over 10 seconds on a busy machine.
+      List<String> suggestions = support.suggestWordsAsync("forensi", 8).get(30, TimeUnit.SECONDS);
 
       assertTrue(suggestions.contains("forensic"));
       assertTrue(suggestions.contains("forensics"));

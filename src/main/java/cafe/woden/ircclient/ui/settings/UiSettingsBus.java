@@ -4,8 +4,7 @@ import cafe.woden.ircclient.config.api.NotificationRule;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.ui.settings.memory.MemoryUsageDisplayMode;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import cafe.woden.ircclient.util.ObservableSettings;
 import java.util.List;
 import java.util.Objects;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -15,17 +14,23 @@ import org.springframework.stereotype.Component;
 @Component
 @InterfaceLayer
 @Lazy
-public class UiSettingsBus {
+public class UiSettingsBus extends ObservableSettings<UiSettings> {
 
-  public static final String PROP_UI_SETTINGS = "uiSettings";
-
-  private final PropertyChangeSupport pcs = new PropertyChangeSupport(this);
-  private volatile UiSettings current;
   private volatile boolean chatSmoothWheelScrollingEnabled;
   private volatile boolean nickCompletionCycleWithTabEnabled;
   private volatile boolean nickCompletionAppendAddressSuffixEnabled;
 
   public UiSettingsBus(UiProperties props, UiSettingsRuntimeConfigPort runtimeConfig) {
+    super(initialSettings(props, runtimeConfig));
+    this.chatSmoothWheelScrollingEnabled = runtimeConfig.readChatSmoothWheelScrollingEnabled(true);
+    this.nickCompletionCycleWithTabEnabled =
+        runtimeConfig.readNickCompletionCycleWithTabEnabled(false);
+    this.nickCompletionAppendAddressSuffixEnabled =
+        runtimeConfig.readNickCompletionAppendAddressSuffixEnabled(true);
+  }
+
+  private static UiSettings initialSettings(
+      UiProperties props, UiSettingsRuntimeConfigPort runtimeConfig) {
     UiProperties.HostmaskDiscovery hm = props.hostmaskDiscovery();
     UiProperties.UserInfoEnrichment ue = props.userInfoEnrichment();
     UiProperties.MonitorFallback mf = props.monitorFallback();
@@ -159,168 +164,128 @@ public class UiSettingsBus {
                     })
                 .toList();
 
-    this.chatSmoothWheelScrollingEnabled = runtimeConfig.readChatSmoothWheelScrollingEnabled(true);
-    this.nickCompletionCycleWithTabEnabled =
-        runtimeConfig.readNickCompletionCycleWithTabEnabled(false);
-    this.nickCompletionAppendAddressSuffixEnabled =
-        runtimeConfig.readNickCompletionAppendAddressSuffixEnabled(true);
+    return new UiSettings(
+        props.theme(),
+        props.chatFontFamily(),
+        props.chatFontSize(),
+        props.autoConnectOnStart() == null || Boolean.TRUE.equals(props.autoConnectOnStart()),
+        trayEnabled,
+        trayCloseToTray,
+        trayMinimizeToTray,
+        trayStartMinimized,
+        trayNotifyHighlights,
+        trayNotifyPrivateMessages,
+        trayNotifyConnectionState,
+        trayNotifyOnlyWhenUnfocused,
+        trayNotifyOnlyWhenMinimizedOrHidden,
+        trayNotifySuppressWhenTargetActive,
+        trayLinuxDbusActionsEnabled,
+        trayNotificationBackendMode,
+        props.imageEmbedsEnabled(),
+        props.imageEmbedsCollapsedByDefault(),
+        props.imageEmbedsMaxWidthPx(),
+        props.imageEmbedsMaxHeightPx(),
+        props.imageEmbedsAnimateGifs(),
+        props.linkPreviewsEnabled(),
+        props.linkPreviewsCollapsedByDefault(),
+        props.presenceFoldsEnabled(),
+        props.ctcpRequestsInActiveTargetEnabled() == null
+            || Boolean.TRUE.equals(props.ctcpRequestsInActiveTargetEnabled()),
+        typingIndicatorsSendEnabled,
+        typingIndicatorsReceiveEnabled,
+        props.typingTreeIndicatorStyle(),
+        typingIndicatorsTreeEnabled,
+        typingIndicatorsUsersListEnabled,
+        typingIndicatorsTranscriptEnabled,
+        typingIndicatorsSendSignalEnabled,
+        timestampsEnabled,
+        timestampFormat,
+        timestampsIncludeChatMessages,
+        timestampsIncludePresenceMessages,
+        props.chatHistoryInitialLoadLines() != null ? props.chatHistoryInitialLoadLines() : 100,
+        props.chatHistoryPageSize() != null ? props.chatHistoryPageSize() : 200,
+        props.chatHistoryAutoLoadWheelDebounceMs() != null
+            ? props.chatHistoryAutoLoadWheelDebounceMs()
+            : 2000,
+        props.chatHistoryLoadOlderChunkSize() != null ? props.chatHistoryLoadOlderChunkSize() : 20,
+        props.chatHistoryLoadOlderChunkDelayMs() != null
+            ? props.chatHistoryLoadOlderChunkDelayMs()
+            : 0,
+        props.chatHistoryLoadOlderChunkEdtBudgetMs() != null
+            ? props.chatHistoryLoadOlderChunkEdtBudgetMs()
+            : 6,
+        props.chatHistoryDeferRichTextDuringBatch() != null
+            ? props.chatHistoryDeferRichTextDuringBatch()
+            : false,
+        props.chatHistoryRemoteRequestTimeoutSeconds() != null
+            ? props.chatHistoryRemoteRequestTimeoutSeconds()
+            : 6,
+        props.chatHistoryRemoteZncPlaybackTimeoutSeconds() != null
+            ? props.chatHistoryRemoteZncPlaybackTimeoutSeconds()
+            : 18,
+        props.chatHistoryRemoteZncPlaybackWindowMinutes() != null
+            ? props.chatHistoryRemoteZncPlaybackWindowMinutes()
+            : 360,
+        props.commandHistoryMaxSize() != null ? props.commandHistoryMaxSize() : 500,
+        props.chatTranscriptMaxLinesPerTarget() != null
+            ? props.chatTranscriptMaxLinesPerTarget()
+            : 4000,
+        props.clientLineColorEnabled(),
+        props.clientLineColor(),
+        props.outgoingDeliveryIndicatorsEnabled() == null
+            || Boolean.TRUE.equals(props.outgoingDeliveryIndicatorsEnabled()),
+        props.serverTreeNotificationBadgesEnabled() == null
+            || Boolean.TRUE.equals(props.serverTreeNotificationBadgesEnabled()),
 
-    this.current =
-        new UiSettings(
-            props.theme(),
-            props.chatFontFamily(),
-            props.chatFontSize(),
-            props.autoConnectOnStart() == null || Boolean.TRUE.equals(props.autoConnectOnStart()),
-            trayEnabled,
-            trayCloseToTray,
-            trayMinimizeToTray,
-            trayStartMinimized,
-            trayNotifyHighlights,
-            trayNotifyPrivateMessages,
-            trayNotifyConnectionState,
-            trayNotifyOnlyWhenUnfocused,
-            trayNotifyOnlyWhenMinimizedOrHidden,
-            trayNotifySuppressWhenTargetActive,
-            trayLinuxDbusActionsEnabled,
-            trayNotificationBackendMode,
-            props.imageEmbedsEnabled(),
-            props.imageEmbedsCollapsedByDefault(),
-            props.imageEmbedsMaxWidthPx(),
-            props.imageEmbedsMaxHeightPx(),
-            props.imageEmbedsAnimateGifs(),
-            props.linkPreviewsEnabled(),
-            props.linkPreviewsCollapsedByDefault(),
-            props.presenceFoldsEnabled(),
-            props.ctcpRequestsInActiveTargetEnabled() == null
-                || Boolean.TRUE.equals(props.ctcpRequestsInActiveTargetEnabled()),
-            typingIndicatorsSendEnabled,
-            typingIndicatorsReceiveEnabled,
-            props.typingTreeIndicatorStyle(),
-            typingIndicatorsTreeEnabled,
-            typingIndicatorsUsersListEnabled,
-            typingIndicatorsTranscriptEnabled,
-            typingIndicatorsSendSignalEnabled,
-            timestampsEnabled,
-            timestampFormat,
-            timestampsIncludeChatMessages,
-            timestampsIncludePresenceMessages,
-            props.chatHistoryInitialLoadLines() != null ? props.chatHistoryInitialLoadLines() : 100,
-            props.chatHistoryPageSize() != null ? props.chatHistoryPageSize() : 200,
-            props.chatHistoryAutoLoadWheelDebounceMs() != null
-                ? props.chatHistoryAutoLoadWheelDebounceMs()
-                : 2000,
-            props.chatHistoryLoadOlderChunkSize() != null
-                ? props.chatHistoryLoadOlderChunkSize()
-                : 20,
-            props.chatHistoryLoadOlderChunkDelayMs() != null
-                ? props.chatHistoryLoadOlderChunkDelayMs()
-                : 0,
-            props.chatHistoryLoadOlderChunkEdtBudgetMs() != null
-                ? props.chatHistoryLoadOlderChunkEdtBudgetMs()
-                : 6,
-            props.chatHistoryDeferRichTextDuringBatch() != null
-                ? props.chatHistoryDeferRichTextDuringBatch()
-                : false,
-            props.chatHistoryRemoteRequestTimeoutSeconds() != null
-                ? props.chatHistoryRemoteRequestTimeoutSeconds()
-                : 6,
-            props.chatHistoryRemoteZncPlaybackTimeoutSeconds() != null
-                ? props.chatHistoryRemoteZncPlaybackTimeoutSeconds()
-                : 18,
-            props.chatHistoryRemoteZncPlaybackWindowMinutes() != null
-                ? props.chatHistoryRemoteZncPlaybackWindowMinutes()
-                : 360,
-            props.commandHistoryMaxSize() != null ? props.commandHistoryMaxSize() : 500,
-            props.chatTranscriptMaxLinesPerTarget() != null
-                ? props.chatTranscriptMaxLinesPerTarget()
-                : 4000,
-            props.clientLineColorEnabled(),
-            props.clientLineColor(),
-            props.outgoingDeliveryIndicatorsEnabled() == null
-                || Boolean.TRUE.equals(props.outgoingDeliveryIndicatorsEnabled()),
-            props.serverTreeNotificationBadgesEnabled() == null
-                || Boolean.TRUE.equals(props.serverTreeNotificationBadgesEnabled()),
+        // Hostmask discovery / USERHOST
+        hm == null || Boolean.TRUE.equals(hm.userhostEnabled()),
+        hm != null && hm.userhostMinIntervalSeconds() != null ? hm.userhostMinIntervalSeconds() : 7,
+        hm != null && hm.userhostMaxCommandsPerMinute() != null
+            ? hm.userhostMaxCommandsPerMinute()
+            : 6,
+        hm != null && hm.userhostNickCooldownMinutes() != null
+            ? hm.userhostNickCooldownMinutes()
+            : 30,
+        hm != null && hm.userhostMaxNicksPerCommand() != null ? hm.userhostMaxNicksPerCommand() : 5,
 
-            // Hostmask discovery / USERHOST
-            hm == null || Boolean.TRUE.equals(hm.userhostEnabled()),
-            hm != null && hm.userhostMinIntervalSeconds() != null
-                ? hm.userhostMinIntervalSeconds()
-                : 7,
-            hm != null && hm.userhostMaxCommandsPerMinute() != null
-                ? hm.userhostMaxCommandsPerMinute()
-                : 6,
-            hm != null && hm.userhostNickCooldownMinutes() != null
-                ? hm.userhostNickCooldownMinutes()
-                : 30,
-            hm != null && hm.userhostMaxNicksPerCommand() != null
-                ? hm.userhostMaxNicksPerCommand()
-                : 5,
-
-            // User info enrichment (fallback)
-            enrichmentEnabled,
-            ue != null && ue.userhostMinIntervalSeconds() != null
-                ? ue.userhostMinIntervalSeconds()
-                : 15,
-            ue != null && ue.userhostMaxCommandsPerMinute() != null
-                ? ue.userhostMaxCommandsPerMinute()
-                : 3,
-            ue != null && ue.userhostNickCooldownMinutes() != null
-                ? ue.userhostNickCooldownMinutes()
-                : 60,
-            ue != null && ue.userhostMaxNicksPerCommand() != null
-                ? ue.userhostMaxNicksPerCommand()
-                : 5,
-            whoisFallbackEnabled,
-            ue != null && ue.whoisMinIntervalSeconds() != null ? ue.whoisMinIntervalSeconds() : 45,
-            ue != null && ue.whoisNickCooldownMinutes() != null
-                ? ue.whoisNickCooldownMinutes()
-                : 120,
-            periodicRefreshEnabled,
-            ue != null && ue.periodicRefreshIntervalSeconds() != null
-                ? ue.periodicRefreshIntervalSeconds()
-                : 300,
-            ue != null && ue.periodicRefreshNicksPerTick() != null
-                ? ue.periodicRefreshNicksPerTick()
-                : 2,
-            mf != null && mf.isonPollIntervalSeconds() != null ? mf.isonPollIntervalSeconds() : 30,
-            props.notificationRuleCooldownSeconds() != null
-                ? props.notificationRuleCooldownSeconds()
-                : 15,
-            memoryUsageDisplayMode,
-            memoryUsageRefreshIntervalMs,
-            memoryUsageWarningNearMaxPercent,
-            memoryUsageWarningTooltipEnabled,
-            memoryUsageWarningToastEnabled,
-            memoryUsageWarningPushyEnabled,
-            memoryUsageWarningSoundEnabled,
-            notificationRules,
-            props.serverTreeUnreadChannelColor(),
-            props.serverTreeHighlightChannelColor(),
-            props.layout() != null && Boolean.TRUE.equals(props.layout().preserveDockLayout()),
-            props.matrixUserListNameDisplayMode());
-  }
-
-  public UiSettings get() {
-    return current;
-  }
-
-  public void set(UiSettings next) {
-    UiSettings prev = this.current;
-    this.current = next;
-    pcs.firePropertyChange(PROP_UI_SETTINGS, prev, next);
-  }
-
-  public void refresh() {
-    UiSettings cur = this.current;
-    pcs.firePropertyChange(PROP_UI_SETTINGS, cur, cur);
-  }
-
-  public void addListener(PropertyChangeListener l) {
-    pcs.addPropertyChangeListener(l);
-  }
-
-  public void removeListener(PropertyChangeListener l) {
-    pcs.removePropertyChangeListener(l);
+        // User info enrichment (fallback)
+        enrichmentEnabled,
+        ue != null && ue.userhostMinIntervalSeconds() != null
+            ? ue.userhostMinIntervalSeconds()
+            : 15,
+        ue != null && ue.userhostMaxCommandsPerMinute() != null
+            ? ue.userhostMaxCommandsPerMinute()
+            : 3,
+        ue != null && ue.userhostNickCooldownMinutes() != null
+            ? ue.userhostNickCooldownMinutes()
+            : 60,
+        ue != null && ue.userhostMaxNicksPerCommand() != null ? ue.userhostMaxNicksPerCommand() : 5,
+        whoisFallbackEnabled,
+        ue != null && ue.whoisMinIntervalSeconds() != null ? ue.whoisMinIntervalSeconds() : 45,
+        ue != null && ue.whoisNickCooldownMinutes() != null ? ue.whoisNickCooldownMinutes() : 120,
+        periodicRefreshEnabled,
+        ue != null && ue.periodicRefreshIntervalSeconds() != null
+            ? ue.periodicRefreshIntervalSeconds()
+            : 300,
+        ue != null && ue.periodicRefreshNicksPerTick() != null
+            ? ue.periodicRefreshNicksPerTick()
+            : 2,
+        mf != null && mf.isonPollIntervalSeconds() != null ? mf.isonPollIntervalSeconds() : 30,
+        props.notificationRuleCooldownSeconds() != null
+            ? props.notificationRuleCooldownSeconds()
+            : 15,
+        memoryUsageDisplayMode,
+        memoryUsageRefreshIntervalMs,
+        memoryUsageWarningNearMaxPercent,
+        memoryUsageWarningTooltipEnabled,
+        memoryUsageWarningToastEnabled,
+        memoryUsageWarningPushyEnabled,
+        memoryUsageWarningSoundEnabled,
+        notificationRules,
+        props.serverTreeUnreadChannelColor(),
+        props.serverTreeHighlightChannelColor(),
+        props.layout() != null && Boolean.TRUE.equals(props.layout().preserveDockLayout()),
+        props.matrixUserListNameDisplayMode());
   }
 
   public boolean chatSmoothWheelScrollingEnabled() {

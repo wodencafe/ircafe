@@ -25,6 +25,8 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.hexagonal.Application;
 import org.jmolecules.architecture.layered.ApplicationLayer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,9 @@ import org.springframework.stereotype.Component;
 @ApplicationLayer
 @RequiredArgsConstructor
 public class MediatorHistoryIngestOrchestrator {
+  private static final Logger log =
+      LoggerFactory.getLogger(MediatorHistoryIngestOrchestrator.class);
+
   private static final Duration LIVE_REQUEST_MAX_AGE = Duration.ofMinutes(2);
   private static final String HISTORY_STATUS_TAG = "(history)";
   private static final int HISTORY_RENDER_DEDUP_MAX = 20_000;
@@ -96,40 +101,7 @@ public class MediatorHistoryIngestOrchestrator {
               + "). Persisting for scrollback.");
     }
 
-    chatHistoryIngestionPort.ingestAsync(
-        sid,
-        target,
-        ev.batchId(),
-        ev.entries(),
-        result -> {
-          if (result == null) {
-            appendStatus(dest, HISTORY_STATUS_TAG, "Persist finished (no details).");
-            return;
-          }
-
-          String msg;
-          if (!result.enabled()) {
-            msg = "History batch not persisted: chat logging is disabled.";
-          } else if (result.message() != null) {
-            msg = result.message();
-          } else {
-            msg = "Persisted " + result.inserted() + "/" + result.total() + " history lines.";
-          }
-          appendStatus(dest, HISTORY_STATUS_TAG, msg);
-
-          try {
-            chatHistoryIngestEventsPort.publish(
-                new ChatHistoryIngestEventsPort.IngestEvent(
-                    sid,
-                    target,
-                    ev.batchId(),
-                    result.total(),
-                    result.inserted(),
-                    result.earliestInsertedEpochMs(),
-                    result.latestInsertedEpochMs()));
-          } catch (Exception ignored) {
-          }
-        });
+    persistBatch(sid, target, ev.batchId(), ev.entries(), dest);
   }
 
   public void onZncPlaybackBatchReceived(String sid, IrcEvent.ZncPlaybackBatchReceived ev) {
@@ -173,40 +145,51 @@ public class MediatorHistoryIngestOrchestrator {
           "Received " + n + " playback history lines. Persisting for scrollback.");
     }
 
-    chatHistoryIngestionPort.ingestAsync(
-        sid,
-        target,
-        batchId,
-        ev.entries(),
-        result -> {
-          if (result == null) {
-            appendStatus(dest, HISTORY_STATUS_TAG, "Persist finished (no details).");
-            return;
-          }
+    persistBatch(sid, target, batchId, ev.entries(), dest);
+  }
 
-          String msg;
-          if (!result.enabled()) {
-            msg = "History batch not persisted: chat logging is disabled.";
-          } else if (result.message() != null) {
-            msg = result.message();
-          } else {
-            msg = "Persisted " + result.inserted() + "/" + result.total() + " history lines.";
-          }
-          appendStatus(dest, HISTORY_STATUS_TAG, msg);
+  /** Persists a received batch in the background and reports the outcome once it is known. */
+  private void persistBatch(
+      String sid, String target, String batchId, List<ChatHistoryEntry> entries, TargetRef dest) {
+    var unused =
+        chatHistoryIngestionPort
+            .ingest(sid, target, batchId, entries)
+            .subscribe(
+                result -> onBatchPersisted(sid, target, batchId, dest, result),
+                err -> {
+                  log.warn("[ircafe] history batch persist failed for {} / {}", sid, target, err);
+                  appendStatus(dest, HISTORY_STATUS_TAG, "History batch could not be persisted.");
+                });
+  }
 
-          try {
-            chatHistoryIngestEventsPort.publish(
-                new ChatHistoryIngestEventsPort.IngestEvent(
-                    sid,
-                    target,
-                    batchId,
-                    result.total(),
-                    result.inserted(),
-                    result.earliestInsertedEpochMs(),
-                    result.latestInsertedEpochMs()));
-          } catch (Exception ignored) {
-          }
-        });
+  private void onBatchPersisted(
+      String sid,
+      String target,
+      String batchId,
+      TargetRef dest,
+      ChatHistoryIngestionPort.IngestResult result) {
+    String msg;
+    if (!result.enabled()) {
+      msg = "History batch not persisted: chat logging is disabled.";
+    } else if (result.message() != null) {
+      msg = result.message();
+    } else {
+      msg = "Persisted " + result.inserted() + "/" + result.total() + " history lines.";
+    }
+    appendStatus(dest, HISTORY_STATUS_TAG, msg);
+
+    try {
+      chatHistoryIngestEventsPort.publish(
+          new ChatHistoryIngestEventsPort.IngestEvent(
+              sid,
+              target,
+              batchId,
+              result.total(),
+              result.inserted(),
+              result.earliestInsertedEpochMs(),
+              result.latestInsertedEpochMs()));
+    } catch (Exception ignored) {
+    }
   }
 
   private static String normalizeTarget(String target) {

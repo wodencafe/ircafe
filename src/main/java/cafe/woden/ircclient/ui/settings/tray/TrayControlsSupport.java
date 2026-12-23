@@ -15,9 +15,9 @@ import cafe.woden.ircclient.notify.api.pushy.PushyNotificationSettingsSelectionP
 import cafe.woden.ircclient.notify.api.pushy.PushyNotificationSettingsValidator;
 import cafe.woden.ircclient.notify.api.pushy.PushyNotificationTargetSelectionPlan;
 import cafe.woden.ircclient.notify.api.pushy.PushyNotificationTargetSelectionPlanner;
-import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettings;
-import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
+import cafe.woden.ircclient.notify.api.pushy.PushySettingsPort;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
+import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettingsPort;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.NotificationBackendMode;
 import cafe.woden.ircclient.ui.settings.PreferencesUiSupport;
@@ -519,8 +519,8 @@ public final class TrayControlsSupport {
       UpdateNotifierRuntimeConfigPort updateNotifierRuntimeConfig,
       LagIndicatorRuntimeConfigPort lagIndicatorRuntimeConfig,
       PushyRuntimeConfigPort pushyRuntimeConfig,
-      NotificationSoundSettingsBus notificationSoundSettingsBus,
-      PushySettingsBus pushySettingsBus,
+      NotificationSoundSettingsPort notificationSoundSettingsBus,
+      PushySettingsPort pushySettingsBus,
       UpdateNotifierService updateNotifierService,
       LagIndicatorService lagIndicatorService,
       TrayService trayService,

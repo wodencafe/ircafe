@@ -1,13 +1,25 @@
 package cafe.woden.ircclient.ui.settings;
 
 import cafe.woden.ircclient.config.api.NotificationRule;
+import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
+import cafe.woden.ircclient.config.properties.UiProperties;
 import cafe.woden.ircclient.ui.settings.memory.MemoryUsageDisplayMode;
 import java.util.List;
+import org.mockito.Mockito;
 
 /** Test fixtures for creating {@link UiSettings} without repeating the full constructor. */
 public final class UiSettingsTestFixtures {
 
   private UiSettingsTestFixtures() {}
+
+  /** A real settings bus, for tests that check what listeners do with a change. */
+  public static UiSettingsBus bus(UiSettings initial) {
+    UiSettingsBus bus =
+        new UiSettingsBus(
+            Mockito.mock(UiProperties.class), Mockito.mock(UiSettingsRuntimeConfigPort.class));
+    bus.set(initial);
+    return bus;
+  }
 
   public static Builder builder() {
     return new Builder();

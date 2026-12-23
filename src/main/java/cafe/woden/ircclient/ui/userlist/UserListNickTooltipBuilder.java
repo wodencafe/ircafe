@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.userlist;
 
-import cafe.woden.ircclient.ignore.IgnoreMaskMatcher;
+import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
 import cafe.woden.ircclient.irc.IrcEvent.AccountState;
 import cafe.woden.ircclient.irc.IrcEvent.AwayState;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
@@ -26,7 +26,7 @@ public class UserListNickTooltipBuilder {
     AccountState account =
         (nickInfo.accountState() == null) ? AccountState.UNKNOWN : nickInfo.accountState();
 
-    boolean hasHostmask = IgnoreMaskMatcher.isUsefulHostmask(hostmask);
+    boolean hasHostmask = IgnoreMaskNormalizer.isUsefulHostmask(hostmask);
 
     StringBuilder sb = new StringBuilder(128);
     sb.append("<html>");

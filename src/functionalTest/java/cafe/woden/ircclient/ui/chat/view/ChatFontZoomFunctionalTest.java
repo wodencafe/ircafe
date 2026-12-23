@@ -5,8 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -26,8 +24,6 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import javax.swing.JFrame;
@@ -51,7 +47,7 @@ class ChatFontZoomFunctionalTest {
       throws Exception {
     onEdt(
         () -> {
-          UiSettingsBus bus = liveSettingsBus(settings());
+          UiSettingsBus bus = UiSettingsTestFixtures.bus(settings());
           TestChatView view = new TestChatView(bus);
           TestChatView detached = new TestChatView(bus);
           JTextField input = new JTextField("draft + text - stays");
@@ -106,7 +102,7 @@ class ChatFontZoomFunctionalTest {
   void keyboardZoomIsBoundedAndResetsFractionalWheelZoom() throws Exception {
     onEdt(
         () -> {
-          TestChatView view = new TestChatView(liveSettingsBus(settings()));
+          TestChatView view = new TestChatView(UiSettingsTestFixtures.bus(settings()));
           withFocus(
               view,
               view.chat,
@@ -374,7 +370,7 @@ class ChatFontZoomFunctionalTest {
     onEdt(
         () -> {
           UiSettings initial = settings();
-          UiSettingsBus bus = liveSettingsBus(initial);
+          UiSettingsBus bus = UiSettingsTestFixtures.bus(initial);
           TestChatView view = new TestChatView(bus);
           TestChatView detached = new TestChatView(bus);
           withFocus(
@@ -423,7 +419,7 @@ class ChatFontZoomFunctionalTest {
     try {
       onEdt(
           () -> {
-            TestChatView chatView = new TestChatView(liveSettingsBus(settings()));
+            TestChatView chatView = new TestChatView(UiSettingsTestFixtures.bus(settings()));
             JTextField field = new JTextField("draft + text - stays");
             chatView.chat.setText("alice: hello world\n".repeat(100));
             chatView.add(field, BorderLayout.SOUTH);
@@ -488,39 +484,6 @@ class ChatFontZoomFunctionalTest {
             if (view.get() != null) view.get().closeDecorators();
           });
     }
-  }
-
-  private static UiSettingsBus liveSettingsBus(UiSettings initial) {
-    UiSettingsBus bus = mock(UiSettingsBus.class);
-    AtomicReference<UiSettings> current = new AtomicReference<>(initial);
-    PropertyChangeSupport changes = new PropertyChangeSupport(bus);
-    when(bus.get()).thenAnswer(invocation -> current.get());
-    doAnswer(
-            invocation -> {
-              changes.addPropertyChangeListener(
-                  invocation.getArgument(0, PropertyChangeListener.class));
-              return null;
-            })
-        .when(bus)
-        .addListener(any(PropertyChangeListener.class));
-    doAnswer(
-            invocation -> {
-              changes.removePropertyChangeListener(
-                  invocation.getArgument(0, PropertyChangeListener.class));
-              return null;
-            })
-        .when(bus)
-        .removeListener(any(PropertyChangeListener.class));
-    doAnswer(
-            invocation -> {
-              UiSettings next = invocation.getArgument(0);
-              changes.firePropertyChange(
-                  UiSettingsBus.PROP_UI_SETTINGS, current.getAndSet(next), next);
-              return null;
-            })
-        .when(bus)
-        .set(any(UiSettings.class));
-    return bus;
   }
 
   private static UiSettings settings() {

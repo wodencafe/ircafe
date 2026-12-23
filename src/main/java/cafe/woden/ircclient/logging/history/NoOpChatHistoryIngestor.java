@@ -1,20 +1,15 @@
 package cafe.woden.ircclient.logging.history;
 
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
+import io.reactivex.rxjava3.core.Single;
 import java.util.List;
-import java.util.function.Consumer;
 
 final class NoOpChatHistoryIngestor implements ChatHistoryIngestor {
   @Override
-  public void ingestAsync(
-      String serverId,
-      String targetHint,
-      String batchId,
-      List<ChatHistoryEntry> entries,
-      Consumer<ChatHistoryIngestResult> callback) {
+  public Single<ChatHistoryIngestResult> ingest(
+      String serverId, String targetHint, String batchId, List<ChatHistoryEntry> entries) {
     int total = entries == null ? 0 : entries.size();
-    if (callback == null) return;
-    callback.accept(
+    return Single.just(
         new ChatHistoryIngestResult(
             false,
             total,

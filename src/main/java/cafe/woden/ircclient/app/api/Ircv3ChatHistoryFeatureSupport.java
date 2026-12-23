@@ -16,7 +16,8 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public final class Ircv3ChatHistoryFeatureSupport implements Ircv3FeatureAvailabilitySupport {
+public final class Ircv3ChatHistoryFeatureSupport
+    implements Ircv3FeatureAvailabilitySupport, ChatHistoryFeaturePort {
 
   private static final String FEATURE_ID = CHATHISTORY;
   private static final String REQUIREMENT_HINT =
@@ -50,6 +51,7 @@ public final class Ircv3ChatHistoryFeatureSupport implements Ircv3FeatureAvailab
     return ircNegotiatedFeaturePort.isChatHistoryAvailable(sid);
   }
 
+  @Override
   public boolean isRemoteHistoryAvailable(String serverId) {
     String sid = normalizeServerId(serverId);
     if (sid.isEmpty()) {
@@ -61,6 +63,7 @@ public final class Ircv3ChatHistoryFeatureSupport implements Ircv3FeatureAvailab
     return isZncPlaybackAvailable(sid);
   }
 
+  @Override
   public boolean isZncPlaybackAvailable(String serverId) {
     String sid = normalizeServerId(serverId);
     if (sid.isEmpty()) {

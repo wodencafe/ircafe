@@ -21,7 +21,8 @@ import org.springframework.stereotype.Component;
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public final class Ircv3ReadMarkerFeatureSupport implements Ircv3FeatureAvailabilitySupport {
+public final class Ircv3ReadMarkerFeatureSupport
+    implements Ircv3FeatureAvailabilitySupport, ReadMarkerFeaturePort {
 
   private static final String FEATURE_ID = READ_MARKER;
   private static final String REQUIREMENT_HINT =
@@ -59,10 +60,12 @@ public final class Ircv3ReadMarkerFeatureSupport implements Ircv3FeatureAvailabi
     return NEGOTIATION_UNAVAILABLE_MESSAGE;
   }
 
+  @Override
   public boolean matchesCapabilityName(String capability) {
     return FEATURE_ID.equals(capabilityNameResolver.normalizePreferenceKey(capability));
   }
 
+  @Override
   public Completable send(String serverId, String target, Instant markerAt) {
     return readMarkerPort.sendReadMarker(serverId, target, markerAt);
   }

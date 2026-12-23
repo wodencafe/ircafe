@@ -1,26 +1,27 @@
 package cafe.woden.ircclient.ui;
 
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
+import cafe.woden.ircclient.app.api.DraftTranslationPort;
+import cafe.woden.ircclient.app.api.MessageTranslationRequestPort;
+import cafe.woden.ircclient.app.api.MessageTranslationSettingsPort;
+import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
+import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
-import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
+import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
-import cafe.woden.ircclient.app.translation.OutboundMessageTranslationService;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.dcc.api.DccTransferQueryPort;
-import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
-import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.diagnostics.api.ApplicationDiagnosticsPort;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
+import cafe.woden.ircclient.diagnostics.api.SpringRuntimeEventsPort;
+import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
+import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.irc.port.IrcTypingPort;
 import cafe.woden.ircclient.irc.roster.UserListPort;
@@ -28,9 +29,8 @@ import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.monitor.MonitorListService;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
@@ -89,8 +89,6 @@ import io.reactivex.rxjava3.processors.FlowableProcessor;
 import io.reactivex.rxjava3.processors.PublishProcessor;
 import jakarta.annotation.PreDestroy;
 import java.awt.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -98,6 +96,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.swing.*;
@@ -141,11 +140,11 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatTranscriptStore transcripts;
   private final ServerTreeDockable serverTree;
   private final InstalledPluginsPort installedPluginsPort;
-  private final MessageTranslationDispatcher messageTranslationDispatcher;
-  private final MessageTranslationSettingsBus translationSettingsBus;
-  private final OutboundMessageTranslationService outboundMessageTranslationService;
-  private final PropertyChangeListener translationSettingsListener =
-      this::onTranslationSettingsChanged;
+  private final MessageTranslationRequestPort messageTranslationDispatcher;
+  private final MessageTranslationSettingsPort translationSettingsBus;
+  private final DraftTranslationPort outboundMessageTranslationService;
+  private final Consumer<IrcProperties.Client.Translation> translationSettingsListener =
+      settings -> refreshOutboundTranslationButtonLater();
 
   private final ActiveInputRouter activeInputRouter;
 
@@ -157,7 +156,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   private final NickContextMenuFactory.NickContextMenu nickContextMenu;
 
-  private final ServerProxyResolver proxyResolver;
+  private final ServerProxyPlanPort proxyResolver;
 
   private final FlowableProcessor<PrivateMessageRequest> openPrivate =
       PublishProcessor.<PrivateMessageRequest>create().toSerialized();
@@ -179,7 +178,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final DccTransfersPanel dccTransfersPanel;
   private final MonitorPanel monitorPanel = new MonitorPanel();
   private final LogViewerPanel logViewerPanel;
-  private final InterceptorStore interceptorStore;
+  private final InterceptorStorePort interceptorStore;
   private final InterceptorPanel interceptorPanel;
   private final RuntimeEventsPanel appUnhandledErrorsPanel;
   private final RuntimeEventsPanel appAssertjPanel;
@@ -239,35 +238,35 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       OutboundLineBus outboundBus,
       IrcMediatorInteractionPort irc,
       @Qualifier("ircTypingPort") IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       ModeRoutingPort modeRoutingState,
       ServerIsupportStatePort serverIsupportState,
       BackendUiProfileProvider backendUiProfileProvider,
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
       ActiveInputRouter activeInputRouter,
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       IgnoreListDialog ignoreListDialog,
-      MonitorListService monitorListService,
+      MonitorRosterPort monitorRoster,
       UserListPort userListStore,
       UserListDockable usersDock,
       NickContextMenuFactory nickContextMenuFactory,
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       ChatHistoryService chatHistoryService,
-      MessageTranslationDispatcher messageTranslationDispatcher,
-      MessageTranslationSettingsBus translationSettingsBus,
-      OutboundMessageTranslationService outboundMessageTranslationService,
+      MessageTranslationRequestPort messageTranslationDispatcher,
+      MessageTranslationSettingsPort translationSettingsBus,
+      DraftTranslationPort outboundMessageTranslationService,
       ChannelMetadataPort channelMetadata,
       ChatLogViewerService chatLogViewerService,
       ChatRedactionAuditService redactionAuditService,
-      InterceptorStore interceptorStore,
+      InterceptorStorePort interceptorStore,
       DccTransferQueryPort dccTransferStore,
       TerminalDockable terminalDockable,
-      @Lazy ApplicationDiagnosticsService applicationDiagnosticsService,
-      JfrRuntimeEventsService jfrRuntimeEventsService,
-      SpringRuntimeEventsService springRuntimeEventsService,
+      ApplicationDiagnosticsPort applicationDiagnosticsService,
+      JfrRuntimeEventsPort jfrRuntimeEventsService,
+      SpringRuntimeEventsPort springRuntimeEventsService,
       InstalledPluginsPort installedPluginsPort,
-      SlashCommandPresentationCatalog slashCommandPresentationCatalog,
+      SlashCommandAutocompletePort slashCommandPresentationCatalog,
       UiSettingsBus settingsBus,
       SpellcheckSettingsBus spellcheckSettingsBus,
       CommandHistoryStore commandHistoryStore,
@@ -313,7 +312,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
     this.nickContextMenu = createNickContextMenu(nickContextMenuFactory);
     this.nickContextCoordinator =
-        createNickContextCoordinator(ignoreListService, ignoreStatusService, userListStore);
+        createNickContextCoordinator(ignoreListCommands, ignoreStatus, userListStore);
 
     TopicCoordinatorBundle topicBundle =
         createTopicCoordinatorBundle(notificationStore, channelMetadata);
@@ -332,7 +331,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             userListStore,
             usersDock,
             ignoreListDialog,
-            monitorListService,
+            monitorRoster,
             dccTransferStore,
             chatLogViewerService,
             activationBus,
@@ -415,7 +414,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createAssertjEventsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.assertj.title"),
         message("chatDock.runtime.assertj.subtitle"),
@@ -435,7 +434,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createUnhandledErrorsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.unhandledErrors.title"),
         message("chatDock.runtime.unhandledErrors.subtitle"),
@@ -455,7 +454,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createJhiccupEventsPanel(
-      ApplicationDiagnosticsService applicationDiagnosticsService) {
+      ApplicationDiagnosticsPort applicationDiagnosticsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.jhiccup.title"),
         message("chatDock.runtime.jhiccup.subtitle"),
@@ -475,7 +474,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private RuntimeEventsPanel createSpringEventsPanel(
-      SpringRuntimeEventsService springRuntimeEventsService) {
+      SpringRuntimeEventsPort springRuntimeEventsService) {
     return new RuntimeEventsPanel(
         message("chatDock.runtime.springEvents.title"),
         message("chatDock.runtime.springEvents.subtitle"),
@@ -503,7 +502,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private InboundDedupDiagnosticsPanel createInboundDedupPanel(
-      SpringRuntimeEventsService springRuntimeEventsService) {
+      SpringRuntimeEventsPort springRuntimeEventsService) {
     return new InboundDedupDiagnosticsPanel(
         () ->
             springRuntimeEventsService != null
@@ -591,7 +590,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       UserListPort userListStore,
       UserListDockable usersDock,
       IgnoreListDialog ignoreListDialog,
-      MonitorListService monitorListService,
+      MonitorRosterPort monitorRoster,
       DccTransferQueryPort dccTransferStore,
       ChatLogViewerService chatLogViewerService,
       TargetActivationBus activationBus,
@@ -609,7 +608,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             modeRoutingState);
     channelListCoordinator.bind(disposables);
     ChatMonitorCoordinator monitorCoordinator =
-        new ChatMonitorCoordinator(monitorPanel, monitorListService, () -> activeTarget);
+        new ChatMonitorCoordinator(monitorPanel, monitorRoster, () -> activeTarget);
     DccTransfersPanel dccTransfersPanel =
         createDccTransfersPanel(dccTransferStore, activationBus, outboundBus);
     configureMonitorPanelCommandEmission(activationBus, outboundBus);
@@ -749,7 +748,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private InputCoordinatorBundle createInputCoordinatorBundle(
       ChatTranscriptStore transcripts,
       IrcTypingPort typingPort,
-      Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport,
+      ReadMarkerFeaturePort readMarkerFeatureSupport,
       ChatHistoryService chatHistoryService,
       TargetActivationBus activationBus,
       OutboundLineBus outboundBus,
@@ -907,7 +906,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private ChatReadMarkerCoordinator createReadMarkerCoordinator(
-      ChatTranscriptStore transcripts, Ircv3ReadMarkerFeatureSupport readMarkerFeatureSupport) {
+      ChatTranscriptStore transcripts, ReadMarkerFeaturePort readMarkerFeatureSupport) {
     return new ChatReadMarkerCoordinator(
         transcripts,
         readMarkerFeatureSupport,
@@ -1006,12 +1005,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   private ChatNickContextCoordinator createNickContextCoordinator(
-      IgnoreListService ignoreListService,
-      IgnoreStatusService ignoreStatusService,
+      IgnoreListCommandPort ignoreListCommands,
+      IgnoreStatusPort ignoreStatus,
       UserListPort userListStore) {
     return new ChatNickContextCoordinator(
-        ignoreListService,
-        ignoreStatusService,
+        ignoreListCommands,
+        ignoreStatus,
         userListStore,
         this.nickContextMenu,
         () -> activeTarget,
@@ -1060,20 +1059,19 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
             return;
           }
+          log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
           if (t == null || !t.isMemoServ()) {
             log.info(
-                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={} preview={}",
+                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
                 t,
-                memoServCommandVerb(cmd),
-                memoServPreview(cmd));
+                memoServCommandVerb(cmd));
             return;
           }
           if (irc == null) {
             log.info(
-                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={} preview={}",
+                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
                 t.serverId(),
-                memoServCommandVerb(cmd),
-                memoServPreview(cmd));
+                memoServCommandVerb(cmd));
             return;
           }
           if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
@@ -1093,11 +1091,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             return;
           }
           log.info(
-              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={} preview={}",
+              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
               sid,
               memoServCommandVerb(cmd),
-              cmd.length(),
-              memoServPreview(cmd));
+              cmd.length());
           disposables.add(
               irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
                   .subscribe(
@@ -1108,9 +1105,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
                               memoServCommandVerb(cmd)),
                       err ->
                           log.warn(
-                              "[ircafe] MemoServ command send failed serverId={} command={}",
+                              "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
                               sid,
-                              cmd,
+                              memoServCommandVerb(cmd),
+                              cmd.length(),
                               err)));
         });
   }
@@ -1219,10 +1217,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     refreshOutboundTranslationButtonVisibility();
   }
 
-  private void onTranslationSettingsChanged(PropertyChangeEvent evt) {
-    if (!MessageTranslationSettingsBus.PROP_TRANSLATION_SETTINGS.equals(evt.getPropertyName())) {
-      return;
-    }
+  private void refreshOutboundTranslationButtonLater() {
     SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);
   }
 
@@ -1466,11 +1461,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   public void observeMemoServNotice(String serverId, Instant at, String from, String text) {
     log.info(
-        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={} preview={}",
+        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={}",
         serverId,
         from,
-        Objects.toString(text, "").length(),
-        memoServPreview(text));
+        Objects.toString(text, "").length());
+    log.debug(
+        "[memoserv] chat dock notice text serverId={} preview={}", serverId, memoServPreview(text));
     memoServPanel.observeMemoServNotice(serverId, at, from, text);
   }
 

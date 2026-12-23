@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 /** Shared autocomplete/help catalog for app-owned, built-in, and backend-named slash commands. */
 @Component
 @ApplicationLayer
-public class SlashCommandPresentationCatalog {
+public class SlashCommandPresentationCatalog implements SlashCommandAutocompletePort {
 
   private final SlashCommandPresentationRegistry registry;
 
@@ -59,6 +59,7 @@ public class SlashCommandPresentationCatalog {
         backendNamedCommandCatalog);
   }
 
+  @Override
   public List<SlashCommandDescriptor> autocompleteCommands() {
     return registry.autocompleteCommands();
   }

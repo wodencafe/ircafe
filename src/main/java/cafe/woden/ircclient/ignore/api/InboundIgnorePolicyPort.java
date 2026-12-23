@@ -1,10 +1,12 @@
 package cafe.woden.ircclient.ignore.api;
 
 import java.util.List;
+import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 
 /** App-facing policy port for inbound ignore decisions. */
 @ApplicationLayer
+@SecondaryPort
 public interface InboundIgnorePolicyPort {
 
   enum Decision {

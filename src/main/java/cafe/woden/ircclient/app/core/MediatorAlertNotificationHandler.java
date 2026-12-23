@@ -35,23 +35,13 @@ public class MediatorAlertNotificationHandler {
               + "|\\b(?:kline|gline|zline|akill|autokill)\\b.{0,80}\\b(?:active|added|ban|banned|denied|expires|matched|matches|permanent|placed|reason|reject|rejected|restricted|temporary)\\b"
               + "|\\b(?:active|added|ban|banned|denied|expires|matched|matches|permanent|placed|reason|reject|rejected|restricted|temporary)\\b.{0,80}\\b(?:kline|gline|zline|akill|autokill)\\b");
 
-  interface Callbacks {
-    boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body);
-  }
-
   private final IrcMediatorInteractionPort irc;
   private final ServerIsupportStatePort serverIsupportState;
+  private final MediatorNotificationSupport mediatorNotificationSupport;
 
   private final Map<String, Long> lastNetsplitNotifyAtMs = new ConcurrentHashMap<>();
 
-  public void maybeNotifyUserKlineFromQuit(
-      Callbacks callbacks, String serverId, IrcEvent.UserQuitChannel event) {
+  public void maybeNotifyUserKlineFromQuit(String serverId, IrcEvent.UserQuitChannel event) {
     if (event == null) {
       return;
     }
@@ -79,7 +69,7 @@ public class MediatorAlertNotificationHandler {
       body = body + " in " + channel;
     }
 
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.KLINED,
         sid,
         channel,
@@ -88,8 +78,7 @@ public class MediatorAlertNotificationHandler {
         body);
   }
 
-  public void maybeNotifyNetsplitDetected(
-      Callbacks callbacks, String serverId, IrcEvent.UserQuitChannel event) {
+  public void maybeNotifyNetsplitDetected(String serverId, IrcEvent.UserQuitChannel event) {
     if (event == null) {
       return;
     }
@@ -127,7 +116,7 @@ public class MediatorAlertNotificationHandler {
       body = body + " after " + nick + " quit";
     }
 
-    callbacks.notifyIrcEvent(
+    mediatorNotificationSupport.notifyIrcEvent(
         IrcEventNotificationRule.EventType.NETSPLIT_DETECTED,
         sid,
         channel,
@@ -145,8 +134,7 @@ public class MediatorAlertNotificationHandler {
     lastNetsplitNotifyAtMs.keySet().removeIf(key -> key != null && key.startsWith(prefix));
   }
 
-  public void maybeNotifyModeEvents(
-      Callbacks callbacks, String serverId, IrcEvent.ChannelModeObserved event) {
+  public void maybeNotifyModeEvents(String serverId, IrcEvent.ChannelModeObserved event) {
     if (serverId == null || event == null) {
       return;
     }
@@ -217,11 +205,12 @@ public class MediatorAlertNotificationHandler {
             default -> by + " changed mode in " + channel;
           };
 
-      callbacks.notifyIrcEvent(type, serverId, channel, actor, "Mode change in " + channel, body);
+      mediatorNotificationSupport.notifyIrcEvent(
+          type, serverId, channel, actor, "Mode change in " + channel, body);
 
       IrcEventNotificationRule.EventType selfType = selfTargetedModeEventType(type);
       if (selfType != null && isSelfModeTargetForEvent(serverId, type, arg)) {
-        callbacks.notifyIrcEvent(
+        mediatorNotificationSupport.notifyIrcEvent(
             selfType,
             serverId,
             channel,

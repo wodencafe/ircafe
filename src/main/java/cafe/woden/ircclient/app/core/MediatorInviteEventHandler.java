@@ -9,9 +9,8 @@ import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.PendingInvitePort;
-import io.reactivex.rxjava3.disposables.Disposable;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.Objects;
-import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.stereotype.Component;
@@ -22,41 +21,20 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class MediatorInviteEventHandler {
 
-  interface Callbacks {
-    void postTo(TargetRef dest, boolean markUnreadIfNotActive, Consumer<TargetRef> write);
-
-    void recordInterceptorEvent(
-        String serverId,
-        String target,
-        String actorNick,
-        String hostmask,
-        String text,
-        InterceptorEventType eventType);
-
-    String learnedHostmaskForNick(String sid, String nick);
-
-    boolean notifyIrcEvent(
-        IrcEventNotificationRule.EventType eventType,
-        String serverId,
-        String channel,
-        String sourceNick,
-        String title,
-        String body);
-
-    boolean isMutedChannel(String serverId, String channel);
-
-    void addDisposable(Disposable disposable);
-  }
-
   private final IrcMediatorInteractionPort irc;
   private final UiPort ui;
   private final PendingInvitePort pendingInviteState;
   private final TrayNotificationsPort trayNotificationService;
   private final ConnectionCoordinator connectionCoordinator;
   private final IrcEventNotifierPort ircEventNotifierPort;
+  private final MediatorTargetUiSupport mediatorTargetUiSupport;
+  private final MediatorNotificationSupport mediatorNotificationSupport;
 
   public void handleInvitedToChannel(
-      Callbacks callbacks, String sid, TargetRef status, IrcEvent.InvitedToChannel event) {
+      CompositeDisposable disposables,
+      String sid,
+      TargetRef status,
+      IrcEvent.InvitedToChannel event) {
     TargetRef dest = status;
     String inviter = Objects.toString(event.from(), "").trim();
     if (inviter.isEmpty()) {
@@ -65,12 +43,13 @@ public class MediatorInviteEventHandler {
     String channel = Objects.toString(event.channel(), "").trim();
     if (channel.isEmpty()) {
       String invalidLine = inviter + " sent an invalid invite.";
-      callbacks.postTo(dest, true, d -> ui.appendStatusAt(d, event.at(), "(invite)", invalidLine));
-      callbacks.recordInterceptorEvent(
+      mediatorTargetUiSupport.postTo(
+          dest, true, d -> ui.appendStatusAt(d, event.at(), "(invite)", invalidLine));
+      mediatorNotificationSupport.recordInterceptorEvent(
           sid,
           "status",
           inviter,
-          callbacks.learnedHostmaskForNick(sid, inviter),
+          mediatorNotificationSupport.learnedHostmaskForNick(sid, inviter),
           invalidLine,
           InterceptorEventType.INVITE);
       return;
@@ -83,13 +62,13 @@ public class MediatorInviteEventHandler {
 
     if (!isSelfInvite) {
       String rendered = inviter + " invited " + invitee + " to " + channel;
-      callbacks.postTo(
+      mediatorTargetUiSupport.postTo(
           dest, true, d -> ui.appendStatusAt(d, event.at(), "(invite-notify)", rendered));
-      callbacks.recordInterceptorEvent(
+      mediatorNotificationSupport.recordInterceptorEvent(
           sid,
           channel,
           inviter,
-          callbacks.learnedHostmaskForNick(sid, inviter),
+          mediatorNotificationSupport.learnedHostmaskForNick(sid, inviter),
           rendered,
           InterceptorEventType.INVITE);
       return;
@@ -104,7 +83,8 @@ public class MediatorInviteEventHandler {
     if (recorded.collapsed()) {
       String rendered =
           inviter + " invited you to " + channel + " (repeated x" + invite.repeatCount() + ")";
-      callbacks.postTo(dest, true, d -> ui.appendStatusAt(d, event.at(), "(invite)", rendered));
+      mediatorTargetUiSupport.postTo(
+          dest, true, d -> ui.appendStatusAt(d, event.at(), "(invite)", rendered));
       return;
     }
 
@@ -126,34 +106,29 @@ public class MediatorInviteEventHandler {
             + " | /invites";
 
     String finalRendered = rendered;
-    callbacks.postTo(
+    mediatorTargetUiSupport.postTo(
         dest,
         true,
         d -> {
           ui.appendStatusAt(d, event.at(), "(invite)", finalRendered);
           ui.appendStatus(d, "(invite)", actions);
         });
-    callbacks.recordInterceptorEvent(
+    mediatorNotificationSupport.recordInterceptorEvent(
         sid,
         channel,
         inviter,
-        callbacks.learnedHostmaskForNick(sid, inviter),
+        mediatorNotificationSupport.learnedHostmaskForNick(sid, inviter),
         finalRendered,
         InterceptorEventType.INVITE);
 
-    maybeNotifyInviteReceived(callbacks, sid, channel, inviter, reason, finalRendered);
-    maybeAutoJoinInvite(callbacks, sid, channel, inviteStatus, invite);
+    maybeNotifyInviteReceived(sid, channel, inviter, reason, finalRendered);
+    maybeAutoJoinInvite(disposables, sid, channel, inviteStatus, invite);
   }
 
   private void maybeNotifyInviteReceived(
-      Callbacks callbacks,
-      String sid,
-      String channel,
-      String inviter,
-      String reason,
-      String rendered) {
+      String sid, String channel, String inviter, String reason, String rendered) {
     boolean customInviteNotified =
-        callbacks.notifyIrcEvent(
+        mediatorNotificationSupport.notifyIrcEvent(
             IrcEventNotificationRule.EventType.INVITE_RECEIVED,
             sid,
             channel,
@@ -164,7 +139,9 @@ public class MediatorInviteEventHandler {
         ircEventNotifierPort != null
             && ircEventNotifierPort.hasEnabledRuleFor(
                 IrcEventNotificationRule.EventType.INVITE_RECEIVED);
-    if (!customInviteNotified && !inviteRulesEnabled && !callbacks.isMutedChannel(sid, channel)) {
+    if (!customInviteNotified
+        && !inviteRulesEnabled
+        && !mediatorTargetUiSupport.isMutedChannel(sid, channel)) {
       try {
         trayNotificationService.notifyInvite(sid, channel, inviter, reason);
       } catch (Exception ignored) {
@@ -173,7 +150,7 @@ public class MediatorInviteEventHandler {
   }
 
   private void maybeAutoJoinInvite(
-      Callbacks callbacks,
+      CompositeDisposable disposables,
       String sid,
       String channel,
       TargetRef inviteStatus,
@@ -191,7 +168,7 @@ public class MediatorInviteEventHandler {
     }
 
     ui.appendStatus(inviteStatus, "(invite)", "Auto-join enabled, joining " + channel + "...");
-    callbacks.addDisposable(
+    disposables.add(
         irc.joinChannel(sid, channel)
             .subscribe(
                 () -> pendingInviteState.remove(invite.id()),

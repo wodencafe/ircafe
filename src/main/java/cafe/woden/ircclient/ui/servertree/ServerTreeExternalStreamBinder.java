@@ -1,15 +1,14 @@
 package cafe.woden.ircclient.ui.servertree;
 
-import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
-import cafe.woden.ircclient.config.servers.ServerCatalog;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
-import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
-import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
 import cafe.woden.ircclient.ui.SwingEdt;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -86,12 +85,10 @@ public final class ServerTreeExternalStreamBinder {
 
   public void bind(
       Context context,
-      ServerCatalog serverCatalog,
+      ServerCatalogPort serverCatalog,
       NotificationQueryPort notificationStore,
-      InterceptorStore interceptorStore,
-      SojuAutoConnectStore sojuAutoConnect,
-      ZncAutoConnectStore zncAutoConnect,
-      GenericBouncerAutoConnectStore genericAutoConnect) {
+      InterceptorStorePort interceptorStore,
+      Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId) {
     Context in = Objects.requireNonNull(context, "context");
     if (serverCatalog != null) {
       in.syncServers(serverCatalog.entries());
@@ -130,39 +127,23 @@ public final class ServerTreeExternalStreamBinder {
                       err -> log.error("[ircafe] interceptor store stream error", err)));
     }
 
-    if (sojuAutoConnect != null) {
-      in.disposables()
-          .add(
-              sojuAutoConnect
-                  .updates()
-                  .observeOn(SwingEdt.scheduler())
-                  .subscribe(
-                      __ -> in.refreshAutoConnectBadges(ServerTreeBouncerBackends.SOJU),
-                      err -> log.error("[ircafe] soju auto-connect store stream error", err)));
-    }
-
-    if (zncAutoConnect != null) {
-      in.disposables()
-          .add(
-              zncAutoConnect
-                  .updates()
-                  .observeOn(SwingEdt.scheduler())
-                  .subscribe(
-                      __ -> in.refreshAutoConnectBadges(ServerTreeBouncerBackends.ZNC),
-                      err -> log.error("[ircafe] znc auto-connect store stream error", err)));
-    }
-
-    if (genericAutoConnect != null) {
-      in.disposables()
-          .add(
-              genericAutoConnect
-                  .updates()
-                  .observeOn(SwingEdt.scheduler())
-                  .subscribe(
-                      __ -> in.refreshAutoConnectBadges(ServerTreeBouncerBackends.GENERIC),
-                      err ->
-                          log.error(
-                              "[ircafe] generic bouncer auto-connect store stream error", err)));
+    if (autoConnectStoreByBackendId != null) {
+      autoConnectStoreByBackendId.forEach(
+          (backendId, store) -> {
+            if (store == null) return;
+            in.disposables()
+                .add(
+                    store
+                        .updates()
+                        .observeOn(SwingEdt.scheduler())
+                        .subscribe(
+                            __ -> in.refreshAutoConnectBadges(backendId),
+                            err ->
+                                log.error(
+                                    "[ircafe] {} auto-connect store stream error",
+                                    backendId,
+                                    err)));
+          });
     }
   }
 }

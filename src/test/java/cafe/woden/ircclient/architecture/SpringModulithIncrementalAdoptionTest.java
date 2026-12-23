@@ -80,9 +80,9 @@ import cafe.woden.ircclient.diagnostics.AssertjSwingDiagnosticsService;
 import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
 import cafe.woden.ircclient.diagnostics.JfrSnapshotSummarizer;
 import cafe.woden.ircclient.diagnostics.JhiccupDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.diagnostics.RuntimeJfrService;
 import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.ignore.InboundIgnorePolicy;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
@@ -545,6 +545,60 @@ class SpringModulithIncrementalAdoptionTest {
   }
 
   @Test
+  void everyModuleDeclaresItsAllowedDependencies() {
+    for (ApplicationModule module : ApplicationModules.of(IrcSwingApp.class)) {
+      var declaration =
+          module
+              .getBasePackage()
+              .getAnnotation(org.springframework.modulith.ApplicationModule.class);
+
+      assertThat(declaration).as("@ApplicationModule on %s", module.getIdentifier()).isPresent();
+      assertThat(declaration.get().allowedDependencies())
+          .as("allowedDependencies of %s", module.getIdentifier())
+          .doesNotContain(org.springframework.modulith.ApplicationModule.OPEN_TOKEN);
+    }
+  }
+
+  @Test
+  void everyDeclaredAllowedDependencyIsUsed() {
+    ApplicationModules modules = ApplicationModules.of(IrcSwingApp.class);
+    java.util.List<String> unused = new java.util.ArrayList<>();
+    for (ApplicationModule module : modules) {
+      var declaration =
+          module
+              .getBasePackage()
+              .getAnnotation(org.springframework.modulith.ApplicationModule.class);
+      if (declaration.isEmpty()) {
+        continue;
+      }
+      java.util.Set<String> used = new java.util.HashSet<>();
+      module.getDirectDependencies(modules).stream()
+          .forEach(
+              dependency -> {
+                ApplicationModule target = dependency.getTargetModule();
+                String targetName = target.getIdentifier().toString();
+                for (NamedInterface namedInterface : target.getNamedInterfaces()) {
+                  if (namedInterface.contains(dependency.getTargetType())) {
+                    used.add(
+                        namedInterface.isNamed()
+                            ? targetName + "::" + namedInterface.getName()
+                            : targetName);
+                  }
+                }
+              });
+      for (String allowed : declaration.get().allowedDependencies()) {
+        // ExecutorConfig is referenced only through its bean-name constants in @Qualifier, which
+        // javac inlines, so the compiled classes show no dependency on config::execution.
+        if (!used.contains(allowed) && !"config::execution".equals(allowed)) {
+          unused.add(module.getIdentifier() + " -> " + allowed);
+        }
+      }
+    }
+
+    assertThat(unused).as("allowed dependencies that no code in the module uses").isEmpty();
+  }
+
+  @Test
   void appAndUiModulesDeclareExplicitAllowedDependencies() {
     org.springframework.modulith.ApplicationModule appModuleAnnotation =
         cafe.woden.ircclient.app.ApplicationShutdownCoordinator.class
@@ -562,12 +616,10 @@ class SpringModulithIncrementalAdoptionTest {
             "config::api",
             "config::execution",
             "config::properties",
-            "config::servers",
             "dcc::api",
             "ignore::api",
             "irc",
             "irc::backend",
-            "irc::enrichment",
             "irc::ircv3",
             "irc::ircv3-spi",
             "irc::playback",
@@ -581,38 +633,31 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(uiModuleAnnotation).isNotNull();
     assertThat(uiModuleAnnotation.allowedDependencies())
         .containsExactlyInAnyOrder(
-            "app",
             "app::api",
             "app::commands",
             "app::commands-spi",
             "app::outbound-filter",
             "app::translation",
             "app::translation-spi",
-            "bouncer",
+            "bouncer::api",
             "config",
             "config::api",
             "config::execution",
             "config::properties",
-            "config::servers",
             "dcc::api",
-            "diagnostics",
-            "ignore",
+            "diagnostics::api",
             "ignore::api",
-            "interceptors",
+            "interceptors::api",
             "irc",
             "irc::backend",
             "irc::ircv3",
-            "irc::playback",
             "irc::port",
             "irc::quassel-control",
             "irc::roster",
             "irc::runtime",
-            "irc::soju",
-            "irc::znc",
             "logging::history",
             "logging::viewer",
             "model",
-            "monitor",
             "net",
             "notifications::api",
             "notify::api",
@@ -622,8 +667,6 @@ class SpringModulithIncrementalAdoptionTest {
             "notify::api-sound",
             "notify::api-store",
             "notify::api-text",
-            "notify::pushy",
-            "notify::sound",
             "notify::spi",
             "plugin::spi",
             "state::api",
@@ -775,13 +818,18 @@ class SpringModulithIncrementalAdoptionTest {
             config.getNamedInterfaces().stream()
                 .filter(NamedInterface::isNamed)
                 .map(NamedInterface::getName))
-        .containsExactlyInAnyOrder("api", "execution", "properties", "servers");
+        .containsExactlyInAnyOrder("api", "execution", "properties");
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerCatalog.class)).isFalse();
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerRegistry.class))
+        .isFalse();
+    assertThat(config.isExposed(cafe.woden.ircclient.config.servers.EphemeralServerRegistry.class))
+        .isFalse();
     assertNamedInterfaceContains(
         config,
-        "servers",
-        cafe.woden.ircclient.config.servers.ServerCatalog.class,
-        cafe.woden.ircclient.config.servers.ServerRegistry.class,
-        cafe.woden.ircclient.config.servers.EphemeralServerRegistry.class);
+        "api",
+        cafe.woden.ircclient.config.api.ServerCatalogPort.class,
+        cafe.woden.ircclient.config.api.ServerRegistryPort.class,
+        cafe.woden.ircclient.config.api.EphemeralServerRegistryPort.class);
     assertNamedInterfaceContains(
         config,
         "properties",

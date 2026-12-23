@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.api;
 
 import java.time.Instant;
 import java.util.Objects;

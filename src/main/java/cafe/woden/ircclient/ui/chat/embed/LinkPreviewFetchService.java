@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.chat.embed;
 
 import cafe.woden.ircclient.config.api.InstalledPluginProblem;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.plugin.spi.InstalledPluginDescriptor;
 import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreview;
 import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewResolver;
@@ -33,7 +33,7 @@ public class LinkPreviewFetchService {
   private static final int MAX_CACHE_KEYS = 2048;
   private static final int CACHE_PRUNE_MAX_REMOVALS = 256;
 
-  private final ServerProxyResolver proxyResolver;
+  private final ServerProxyPlanPort proxyResolver;
   private final List<LinkPreviewResolver> resolvers;
   private final InstalledPluginsPort installedPlugins;
   private final LinkPreviewFetchPlanningService planningService;
@@ -49,7 +49,7 @@ public class LinkPreviewFetchService {
 
   @Autowired
   public LinkPreviewFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       List<LinkPreviewResolver> resolvers,
       ObjectProvider<InstalledPluginsPort> installedPluginsProvider,
       LinkPreviewFetchPlanningService planningService,
@@ -63,12 +63,12 @@ public class LinkPreviewFetchService {
   }
 
   public LinkPreviewFetchService(
-      ServerProxyResolver proxyResolver, List<LinkPreviewResolver> resolvers) {
+      ServerProxyPlanPort proxyResolver, List<LinkPreviewResolver> resolvers) {
     this(proxyResolver, resolvers, (InstalledPluginsPort) null);
   }
 
   LinkPreviewFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       List<LinkPreviewResolver> resolvers,
       InstalledPluginsPort installedPlugins) {
     this(
@@ -80,7 +80,7 @@ public class LinkPreviewFetchService {
   }
 
   LinkPreviewFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       List<LinkPreviewResolver> resolvers,
       InstalledPluginsPort installedPlugins,
       LinkPreviewFetchPreflightService preflight) {
@@ -93,7 +93,7 @@ public class LinkPreviewFetchService {
   }
 
   LinkPreviewFetchService(
-      ServerProxyResolver proxyResolver,
+      ServerProxyPlanPort proxyResolver,
       List<LinkPreviewResolver> resolvers,
       InstalledPluginsPort installedPlugins,
       LinkPreviewFetchPlanningService planningService,

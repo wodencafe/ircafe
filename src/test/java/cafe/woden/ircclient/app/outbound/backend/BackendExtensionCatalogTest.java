@@ -14,6 +14,7 @@ import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.BackendDescriptorCatalog;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationCatalogPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3MessageMutationRuntimeCatalog;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
 import cafe.woden.ircclient.util.CompiledPluginJarSupport;
@@ -49,10 +50,10 @@ class BackendExtensionCatalogTest {
 
     assertPublicStaticFactory(
         BackendExtensionCatalog.class.getDeclaredMethod(
-            "fromApplicationClasspath", Ircv3MessageMutationRuntimeCatalog.class));
+            "fromApplicationClasspath", Ircv3MessageMutationCatalogPort.class));
     assertPublicStaticFactory(
         BackendExtensionCatalog.class.getDeclaredMethod(
-            "fromExtensions", java.util.List.class, Ircv3MessageMutationRuntimeCatalog.class));
+            "fromExtensions", java.util.List.class, Ircv3MessageMutationCatalogPort.class));
   }
 
   @Test

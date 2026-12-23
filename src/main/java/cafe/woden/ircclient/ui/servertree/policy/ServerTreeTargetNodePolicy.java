@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.ui.servertree.policy;
 
-import cafe.woden.ircclient.interceptors.InterceptorScope;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.api.InterceptorScope;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import java.util.Objects;
@@ -26,7 +26,7 @@ public final class ServerTreeTargetNodePolicy {
   private static final String IGNORES_LABEL = MESSAGES.text("serverTree.node.ignores");
   private static final String DCC_TRANSFERS_LABEL = MESSAGES.text("serverTree.node.dccTransfers");
 
-  private final InterceptorStore interceptorStore;
+  private final InterceptorStorePort interceptorStore;
 
   public boolean isPrivateMessageTarget(TargetRef ref) {
     if (ref == null) return false;
