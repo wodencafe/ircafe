@@ -47,7 +47,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /** In-memory interceptor definitions and captured hits. */
@@ -88,7 +87,7 @@ public class InterceptorStore implements InterceptorIngestPort, InterceptorStore
   public InterceptorStore(
       InterceptorConfigPort runtimeConfig,
       NotificationSoundPort notificationSoundService,
-      @Lazy TrayNotificationsPort trayNotificationService,
+      TrayNotificationsPort trayNotificationService,
       InterceptorSoundFileImporter soundFileImporter,
       @Qualifier(ExecutorConfig.IRC_EVENT_SCRIPT_EXECUTOR) ExecutorService actionScriptExecutor,
       @Qualifier(ExecutorConfig.INTERCEPTOR_STORE_INGEST_EXECUTOR) ExecutorService ingestExecutor,

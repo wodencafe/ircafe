@@ -10,7 +10,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import org.jmolecules.architecture.layered.InterfaceLayer;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -22,7 +21,7 @@ public class CommandHistoryStore {
   private volatile int maxSize;
   private final Deque<String> history = new ArrayDeque<>();
 
-  public CommandHistoryStore(@Lazy UiSettingsBus settingsBus) {
+  public CommandHistoryStore(UiSettingsBus settingsBus) {
     this.settingsBus = settingsBus;
     this.maxSize = clampMax(settingsBus.get().commandHistoryMaxSize());
     if (this.settingsBus != null) {

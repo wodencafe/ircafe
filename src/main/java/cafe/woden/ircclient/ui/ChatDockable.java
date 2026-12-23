@@ -262,7 +262,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       InterceptorStorePort interceptorStore,
       DccTransferQueryPort dccTransferStore,
       TerminalDockable terminalDockable,
-      @Lazy ApplicationDiagnosticsPort applicationDiagnosticsService,
+      ApplicationDiagnosticsPort applicationDiagnosticsService,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
       SpringRuntimeEventsPort springRuntimeEventsService,
       InstalledPluginsPort installedPluginsPort,

@@ -53,6 +53,10 @@ public class ApplicationDiagnosticsService implements ApplicationDiagnosticsPort
   private long jhiccupChangeSeq;
   private volatile Thread.UncaughtExceptionHandler previousDefaultHandler;
 
+  /**
+   * The UI is resolved on first use: it shows this service's diagnostics, so the two need each
+   * other, and uncaught errors must be captured before the UI exists.
+   */
   public ApplicationDiagnosticsService(@Lazy UiPort ui) {
     this.ui = ui;
   }
