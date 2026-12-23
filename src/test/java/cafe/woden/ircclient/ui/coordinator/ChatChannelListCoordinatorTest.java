@@ -20,9 +20,11 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
+import cafe.woden.ircclient.ui.channellist.ChannelListActions;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import io.reactivex.rxjava3.core.Completable;
+import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.plugins.RxJavaPlugins;
 import io.reactivex.rxjava3.processors.FlowableProcessor;
@@ -32,9 +34,7 @@ import io.reactivex.rxjava3.subjects.CompletableSubject;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
-import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
@@ -205,8 +205,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    Consumer<String> joinChannel = captureJoinChannelCallback(channelListPanel);
-    joinChannel.accept("#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.joinChannel("#ircafe");
 
     TargetRef ref = new TargetRef("libera", "#ircafe");
     verify(serverTree).ensureNode(ref);
@@ -245,8 +245,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    Consumer<String> joinChannel = captureJoinChannelCallback(channelListPanel);
-    joinChannel.accept("#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.joinChannel("#ircafe");
 
     TargetRef ref = new TargetRef("libera", "#ircafe");
     verify(serverTree).selectTarget(ref);
@@ -284,8 +284,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    Consumer<String> joinChannel = captureJoinChannelCallback(channelListPanel);
-    joinChannel.accept("#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.joinChannel("#ircafe");
 
     TargetRef ref = new TargetRef("libera", "#ircafe");
     verify(serverTree).ensureNode(ref);
@@ -323,8 +323,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    Consumer<String> addChannel = captureAddChannelCallback(channelListPanel);
-    addChannel.accept("#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.addChannel("#ircafe");
 
     TargetRef ref = new TargetRef("libera", "#ircafe");
     verify(serverTree).ensureNode(ref);
@@ -364,8 +364,8 @@ class ChatChannelListCoordinatorTest {
     CompositeDisposable disposables = new CompositeDisposable();
     try {
       coordinator.bind(disposables);
-      Runnable runList = captureRunListCallback(channelListPanel);
-      runList.run();
+      ChannelListActions actions = captureActions(channelListPanel);
+      actions.runList();
 
       verify(serverTree).selectTarget(TargetRef.channelList("libera"));
       scheduler.advanceTimeBy(150, TimeUnit.MILLISECONDS);
@@ -401,8 +401,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    BiConsumer<String, String> banRefresh = captureBanListRefreshCallback(channelListPanel);
-    banRefresh.accept("", "#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.refreshBanList("", "#ircafe");
 
     verify(serverTree).selectTarget(TargetRef.channelList("libera"));
     verify(outboundLineBus).emit("/mode #ircafe +b");
@@ -434,8 +434,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    BiConsumer<String, String> modeRefresh = captureModeRefreshCallback(channelListPanel);
-    modeRefresh.accept("", "#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.refreshChannelModes("", "#ircafe");
 
     verify(outboundLineBus).emit("/mode #ircafe");
     disposables.dispose();
@@ -472,8 +472,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    BiConsumer<String, String> modeRefresh = captureModeRefreshCallback(channelListPanel);
-    modeRefresh.accept("libera", "#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.refreshChannelModes("libera", "#ircafe");
 
     verify(modeRoutingState)
         .putPendingModeTarget(eq("libera"), eq("#ircafe"), eq(new TargetRef("libera", "#ircafe")));
@@ -509,8 +509,8 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    ChannelListPanel.ChannelModeCommandHandler modeSet = captureModeSetCallback(channelListPanel);
-    modeSet.accept("", "#ircafe", "+m");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.setChannelModes("", "#ircafe", "+m");
 
     verify(outboundLineBus).emit("/mode #ircafe +m");
     disposables.dispose();
@@ -765,49 +765,12 @@ class ChatChannelListCoordinatorTest {
 
     CompositeDisposable disposables = new CompositeDisposable();
     coordinator.bind(disposables);
-    Consumer<String> selectedCallback = captureManagedChannelSelectedCallback(channelListPanel);
-    selectedCallback.accept("#ircafe");
+    ChannelListActions actions = captureActions(channelListPanel);
+    actions.managedChannelSelected("#ircafe");
 
     verify(usersDock).setChannel(new TargetRef("libera", "#ircafe"));
     verify(usersDock).setNicks(List.of());
     disposables.dispose();
-  }
-
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static Consumer<String> captureJoinChannelCallback(ChannelListPanel channelListPanel) {
-    ArgumentCaptor<Consumer> captor = ArgumentCaptor.forClass(Consumer.class);
-    verify(channelListPanel).setOnJoinChannel(captor.capture());
-    return captor.getValue();
-  }
-
-  private static Runnable captureRunListCallback(ChannelListPanel channelListPanel) {
-    ArgumentCaptor<Runnable> captor = ArgumentCaptor.forClass(Runnable.class);
-    verify(channelListPanel).setOnRunListRequest(captor.capture());
-    return captor.getValue();
-  }
-
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static BiConsumer<String, String> captureBanListRefreshCallback(
-      ChannelListPanel channelListPanel) {
-    ArgumentCaptor<BiConsumer> captor = ArgumentCaptor.forClass(BiConsumer.class);
-    verify(channelListPanel).setOnChannelBanListRefreshRequest(captor.capture());
-    return captor.getValue();
-  }
-
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static BiConsumer<String, String> captureModeRefreshCallback(
-      ChannelListPanel channelListPanel) {
-    ArgumentCaptor<BiConsumer> captor = ArgumentCaptor.forClass(BiConsumer.class);
-    verify(channelListPanel).setOnChannelModeRefreshRequest(captor.capture());
-    return captor.getValue();
-  }
-
-  private static ChannelListPanel.ChannelModeCommandHandler captureModeSetCallback(
-      ChannelListPanel channelListPanel) {
-    ArgumentCaptor<ChannelListPanel.ChannelModeCommandHandler> captor =
-        ArgumentCaptor.forClass(ChannelListPanel.ChannelModeCommandHandler.class);
-    verify(channelListPanel).setOnChannelModeSetRequest(captor.capture());
-    return captor.getValue();
   }
 
   @SuppressWarnings({"rawtypes", "unchecked"})
@@ -818,18 +781,53 @@ class ChatChannelListCoordinatorTest {
     return captor.getValue();
   }
 
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static Consumer<String> captureManagedChannelSelectedCallback(
-      ChannelListPanel channelListPanel) {
-    ArgumentCaptor<Consumer> captor = ArgumentCaptor.forClass(Consumer.class);
-    verify(channelListPanel).setOnManagedChannelSelected(captor.capture());
-    return captor.getValue();
+  @Test
+  void managedChannelActionsReachTheServerTree() {
+    ChannelListPanel channelListPanel = mock(ChannelListPanel.class);
+    ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
+    when(serverTree.managedChannelsChangedByServer()).thenReturn(Flowable.never());
+    when(channelListPanel.currentServerId()).thenReturn("libera");
+    ChannelListPanel.BanListSnapshot bans =
+        new ChannelListPanel.BanListSnapshot(List.of(), "two bans");
+    ChatChannelListCoordinator coordinator =
+        new ChatChannelListCoordinator(
+            channelListPanel,
+            serverTree,
+            mock(OutboundLineBus.class),
+            mock(UserListStore.class),
+            mock(UserListDockable.class),
+            () -> null,
+            sid -> "",
+            (sid, channel) -> "topic of " + sid + channel,
+            (sid, channel) -> bans);
+    CompositeDisposable disposables = new CompositeDisposable();
+    coordinator.bind(disposables);
+    ChannelListActions actions = captureActions(channelListPanel);
+    TargetRef channel = new TargetRef("libera", "#ircafe");
+
+    actions.reconnectChannel("#ircafe");
+    verify(serverTree).requestJoinChannel(channel);
+    actions.disconnectChannel("#ircafe");
+    verify(serverTree).requestDisconnectChannel(channel);
+    actions.closeChannel("#ircafe");
+    verify(serverTree).requestCloseChannel(channel);
+    actions.setAutoReattach("#ircafe", true);
+    verify(serverTree).setChannelAutoReattach(channel, true);
+    actions.setSortMode(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+    verify(serverTree)
+        .setChannelSortModeForServer("libera", ServerTreeDockable.ChannelSortMode.ALPHABETICAL);
+    actions.setCustomOrder(List.of("#b", "#a"));
+    verify(serverTree).setChannelCustomOrderForServer("libera", List.of("#b", "#a"));
+    actions.runListCommand("/list rust");
+    verify(serverTree).selectTarget(TargetRef.channelList("libera"));
+    assertEquals("topic of libera#ircafe", actions.topic("", "#ircafe"));
+    assertEquals(bans, actions.banList("libera", "#ircafe"));
+    disposables.dispose();
   }
 
-  @SuppressWarnings({"rawtypes", "unchecked"})
-  private static Consumer<String> captureAddChannelCallback(ChannelListPanel channelListPanel) {
-    ArgumentCaptor<Consumer> captor = ArgumentCaptor.forClass(Consumer.class);
-    verify(channelListPanel).setOnAddChannelRequest(captor.capture());
+  private static ChannelListActions captureActions(ChannelListPanel channelListPanel) {
+    ArgumentCaptor<ChannelListActions> captor = ArgumentCaptor.forClass(ChannelListActions.class);
+    verify(channelListPanel).setActions(captor.capture());
     return captor.getValue();
   }
 

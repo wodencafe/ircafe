@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 
 import cafe.woden.ircclient.state.ServerIsupportState;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
@@ -19,7 +23,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -67,7 +70,7 @@ class ChannelListPanelManagedOrderTest {
   @Test
   void matrixNextPageButtonUsesNextBatchFromLastSummary() throws Exception {
     ChannelListPanel panel = new ChannelListPanel();
-    AtomicReference<String> command = new AtomicReference<>("");
+    ChannelListActions actions = mock(ChannelListActions.class);
 
     onEdt(
         () -> {
@@ -77,7 +80,7 @@ class ChannelListPanelManagedOrderTest {
                   BackendUiContext.fromMatrixServerPredicate(
                       sid -> "matrix".equalsIgnoreCase(sid))));
           panel.setServerId("matrix");
-          panel.setOnRunAlisRequest(command::set);
+          panel.setActions(actions);
           panel.beginList("matrix", "Loading channel list (rust limit 30)...");
           panel.endList("matrix", "Listed 30 Matrix room(s). next_batch=nxt-42");
         });
@@ -87,8 +90,7 @@ class ChannelListPanelManagedOrderTest {
     onEdt(() -> assertTrue(nextPageButton.isEnabled()));
 
     onEdt(nextPageButton::doClick);
-    waitFor(() -> "/list rust since nxt-42 limit 30".equals(command.get()), Duration.ofSeconds(3));
-    assertEquals("/list rust since nxt-42 limit 30", command.get());
+    verify(actions, timeout(3_000)).runListCommand("/list rust since nxt-42 limit 30");
     onEdt(() -> assertFalse(nextPageButton.isEnabled()));
   }
 
@@ -167,8 +169,8 @@ class ChannelListPanelManagedOrderTest {
                     new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
                 ChannelListPanel.ManagedSortMode.CUSTOM);
 
-            AtomicReference<List<String>> order = new AtomicReference<>();
-            panel.setOnManagedCustomOrderChanged(order::set);
+            ChannelListActions actions = mock(ChannelListActions.class);
+            panel.setActions(actions);
 
             JTable managedTable = field(panel, "managedTable", JTable.class);
             JButton moveDownButton = field(panel, "moveDownButton", JButton.class);
@@ -177,9 +179,48 @@ class ChannelListPanelManagedOrderTest {
             assertTrue(moveDownButton.isEnabled());
             moveDownButton.doClick();
 
-            assertEquals(List.of("#beta", "#alpha"), order.get());
+            verify(actions).setCustomOrder(List.of("#beta", "#alpha"));
             assertNotNull(managedTable.getToolTipText());
             assertTrue(managedTable.getToolTipText().toLowerCase(Locale.ROOT).contains("drag"));
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+  }
+
+  @Test
+  void managedChannelControlsReportToTheirOwner() throws Exception {
+    onEdt(
+        () -> {
+          try {
+            ChannelListPanel panel = new ChannelListPanel();
+            ChannelListActions actions = mock(ChannelListActions.class);
+            panel.setActions(actions);
+            panel.setServerId("libera");
+            panel.setManagedChannels(
+                "libera",
+                List.of(
+                    new ChannelListPanel.ManagedChannelRow("#joined", false, true),
+                    new ChannelListPanel.ManagedChannelRow("#left", true, true)),
+                ChannelListPanel.ManagedSortMode.CUSTOM);
+            JTable table = field(panel, "managedTable", JTable.class);
+            JButton connect = field(panel, "attachDetachButton", JButton.class);
+
+            table.getSelectionModel().setSelectionInterval(0, 0);
+            verify(actions, atLeastOnce()).managedChannelSelected("#joined");
+            connect.doClick();
+            verify(actions).disconnectChannel("#joined");
+
+            table.getSelectionModel().setSelectionInterval(1, 1);
+            connect.doClick();
+            verify(actions).reconnectChannel("#left");
+
+            table.getModel().setValueAt(false, 1, table.getColumnCount() - 1);
+            verify(actions).setAutoReattach("#left", false);
+
+            field(panel, "sortModeCombo", JComboBox.class)
+                .setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+            verify(actions).setSortMode(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
           } catch (Exception e) {
             throw new RuntimeException(e);
           }

@@ -8,6 +8,7 @@ import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
+import cafe.woden.ircclient.ui.channellist.ChannelListActions;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import io.reactivex.rxjava3.core.Completable;
@@ -118,140 +119,7 @@ public final class ChatChannelListCoordinator {
     Objects.requireNonNull(disposables, "disposables");
     this.bindDisposables = disposables;
 
-    channelListPanel.setOnJoinChannel(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          handleChannelListJoinSelection(sid, ch);
-        });
-    channelListPanel.setOnRunListRequest(
-        () -> {
-          String sid = channelListServerIdForActions();
-          if (sid.isBlank()) return;
-          serverTree.selectTarget(TargetRef.channelList(sid));
-          channelListCommandRequests.onNext("/list");
-        });
-    channelListPanel.setOnRunAlisRequest(
-        command -> {
-          String sid = channelListServerIdForActions();
-          String cmd = Objects.toString(command, "").trim();
-          if (sid.isBlank() || cmd.isEmpty()) return;
-          serverTree.selectTarget(TargetRef.channelList(sid));
-          channelListCommandRequests.onNext(cmd);
-        });
-    channelListPanel.setOnAddChannelRequest(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          TargetRef ref = new TargetRef(sid, ch);
-          serverTree.ensureNode(ref);
-          serverTree.setChannelAutoReattach(ref, true);
-          serverTree.setChannelDisconnected(ref, true);
-          serverTree.requestJoinChannel(ref);
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnReconnectChannelRequest(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          serverTree.requestJoinChannel(new TargetRef(sid, ch));
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnDisconnectChannelRequest(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          serverTree.requestDisconnectChannel(new TargetRef(sid, ch));
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnCloseChannelRequest(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          serverTree.requestCloseChannel(new TargetRef(sid, ch));
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnAutoReattachChanged(
-        (channel, autoReattach) -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          serverTree.setChannelAutoReattach(new TargetRef(sid, ch), autoReattach);
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnManagedSortModeChanged(
-        mode -> {
-          String sid = channelListServerIdForActions();
-          if (sid.isBlank()) return;
-          ServerTreeDockable.ChannelSortMode mapped = toServerTreeSortMode(mode);
-          serverTree.setChannelSortModeForServer(sid, mapped);
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnManagedCustomOrderChanged(
-        order -> {
-          String sid = channelListServerIdForActions();
-          if (sid.isBlank()) return;
-          serverTree.setChannelCustomOrderForServer(sid, order);
-          refreshManagedChannelsCard(sid);
-        });
-    channelListPanel.setOnManagedChannelSelected(
-        channel -> {
-          String sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          updateUsersDockForChannel(sid, ch);
-        });
-    channelListPanel.setOnChannelTopicRequest(
-        (serverId, channel) -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isBlank()) sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return "";
-          return topicLookup.apply(sid, ch);
-        });
-    channelListPanel.setOnChannelBanListSnapshotRequest(
-        (serverId, channel) -> banListSnapshotLookup.apply(serverId, channel));
-    channelListPanel.setOnChannelBanListRefreshRequest(
-        (serverId, channel) -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isBlank()) sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          if (sendRawModeCommand(disposables, sid, "MODE " + ch + " +b", "ban-list refresh")) {
-            return;
-          }
-          serverTree.selectTarget(TargetRef.channelList(sid));
-          outboundBus.emit("/mode " + ch + " +b");
-        });
-    channelListPanel.setOnChannelModeRefreshRequest(
-        (serverId, channel) -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isBlank()) sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          if (sid.isBlank() || ch.isEmpty()) return;
-          modeRoutingState.putPendingModeTarget(sid, ch, new TargetRef(sid, ch));
-          if (sendRawModeCommand(disposables, sid, "MODE " + ch, "channel-mode refresh")) {
-            return;
-          }
-          outboundBus.emit("/mode " + ch);
-        });
-    channelListPanel.setOnChannelModeSetRequest(
-        (serverId, channel, modeSpec) -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isBlank()) sid = channelListServerIdForActions();
-          String ch = normalizeChannelName(channel);
-          String spec = Objects.toString(modeSpec, "").trim();
-          if (sid.isBlank() || ch.isEmpty() || spec.isEmpty()) return;
-          if (sendRawModeCommand(disposables, sid, "MODE " + ch + " " + spec, "channel-mode set")) {
-            return;
-          }
-          outboundBus.emit("/mode " + ch + " " + spec);
-        });
+    channelListPanel.setActions(new PanelActions());
     channelListPanel.setCanEditChannelModes(this::canEditChannelModes);
     serverTree.setCanEditChannelModes(this::canEditChannelModes);
 
@@ -502,5 +370,161 @@ public final class ChatChannelListCoordinator {
       }
     }
     return null;
+  }
+
+  /** Carries out what the panel asks for. */
+  private final class PanelActions implements ChannelListActions {
+
+    @Override
+    public void joinChannel(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      handleChannelListJoinSelection(sid, ch);
+    }
+
+    @Override
+    public void runList() {
+      String sid = channelListServerIdForActions();
+      if (sid.isBlank()) return;
+      serverTree.selectTarget(TargetRef.channelList(sid));
+      channelListCommandRequests.onNext("/list");
+    }
+
+    @Override
+    public void runListCommand(String command) {
+      String sid = channelListServerIdForActions();
+      String cmd = Objects.toString(command, "").trim();
+      if (sid.isBlank() || cmd.isEmpty()) return;
+      serverTree.selectTarget(TargetRef.channelList(sid));
+      channelListCommandRequests.onNext(cmd);
+    }
+
+    @Override
+    public void addChannel(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      TargetRef ref = new TargetRef(sid, ch);
+      serverTree.ensureNode(ref);
+      serverTree.setChannelAutoReattach(ref, true);
+      serverTree.setChannelDisconnected(ref, true);
+      serverTree.requestJoinChannel(ref);
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void reconnectChannel(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      serverTree.requestJoinChannel(new TargetRef(sid, ch));
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void disconnectChannel(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      serverTree.requestDisconnectChannel(new TargetRef(sid, ch));
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void closeChannel(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      serverTree.requestCloseChannel(new TargetRef(sid, ch));
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void setAutoReattach(String channel, boolean autoReattach) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      serverTree.setChannelAutoReattach(new TargetRef(sid, ch), autoReattach);
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void setSortMode(ChannelListPanel.ManagedSortMode mode) {
+      String sid = channelListServerIdForActions();
+      if (sid.isBlank()) return;
+      ServerTreeDockable.ChannelSortMode mapped = toServerTreeSortMode(mode);
+      serverTree.setChannelSortModeForServer(sid, mapped);
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void setCustomOrder(List<String> order) {
+      String sid = channelListServerIdForActions();
+      if (sid.isBlank()) return;
+      serverTree.setChannelCustomOrderForServer(sid, order);
+      refreshManagedChannelsCard(sid);
+    }
+
+    @Override
+    public void managedChannelSelected(String channel) {
+      String sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      updateUsersDockForChannel(sid, ch);
+    }
+
+    @Override
+    public String topic(String serverId, String channel) {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isBlank()) sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return "";
+      return topicLookup.apply(sid, ch);
+    }
+
+    @Override
+    public ChannelListPanel.BanListSnapshot banList(String serverId, String channel) {
+      return banListSnapshotLookup.apply(serverId, channel);
+    }
+
+    @Override
+    public void refreshBanList(String serverId, String channel) {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isBlank()) sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      if (sendRawModeCommand(bindDisposables, sid, "MODE " + ch + " +b", "ban-list refresh")) {
+        return;
+      }
+      serverTree.selectTarget(TargetRef.channelList(sid));
+      outboundBus.emit("/mode " + ch + " +b");
+    }
+
+    @Override
+    public void refreshChannelModes(String serverId, String channel) {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isBlank()) sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      if (sid.isBlank() || ch.isEmpty()) return;
+      modeRoutingState.putPendingModeTarget(sid, ch, new TargetRef(sid, ch));
+      if (sendRawModeCommand(bindDisposables, sid, "MODE " + ch, "channel-mode refresh")) {
+        return;
+      }
+      outboundBus.emit("/mode " + ch);
+    }
+
+    @Override
+    public void setChannelModes(String serverId, String channel, String modeSpec) {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isBlank()) sid = channelListServerIdForActions();
+      String ch = normalizeChannelName(channel);
+      String spec = Objects.toString(modeSpec, "").trim();
+      if (sid.isBlank() || ch.isEmpty() || spec.isEmpty()) return;
+      if (sendRawModeCommand(bindDisposables, sid, "MODE " + ch + " " + spec, "channel-mode set")) {
+        return;
+      }
+      outboundBus.emit("/mode " + ch + " " + spec);
+    }
   }
 }

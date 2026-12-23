@@ -37,9 +37,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiConsumer;
-import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -69,11 +67,6 @@ import javax.swing.table.TableRowSorter;
 
 /** Swing panel for server /LIST results and managed channel state/actions. */
 public final class ChannelListPanel extends JPanel {
-
-  @FunctionalInterface
-  public interface ChannelModeCommandHandler {
-    void accept(String serverId, String channel, String modeSpec);
-  }
 
   private enum AlisActivityState {
     IDLE,
@@ -269,23 +262,8 @@ public final class ChannelListPanel extends JPanel {
   private float alisConfirmedAlpha = 1f;
 
   private volatile String serverId = "";
-  private volatile Consumer<String> onJoinChannel;
-  private volatile Runnable onRunListRequest;
-  private volatile Consumer<String> onRunAlisRequest;
+  private volatile ChannelListActions actions;
   private volatile BackendUiProfile backendUiProfile = BackendUiProfile.ircOnly("");
-  private volatile Consumer<String> onAddChannelRequest;
-  private volatile Consumer<String> onReconnectChannelRequest;
-  private volatile Consumer<String> onDisconnectChannelRequest;
-  private volatile Consumer<String> onCloseChannelRequest;
-  private volatile BiConsumer<String, Boolean> onAutoReattachChanged;
-  private volatile Consumer<ManagedSortMode> onManagedSortModeChanged;
-  private volatile Consumer<List<String>> onManagedCustomOrderChanged;
-  private volatile Consumer<String> onManagedChannelSelected;
-  private volatile BiFunction<String, String, String> onChannelTopicRequest;
-  private volatile BiFunction<String, String, BanListSnapshot> onChannelBanListSnapshotRequest;
-  private volatile BiConsumer<String, String> onChannelBanListRefreshRequest;
-  private volatile BiConsumer<String, String> onChannelModeRefreshRequest;
-  private volatile ChannelModeCommandHandler onChannelModeSetRequest;
   private volatile BiPredicate<String, String> canEditChannelModes = (server, channel) -> false;
   private volatile Function<String, ModeVocabulary> modeVocabularyProvider =
       server -> ModeVocabulary.fallback();
@@ -545,8 +523,8 @@ public final class ChannelListPanel extends JPanel {
 
     managedModel.setOnAutoReattachChanged(
         (channel, enabled) -> {
-          BiConsumer<String, Boolean> cb = onAutoReattachChanged;
-          if (cb != null) cb.accept(channel, enabled);
+          ChannelListActions owner = actions;
+          if (owner != null) owner.setAutoReattach(channel, enabled);
         });
 
     installManagedTableRowReorderDnD();
@@ -673,16 +651,9 @@ public final class ChannelListPanel extends JPanel {
     return serverId;
   }
 
-  public void setOnJoinChannel(Consumer<String> onJoinChannel) {
-    this.onJoinChannel = onJoinChannel;
-  }
-
-  public void setOnRunListRequest(Runnable onRunListRequest) {
-    this.onRunListRequest = onRunListRequest;
-  }
-
-  public void setOnRunAlisRequest(Consumer<String> onRunAlisRequest) {
-    this.onRunAlisRequest = onRunAlisRequest;
+  /** Connects the panel to its owner; until then its actions do nothing. */
+  public void setActions(ChannelListActions actions) {
+    this.actions = actions;
   }
 
   public void setBackendUiProfile(BackendUiProfile backendUiProfile) {
@@ -695,61 +666,6 @@ public final class ChannelListPanel extends JPanel {
     refreshOpenDetailsDialog();
     updateListHeader();
     updateListButtons();
-  }
-
-  public void setOnAddChannelRequest(Consumer<String> onAddChannelRequest) {
-    this.onAddChannelRequest = onAddChannelRequest;
-  }
-
-  public void setOnReconnectChannelRequest(Consumer<String> onReconnectChannelRequest) {
-    this.onReconnectChannelRequest = onReconnectChannelRequest;
-  }
-
-  public void setOnDisconnectChannelRequest(Consumer<String> onDisconnectChannelRequest) {
-    this.onDisconnectChannelRequest = onDisconnectChannelRequest;
-  }
-
-  public void setOnCloseChannelRequest(Consumer<String> onCloseChannelRequest) {
-    this.onCloseChannelRequest = onCloseChannelRequest;
-  }
-
-  public void setOnAutoReattachChanged(BiConsumer<String, Boolean> onAutoReattachChanged) {
-    this.onAutoReattachChanged = onAutoReattachChanged;
-  }
-
-  public void setOnManagedSortModeChanged(Consumer<ManagedSortMode> onManagedSortModeChanged) {
-    this.onManagedSortModeChanged = onManagedSortModeChanged;
-  }
-
-  public void setOnManagedCustomOrderChanged(Consumer<List<String>> onManagedCustomOrderChanged) {
-    this.onManagedCustomOrderChanged = onManagedCustomOrderChanged;
-  }
-
-  public void setOnManagedChannelSelected(Consumer<String> onManagedChannelSelected) {
-    this.onManagedChannelSelected = onManagedChannelSelected;
-  }
-
-  public void setOnChannelTopicRequest(BiFunction<String, String, String> onChannelTopicRequest) {
-    this.onChannelTopicRequest = onChannelTopicRequest;
-  }
-
-  public void setOnChannelBanListSnapshotRequest(
-      BiFunction<String, String, BanListSnapshot> onChannelBanListSnapshotRequest) {
-    this.onChannelBanListSnapshotRequest = onChannelBanListSnapshotRequest;
-  }
-
-  public void setOnChannelBanListRefreshRequest(
-      BiConsumer<String, String> onChannelBanListRefreshRequest) {
-    this.onChannelBanListRefreshRequest = onChannelBanListRefreshRequest;
-  }
-
-  public void setOnChannelModeRefreshRequest(
-      BiConsumer<String, String> onChannelModeRefreshRequest) {
-    this.onChannelModeRefreshRequest = onChannelModeRefreshRequest;
-  }
-
-  public void setOnChannelModeSetRequest(ChannelModeCommandHandler onChannelModeSetRequest) {
-    this.onChannelModeSetRequest = onChannelModeSetRequest;
   }
 
   public void setCanEditChannelModes(BiPredicate<String, String> canEditChannelModes) {
@@ -1158,15 +1074,15 @@ public final class ChannelListPanel extends JPanel {
   }
 
   private void emitRunListRequest() {
-    Runnable cb = onRunListRequest;
-    if (cb != null) SwingUtilities.invokeLater(cb);
+    ChannelListActions owner = actions;
+    if (owner != null) SwingUtilities.invokeLater(owner::runList);
   }
 
   private void emitRunCommand(String command) {
     String cmd = Objects.toString(command, "").trim();
     if (cmd.isEmpty()) return;
-    Consumer<String> cb = onRunAlisRequest;
-    if (cb != null) SwingUtilities.invokeLater(() -> cb.accept(cmd));
+    ChannelListActions owner = actions;
+    if (owner != null) SwingUtilities.invokeLater(() -> owner.runListCommand(cmd));
   }
 
   static String buildAlisCommand(String query, boolean includeTopic) {
@@ -1196,8 +1112,8 @@ public final class ChannelListPanel extends JPanel {
     channel = normalizeChannel(channel);
     if (channel.isEmpty()) return;
 
-    Consumer<String> cb = onAddChannelRequest;
-    if (cb != null) cb.accept(channel);
+    ChannelListActions owner = actions;
+    if (owner != null) owner.addChannel(channel);
   }
 
   private void connectDisconnectSelectedRequested() {
@@ -1209,11 +1125,11 @@ public final class ChannelListPanel extends JPanel {
     if (channel.isEmpty()) return;
 
     if (current.detached()) {
-      Consumer<String> cb = onReconnectChannelRequest;
-      if (cb != null) cb.accept(channel);
+      ChannelListActions owner = actions;
+      if (owner != null) owner.reconnectChannel(channel);
     } else {
-      Consumer<String> cb = onDisconnectChannelRequest;
-      if (cb != null) cb.accept(channel);
+      ChannelListActions owner = actions;
+      if (owner != null) owner.disconnectChannel(channel);
     }
   }
 
@@ -1234,8 +1150,8 @@ public final class ChannelListPanel extends JPanel {
             JOptionPane.WARNING_MESSAGE);
     if (choice != JOptionPane.YES_OPTION) return;
 
-    Consumer<String> cb = onCloseChannelRequest;
-    if (cb != null) cb.accept(channel);
+    ChannelListActions owner = actions;
+    if (owner != null) owner.closeChannel(channel);
   }
 
   private void moveSelectedBy(int delta) {
@@ -1265,8 +1181,8 @@ public final class ChannelListPanel extends JPanel {
       managedModel.setRows(managedRowsByServer.getOrDefault(sid, new ArrayList<>()));
     }
 
-    Consumer<ManagedSortMode> cb = onManagedSortModeChanged;
-    if (cb != null) cb.accept(mode);
+    ChannelListActions owner = actions;
+    if (owner != null) owner.setSortMode(mode);
     updateManagedButtons();
   }
 
@@ -1285,8 +1201,8 @@ public final class ChannelListPanel extends JPanel {
       order.add(channel);
     }
 
-    Consumer<List<String>> cb = onManagedCustomOrderChanged;
-    if (cb != null) cb.accept(List.copyOf(order));
+    ChannelListActions owner = actions;
+    if (owner != null) owner.setCustomOrder(List.copyOf(order));
   }
 
   private ManagedSortMode currentManagedSortMode() {
@@ -1448,8 +1364,8 @@ public final class ChannelListPanel extends JPanel {
         channel = normalizeChannel(selected.channel());
       }
     }
-    Consumer<String> cb = onManagedChannelSelected;
-    if (cb != null && !channel.isEmpty()) cb.accept(channel);
+    ChannelListActions owner = actions;
+    if (owner != null && !channel.isEmpty()) owner.managedChannelSelected(channel);
   }
 
   private void showManagedDetailsForSelection() {
@@ -1520,10 +1436,10 @@ public final class ChannelListPanel extends JPanel {
   }
 
   private String topicSnapshotForChannel(String sid, String channel, String fallbackTopic) {
-    BiFunction<String, String, String> cb = onChannelTopicRequest;
-    if (cb != null) {
+    ChannelListActions owner = actions;
+    if (owner != null) {
       try {
-        String fromCallback = Objects.toString(cb.apply(sid, channel), "").trim();
+        String fromCallback = Objects.toString(owner.topic(sid, channel), "").trim();
         if (!fromCallback.isEmpty()) return fromCallback;
       } catch (Exception ignored) {
       }
@@ -1535,15 +1451,15 @@ public final class ChannelListPanel extends JPanel {
   }
 
   private BanListViewState banListViewStateForChannel(String sid, String channel) {
-    BiFunction<String, String, BanListSnapshot> cb = onChannelBanListSnapshotRequest;
-    if (cb == null) {
+    ChannelListActions owner = actions;
+    if (owner == null) {
       return new BanListViewState(
           BanListSnapshot.empty(),
           message("channelList.banList.status.integrationUnavailable"),
           false);
     }
     try {
-      BanListSnapshot snapshot = cb.apply(sid, channel);
+      BanListSnapshot snapshot = owner.banList(sid, channel);
       if (snapshot == null) snapshot = BanListSnapshot.empty();
       return new BanListViewState(
           snapshot, banListStatusText(snapshot), snapshot.hasEntries() || snapshot.hasSummary());
@@ -1570,10 +1486,10 @@ public final class ChannelListPanel extends JPanel {
   }
 
   private boolean requestBanListRefresh(String sid, String channel) {
-    BiConsumer<String, String> cb = onChannelBanListRefreshRequest;
-    if (cb == null) return false;
+    ChannelListActions owner = actions;
+    if (owner == null) return false;
     try {
-      cb.accept(sid, channel);
+      owner.refreshBanList(sid, channel);
       return true;
     } catch (Exception ignored) {
       return false;
@@ -1581,19 +1497,19 @@ public final class ChannelListPanel extends JPanel {
   }
 
   private void requestModeSnapshotRefresh(String sid, String channel) {
-    BiConsumer<String, String> cb = onChannelModeRefreshRequest;
-    if (cb == null) return;
+    ChannelListActions owner = actions;
+    if (owner == null) return;
     try {
-      cb.accept(sid, channel);
+      owner.refreshChannelModes(sid, channel);
     } catch (Exception ignored) {
     }
   }
 
   private void requestModeSet(String sid, String channel, String modeSpec) {
-    ChannelModeCommandHandler cb = onChannelModeSetRequest;
-    if (cb == null) return;
+    ChannelListActions owner = actions;
+    if (owner == null) return;
     try {
-      cb.accept(sid, channel, modeSpec);
+      owner.setChannelModes(sid, channel, modeSpec);
     } catch (Exception ignored) {
     }
   }
@@ -2144,8 +2060,8 @@ public final class ChannelListPanel extends JPanel {
   private void triggerServerListChannelAction(String channel) {
     String ch = normalizeChannel(channel);
     if (ch.isEmpty()) return;
-    Consumer<String> cb = onJoinChannel;
-    if (cb != null) cb.accept(ch);
+    ChannelListActions owner = actions;
+    if (owner != null) owner.joinChannel(ch);
   }
 
   private void prepareListContextMenuForChannel(String channel) {
