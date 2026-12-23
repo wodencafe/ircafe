@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.bouncer;
+package cafe.woden.ircclient.bouncer.backend;
 
 import java.util.HashMap;
 import java.util.Locale;

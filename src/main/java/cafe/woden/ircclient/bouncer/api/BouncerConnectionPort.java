@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.bouncer;
+package cafe.woden.ircclient.bouncer.api;
 
 import io.reactivex.rxjava3.core.Completable;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;

@@ -1,6 +1,26 @@
-package cafe.woden.ircclient.bouncer;
+package cafe.woden.ircclient.bouncer.backend;
 
+import cafe.woden.ircclient.bouncer.BouncerAutoConnectExecutionPlan;
+import cafe.woden.ircclient.bouncer.BouncerAutoConnectExecutionPlanner;
+import cafe.woden.ircclient.bouncer.BouncerAutoConnectQueueGate;
+import cafe.woden.ircclient.bouncer.BouncerConfiguredServerTemplate;
+import cafe.woden.ircclient.bouncer.BouncerConfiguredServerTemplateFactory;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkApplicationPlan;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkApplicationPlanner;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkPreflightPlan;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkPreflightPlanner;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkResolution;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkResolutionService;
+import cafe.woden.ircclient.bouncer.BouncerDiscoveryRuntimeRules;
+import cafe.woden.ircclient.bouncer.BouncerEphemeralServerConfig;
+import cafe.woden.ircclient.bouncer.BouncerEphemeralServerConfigFactory;
+import cafe.woden.ircclient.bouncer.BouncerNetworkDebugLabelFormatter;
+import cafe.woden.ircclient.bouncer.BouncerNetworkMappingContextFactory;
+import cafe.woden.ircclient.bouncer.BouncerOriginDisconnectPlan;
+import cafe.woden.ircclient.bouncer.BouncerOriginDisconnectPlanner;
+import cafe.woden.ircclient.bouncer.BouncerServerProfileFactory;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;

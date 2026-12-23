@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
 import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.adapter.RuntimeConfigCtcpReplyAdapter;
 import cafe.woden.ircclient.config.properties.SojuProperties;

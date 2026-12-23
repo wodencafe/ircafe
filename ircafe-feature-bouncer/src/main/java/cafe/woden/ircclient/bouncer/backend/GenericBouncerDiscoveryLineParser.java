@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.bouncer;
+package cafe.woden.ircclient.bouncer.backend;
 
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import java.util.HashMap;

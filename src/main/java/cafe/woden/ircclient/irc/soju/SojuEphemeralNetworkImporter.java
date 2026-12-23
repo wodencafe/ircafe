@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.soju;
 
-import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
-import cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator;
 import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
+import cafe.woden.ircclient.bouncer.backend.BouncerNetworkDiscoveryOrchestrator;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;

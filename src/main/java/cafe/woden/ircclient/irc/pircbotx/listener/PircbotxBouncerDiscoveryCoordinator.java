@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.pircbotx.listener;
 
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
-import cafe.woden.ircclient.bouncer.GenericBouncerDiscoveryLineParser;
 import cafe.woden.ircclient.bouncer.api.BouncerBackendsPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.backend.GenericBouncerDiscoveryLineParser;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.irc.*;

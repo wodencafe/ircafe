@@ -1,5 +1,7 @@
 package cafe.woden.ircclient.bouncer;
 
+import cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.backend.BouncerAutoConnectNetworkKeyNormalizer;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import java.util.Objects;

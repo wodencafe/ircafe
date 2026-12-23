@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.bouncer;
+package cafe.woden.ircclient.bouncer.api;
 
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import org.jmolecules.architecture.hexagonal.PrimaryPort;

@@ -644,7 +644,7 @@ public final class Ircv3ErgoShowcaseManualLauncher {
     var bouncerBackends =
         org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.BouncerBackendRegistry.class);
     var bouncerDiscoveryEvents =
-        org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort.class);
+        org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort.class);
     RuntimeConfigStore runtimeConfig = org.mockito.Mockito.mock(RuntimeConfigStore.class);
     org.mockito.Mockito.when(bouncerBackends.backendIds()).thenReturn(Set.of());
 
