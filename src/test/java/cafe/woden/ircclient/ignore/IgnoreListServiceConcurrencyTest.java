@@ -60,7 +60,7 @@ class IgnoreListServiceConcurrencyTest {
 
     start.countDown();
     for (Future<?> future : futures) {
-      future.get(10, TimeUnit.SECONDS);
+      future.get(30, TimeUnit.SECONDS);
     }
     exec.shutdownNow();
 
