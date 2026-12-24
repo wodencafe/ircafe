@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.api.RuntimeConfigPathPort;

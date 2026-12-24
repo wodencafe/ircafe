@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 import cafe.woden.ircclient.config.properties.LogProperties;
 import java.time.Instant;

@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 @FunctionalInterface
 public interface ChatLogWriter {

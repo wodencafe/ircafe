@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
 import cafe.woden.ircclient.irc.playback.PlaybackCursorProvider;
 import cafe.woden.ircclient.irc.playback.PlaybackCursorProviderConfig;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestResult;
@@ -125,6 +126,26 @@ class LoggingFallbackConfigTest {
               assertSame(
                   CustomOverrideConfig.PLAYBACK_CURSOR_PROVIDER,
                   ctx.getBean("playbackCursorProvider", PlaybackCursorProvider.class));
+            });
+  }
+
+  @Test
+  void fallbacksStayOutOfTheWayOfDatabaseBeansReadAfterThem() {
+    runner
+        .withUserConfiguration(CustomOverrideConfig.class)
+        .withPropertyValues(ConfigPropertyKeys.LOGGING_ENABLED_TRUE)
+        .run(
+            ctx -> {
+              assertSame(CustomOverrideConfig.CHAT_LOG_WRITER, ctx.getBean(ChatLogWriter.class));
+              assertSame(
+                  CustomOverrideConfig.CHAT_LOG_MAINTENANCE, ctx.getBean(ChatLogMaintenance.class));
+              assertSame(
+                  CustomOverrideConfig.CHAT_REDACTION_AUDIT,
+                  ctx.getBean(ChatRedactionAuditService.class));
+              assertSame(
+                  CustomOverrideConfig.CHAT_LOG_VIEWER, ctx.getBean(ChatLogViewerService.class));
+              assertSame(
+                  CustomOverrideConfig.CHAT_HISTORY_SERVICE, ctx.getBean(ChatHistoryService.class));
             });
   }
 

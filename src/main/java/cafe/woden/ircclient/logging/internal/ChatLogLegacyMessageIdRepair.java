@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 import java.util.ArrayList;
 import java.util.List;

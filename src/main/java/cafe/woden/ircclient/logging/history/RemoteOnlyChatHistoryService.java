@@ -9,7 +9,7 @@ import cafe.woden.ircclient.irc.ChatHistoryEntry;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
-import cafe.woden.ircclient.logging.LogLine;
+import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.model.TargetRef;

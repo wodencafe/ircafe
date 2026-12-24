@@ -8,7 +8,6 @@ import cafe.woden.ircclient.app.api.ChannelMetadataPort;
 import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.api.UiPortDecorator;
 import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
@@ -44,11 +43,11 @@ import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import cafe.woden.ircclient.irc.roster.UserListStore;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
-import cafe.woden.ircclient.logging.ChatLogWriter;
-import cafe.woden.ircclient.logging.LogLineFactory;
-import cafe.woden.ircclient.logging.LoggingUiPortDecorator;
-import cafe.woden.ircclient.logging.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.internal.ChatLogWriter;
+import cafe.woden.ircclient.logging.internal.LogLineFactory;
+import cafe.woden.ircclient.logging.internal.LoggingUiPortDecorator;
+import cafe.woden.ircclient.logging.internal.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.monitor.MonitorListService;
@@ -536,19 +535,19 @@ public final class FunctionalTestWiringSupport {
         new LoggingUiPortDecorator(
             swingUiPort,
             writer,
-            org.mockito.Mockito.mock(cafe.woden.ircclient.logging.ChatLogRepository.class),
+            org.mockito.Mockito.mock(cafe.woden.ircclient.logging.internal.ChatLogRepository.class),
             new NoOpChatRedactionAuditService(),
             factory,
             props);
     try {
       Class<?> decoratorClass =
-          Class.forName("cafe.woden.ircclient.logging.TranscriptDecoratingUiPort");
+          Class.forName("cafe.woden.ircclient.logging.internal.TranscriptDecoratingUiPort");
       Constructor<?> ctor =
           decoratorClass.getDeclaredConstructor(UiPort.class, UiTranscriptPort.class);
       ctor.setAccessible(true);
       return (UiPort) ctor.newInstance(swingUiPort, loggingTranscriptUiPort);
-    } catch (Exception e) {
-      return new UiPortDecorator(swingUiPort) {};
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("Could not create the transcript-decorating UI port", e);
     }
   }
 

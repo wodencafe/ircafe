@@ -159,11 +159,11 @@ import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.soju.SojuEphemeralNetworkImporter;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncEphemeralNetworkImporter;
-import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.logging.history.ChatHistoryIngestResult;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.LoadOlderResult;
 import cafe.woden.ircclient.logging.history.LogCursor;
+import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
@@ -626,19 +626,22 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotatedByName(
         "cafe.woden.ircclient.config.properties.ZncProperties", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogDatabaseConfig", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.ChatLogDatabaseConfig", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogMaintenanceConfig", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogPlaybackCursorProvider", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogWriterConfig", InfrastructureLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.logging.LogLineFactory", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.LoggingTargetLogMaintenancePortAdapter",
+        "cafe.woden.ircclient.logging.internal.ChatLogMaintenanceConfig",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.LoggingUiPortConfig", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.ChatLogPlaybackCursorProvider",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.ChatLogWriterConfig", InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LogLineFactory", InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LoggingTargetLogMaintenancePortAdapter",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LoggingUiPortConfig", InfrastructureLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.channelmeta.ChannelMetadataDatabaseConfig",
         InfrastructureLayer.class);

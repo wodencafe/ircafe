@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.logging.history;
 
-import cafe.woden.ircclient.logging.LogLine;
+import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.model.LogDirection;
 import java.util.ArrayList;
 import java.util.List;

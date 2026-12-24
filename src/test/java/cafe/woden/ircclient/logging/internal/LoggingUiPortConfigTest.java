@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging;
+package cafe.woden.ircclient.logging.internal;
 
 import static cafe.woden.ircclient.config.properties.ConfigPropertyKeys.LOGGING_ENABLED_FALSE;
 import static cafe.woden.ircclient.config.properties.ConfigPropertyKeys.LOGGING_ENABLED_TRUE;
