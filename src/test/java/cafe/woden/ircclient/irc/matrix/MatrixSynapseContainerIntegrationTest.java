@@ -10,7 +10,7 @@ import static org.mockito.Mockito.when;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;

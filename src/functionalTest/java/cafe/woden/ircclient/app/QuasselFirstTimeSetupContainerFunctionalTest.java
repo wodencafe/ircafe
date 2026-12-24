@@ -28,7 +28,7 @@ import cafe.woden.ircclient.irc.quassel.QuasselCoreSocketConnector;
 import cafe.woden.ircclient.irc.quassel.QuasselFunctionalRuntimeFixtures;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import cafe.woden.ircclient.notifications.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
 import cafe.woden.ircclient.ui.ChatDockable;

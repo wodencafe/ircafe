@@ -1,6 +1,7 @@
-package cafe.woden.ircclient.net;
+package cafe.woden.ircclient.net.internal;
 
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.net.NetFloodProtectionContext;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;

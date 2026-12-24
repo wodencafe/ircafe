@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.net;
+package cafe.woden.ircclient.net.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -12,6 +12,8 @@ import static org.mockito.Mockito.when;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.net.NetProxyContext;
+import cafe.woden.ircclient.net.ProxyPlan;
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.util.Optional;

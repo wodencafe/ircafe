@@ -421,14 +421,15 @@ class ArchitectureGuardrailsTest {
           .because("other modules use bouncer::api, bouncer::spi or bouncer::backend");
 
   @ArchTest
-  static final ArchRule other_modules_should_resolve_proxy_plans_through_the_port =
+  static final ArchRule other_modules_should_not_depend_on_net_module_internals =
       noClasses()
           .that()
           .resideOutsideOfPackage("cafe.woden.ircclient.net..")
           .should()
           .dependOnClassesThat()
-          .haveFullyQualifiedName("cafe.woden.ircclient.net.ServerProxyResolver")
-          .because("callers only need a server's proxy plan, which ServerProxyPlanPort provides");
+          .resideInAPackage("cafe.woden.ircclient.net.internal..")
+          .because(
+              "proxy plans come from ServerProxyPlanPort, and startup wiring is private to net");
 
   @ArchTest
   static final ArchRule other_modules_should_not_depend_on_the_app_base_package =

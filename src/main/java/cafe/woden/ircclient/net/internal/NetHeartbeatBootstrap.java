@@ -1,25 +1,26 @@
-package cafe.woden.ircclient.net;
+package cafe.woden.ircclient.net.internal;
 
 import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.net.NetHeartbeatContext;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.springframework.stereotype.Component;
 
-/** Initializes {@link NetTlsContext} from configuration properties. */
+/** Initializes {@link NetHeartbeatContext} from configuration properties. */
 @Component
 @ApplicationLayer
 @RequiredArgsConstructor
-public class NetTlsBootstrap {
+public class NetHeartbeatBootstrap {
 
   private final IrcProperties props;
 
   @PostConstruct
   public void init() {
     if (props == null || props.client() == null) {
-      NetTlsContext.configure(false);
+      NetHeartbeatContext.configure(null);
       return;
     }
-    NetTlsContext.configure(props.client().tls());
+    NetHeartbeatContext.configure(props.client().heartbeat());
   }
 }

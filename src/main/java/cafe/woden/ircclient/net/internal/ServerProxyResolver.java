@@ -1,7 +1,10 @@
-package cafe.woden.ircclient.net;
+package cafe.woden.ircclient.net.internal;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
+import cafe.woden.ircclient.net.NetProxyContext;
+import cafe.woden.ircclient.net.ProxyPlan;
+import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.ApplicationLayer;

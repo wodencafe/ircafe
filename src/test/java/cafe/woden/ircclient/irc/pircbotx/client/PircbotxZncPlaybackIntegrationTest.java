@@ -18,7 +18,7 @@ import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;
 import cafe.woden.ircclient.irc.pircbotx.state.PircbotxConnectionState;
 import cafe.woden.ircclient.net.NetFloodProtectionContext;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.net.ServerProxyResolver;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
