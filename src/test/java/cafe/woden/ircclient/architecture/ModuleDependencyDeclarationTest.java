@@ -20,7 +20,8 @@ import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.modulith.core.NamedInterface;
 
 /**
- * Keeps every module's {@code allowedDependencies} equal to what the module really uses.
+ * Keeps every module's {@code allowedDependencies} equal to what the module really uses, and its
+ * named interfaces limited to those another module or a plugin uses.
  *
  * <p>{@link ApplicationModules#verify()} alone leaves two gaps. It allows any module to use the
  * {@code sharedModules} of {@link IrcSwingApp} without declaring them, and it reads compiled
@@ -30,6 +31,7 @@ import org.springframework.modulith.core.NamedInterface;
 class ModuleDependencyDeclarationTest {
 
   private static final Path MAIN_SOURCES = Path.of("src/main/java");
+  private static final Path PLUGIN_API_SOURCES = Path.of("ircafe-plugin-api/src/main/java");
   private static final Pattern PROJECT_IMPORT =
       Pattern.compile(
           "^import (?:static )?(cafe\\.woden\\.ircclient\\.(?:[a-z0-9_]+\\.)*[A-Z]\\w*)",
@@ -89,6 +91,32 @@ class ModuleDependencyDeclarationTest {
     }
 
     assertThat(unused).as("allowed dependencies that no code in the module uses").isEmpty();
+  }
+
+  @Test
+  void everyNamedInterfaceIsUsedByAnotherModule() {
+    Set<String> used = new TreeSet<>();
+    usedDependencies.values().forEach(uses -> used.addAll(uses.keySet()));
+
+    Set<String> unused = new TreeSet<>();
+    for (ApplicationModule module : modules) {
+      module.getNamedInterfaces().stream()
+          .filter(NamedInterface::isNamed)
+          .filter(namedInterface -> !isPublishedToPlugins(namedInterface))
+          .map(namedInterface -> module.getIdentifier() + "::" + namedInterface.getName())
+          .filter(name -> !used.contains(name))
+          .forEach(unused::add);
+    }
+
+    assertThat(unused).as("named interfaces that no other module uses").isEmpty();
+  }
+
+  /** Plugins use these types from outside this code base, so no module has to. */
+  private static boolean isPublishedToPlugins(NamedInterface namedInterface) {
+    return namedInterface
+        .asJavaClasses()
+        .map(type -> type.getName().replace('.', '/') + ".java")
+        .anyMatch(source -> Files.exists(PLUGIN_API_SOURCES.resolve(source)));
   }
 
   private static void collectImports() throws IOException {

@@ -103,7 +103,6 @@ import cafe.woden.ircclient.irc.adapter.IrcTargetMembershipPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
 import cafe.woden.ircclient.irc.backend.BackendRoutingIrcClientService;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
-import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AccountNotifySignalParser;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AccountTagTracker;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AwayLineParser;
@@ -182,8 +181,6 @@ import cafe.woden.ircclient.irc.port.IrcTypingPort;
 import cafe.woden.ircclient.irc.presence.IsonParsers;
 import cafe.woden.ircclient.irc.roster.UserListPort;
 import cafe.woden.ircclient.irc.roster.UserhostQueryService;
-import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
-import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.logging.LogLine;
 import cafe.woden.ircclient.logging.LogRow;
 import cafe.woden.ircclient.logging.LoggingTargetLogMaintenancePortAdapter;
@@ -229,12 +226,8 @@ import cafe.woden.ircclient.state.api.WhoisRoutingPort;
 import cafe.woden.ircclient.ui.SwingUiEventAdapter;
 import cafe.woden.ircclient.ui.SwingUiPort;
 import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
-import cafe.woden.ircclient.ui.chat.ChatDockManager;
-import cafe.woden.ircclient.ui.chat.fold.LoadOlderMessagesComponent;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryTranscriptPortAdapter;
-import cafe.woden.ircclient.ui.chat.transcript.rebuild.TranscriptRebuildService;
-import cafe.woden.ircclient.ui.filter.FilterEngine;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.UiSettingsPortAdapter;
 import cafe.woden.ircclient.ui.settings.theme.ThemeIdUtils;
@@ -400,11 +393,7 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(ircModule).isNotEqualTo(appModule);
     assertThat(moduleFor(modules, MatrixIrcClientService.class)).isEqualTo(ircModule);
     assertThat(ircModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.irc");
-    assertNamedInterfaceContains(ircModule, "matrix", MatrixIrcClientService.class);
     assertNamedInterfaceContains(ircModule, "backend", IrcBackendRuntimeClientService.class);
-    assertNamedInterfaceContains(ircModule, "soju", SojuAutoConnectStore.class);
-    assertNamedInterfaceContains(ircModule, "znc", ZncAutoConnectStore.class);
-    assertNamedInterfaceContains(ircModule, "enrichment", UserInfoEnrichmentService.class);
     assertNamedInterfaceContains(
         ircModule,
         "ircv3",
@@ -518,20 +507,10 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(notifyModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.notify");
     assertNamedInterfaceContains(
         notifyModule, "api", NotificationSoundPort.class, PushyNotificationPort.class);
-    assertNamedInterfaceContains(notifyModule, "sound", NotificationSoundService.class);
-    assertNamedInterfaceContains(notifyModule, "pushy", PushyNotificationService.class);
 
     ApplicationModule uiModule = moduleFor(modules, RuntimeEventsPanel.class);
     assertThat(uiModule).isNotEqualTo(appModule);
     assertThat(uiModule.getBasePackage().getName()).startsWith("cafe.woden.ircclient.ui");
-    assertNamedInterfaceContains(uiModule, "chat", ChatDockManager.class);
-    assertNamedInterfaceContains(uiModule, "chat-transcript", ChatTranscriptStore.class);
-    assertNamedInterfaceContains(
-        uiModule, "chat-transcript-history", ChatHistoryTranscriptPortAdapter.class);
-    assertNamedInterfaceContains(
-        uiModule, "chat-transcript-rebuild", TranscriptRebuildService.class);
-    assertNamedInterfaceContains(uiModule, "chat-fold", LoadOlderMessagesComponent.class);
-    assertNamedInterfaceContains(uiModule, "filter", FilterEngine.class);
     assertNamedInterfaceContains(uiModule, "settings", UiSettingsBus.class);
     assertNamedInterfaceContains(
         uiModule, "settings-theme", ThemeManager.class, ThemeIdUtils.class);
