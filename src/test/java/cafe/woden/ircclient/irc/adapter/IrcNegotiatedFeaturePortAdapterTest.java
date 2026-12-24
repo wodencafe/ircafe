@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcNegotiatedFeaturePort;
 import java.util.function.BiPredicate;
 import java.util.stream.Stream;

@@ -12,7 +12,7 @@ import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -344,7 +344,7 @@ class ArchitectureGuardrailsTest {
           .resideInAPackage("cafe.woden.ircclient.irc.port..")
           .should()
           .dependOnClassesThat()
-          .haveFullyQualifiedName("cafe.woden.ircclient.irc.IrcClientService")
+          .areAssignableTo(IrcClientService.class)
           .because("client adaptation belongs in the IRC adapters, not in narrow port contracts");
 
   @ArchTest

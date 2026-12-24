@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;

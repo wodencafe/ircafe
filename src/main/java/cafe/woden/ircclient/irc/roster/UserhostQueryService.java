@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.roster;
 
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcUserhostQueryPort;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettings;
 import cafe.woden.ircclient.irc.runtime.IrcRuntimeSettingsProvider;

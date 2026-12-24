@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.irc.adapter;
 
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcIdentityPort;
 import io.reactivex.rxjava3.core.Completable;
 import java.util.Objects;

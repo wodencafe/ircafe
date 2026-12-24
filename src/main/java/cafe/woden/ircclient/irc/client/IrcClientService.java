@@ -1,5 +1,6 @@
-package cafe.woden.ircclient.irc;
+package cafe.woden.ircclient.irc.client;
 
+import cafe.woden.ircclient.irc.ServerIrcEvent;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import java.time.Instant;

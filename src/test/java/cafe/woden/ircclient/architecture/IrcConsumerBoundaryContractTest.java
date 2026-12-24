@@ -20,11 +20,11 @@ class IrcConsumerBoundaryContractTest {
 
   @ParameterizedTest
   @CsvSource({
-    "app.commands,irc.IrcClientService", "app.commands,irc.backend.BackendClient",
-    "logging.history,irc.IrcClientService", "logging.history,irc.backend.BackendClient",
-    "monitor.presence,irc.IrcClientService", "monitor.presence,irc.backend.BackendClient",
-    "perform.commands,irc.IrcClientService", "perform.commands,irc.backend.BackendClient",
-    "ui.coordinator,irc.IrcClientService", "ui.coordinator,irc.backend.BackendClient"
+    "app.commands,irc.client.IrcClientService", "app.commands,irc.backend.BackendClient",
+    "logging.history,irc.client.IrcClientService", "logging.history,irc.backend.BackendClient",
+    "monitor.presence,irc.client.IrcClientService", "monitor.presence,irc.backend.BackendClient",
+    "perform.commands,irc.client.IrcClientService", "perform.commands,irc.backend.BackendClient",
+    "ui.coordinator,irc.client.IrcClientService", "ui.coordinator,irc.backend.BackendClient"
   })
   void consumerCannotDependOnBroadClientOrBackendSubtype(String consumerPackage, String dependency)
       throws IOException {
@@ -69,15 +69,15 @@ class IrcConsumerBoundaryContractTest {
         ArchitectureFixtureCompiler.compile(
             directory,
             Map.of(
-                "cafe/woden/ircclient/irc/IrcClientService.java",
+                "cafe/woden/ircclient/irc/client/IrcClientService.java",
                 """
-            package cafe.woden.ircclient.irc;
+            package cafe.woden.ircclient.irc.client;
             public interface IrcClientService {}
             """,
                 "cafe/woden/ircclient/irc/backend/BackendClient.java",
                 """
             package cafe.woden.ircclient.irc.backend;
-            public interface BackendClient extends cafe.woden.ircclient.irc.IrcClientService {}
+            public interface BackendClient extends cafe.woden.ircclient.irc.client.IrcClientService {}
             """,
                 "cafe/woden/ircclient/irc/port/IrcChatHistoryPort.java",
                 """

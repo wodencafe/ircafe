@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import io.reactivex.rxjava3.core.Completable;
 import org.junit.jupiter.api.Test;
 

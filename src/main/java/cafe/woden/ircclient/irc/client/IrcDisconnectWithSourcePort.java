@@ -1,5 +1,6 @@
-package cafe.woden.ircclient.irc;
+package cafe.woden.ircclient.irc.client;
 
+import cafe.woden.ircclient.irc.DisconnectRequestSource;
 import io.reactivex.rxjava3.core.Completable;
 import org.jmolecules.architecture.hexagonal.SecondaryPort;
 import org.jmolecules.architecture.layered.ApplicationLayer;
