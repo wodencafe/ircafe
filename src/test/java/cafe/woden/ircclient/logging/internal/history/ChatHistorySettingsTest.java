@@ -1,9 +1,10 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 

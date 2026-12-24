@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.CHATHISTORY;
 

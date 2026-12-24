@@ -21,7 +21,8 @@ class IrcConsumerBoundaryContractTest {
   @ParameterizedTest
   @CsvSource({
     "app.commands,irc.client.IrcClientService", "app.commands,irc.backend.BackendClient",
-    "logging.history,irc.client.IrcClientService", "logging.history,irc.backend.BackendClient",
+    "logging.internal.history,irc.client.IrcClientService",
+        "logging.internal.history,irc.backend.BackendClient",
     "monitor.presence,irc.client.IrcClientService", "monitor.presence,irc.backend.BackendClient",
     "perform.commands,irc.client.IrcClientService", "perform.commands,irc.backend.BackendClient",
     "ui.coordinator,irc.client.IrcClientService", "ui.coordinator,irc.backend.BackendClient"
@@ -39,7 +40,7 @@ class IrcConsumerBoundaryContractTest {
   @ValueSource(
       strings = {
         "app.commands",
-        "logging.history",
+        "logging.internal.history",
         "monitor.presence",
         "perform.commands",
         "ui.coordinator"

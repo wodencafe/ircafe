@@ -1,5 +1,8 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.LoadOlderResult;
+import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.model.TargetRef;
 import io.reactivex.rxjava3.core.Single;
 import java.util.List;

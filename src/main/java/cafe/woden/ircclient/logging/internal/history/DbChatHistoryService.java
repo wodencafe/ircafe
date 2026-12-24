@@ -1,9 +1,14 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import cafe.woden.ircclient.app.api.ChatHistoryFeaturePort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.LoadOlderResult;
+import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.logging.internal.ChatLogRepository;
 import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.logging.internal.LogRow;

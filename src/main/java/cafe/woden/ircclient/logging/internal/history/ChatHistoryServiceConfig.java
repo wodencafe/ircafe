@@ -1,5 +1,6 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.internal.ChatLogDatabaseDisabledCondition;
 import org.jmolecules.architecture.layered.InfrastructureLayer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;

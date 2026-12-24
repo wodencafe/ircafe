@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import java.time.Duration;
 import java.util.Locale;

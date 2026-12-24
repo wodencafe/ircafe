@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -21,6 +21,9 @@ import cafe.woden.ircclient.irc.adapter.IrcChatHistoryPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcCurrentNickPortAdapter;
 import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
+import cafe.woden.ircclient.logging.history.LoadOlderResult;
+import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTestSupport;
 import cafe.woden.ircclient.ui.chat.transcript.history.HistoryReplayTranscript;

@@ -159,11 +159,11 @@ import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.soju.SojuEphemeralNetworkImporter;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncEphemeralNetworkImporter;
-import cafe.woden.ircclient.logging.history.ChatHistoryIngestResult;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.LoadOlderResult;
 import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.logging.internal.LogLine;
+import cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestResult;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
@@ -648,24 +648,28 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.channelmeta.ChannelMetadataStore", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryBatchBus", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryIngestBus", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryIngestorConfig",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryBatchBus",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryServiceConfig", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.DbChatHistoryIngestor", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.LoggingAppHistoryPortsAdapter",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestBus",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.RemoteOnlyChatHistoryService",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestorConfig",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ZncPlaybackBus", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryServiceConfig",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.DbChatHistoryIngestor",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.LoggingAppHistoryPortsAdapter",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.RemoteOnlyChatHistoryService",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.ZncPlaybackBus", InfrastructureLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.viewer.ChatLogViewerServiceConfig",
         InfrastructureLayer.class);

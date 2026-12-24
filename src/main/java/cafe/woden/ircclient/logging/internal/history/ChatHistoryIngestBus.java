@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import java.util.concurrent.ScheduledExecutorService;

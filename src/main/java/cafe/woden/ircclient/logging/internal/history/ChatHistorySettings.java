@@ -1,5 +1,6 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import java.time.Duration;
 
 /**

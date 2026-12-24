@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.history;
+package cafe.woden.ircclient.logging.internal.history;
 
 import static cafe.woden.ircclient.util.Ircv3CapabilityNames.CHATHISTORY;
 
@@ -9,6 +9,12 @@ import cafe.woden.ircclient.irc.ChatHistoryEntry;
 import cafe.woden.ircclient.irc.playback.IrcBouncerPlaybackPort;
 import cafe.woden.ircclient.irc.port.IrcChatHistoryPort;
 import cafe.woden.ircclient.irc.port.IrcCurrentNickPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryReplayPort;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
+import cafe.woden.ircclient.logging.history.LoadOlderControlState;
+import cafe.woden.ircclient.logging.history.LoadOlderResult;
+import cafe.woden.ircclient.logging.history.LogCursor;
 import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
