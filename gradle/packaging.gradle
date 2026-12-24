@@ -506,9 +506,16 @@ echo "Removed desktop entry: $DESKTOP_FILE"
     }
 }
 
+interface InjectedExecOps {
+    @Inject
+    ExecOperations getExecOps()
+}
+
 tasks.register("installLinuxDesktopEntry") {
     onlyIf { isLinux }
     dependsOn("jpackage")
+
+    def execOps = objects.newInstance(InjectedExecOps).execOps
 
     doLast {
         def outDir = appImageDir.get().asFile
@@ -524,11 +531,11 @@ tasks.register("installLinuxDesktopEntry") {
         copy {
             from(desktopFile)
             into(applicationsDir)
-            fileMode = 0644
+            filePermissions { unix(0644) }
         }
 
         // Best-effort cache refresh. These tools may not exist on all distros.
-        exec {
+        execOps.exec {
             ignoreExitValue = true
             commandLine("bash", "-lc", "command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database ${applicationsDir.absolutePath} || true")
         }
