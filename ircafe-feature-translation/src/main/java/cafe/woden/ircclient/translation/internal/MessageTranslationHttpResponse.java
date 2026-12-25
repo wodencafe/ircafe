@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.translation;
+package cafe.woden.ircclient.translation.internal;
 
 import java.util.Objects;
 

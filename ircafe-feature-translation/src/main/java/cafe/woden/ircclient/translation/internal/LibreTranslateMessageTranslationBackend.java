@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.translation;
+package cafe.woden.ircclient.translation.internal;
 
 import cafe.woden.ircclient.app.translation.MessageTranslationSettingsProvider;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendContext;

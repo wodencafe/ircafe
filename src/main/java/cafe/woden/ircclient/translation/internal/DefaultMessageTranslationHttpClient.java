@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.translation;
+package cafe.woden.ircclient.translation.internal;
 
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.NetProxyContext;
