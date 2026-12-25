@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.state;
+package cafe.woden.ircclient.state.internal;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;

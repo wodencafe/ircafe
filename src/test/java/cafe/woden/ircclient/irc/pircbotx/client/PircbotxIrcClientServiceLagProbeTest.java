@@ -22,7 +22,7 @@ import cafe.woden.ircclient.irc.pircbotx.listener.*;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;
 import cafe.woden.ircclient.irc.pircbotx.state.PircbotxConnectionState;
 import cafe.woden.ircclient.irc.playback.*;
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import cafe.woden.ircclient.util.RxVirtualSchedulers;
 import java.lang.reflect.Method;
 import java.util.Set;

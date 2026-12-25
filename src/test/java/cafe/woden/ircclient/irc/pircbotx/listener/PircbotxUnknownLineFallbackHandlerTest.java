@@ -23,7 +23,7 @@ import cafe.woden.ircclient.irc.pircbotx.emit.PircbotxWhoEventEmitter;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxPresenceSignalSupport;
 import cafe.woden.ircclient.irc.pircbotx.state.PircbotxConnectionState;
 import cafe.woden.ircclient.irc.playback.*;
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;

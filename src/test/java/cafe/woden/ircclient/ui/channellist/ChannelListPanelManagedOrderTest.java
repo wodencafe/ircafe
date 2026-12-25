@@ -11,7 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
 import java.awt.Cursor;

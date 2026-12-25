@@ -22,7 +22,7 @@ import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeTestFixtures;
 import cafe.woden.ircclient.irc.pircbotx.listener.PircbotxBridgeListenerFactory;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;
 import cafe.woden.ircclient.irc.playback.NoOpPlaybackCursorProvider;
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.functions.Action;
 import java.io.IOException;

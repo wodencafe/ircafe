@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.state;
+package cafe.woden.ircclient.state.internal;
 
 import java.time.Clock;
 import java.time.Duration;

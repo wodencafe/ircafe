@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.state;
+package cafe.woden.ircclient.state.internal;
 
 import cafe.woden.ircclient.state.api.ChannelFlagModeStatePort;
 import java.util.Locale;

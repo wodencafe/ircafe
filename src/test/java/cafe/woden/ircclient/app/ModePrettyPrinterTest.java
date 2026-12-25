@@ -3,8 +3,8 @@ package cafe.woden.ircclient.app;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import cafe.woden.ircclient.state.ServerIsupportState;
 import cafe.woden.ircclient.state.api.ModeVocabulary;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 

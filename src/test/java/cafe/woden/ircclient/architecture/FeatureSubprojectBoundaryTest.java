@@ -107,7 +107,7 @@ class FeatureSubprojectBoundaryTest {
 
   @Test
   void requestTrackingDependsOnlyOnTheJdk() {
-    CompiledBoundaryRules.jdkOnly("cafe.woden.ircclient.state.LabeledResponseRequestStore")
+    CompiledBoundaryRules.jdkOnly("cafe.woden.ircclient.state.internal.LabeledResponseRequestStore")
         .check(FEATURES.get("ircafe-feature-ircv3-labeled-response"));
   }
 
@@ -302,7 +302,7 @@ class FeatureSubprojectBoundaryTest {
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseRawLinePreparer",
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseTagSignal",
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseValues",
-    "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.state.LabeledResponseRequestStore",
+    "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.state.internal.LabeledResponseRequestStore",
     "ircafe-feature-ircv3-message-edit, cafe.woden.ircclient.irc.ircv3.Ircv3MessageEditCommandBuilder",
     "ircafe-feature-ircv3-message-edit, cafe.woden.ircclient.irc.ircv3.Ircv3MessageEditTagSignal",
     "ircafe-feature-ircv3-message-id, cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdTagPolicy",
