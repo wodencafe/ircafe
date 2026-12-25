@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.notifications;
+package cafe.woden.ircclient.notifications.internal;
 
 import static cafe.woden.ircclient.notifications.IrcEventNotificationRuleTestFixtures.rule;
 import static org.junit.jupiter.api.Assertions.assertEquals;

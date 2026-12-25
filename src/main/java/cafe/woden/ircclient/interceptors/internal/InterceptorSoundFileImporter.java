@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.interceptors;
+package cafe.woden.ircclient.interceptors.internal;
 
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.api.InterceptorConfigPort;

@@ -12,7 +12,7 @@ import cafe.woden.ircclient.app.JoinModeBurstService;
 import cafe.woden.ircclient.app.ModeFormattingService;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.notifications.NotificationStore;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
 import cafe.woden.ircclient.state.internal.ChannelFlagModeState;
 import cafe.woden.ircclient.state.internal.ModeRoutingState;

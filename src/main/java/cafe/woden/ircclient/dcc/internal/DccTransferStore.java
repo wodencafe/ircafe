@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.dcc;
+package cafe.woden.ircclient.dcc.internal;
 
 import cafe.woden.ircclient.dcc.api.DccActionHint;
 import cafe.woden.ircclient.dcc.api.DccTransferChange;

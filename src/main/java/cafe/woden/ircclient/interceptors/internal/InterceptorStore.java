@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.interceptors;
+package cafe.woden.ircclient.interceptors.internal;
 
 import cafe.woden.ircclient.app.api.InterceptorEventType;
 import cafe.woden.ircclient.app.api.InterceptorIngestPort;

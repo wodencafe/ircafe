@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.interceptors;
+package cafe.woden.ircclient.interceptors.internal;
 
 import cafe.woden.ircclient.notify.api.sound.CustomSoundFileImportSupport;
 import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;

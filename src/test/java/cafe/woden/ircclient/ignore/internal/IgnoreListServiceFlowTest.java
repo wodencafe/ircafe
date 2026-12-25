@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ignore;
+package cafe.woden.ircclient.ignore.internal;
 
 import static cafe.woden.ircclient.config.IrcPropertiesTestFixtures.server;
 import static cafe.woden.ircclient.config.RuntimeConfigStoreTestFixtures.ignoreRulesPort;

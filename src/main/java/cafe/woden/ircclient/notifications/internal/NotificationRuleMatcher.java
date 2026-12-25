@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.notifications;
+package cafe.woden.ircclient.notifications.internal;
 
 import cafe.woden.ircclient.app.api.NotificationRuleMatch;
 import cafe.woden.ircclient.app.api.NotificationRuleMatcherPort;

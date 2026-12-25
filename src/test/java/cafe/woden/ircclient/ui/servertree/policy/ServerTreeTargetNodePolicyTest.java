@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.model.TargetRef;
 import org.junit.jupiter.api.Test;
 

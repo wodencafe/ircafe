@@ -37,7 +37,7 @@ import cafe.woden.ircclient.logging.internal.LogLineFactory;
 import cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestBus;
 import cafe.woden.ircclient.logging.internal.history.DbChatHistoryService;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.notifications.NotificationStore;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;

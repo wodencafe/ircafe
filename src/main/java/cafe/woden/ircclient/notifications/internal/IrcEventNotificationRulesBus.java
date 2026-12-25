@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.notifications;
+package cafe.woden.ircclient.notifications.internal;
 
 import cafe.woden.ircclient.config.properties.IrcEventNotificationRuleProperties;
 import cafe.woden.ircclient.config.properties.UiProperties;

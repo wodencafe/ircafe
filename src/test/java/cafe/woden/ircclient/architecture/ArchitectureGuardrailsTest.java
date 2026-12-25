@@ -375,7 +375,8 @@ class ArchitectureGuardrailsTest {
           .resideOutsideOfPackage("cafe.woden.ircclient.interceptors..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.interceptors")
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.interceptors", "cafe.woden.ircclient.interceptors.internal..")
           .because("interceptor state is reached through interceptors::api or app::api ports");
 
   @ArchTest

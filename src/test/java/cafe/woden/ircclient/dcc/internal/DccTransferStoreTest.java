@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.dcc;
+package cafe.woden.ircclient.dcc.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

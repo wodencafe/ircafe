@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ignore;
+package cafe.woden.ircclient.ignore.internal;
 
 import cafe.woden.ircclient.ignore.api.IgnoreMaskNormalizer;
 import java.util.List;
