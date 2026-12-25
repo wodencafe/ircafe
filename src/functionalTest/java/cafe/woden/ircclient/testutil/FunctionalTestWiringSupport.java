@@ -50,7 +50,7 @@ import cafe.woden.ircclient.logging.internal.LoggingUiPortDecorator;
 import cafe.woden.ircclient.logging.internal.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
-import cafe.woden.ircclient.monitor.MonitorListService;
+import cafe.woden.ircclient.monitor.internal.MonitorListService;
 import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ChannelFlagModeStatePort;

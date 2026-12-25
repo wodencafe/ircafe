@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.monitor.MonitorListService;
+import cafe.woden.ircclient.monitor.internal.MonitorListService;
 import cafe.woden.ircclient.ui.monitor.MonitorPanel;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.processors.FlowableProcessor;

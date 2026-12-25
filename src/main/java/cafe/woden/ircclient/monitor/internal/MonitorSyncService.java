@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.monitor;
+package cafe.woden.ircclient.monitor.internal;
 
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.ServerIrcEvent;

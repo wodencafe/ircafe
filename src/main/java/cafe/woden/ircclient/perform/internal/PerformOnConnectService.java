@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.perform;
+package cafe.woden.ircclient.perform.internal;
 
 import cafe.woden.ircclient.app.api.AvailableBackendIdsPort;
 import cafe.woden.ircclient.app.api.BackendAvailabilityReasonFormatter;

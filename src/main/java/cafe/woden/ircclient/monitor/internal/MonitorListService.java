@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.monitor;
+package cafe.woden.ircclient.monitor.internal;
 
 import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.config.api.MonitorRosterConfigPort;

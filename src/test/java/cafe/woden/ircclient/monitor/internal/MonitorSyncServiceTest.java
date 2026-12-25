@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.monitor;
+package cafe.woden.ircclient.monitor.internal;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
