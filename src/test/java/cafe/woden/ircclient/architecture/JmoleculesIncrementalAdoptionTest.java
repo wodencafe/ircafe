@@ -671,7 +671,7 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.internal.history.ZncPlaybackBus", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.viewer.ChatLogViewerServiceConfig",
+        "cafe.woden.ircclient.logging.internal.viewer.ChatLogViewerServiceConfig",
         InfrastructureLayer.class);
     assertAnnotated(PircbotxIrcClientService.class, InfrastructureLayer.class);
     assertAnnotated(MatrixIrcClientService.class, InfrastructureLayer.class);

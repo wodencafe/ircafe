@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.logging.viewer;
+package cafe.woden.ircclient.logging.internal.viewer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,6 +12,9 @@ import static org.mockito.Mockito.when;
 import cafe.woden.ircclient.logging.internal.ChatLogRepository;
 import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.logging.internal.LogRow;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerMatchMode;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import java.util.List;

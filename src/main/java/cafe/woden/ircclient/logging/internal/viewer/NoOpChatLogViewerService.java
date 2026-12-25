@@ -1,5 +1,8 @@
-package cafe.woden.ircclient.logging.viewer;
+package cafe.woden.ircclient.logging.internal.viewer;
 
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import java.util.List;
 
 /** No-op fallback used when chat logging is disabled. */

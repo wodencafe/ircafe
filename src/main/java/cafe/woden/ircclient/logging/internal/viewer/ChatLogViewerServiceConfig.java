@@ -1,6 +1,7 @@
-package cafe.woden.ircclient.logging.viewer;
+package cafe.woden.ircclient.logging.internal.viewer;
 
 import cafe.woden.ircclient.logging.internal.ChatLogDatabaseDisabledCondition;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import org.jmolecules.architecture.layered.InfrastructureLayer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;

@@ -187,7 +187,7 @@ import cafe.woden.ircclient.logging.internal.LogLine;
 import cafe.woden.ircclient.logging.internal.LogRow;
 import cafe.woden.ircclient.logging.internal.LoggingTargetLogMaintenancePortAdapter;
 import cafe.woden.ircclient.logging.internal.history.LoggingAppHistoryPortsAdapter;
-import cafe.woden.ircclient.logging.viewer.DbChatLogViewerService;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.monitor.MonitorIsonFallbackService;
 import cafe.woden.ircclient.monitor.MonitorListService;
@@ -499,7 +499,7 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(moduleFor(modules, LogRow.class)).isEqualTo(loggingModule);
     assertThat(loggingModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.logging");
     assertNamedInterfaceContains(loggingModule, "history", ChatHistoryTranscriptPort.class);
-    assertNamedInterfaceContains(loggingModule, "viewer", DbChatLogViewerService.class);
+    assertNamedInterfaceContains(loggingModule, "viewer", ChatLogViewerService.class);
 
     ApplicationModule notifyModule = moduleFor(modules, NotificationSoundService.class);
     assertThat(notifyModule).isNotEqualTo(appModule);
