@@ -1,9 +1,9 @@
 package cafe.woden.ircclient.app.core;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
 import cafe.woden.ircclient.app.api.InterceptorEventType;
 import cafe.woden.ircclient.app.api.PresenceEvent;
 import cafe.woden.ircclient.app.api.UiPort;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;

@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.app;
+package cafe.woden.ircclient.app.core;
 
 import cafe.woden.ircclient.util.SwingEdtScheduler;
 import io.reactivex.rxjava3.core.Scheduler;

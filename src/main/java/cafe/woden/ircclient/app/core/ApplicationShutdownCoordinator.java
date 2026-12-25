@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.app;
+package cafe.woden.ircclient.app.core;
 
 import cafe.woden.ircclient.app.api.ApplicationShutdownPort;
 import cafe.woden.ircclient.irc.port.IrcShutdownPort;

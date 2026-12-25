@@ -7,9 +7,9 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
-import cafe.woden.ircclient.app.JoinModeBurstService;
-import cafe.woden.ircclient.app.ModeFormattingService;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
+import cafe.woden.ircclient.app.core.mode.JoinModeBurstService;
+import cafe.woden.ircclient.app.core.mode.ModeFormattingService;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;

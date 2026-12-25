@@ -1,8 +1,5 @@
 package cafe.woden.ircclient.testutil;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
-import cafe.woden.ircclient.app.JoinModeBurstService;
-import cafe.woden.ircclient.app.ModeFormattingService;
 import cafe.woden.ircclient.app.api.AvailableBackendIdsPort;
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
 import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
@@ -11,6 +8,9 @@ import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
+import cafe.woden.ircclient.app.core.mode.JoinModeBurstService;
+import cafe.woden.ircclient.app.core.mode.ModeFormattingService;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
 import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;

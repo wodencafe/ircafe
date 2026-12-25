@@ -539,9 +539,9 @@ class SpringModulithIncrementalAdoptionTest {
   }
 
   @Test
-  void appAndUiModulesDeclareExplicitAllowedDependencies() {
+  void appAndUiModulesDeclareExplicitAllowedDependencies() throws ClassNotFoundException {
     org.springframework.modulith.ApplicationModule appModuleAnnotation =
-        cafe.woden.ircclient.app.ApplicationShutdownCoordinator.class
+        Class.forName("cafe.woden.ircclient.app.package-info")
             .getPackage()
             .getAnnotation(org.springframework.modulith.ApplicationModule.class);
     org.springframework.modulith.ApplicationModule uiModuleAnnotation =

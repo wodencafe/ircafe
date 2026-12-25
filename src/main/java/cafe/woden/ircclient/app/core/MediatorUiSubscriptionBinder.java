@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.app.core;
 
-import cafe.woden.ircclient.app.AppSchedulers;
 import cafe.woden.ircclient.app.api.UiEventPort;
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
