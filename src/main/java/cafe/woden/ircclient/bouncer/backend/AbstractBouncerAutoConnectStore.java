@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.bouncer.backend;
 
-import cafe.woden.ircclient.bouncer.BouncerAutoConnectRulesState;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.internal.BouncerAutoConnectRulesState;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.BehaviorProcessor;

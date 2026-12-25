@@ -419,7 +419,8 @@ class ArchitectureGuardrailsTest {
           .resideOutsideOfPackage("cafe.woden.ircclient.bouncer..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.bouncer")
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.bouncer", "cafe.woden.ircclient.bouncer.internal..")
           .because("other modules use bouncer::api, bouncer::spi or bouncer::backend");
 
   @ArchTest
