@@ -386,7 +386,8 @@ class ArchitectureGuardrailsTest {
           .resideOutsideOfPackage("cafe.woden.ircclient.diagnostics..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.diagnostics")
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.diagnostics", "cafe.woden.ircclient.diagnostics.internal..")
           .because("diagnostics services are reached through diagnostics::api ports");
 
   @ArchTest

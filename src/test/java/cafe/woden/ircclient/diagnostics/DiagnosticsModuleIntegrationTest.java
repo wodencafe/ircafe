@@ -12,6 +12,11 @@ import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiPort;
+import cafe.woden.ircclient.diagnostics.internal.ApplicationDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrSnapshotSummarizer;
+import cafe.woden.ircclient.diagnostics.internal.RuntimeJfrService;
+import cafe.woden.ircclient.diagnostics.internal.SpringRuntimeEventsService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.modulith.AbstractApplicationModuleIntegrationTest;
 import org.junit.jupiter.api.Test;

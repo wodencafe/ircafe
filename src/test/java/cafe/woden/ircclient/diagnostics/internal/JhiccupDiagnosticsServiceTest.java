@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.internal;
 
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;

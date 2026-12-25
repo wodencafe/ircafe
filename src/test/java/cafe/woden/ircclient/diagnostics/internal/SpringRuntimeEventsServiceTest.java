@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;

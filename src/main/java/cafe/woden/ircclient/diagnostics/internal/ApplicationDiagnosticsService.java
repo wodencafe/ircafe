@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.internal;
 
 import cafe.woden.ircclient.app.api.UiPort;
 import cafe.woden.ircclient.diagnostics.api.ApplicationDiagnosticsPort;

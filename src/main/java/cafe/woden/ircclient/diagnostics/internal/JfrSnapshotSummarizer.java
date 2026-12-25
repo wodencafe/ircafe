@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.internal;
 
 import java.nio.file.Path;
 import java.time.Duration;

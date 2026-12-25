@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.diagnostics;
+package cafe.woden.ircclient.diagnostics.internal;
 
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.config.api.DiagnosticsRuntimeConfigPort;
