@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;

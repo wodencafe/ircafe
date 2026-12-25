@@ -14,7 +14,7 @@ import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.SwingUiPort;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;

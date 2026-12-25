@@ -38,6 +38,7 @@ import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;

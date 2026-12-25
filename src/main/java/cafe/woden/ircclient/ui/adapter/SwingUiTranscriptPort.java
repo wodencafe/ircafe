@@ -1,9 +1,11 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import cafe.woden.ircclient.app.api.MessageTranslation;
 import cafe.woden.ircclient.app.api.PresenceEvent;
 import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.chat.ChatDockManager;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;

@@ -1,7 +1,8 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import cafe.woden.ircclient.app.api.UiMemoServPort;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import java.time.Instant;
 import java.util.Objects;

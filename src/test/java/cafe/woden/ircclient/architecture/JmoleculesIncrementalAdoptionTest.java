@@ -216,8 +216,8 @@ import cafe.woden.ircclient.state.internal.PendingEchoMessageState;
 import cafe.woden.ircclient.state.internal.PendingInviteState;
 import cafe.woden.ircclient.state.internal.RecentStatusModeState;
 import cafe.woden.ircclient.state.internal.WhoisRoutingState;
-import cafe.woden.ircclient.ui.SwingUiEventAdapter;
-import cafe.woden.ircclient.ui.SwingUiPort;
+import cafe.woden.ircclient.ui.adapter.SwingUiEventAdapter;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import java.lang.annotation.Annotation;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.jmolecules.architecture.layered.DomainLayer;
@@ -865,6 +865,7 @@ class JmoleculesIncrementalAdoptionTest {
 
   @Test
   void componentEntryPointsInUiSupportPackagesRemainInterfaceLayerAnnotated() {
+    assertComponentPackageAnnotated("cafe.woden.ircclient.ui.adapter", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.backend", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.coordinator", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.ignore", InterfaceLayer.class);

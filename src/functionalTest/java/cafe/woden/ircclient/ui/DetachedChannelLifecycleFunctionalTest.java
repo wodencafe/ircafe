@@ -40,6 +40,7 @@ import cafe.woden.ircclient.irc.roster.UserhostQueryService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;

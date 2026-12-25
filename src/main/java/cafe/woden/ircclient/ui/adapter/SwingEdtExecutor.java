@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;

@@ -18,6 +18,7 @@ import cafe.woden.ircclient.state.internal.ChannelFlagModeState;
 import cafe.woden.ircclient.state.internal.ModeRoutingState;
 import cafe.woden.ircclient.state.internal.RecentStatusModeState;
 import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;

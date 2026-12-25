@@ -36,18 +36,24 @@ import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
+import cafe.woden.ircclient.ui.chat.ChatDockManager;
+import cafe.woden.ircclient.ui.chat.MentionPatternRegistry;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.message.ReactionChipActionHandler;
+import cafe.woden.ircclient.ui.controls.ConnectButton;
+import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.memoserv.MemoServPanel;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
+import cafe.woden.ircclient.ui.shell.StatusBar;
 import cafe.woden.ircclient.ui.terminal.ConsoleTeeService;
 import cafe.woden.ircclient.ui.terminal.TerminalDockable;
 import cafe.woden.ircclient.util.VirtualThreads;
@@ -167,10 +173,10 @@ class ChatDockableWiringSmokeTest {
       flushEdt();
 
       onEdt(() -> emitMemoServCommand(fixture.chat, command));
-      new SwingUiMemoServPort(new SwingEdtExecutor(), fixture.serverTree, fixture.chat)
+      swingUiPort(fixture)
           .observeMemoServNotice(
               "libera", Instant.EPOCH, "MemoServ", "Memo 1 from alice: secret reply");
-      new SwingUiMemoServPort(new SwingEdtExecutor(), fixture.serverTree, fixture.chat)
+      swingUiPort(fixture)
           .observeMemoServNotice("libera", Instant.EPOCH, "MemoServ", "a secret status line");
       flushEdt();
     } finally {
@@ -591,6 +597,23 @@ class ChatDockableWiringSmokeTest {
   @FunctionalInterface
   private interface ThrowingSupplier<T> {
     T get() throws Exception;
+  }
+
+  private static SwingUiPort swingUiPort(Fixture fixture) {
+    return new SwingUiPort(
+        fixture.serverTree,
+        fixture.chat,
+        fixture.transcripts,
+        mock(MentionPatternRegistry.class),
+        new NotificationStore(),
+        mock(UserListDockable.class),
+        mock(StatusBar.class),
+        mock(ConnectButton.class),
+        mock(DisconnectButton.class),
+        new TargetActivationBus(),
+        new OutboundLineBus(),
+        mock(ChatDockManager.class),
+        new ActiveInputRouter());
   }
 
   record Fixture(

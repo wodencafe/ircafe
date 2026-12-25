@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import cafe.woden.ircclient.app.api.UiChannelListPort;
 import cafe.woden.ircclient.app.api.UiEventPort;
@@ -7,6 +7,8 @@ import cafe.woden.ircclient.app.api.UiPromptPort;
 import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.app.api.UiViewStatePort;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
+import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;

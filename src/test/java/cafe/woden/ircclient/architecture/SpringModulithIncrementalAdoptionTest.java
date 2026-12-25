@@ -223,8 +223,8 @@ import cafe.woden.ircclient.state.api.WhoisRoutingPort;
 import cafe.woden.ircclient.state.internal.AwayStatusStore;
 import cafe.woden.ircclient.state.internal.ModeRoutingState;
 import cafe.woden.ircclient.state.internal.PendingInviteState;
-import cafe.woden.ircclient.ui.SwingUiEventAdapter;
-import cafe.woden.ircclient.ui.SwingUiPort;
+import cafe.woden.ircclient.ui.adapter.SwingUiEventAdapter;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryTranscriptPortAdapter;
@@ -545,7 +545,7 @@ class SpringModulithIncrementalAdoptionTest {
             .getPackage()
             .getAnnotation(org.springframework.modulith.ApplicationModule.class);
     org.springframework.modulith.ApplicationModule uiModuleAnnotation =
-        SwingUiPort.class
+        Class.forName("cafe.woden.ircclient.ui.package-info")
             .getPackage()
             .getAnnotation(org.springframework.modulith.ApplicationModule.class);
 

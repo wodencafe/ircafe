@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

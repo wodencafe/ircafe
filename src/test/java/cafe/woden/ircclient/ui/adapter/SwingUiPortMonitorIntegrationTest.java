@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.adapter;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doAnswer;
@@ -6,6 +6,8 @@ import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
+import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
