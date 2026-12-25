@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import cafe.woden.ircclient.ui.SingleLineEmojiTextPane;
+import cafe.woden.ircclient.ui.text.SingleLineEmojiTextPane;
 import java.awt.Color;
 import javax.swing.JPanel;
 import javax.swing.JTextField;

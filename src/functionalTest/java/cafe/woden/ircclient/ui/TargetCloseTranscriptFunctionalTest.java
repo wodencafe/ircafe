@@ -31,6 +31,7 @@ import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.render.ChatRichTextRenderer;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.runtime.ChatTimestampFormatter;
+import cafe.woden.ircclient.ui.text.WrapTextPane;
 import io.reactivex.rxjava3.core.Completable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.ScheduledExecutorService;

@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.chat.fold;
 
-import cafe.woden.ircclient.ui.DocumentComponentProvider;
+import cafe.woden.ircclient.ui.text.DocumentComponentProvider;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import cafe.woden.ircclient.ui.util.UiFontKeys;
 import java.awt.FlowLayout;

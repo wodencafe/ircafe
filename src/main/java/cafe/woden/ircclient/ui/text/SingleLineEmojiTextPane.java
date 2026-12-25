@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.text;
 
 import java.awt.Dimension;
 import java.awt.Graphics;

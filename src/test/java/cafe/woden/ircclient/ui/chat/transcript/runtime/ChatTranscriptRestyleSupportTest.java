@@ -9,12 +9,12 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
-import cafe.woden.ircclient.ui.DocumentComponentFactory;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.fold.SpoilerMessageComponent;
 import cafe.woden.ircclient.ui.chat.render.IrcFormatting;
 import cafe.woden.ircclient.ui.chat.transcript.style.ChatTranscriptColorSupport;
+import cafe.woden.ircclient.ui.text.DocumentComponentFactory;
 import java.awt.Color;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;

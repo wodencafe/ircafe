@@ -6,11 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.testutil.SwingComponentSnapshotSupport;
-import cafe.woden.ircclient.ui.WrapTextPane;
 import cafe.woden.ircclient.ui.chat.render.ChatRichTextRenderer;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.line.ChatTranscriptDeliveryIndicatorSupport;
 import cafe.woden.ircclient.ui.chat.transcript.line.OutgoingSendIndicator;
+import cafe.woden.ircclient.ui.text.WrapTextPane;
 import java.awt.Component;
 import java.awt.geom.Rectangle2D;
 import java.util.Map;

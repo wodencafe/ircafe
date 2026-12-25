@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.text;
 
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import java.awt.Color;
