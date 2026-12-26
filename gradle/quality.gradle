@@ -4,7 +4,7 @@ def javaRelease = project.ext.javaRelease
 
 def errorPronePatchChecks =
     (findProperty('errorPronePatchChecks')
-            ?: 'CheckReturnValue,ReturnValueIgnored,SelfAssignment,MisleadingEscapedSpace,DuplicateBranches,UnnecessaryParentheses,DeprecatedVariable,UnusedVariable')
+        ?: 'CheckReturnValue,ReturnValueIgnored,SelfAssignment,MisleadingEscapedSpace,DuplicateBranches,UnnecessaryParentheses,DeprecatedVariable,UnusedVariable')
         .toString()
 
 def javaFormattingTargets = [
