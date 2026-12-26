@@ -1,32 +1,28 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.chat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
-import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
-import cafe.woden.ircclient.app.commands.BackendNamedCommandCatalog;
-import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
-import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
-import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
-import cafe.woden.ircclient.config.api.InstalledPluginsPort;
+import cafe.woden.ircclient.config.IrcProperties;
+import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
+import cafe.woden.ircclient.config.RuntimeConfigStoreTestFixtures;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigDiagnosticsAdapter;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigMonitorRosterAdapter;
+import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.dcc.internal.DccTransferStore;
+import cafe.woden.ircclient.diagnostics.internal.ApplicationDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.internal.SpringRuntimeEventsService;
 import cafe.woden.ircclient.ignore.internal.IgnoreListService;
 import cafe.woden.ircclient.ignore.internal.IgnoreStatusService;
 import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
-import cafe.woden.ircclient.irc.adapter.IrcMediatorInteractionPortAdapter;
-import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
 import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.roster.UserListStore;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
-import cafe.woden.ircclient.logging.internal.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.monitor.internal.MonitorListService;
@@ -34,6 +30,7 @@ import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
+import cafe.woden.ircclient.testutil.FunctionalTestWiringSupport;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
@@ -42,6 +39,7 @@ import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.input.CommandHistoryStore;
+import cafe.woden.ircclient.ui.monitor.MonitorPanel;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
@@ -54,65 +52,91 @@ import io.reactivex.rxjava3.core.Flowable;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
-import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JTable;
 import javax.swing.SwingUtilities;
-import javax.swing.text.DefaultStyledDocument;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-class ChatDockableIgnoresMockVerifyTest {
+class ChatDockableMonitorFunctionalTest {
+
+  @TempDir Path tempDir;
 
   @Test
-  void openIgnoreListsButtonLaunchesDialogForActiveIgnoresServer() throws Exception {
+  void monitorPanelReflectsRosterUpdatesAndOnlineState() throws Exception {
     Fixture fixture = createFixture();
     try {
-      TargetRef channelTarget = new TargetRef("libera", "#ircafe");
-      when(fixture.transcripts.document(channelTarget)).thenReturn(new DefaultStyledDocument());
-      when(fixture.transcripts.readMarkerJumpOffset(channelTarget)).thenReturn(-1);
-
-      onEdt(() -> fixture.chat.setActiveTarget(TargetRef.ignores("libera")));
+      fixture.monitorListService.addNicks("libera", List.of("alice", "bob"));
+      onEdt(() -> fixture.chat.setActiveTarget(TargetRef.monitorGroup("libera")));
       flushEdt();
-      assertEquals("Ignores", onEdtCall(fixture.chat::getTabText));
 
-      JButton open = onEdtCall(() -> findButtonByText(fixture.chat, "Open Ignore Lists..."));
-      assertNotNull(open);
-      onEdt(open::doClick);
+      onEdt(
+          () -> {
+            assertEquals("Monitor", fixture.chat.getTabText());
+            assertEquals("Monitor - libera", fixture.monitorTitle.getText());
+            assertEquals(2, fixture.monitorTable.getRowCount());
+            assertEquals("Unknown", statusForNick(fixture.monitorTable, "alice"));
+            assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
+          });
 
-      verify(fixture.ignoreListDialog).open(any(), eq("libera"));
-      verifyNoMoreInteractions(fixture.ignoreListDialog);
+      Thread updater =
+          new Thread(
+              () -> fixture.monitorListService.addNicks("libera", List.of("carol")),
+              "monitor-list-updater");
+      updater.start();
+      updater.join();
+      flushEdt();
+
+      onEdt(
+          () -> {
+            assertEquals(3, fixture.monitorTable.getRowCount());
+            assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
+          });
+
+      onEdt(() -> fixture.chat.setPrivateMessageOnlineState("libera", "alice", true));
+      flushEdt();
+
+      onEdt(
+          () -> {
+            assertEquals("Online", statusForNick(fixture.monitorTable, "alice"));
+            assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
+            assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
+          });
     } finally {
-      fixture.shutdown();
+      onEdt(fixture.chat::shutdown);
+      flushEdt();
     }
   }
 
-  private static Fixture createFixture() throws Exception {
+  private Fixture createFixture() throws Exception {
+    RuntimeConfigStore runtimeConfig =
+        RuntimeConfigStoreTestFixtures.storeWithServers(
+            tempDir.resolve("ircafe.yml"), server("libera"));
+    MonitorListService monitorListService =
+        new MonitorListService(new RuntimeConfigMonitorRosterAdapter(runtimeConfig));
+
     ChatTranscriptStore transcripts = mock(ChatTranscriptStore.class);
     ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
     when(serverTree.managedChannelsChangedByServer()).thenReturn(Flowable.never());
     when(serverTree.openChannelsForServer(anyString())).thenReturn(List.of());
     when(serverTree.managedChannelsForServer(anyString())).thenReturn(List.of());
-    when(serverTree.channelSortModeForServer(anyString()))
-        .thenReturn(ServerTreeDockable.ChannelSortMode.CUSTOM);
-
     NotificationStore notificationStore = new NotificationStore();
     TargetActivationBus activationBus = new TargetActivationBus();
     OutboundLineBus outboundBus = new OutboundLineBus();
     IrcClientService irc = mock(IrcClientService.class);
-    ModeRoutingPort modeRoutingState = mock(ModeRoutingPort.class);
-    ServerIsupportStatePort serverIsupportState = mock(ServerIsupportStatePort.class);
     BackendUiProfileProvider backendUiProfileProvider = mock(BackendUiProfileProvider.class);
     MessageActionCapabilityPolicy messageActionCapabilityPolicy =
         mock(MessageActionCapabilityPolicy.class);
+    ModeRoutingPort modeRoutingState = mock(ModeRoutingPort.class);
+    ServerIsupportStatePort serverIsupportState =
+        FunctionalTestWiringSupport.fallbackIsupportState();
     ActiveInputRouter activeInputRouter = new ActiveInputRouter();
     IgnoreListService ignoreListService = mock(IgnoreListService.class);
     IgnoreStatusService ignoreStatusService = mock(IgnoreStatusService.class);
     IgnoreListDialog ignoreListDialog = mock(IgnoreListDialog.class);
-    MonitorListService monitorListService = mock(MonitorListService.class);
-    when(monitorListService.changes()).thenReturn(Flowable.never());
-    when(monitorListService.listNicks(anyString())).thenReturn(List.of());
     UserListStore userListStore = mock(UserListStore.class);
-    when(userListStore.get(anyString(), anyString())).thenReturn(List.of());
     UserListDockable usersDock = mock(UserListDockable.class);
     NickContextMenuFactory nickContextMenuFactory = new NickContextMenuFactory();
     ServerProxyResolver proxyResolver = mock(ServerProxyResolver.class);
@@ -123,27 +147,27 @@ class ChatDockableIgnoresMockVerifyTest {
     when(interceptorStore.changes()).thenReturn(Flowable.never());
     DccTransferStore dccTransferStore = new DccTransferStore();
     TerminalDockable terminalDockable = new TerminalDockable(mock(ConsoleTeeService.class));
+    ApplicationDiagnosticsService applicationDiagnosticsService =
+        mock(ApplicationDiagnosticsService.class);
+    JfrRuntimeEventsService jfrRuntimeEventsService =
+        new JfrRuntimeEventsService(new RuntimeConfigDiagnosticsAdapter(runtimeConfig));
+    SpringRuntimeEventsService springRuntimeEventsService = new SpringRuntimeEventsService();
     UiSettingsBus settingsBus = mock(UiSettingsBus.class);
     when(settingsBus.get()).thenReturn(null);
     SpellcheckSettingsBus spellcheckSettingsBus = mock(SpellcheckSettingsBus.class);
     CommandHistoryStore commandHistoryStore = mock(CommandHistoryStore.class);
-    InstalledPluginsPort installedPluginsPort = new InstalledPluginsPort() {};
-    SlashCommandPresentationCatalog slashCommandPresentationCatalog =
-        new SlashCommandPresentationCatalog(List.of(), BackendNamedCommandCatalog.empty());
 
-    AtomicReference<ChatDockable> holder = new AtomicReference<>();
+    Holder holder = new Holder();
     onEdt(
         () ->
-            holder.set(
-                new ChatDockable(
+            holder.chat =
+                FunctionalTestWiringSupport.newChatDockable(
                     transcripts,
                     serverTree,
                     notificationStore,
                     activationBus,
                     outboundBus,
-                    new IrcMediatorInteractionPortAdapter(irc),
-                    new IrcTypingPortAdapter(irc),
-                    mock(Ircv3ReadMarkerFeatureSupport.class),
+                    irc,
                     modeRoutingState,
                     serverIsupportState,
                     backendUiProfileProvider,
@@ -158,41 +182,69 @@ class ChatDockableIgnoresMockVerifyTest {
                     nickContextMenuFactory,
                     proxyResolver,
                     chatHistoryService,
-                    mock(MessageTranslationDispatcher.class),
-                    mock(MessageTranslationSettingsBus.class),
-                    null,
                     channelMetadataStore,
                     chatLogViewerService,
-                    new NoOpChatRedactionAuditService(),
                     interceptorStore,
                     dccTransferStore,
                     terminalDockable,
-                    null,
-                    null,
-                    null,
-                    installedPluginsPort,
-                    slashCommandPresentationCatalog,
+                    applicationDiagnosticsService,
+                    jfrRuntimeEventsService,
+                    springRuntimeEventsService,
                     settingsBus,
                     spellcheckSettingsBus,
                     commandHistoryStore,
-                    VirtualThreads.newSingleThreadExecutor("test-chat-dockable-ignores-log-viewer"),
-                    VirtualThreads.newSingleThreadExecutor(
-                        "test-chat-dockable-ignores-interceptor"))));
+                    VirtualThreads.newSingleThreadExecutor("test-chat-monitor-log-viewer"),
+                    VirtualThreads.newSingleThreadExecutor("test-chat-monitor-interceptor")));
 
-    return new Fixture(holder.get(), transcripts, ignoreListDialog);
+    ChatDockable chat = holder.chat;
+    MonitorPanel monitorPanel = findFirst(chat, MonitorPanel.class);
+    assertNotNull(monitorPanel);
+    JLabel title = findByName(monitorPanel, JLabel.class, "monitor.title");
+    JTable table = findByName(monitorPanel, JTable.class, "monitor.table");
+    assertNotNull(title);
+    assertNotNull(table);
+    return new Fixture(chat, monitorListService, title, table);
   }
 
-  private static JButton findButtonByText(Component root, String text) {
-    if (root == null || text == null) return null;
-    if (root instanceof JButton button && text.equals(button.getText())) {
-      return button;
+  private static String statusForNick(JTable table, String nick) {
+    String needle = (nick == null) ? "" : nick.trim();
+    if (needle.isEmpty()) return "";
+    int rows = table.getRowCount();
+    for (int row = 0; row < rows; row++) {
+      Object nickCell = table.getValueAt(row, 1);
+      if (needle.equalsIgnoreCase(String.valueOf(nickCell))) {
+        return String.valueOf(table.getValueAt(row, 0));
+      }
     }
+    return "";
+  }
+
+  private static <T extends Component> T findFirst(Component root, Class<T> type) {
+    if (root == null || type == null) return null;
+    if (type.isInstance(root)) return type.cast(root);
     if (!(root instanceof Container container)) return null;
     for (Component child : container.getComponents()) {
-      JButton found = findButtonByText(child, text);
+      T found = findFirst(child, type);
       if (found != null) return found;
     }
     return null;
+  }
+
+  private static <T extends Component> T findByName(Component root, Class<T> type, String name) {
+    if (root == null || type == null || name == null) return null;
+    if (type.isInstance(root) && name.equals(root.getName())) {
+      return type.cast(root);
+    }
+    if (!(root instanceof Container container)) return null;
+    for (Component child : container.getComponents()) {
+      T found = findByName(child, type, name);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
+  private static IrcProperties.Server server(String id) {
+    return IrcPropertiesTestFixtures.server(id);
   }
 
   private static void onEdt(ThrowingRunnable runnable)
@@ -215,27 +267,6 @@ class ChatDockableIgnoresMockVerifyTest {
         });
   }
 
-  private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
-      throws InvocationTargetException, InterruptedException {
-    if (SwingUtilities.isEventDispatchThread()) {
-      try {
-        return supplier.get();
-      } catch (Exception e) {
-        throw new RuntimeException(e);
-      }
-    }
-    AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
-    return out.get();
-  }
-
   private static void flushEdt() throws InvocationTargetException, InterruptedException {
     if (SwingUtilities.isEventDispatchThread()) return;
     SwingUtilities.invokeAndWait(() -> {});
@@ -246,16 +277,13 @@ class ChatDockableIgnoresMockVerifyTest {
     void run() throws Exception;
   }
 
-  @FunctionalInterface
-  private interface ThrowingSupplier<T> {
-    T get() throws Exception;
+  private static final class Holder {
+    private ChatDockable chat;
   }
 
   private record Fixture(
-      ChatDockable chat, ChatTranscriptStore transcripts, IgnoreListDialog ignoreListDialog) {
-    void shutdown() throws Exception {
-      onEdt(chat::shutdown);
-      flushEdt();
-    }
-  }
+      ChatDockable chat,
+      MonitorListService monitorListService,
+      JLabel monitorTitle,
+      JTable monitorTable) {}
 }

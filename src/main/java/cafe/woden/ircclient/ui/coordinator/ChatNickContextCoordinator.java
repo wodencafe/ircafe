@@ -6,7 +6,7 @@ import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.irc.roster.UserListPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import java.awt.Component;

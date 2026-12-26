@@ -2,8 +2,8 @@ package cafe.woden.ircclient.ui.adapter;
 
 import cafe.woden.ircclient.app.api.UiChannelListPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import java.util.ArrayList;
 import java.util.HashMap;

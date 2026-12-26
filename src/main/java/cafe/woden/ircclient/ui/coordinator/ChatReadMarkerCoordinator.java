@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import java.time.Instant;
 import java.util.LinkedHashMap;

@@ -1,10 +1,9 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.chat;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.mockito.Mockito.mock;
 
-import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.settings.theme.ThemeManager;
 import java.awt.Component;

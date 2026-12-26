@@ -47,6 +47,7 @@ import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.chat.ChatDockManager;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.chat.MentionPatternRegistry;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
@@ -77,6 +78,7 @@ import javax.swing.JTable;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class ChannelListLoggingDecoratorFunctionalTest {
 
@@ -354,7 +356,7 @@ class ChannelListLoggingDecoratorFunctionalTest {
     void shutdown() throws Exception {
       onEdt(
           () -> {
-            chat.shutdown();
+            ReflectionTestUtils.invokeMethod(chat, "shutdown");
             serverTree.shutdown();
           });
       flushEdt();

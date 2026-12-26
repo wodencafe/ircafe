@@ -6,11 +6,11 @@ import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
-import cafe.woden.ircclient.ui.ChatDockable;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.chat.ChatDockManager;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.chat.MentionPatternRegistry;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.controls.ConnectButton;

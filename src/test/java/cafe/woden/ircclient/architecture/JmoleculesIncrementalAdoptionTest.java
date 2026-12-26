@@ -572,7 +572,7 @@ class JmoleculesIncrementalAdoptionTest {
 
     assertAnnotated(SwingUiEventAdapter.class, InterfaceLayer.class);
     assertAnnotated(SwingUiPort.class, InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.ChatDockable", InterfaceLayer.class);
+    assertAnnotatedByName("cafe.woden.ircclient.ui.chat.ChatDockable", InterfaceLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.ui.input.CommandHistoryStore", InterfaceLayer.class);
     assertAnnotatedByName(
