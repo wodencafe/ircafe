@@ -32,6 +32,7 @@ import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.settings.theme.ChatThemeSettingsBus;
 import cafe.woden.ircclient.ui.shell.StatusBar;
+import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import java.lang.reflect.InvocationTargetException;
 import java.time.Instant;
 import javax.swing.SwingUtilities;

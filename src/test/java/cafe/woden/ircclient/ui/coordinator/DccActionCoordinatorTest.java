@@ -8,7 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.NickContextMenuFactory;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;

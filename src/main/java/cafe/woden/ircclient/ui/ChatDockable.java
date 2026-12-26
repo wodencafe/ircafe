@@ -80,6 +80,8 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.terminal.TerminalDockable;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
+import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.ui.util.ChatRedactedMessageRevealSupport;
 import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator;
 import cafe.woden.ircclient.ui.util.UiColorKeys;

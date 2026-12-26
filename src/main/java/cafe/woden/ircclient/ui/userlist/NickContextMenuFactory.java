@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.userlist;
 
 import cafe.woden.ircclient.app.api.UserActionRequest;
 import cafe.woden.ircclient.model.TargetRef;

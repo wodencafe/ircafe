@@ -22,6 +22,7 @@ import cafe.woden.ircclient.ui.settings.theme.ThemeManager;
 import cafe.woden.ircclient.ui.settings.theme.ThemeSelectionDialog;
 import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
 import cafe.woden.ircclient.ui.shell.AppMenuBar;
+import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Window;

@@ -575,8 +575,10 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotatedByName("cafe.woden.ircclient.ui.ChatDockable", InterfaceLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.ui.input.CommandHistoryStore", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.NickContextMenuFactory", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.UserListDockable", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.userlist.NickContextMenuFactory", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.userlist.UserListDockable", InterfaceLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.ui.servertree.ServerTreeDockable", InterfaceLayer.class);
     assertAnnotatedByName(

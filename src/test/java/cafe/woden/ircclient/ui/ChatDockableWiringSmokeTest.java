@@ -57,6 +57,8 @@ import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.shell.StatusBar;
 import cafe.woden.ircclient.ui.terminal.ConsoleTeeService;
 import cafe.woden.ircclient.ui.terminal.TerminalDockable;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
+import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.util.VirtualThreads;
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;

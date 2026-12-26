@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.userlist;
 
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.UserActionRequest;
@@ -16,11 +16,6 @@ import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
-import cafe.woden.ircclient.ui.userlist.UserListIgnorePromptHandler;
-import cafe.woden.ircclient.ui.userlist.UserListNickCellRenderer;
-import cafe.woden.ircclient.ui.userlist.UserListNickListView;
-import cafe.woden.ircclient.ui.userlist.UserListNickTooltipBuilder;
-import cafe.woden.ircclient.ui.userlist.UserListTypingIndicators;
 import cafe.woden.ircclient.ui.util.CloseableScope;
 import cafe.woden.ircclient.ui.util.ListContextMenuDecorator;
 import cafe.woden.ircclient.ui.util.SwingEdt;

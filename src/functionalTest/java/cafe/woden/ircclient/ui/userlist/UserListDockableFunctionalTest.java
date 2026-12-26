@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.userlist;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -15,8 +15,6 @@ import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.chat.NickColorSettingsBus;
 import cafe.woden.ircclient.ui.localization.UiMessages;
-import cafe.woden.ircclient.ui.userlist.UserListIgnorePromptHandler;
-import cafe.woden.ircclient.ui.userlist.UserListNickTooltipBuilder;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
