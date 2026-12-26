@@ -1,0 +1,40 @@
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Give a bad release time to be noticed. Security updates ignore the cooldown.
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    # Minor and patch updates share PRs; each major update gets its own.
+    groups:
+      spring:
+        patterns:
+          - "org.springframework*"
+        update-types: [minor, patch]
+      minor-and-patch:
+        patterns: ["*"]
+        exclude-patterns:
+          - "org.springframework*"
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      github-actions:
+        patterns: ["*"]
