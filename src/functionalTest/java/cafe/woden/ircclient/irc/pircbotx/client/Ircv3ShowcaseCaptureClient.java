@@ -8,6 +8,7 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.imageio.ImageIO;
 import javax.swing.JRootPane;
@@ -18,7 +19,10 @@ public final class Ircv3ShowcaseCaptureClient {
   private Ircv3ShowcaseCaptureClient() {}
 
   public static void main(String[] args) throws Exception {
-    Path runDir = Path.of(System.getProperty("ircafe.runtime-config")).toAbsolutePath().getParent();
+    Path runDir =
+        Objects.requireNonNull(
+            Path.of(System.getProperty("ircafe.runtime-config")).toAbsolutePath().getParent(),
+            "ircafe.runtime-config must name a file inside a directory");
     try {
       IrcSwingApp.main(args);
       long deadline = System.nanoTime() + Duration.ofSeconds(150).toNanos();
