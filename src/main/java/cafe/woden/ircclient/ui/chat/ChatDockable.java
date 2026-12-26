@@ -9,9 +9,6 @@ import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
 import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
-import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
-import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.dcc.api.DccTransferQueryPort;
@@ -45,7 +42,6 @@ import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
-import cafe.woden.ircclient.ui.chat.transcript.message.MessageTranslationSource;
 import cafe.woden.ircclient.ui.chat.view.ChatViewPanel;
 import cafe.woden.ircclient.ui.coordinator.ChatActiveTargetCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatBanListCoordinator;
@@ -59,6 +55,7 @@ import cafe.woden.ircclient.ui.coordinator.ChatReadMarkerCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTargetViewRouter;
 import cafe.woden.ircclient.ui.coordinator.ChatTopicCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTranscriptInteractionCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatTranslationCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTypingCoordinator;
 import cafe.woden.ircclient.ui.coordinator.DccActionCoordinator;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
@@ -68,7 +65,6 @@ import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.ignore.IgnoresPanel;
 import cafe.woden.ircclient.ui.input.CommandHistoryStore;
 import cafe.woden.ircclient.ui.input.MessageInputPanel;
-import cafe.woden.ircclient.ui.input.OutboundMessageTranslationDialog;
 import cafe.woden.ircclient.ui.interceptors.InterceptorPanel;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.logviewer.LogViewerPanel;
@@ -82,7 +78,6 @@ import cafe.woden.ircclient.ui.terminal.TerminalDockable;
 import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.ui.util.ChatRedactedMessageRevealSupport;
-import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.github.andrewauclair.moderndocking.app.Docking;
@@ -102,7 +97,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
@@ -152,11 +146,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatTranscriptStore transcripts;
   private final ServerTreeDockable serverTree;
   private final InstalledPluginsPort installedPluginsPort;
-  private final MessageTranslationRequestPort messageTranslationDispatcher;
-  private final MessageTranslationSettingsPort translationSettingsBus;
-  private final DraftTranslationPort outboundMessageTranslationService;
-  private final Consumer<IrcProperties.Client.Translation> translationSettingsListener =
-      settings -> refreshOutboundTranslationButtonLater();
 
   private final ActiveInputRouter activeInputRouter;
 
@@ -214,6 +203,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatDockTitleCoordinator dockTitleCoordinator;
   private final ChatTranscriptInteractionCoordinator transcriptInteractionCoordinator;
   private final DccActionCoordinator dccActionCoordinator;
+  private final ChatTranslationCoordinator translationCoordinator;
   private final ChatRedactionAuditService redactionAuditService;
 
   private TargetRef activeTarget;
@@ -293,9 +283,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         java.util.Objects.requireNonNull(installedPluginsPort, "installedPluginsPort");
     this.redactionAuditService =
         java.util.Objects.requireNonNull(redactionAuditService, "redactionAuditService");
-    this.messageTranslationDispatcher = messageTranslationDispatcher;
-    this.translationSettingsBus = translationSettingsBus;
-    this.outboundMessageTranslationService = outboundMessageTranslationService;
 
     this.activeInputRouter = activeInputRouter;
     this.proxyResolver = proxyResolver;
@@ -379,8 +366,24 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         capabilityPolicy,
         sid -> irc.currentNick(sid).orElse(""));
     configureTranscriptContextMenuActions(transcripts, chatHistoryService);
-    configureTranscriptTranslationContextMenuActions();
-    configureOutboundInputTranslation();
+    this.translationCoordinator =
+        new ChatTranslationCoordinator(
+            "main chat",
+            this,
+            () -> activeTarget,
+            transcripts::translationSourceById,
+            inputPanel,
+            target -> {},
+            messageTranslationDispatcher,
+            translationSettingsBus,
+            outboundMessageTranslationService,
+            this.installedPluginsPort);
+    setTranscriptTranslationContextMenuActions(
+        translationCoordinator::messageActionVisible,
+        translationCoordinator::messageActionEnabled,
+        translationCoordinator::languageChoices,
+        translationCoordinator::requestMessageTranslation);
+    translationCoordinator.bind();
     configureInputActivation(activationBus);
     InputCoordinatorBundle inputBundle =
         createInputCoordinatorBundle(
@@ -407,7 +410,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     // Document setup queues scroll callbacks on the EDT, which may run while Spring is still
     // constructing this bean. Initialize their read-marker coordinator before publishing the view.
     setDocument(new DefaultStyledDocument());
-    refreshOutboundTranslationButtonVisibility();
+    translationCoordinator.refreshDraftActionVisibility();
     updateDockTitle();
     applyMainDockVisualIdentity();
 
@@ -937,7 +940,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         () -> activeTarget,
         target -> {
           activeTarget = target;
-          refreshOutboundTranslationButtonVisibility();
+          translationCoordinator.refreshDraftActionVisibility();
         },
         inputPanel,
         backendUiProfileProvider::profileForServer,
@@ -1201,149 +1204,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
           } catch (Exception ignored) {
           }
         });
-  }
-
-  private void configureTranscriptTranslationContextMenuActions() {
-    setTranscriptTranslationContextMenuActions(
-        this::translateContextActionVisible,
-        this::translateContextActionEnabled,
-        this::translationLanguageChoices,
-        this::onTranslateMessageRequested);
-  }
-
-  private List<ChatTranscriptContextMenuDecorator.TranslationLanguageChoice>
-      translationLanguageChoices() {
-    return outboundTranslationTargetLanguages().stream()
-        .map(
-            language ->
-                new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
-                    language.code(), language.label() + " (" + language.code() + ")"))
-        .toList();
-  }
-
-  private void configureOutboundInputTranslation() {
-    inputPanel.setOnOutboundTranslationRequested(this::onOutboundTranslationRequested);
-    if (translationSettingsBus != null) {
-      translationSettingsBus.addListener(translationSettingsListener);
-    }
-    refreshOutboundTranslationButtonVisibility();
-  }
-
-  private void refreshOutboundTranslationButtonLater() {
-    SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);
-  }
-
-  private void refreshOutboundTranslationButtonVisibility() {
-    if (inputPanel == null) {
-      return;
-    }
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    boolean visible =
-        settings != null && settings.enabled() && outboundMessageTranslationService != null;
-    inputPanel.setOutboundTranslationActionVisible(visible);
-  }
-
-  private void onOutboundTranslationRequested() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    if (settings == null || !settings.enabled() || outboundMessageTranslationService == null) {
-      refreshOutboundTranslationButtonVisibility();
-      return;
-    }
-    TargetRef target = activeTarget;
-    if (target == null || target.isUiOnly()) {
-      JOptionPane.showMessageDialog(
-          this,
-          message("chatDock.outboundTranslation.noTarget.message"),
-          message("chatDock.outboundTranslation.title"),
-          JOptionPane.WARNING_MESSAGE);
-      return;
-    }
-    String draft = inputPanel.getDraftText();
-    if (Objects.toString(draft, "").isBlank()) {
-      JOptionPane.showMessageDialog(
-          this,
-          message("chatDock.outboundTranslation.emptyDraft.message"),
-          message("chatDock.outboundTranslation.title"),
-          JOptionPane.INFORMATION_MESSAGE);
-      return;
-    }
-
-    OutboundMessageTranslationDialog.showDialog(
-        this,
-        draft,
-        outboundTranslationTargetLanguages(),
-        settings.targetLanguage(),
-        language -> outboundMessageTranslationService.translateDraft(target, draft, language),
-        translated -> {
-          inputPanel.setDraftText(translated);
-          inputPanel.focusInput();
-        });
-  }
-
-  private List<MessageTranslationLanguage> outboundTranslationTargetLanguages() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    return MessageTranslationLanguageCatalogSupport.availableTargets(
-        settings, installedPluginsPort);
-  }
-
-  @Override
-  protected boolean translateContextActionVisible() {
-    return activeTarget != null && !activeTarget.isUiOnly();
-  }
-
-  protected boolean translateContextActionEnabled() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    return settings != null
-        && settings.enabled()
-        && messageTranslationDispatcher != null
-        && activeTarget != null
-        && !activeTarget.isUiOnly();
-  }
-
-  @Override
-  protected void onTranslateMessageRequested(String messageId, String targetLanguage) {
-    if (messageTranslationDispatcher == null) {
-      log.warn("[translation] manual request ignored because dispatcher is unavailable");
-      return;
-    }
-    TargetRef target = activeTarget;
-    if (target == null || target.isUiOnly()) {
-      log.warn("[translation] manual request ignored because active target is unavailable");
-      return;
-    }
-    String msgId = Objects.toString(messageId, "").trim();
-    String language = Objects.toString(targetLanguage, "").trim();
-    if (msgId.isBlank() || language.isBlank()) {
-      log.warn("[translation] manual request ignored because msgid or target language is blank");
-      return;
-    }
-
-    MessageTranslationSource source = transcripts.translationSourceById(target, msgId);
-    if (source == null || Objects.toString(source.text(), "").isBlank()) {
-      log.warn(
-          "[translation] manual request ignored because transcript source is missing target={} msgid={}",
-          target,
-          msgId);
-      return;
-    }
-    java.time.Instant at =
-        source.epochMs() == null || source.epochMs() <= 0
-            ? java.time.Instant.now()
-            : java.time.Instant.ofEpochMilli(source.epochMs());
-    boolean scheduled =
-        messageTranslationDispatcher.requestManualMessageTranslation(
-            target, at, source.fromNick(), msgId, source.text(), language);
-    if (!scheduled) {
-      log.warn(
-          "[translation] manual request was not scheduled target={} msgid={} targetLanguage={}",
-          target,
-          msgId,
-          language);
-    }
   }
 
   private void configureInputActivation(TargetActivationBus activationBus) {
@@ -1778,9 +1638,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     } catch (Exception ignored) {
     }
     try {
-      if (translationSettingsBus != null) {
-        translationSettingsBus.removeListener(translationSettingsListener);
-      }
+      translationCoordinator.close();
     } catch (Exception ignored) {
     }
     try {
