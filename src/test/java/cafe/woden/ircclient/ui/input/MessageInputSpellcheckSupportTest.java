@@ -159,11 +159,13 @@ class MessageInputSpellcheckSupportTest {
 
   @Test
   void asyncTabSuggestionsIncludeForensicPrefixCompletions() throws Exception {
+    // Load the shared dictionary here so a busy machine doesn't use up the wait below.
+    invokePrefixCandidatesFromLexicon("forensi", "en-US");
     MessageInputSpellcheckSupport support =
         new MessageInputSpellcheckSupport(new JTextField(), SpellcheckSettings.defaults());
     try {
-      // Loads the dictionary on first use, which can take over 10 seconds on a busy machine.
-      List<String> suggestions = support.suggestWordsAsync("forensi", 8).get(30, TimeUnit.SECONDS);
+      // Only stops a hung test: the first spelling check is still slow on a busy machine.
+      List<String> suggestions = support.suggestWordsAsync("forensi", 8).get(2, TimeUnit.MINUTES);
 
       assertTrue(suggestions.contains("forensic"));
       assertTrue(suggestions.contains("forensics"));
