@@ -3,6 +3,7 @@ springBootPlugin = "4.0.1"
 springDependencyManagementPlugin = "1.1.7"
 jpackagePlugin = "1.7.6"
 spotlessPlugin = "8.2.1"
+groovyfmt = "0.32.1"
 dependencyCheckPlugin = "12.2.0"
 cyclonedxPlugin = "3.2.0"
 dependencyAnalysisPlugin = "3.5.1"
@@ -112,6 +113,7 @@ springBoot = { id = "org.springframework.boot", version.ref = "springBootPlugin"
 springDependencyManagement = { id = "io.spring.dependency-management", version.ref = "springDependencyManagementPlugin" }
 jpackage = { id = "org.panteleyev.jpackageplugin", version.ref = "jpackagePlugin" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotlessPlugin" }
+groovyfmt = { id = "io.github.costajohnt.groovyfmt", version.ref = "groovyfmt" }
 dependencyCheck = { id = "org.owasp.dependencycheck", version.ref = "dependencyCheckPlugin" }
 cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedxPlugin" }
 dependencyAnalysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependencyAnalysisPlugin" }

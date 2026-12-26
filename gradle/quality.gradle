@@ -41,6 +41,15 @@ spotless {
     }
 }
 
+// Runs as part of `check`, not `lint`: the PR autofix workflow runs `lint` with a write token, and CI
+// has its own groovyfmt job.
+['groovyfmtCheck', 'groovyfmtLint'].each { taskName ->
+    tasks.named(taskName) {
+        // Fail on files groovyfmt cannot parse instead of skipping them.
+        args.add('--strict')
+    }
+}
+
 checkstyle {
     toolVersion = providers.gradleProperty("checkstyleVersion").getOrElse(catalogVersion("checkstyle"))
 }

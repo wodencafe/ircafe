@@ -669,6 +669,13 @@ Auto-fix workflow (Error Prone auto-corrects first, then Spotless formatting):
 ./gradlew spotlessApply -PerrorPronePatchChecks=CheckReturnValue,ReturnValueIgnored
 ```
 
+Gradle build scripts are formatted and linted with [groovyfmt](https://github.com/costajohnt/groovyfmt). CI blocks on both checks, and they also run as part of `./gradlew check`:
+
+```bash
+./gradlew groovyfmtFormat
+./gradlew groovyfmtCheck groovyfmtLint
+```
+
 Additional verification/reporting tasks:
 
 ```bash
