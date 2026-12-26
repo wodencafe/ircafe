@@ -17,7 +17,7 @@ import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeTestFixtures;
 import cafe.woden.ircclient.irc.port.IrcMediatorInteractionPort;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.state.LabeledResponseRoutingState;
+import cafe.woden.ircclient.state.internal.LabeledResponseRoutingState;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;

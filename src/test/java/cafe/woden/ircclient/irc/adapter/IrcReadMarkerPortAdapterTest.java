@@ -8,7 +8,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcReadMarkerPort;
 import io.reactivex.rxjava3.core.Completable;
 import java.time.Instant;

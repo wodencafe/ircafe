@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.pircbotx.client;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.config.RuntimeConfigCtcpReplyAdapter;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigCtcpReplyAdapter;
 import cafe.woden.ircclient.config.properties.SojuProperties;
 import cafe.woden.ircclient.config.properties.ZncProperties;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
@@ -14,8 +14,8 @@ import cafe.woden.ircclient.irc.ircv3.Ircv3StsPolicyService;
 import cafe.woden.ircclient.irc.pircbotx.listener.PircbotxBridgeListenerFactory;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;
 import cafe.woden.ircclient.irc.playback.NoOpPlaybackCursorProvider;
-import cafe.woden.ircclient.net.ServerProxyResolver;
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.io.IOException;
@@ -642,9 +642,10 @@ public final class Ircv3ErgoShowcaseManualLauncher {
             ircv3Runtime.catalogs());
 
     var bouncerBackends =
-        org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.BouncerBackendRegistry.class);
+        org.mockito.Mockito.mock(
+            cafe.woden.ircclient.bouncer.internal.BouncerBackendRegistry.class);
     var bouncerDiscoveryEvents =
-        org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort.class);
+        org.mockito.Mockito.mock(cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort.class);
     RuntimeConfigStore runtimeConfig = org.mockito.Mockito.mock(RuntimeConfigStore.class);
     org.mockito.Mockito.when(bouncerBackends.backendIds()).thenReturn(Set.of());
 

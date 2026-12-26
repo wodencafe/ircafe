@@ -11,7 +11,7 @@ import static cafe.woden.ircclient.util.Ircv3CapabilityNames.TYPING;
 
 import cafe.woden.ircclient.irc.port.IrcTypingPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.input.MessageInputPanel;
 import java.util.ArrayList;
 import java.util.Locale;

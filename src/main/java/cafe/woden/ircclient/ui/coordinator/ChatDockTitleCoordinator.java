@@ -3,7 +3,7 @@ package cafe.woden.ircclient.ui.coordinator;
 import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import java.awt.Component;
 import java.util.Objects;

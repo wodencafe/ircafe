@@ -9,9 +9,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.notifications.NotificationStore;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.awt.Component;
 import java.awt.Container;

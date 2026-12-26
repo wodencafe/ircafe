@@ -1,8 +1,8 @@
 @ApplicationModule(
     displayName = "IRC Transport",
     allowedDependencies = {
-      "bouncer",
       "bouncer::api",
+      "bouncer::backend",
       "bouncer::spi",
       "config",
       "config::execution",

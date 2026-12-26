@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.NickContextMenuFactory;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import java.awt.Component;
 import java.io.File;
 import java.util.Objects;

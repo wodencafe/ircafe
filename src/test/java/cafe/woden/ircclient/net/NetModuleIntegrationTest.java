@@ -5,6 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.net.internal.NetHeartbeatBootstrap;
+import cafe.woden.ircclient.net.internal.NetProxyBootstrap;
+import cafe.woden.ircclient.net.internal.NetTlsBootstrap;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.ApplicationContext;

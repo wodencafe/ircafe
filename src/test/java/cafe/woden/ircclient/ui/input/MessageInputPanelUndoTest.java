@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.ui.CommandHistoryStore;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.awt.Color;
 import java.awt.Component;

@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.app.core;
 
-import cafe.woden.ircclient.app.AppSchedulers;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.app.api.MediatorControlPort;
 import cafe.woden.ircclient.app.api.UiEventPort;

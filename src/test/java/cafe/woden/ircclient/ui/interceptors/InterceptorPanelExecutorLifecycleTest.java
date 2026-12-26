@@ -9,7 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import io.reactivex.rxjava3.core.Flowable;
 import java.lang.reflect.Field;
 import java.util.concurrent.ExecutorService;

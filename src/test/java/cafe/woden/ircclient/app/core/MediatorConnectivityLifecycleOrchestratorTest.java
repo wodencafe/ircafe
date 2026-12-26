@@ -4,8 +4,8 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
 import cafe.woden.ircclient.app.api.UiPort;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.state.api.AwayRoutingPort;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort;

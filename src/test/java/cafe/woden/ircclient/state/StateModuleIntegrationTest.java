@@ -15,6 +15,8 @@ import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.PendingEchoMessagePort;
 import cafe.woden.ircclient.state.api.PendingInvitePort;
 import cafe.woden.ircclient.state.api.WhoisRoutingPort;
+import cafe.woden.ircclient.state.internal.AwayStatusStore;
+import cafe.woden.ircclient.state.internal.WhoisRoutingState;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;

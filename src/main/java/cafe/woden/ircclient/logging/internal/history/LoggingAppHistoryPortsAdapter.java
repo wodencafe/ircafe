@@ -1,0 +1,108 @@
+package cafe.woden.ircclient.logging.internal.history;
+
+import cafe.woden.ircclient.app.api.ChatHistoryBatchEventsPort;
+import cafe.woden.ircclient.app.api.ChatHistoryIngestEventsPort;
+import cafe.woden.ircclient.app.api.ChatHistoryIngestionPort;
+import cafe.woden.ircclient.app.api.TargetChatHistoryPort;
+import cafe.woden.ircclient.app.api.ZncPlaybackEventsPort;
+import cafe.woden.ircclient.irc.ChatHistoryEntry;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.model.TargetRef;
+import io.reactivex.rxjava3.core.Single;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
+import org.jmolecules.architecture.hexagonal.SecondaryAdapter;
+import org.jmolecules.architecture.layered.InfrastructureLayer;
+import org.springframework.stereotype.Component;
+
+/**
+ * Logging-side adapter that implements app-owned history ports and delegates to existing logging
+ * services/buses.
+ */
+@Component
+@SecondaryAdapter
+@InfrastructureLayer
+@RequiredArgsConstructor
+public class LoggingAppHistoryPortsAdapter
+    implements ChatHistoryIngestionPort,
+        ChatHistoryIngestEventsPort,
+        ChatHistoryBatchEventsPort,
+        ZncPlaybackEventsPort,
+        TargetChatHistoryPort {
+
+  @NonNull private final ChatHistoryIngestor ingestor;
+  @NonNull private final ChatHistoryIngestBus ingestBus;
+  @NonNull private final ChatHistoryBatchBus batchBus;
+  @NonNull private final ZncPlaybackBus playbackBus;
+  @NonNull private final ChatHistoryService historyService;
+
+  @Override
+  public Single<IngestResult> ingest(
+      String serverId,
+      String targetHint,
+      String batchId,
+      java.util.List<ChatHistoryEntry> entries) {
+    return ingestor
+        .ingest(serverId, targetHint, batchId, entries)
+        .map(
+            result ->
+                new IngestResult(
+                    result.enabled(),
+                    result.message(),
+                    result.total(),
+                    result.inserted(),
+                    result.earliestInsertedEpochMs(),
+                    result.latestInsertedEpochMs()));
+  }
+
+  @Override
+  public void publish(ChatHistoryIngestEventsPort.IngestEvent event) {
+    if (event == null) return;
+    ingestBus.publish(
+        new ChatHistoryIngestBus.IngestEvent(
+            event.serverId(),
+            event.target(),
+            event.batchId(),
+            event.total(),
+            event.inserted(),
+            event.earliestTsEpochMs(),
+            event.latestTsEpochMs()));
+  }
+
+  @Override
+  public void publish(ChatHistoryBatchEventsPort.BatchEvent event) {
+    if (event == null) return;
+    batchBus.publish(
+        new ChatHistoryBatchBus.BatchEvent(
+            event.serverId(),
+            event.target(),
+            event.batchId(),
+            event.entries(),
+            event.earliestTsEpochMs(),
+            event.latestTsEpochMs()));
+  }
+
+  @Override
+  public void publish(ZncPlaybackEventsPort.PlaybackEvent event) {
+    if (event == null) return;
+    playbackBus.publish(
+        new ZncPlaybackBus.PlaybackEvent(
+            event.serverId(),
+            event.target(),
+            event.fromInclusive(),
+            event.toInclusive(),
+            event.entries(),
+            event.earliestTsEpochMs(),
+            event.latestTsEpochMs()));
+  }
+
+  @Override
+  public void onTargetSelected(TargetRef target) {
+    historyService.onTargetSelected(target);
+  }
+
+  @Override
+  public void reset(TargetRef target) {
+    historyService.reset(target);
+  }
+}

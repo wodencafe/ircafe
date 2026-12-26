@@ -7,12 +7,12 @@ import static com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo
 import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
-import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -63,11 +63,13 @@ class ArchitectureGuardrailsTest {
         @Override
         public boolean test(JavaClass input) {
           String name = input.getName();
-          return name.equals("cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore")
-              || name.startsWith("cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore$")
-              || name.equals("cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator")
+          return name.equals("cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore")
               || name.startsWith(
-                  "cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator$");
+                  "cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore$")
+              || name.equals(
+                  "cafe.woden.ircclient.bouncer.backend.BouncerNetworkDiscoveryOrchestrator")
+              || name.startsWith(
+                  "cafe.woden.ircclient.bouncer.backend.BouncerNetworkDiscoveryOrchestrator$");
         }
       };
 
@@ -342,7 +344,7 @@ class ArchitectureGuardrailsTest {
           .resideInAPackage("cafe.woden.ircclient.irc.port..")
           .should()
           .dependOnClassesThat()
-          .haveFullyQualifiedName("cafe.woden.ircclient.irc.IrcClientService")
+          .areAssignableTo(IrcClientService.class)
           .because("client adaptation belongs in the IRC adapters, not in narrow port contracts");
 
   @ArchTest
@@ -373,7 +375,8 @@ class ArchitectureGuardrailsTest {
           .resideOutsideOfPackage("cafe.woden.ircclient.interceptors..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.interceptors")
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.interceptors", "cafe.woden.ircclient.interceptors.internal..")
           .because("interceptor state is reached through interceptors::api or app::api ports");
 
   @ArchTest
@@ -383,7 +386,8 @@ class ArchitectureGuardrailsTest {
           .resideOutsideOfPackage("cafe.woden.ircclient.diagnostics..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.diagnostics")
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.diagnostics", "cafe.woden.ircclient.diagnostics.internal..")
           .because("diagnostics services are reached through diagnostics::api ports");
 
   @ArchTest
@@ -409,24 +413,26 @@ class ArchitectureGuardrailsTest {
               "backend-specific bouncer stores are reached through bouncer::api by their backend id");
 
   @ArchTest
-  static final ArchRule ui_should_not_depend_on_bouncer_module_internals =
+  static final ArchRule other_modules_should_not_depend_on_bouncer_module_internals =
       noClasses()
           .that()
-          .resideInAPackage("cafe.woden.ircclient.ui..")
+          .resideOutsideOfPackage("cafe.woden.ircclient.bouncer..")
           .should()
           .dependOnClassesThat()
-          .resideInAPackage("cafe.woden.ircclient.bouncer")
-          .because("the UI reaches bouncer auto-connect state through bouncer::api");
+          .resideInAnyPackage(
+              "cafe.woden.ircclient.bouncer", "cafe.woden.ircclient.bouncer.internal..")
+          .because("other modules use bouncer::api, bouncer::spi or bouncer::backend");
 
   @ArchTest
-  static final ArchRule other_modules_should_resolve_proxy_plans_through_the_port =
+  static final ArchRule other_modules_should_not_depend_on_net_module_internals =
       noClasses()
           .that()
           .resideOutsideOfPackage("cafe.woden.ircclient.net..")
           .should()
           .dependOnClassesThat()
-          .haveFullyQualifiedName("cafe.woden.ircclient.net.ServerProxyResolver")
-          .because("callers only need a server's proxy plan, which ServerProxyPlanPort provides");
+          .resideInAPackage("cafe.woden.ircclient.net.internal..")
+          .because(
+              "proxy plans come from ServerProxyPlanPort, and startup wiring is private to net");
 
   @ArchTest
   static final ArchRule other_modules_should_not_depend_on_the_app_base_package =
@@ -469,16 +475,6 @@ class ArchitectureGuardrailsTest {
           .resideInAPackage("cafe.woden.ircclient.config.servers..")
           .because(
               "the server catalog and registries are reached through their ports in config::api");
-
-  @ArchTest
-  static final ArchRule other_modules_should_reach_bouncer_backends_through_the_port =
-      noClasses()
-          .that()
-          .resideOutsideOfPackage("cafe.woden.ircclient.bouncer..")
-          .should()
-          .dependOnClassesThat()
-          .haveFullyQualifiedName("cafe.woden.ircclient.bouncer.BouncerBackendRegistry")
-          .because("callers look up bouncer backends through BouncerBackendsPort in bouncer::api");
 
   @ArchTest
   static final ArchRule other_modules_should_reach_user_lookup_services_through_irc_ports =

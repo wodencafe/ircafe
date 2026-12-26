@@ -6,7 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.config.api.UpdateNotifierRuntimeConfigPort;
-import cafe.woden.ircclient.ui.ExternalBrowserLauncher;
+import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import org.junit.jupiter.api.Test;
 
 class UpdateNotifierServiceBrowserRoutingTest {

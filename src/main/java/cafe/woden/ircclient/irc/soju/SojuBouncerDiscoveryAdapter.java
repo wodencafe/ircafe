@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.soju;
 
-import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkMaterializer;
-import cafe.woden.ircclient.bouncer.SojuBouncerProtocolParser;
+import cafe.woden.ircclient.bouncer.backend.BouncerDiscoveredNetworkMaterializer;
+import cafe.woden.ircclient.bouncer.backend.SojuBouncerProtocolParser;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 
 /** Translates soju protocol discovery lines into generic bouncer discovery events. */

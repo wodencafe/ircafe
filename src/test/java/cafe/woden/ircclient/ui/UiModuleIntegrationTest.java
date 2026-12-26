@@ -3,6 +3,8 @@ package cafe.woden.ircclient.ui;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import cafe.woden.ircclient.ui.adapter.SwingUiEventAdapter;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.chat.ChatDockManager;
 import cafe.woden.ircclient.ui.filter.FilterEngine;
 import cafe.woden.ircclient.ui.settings.theme.ThemeManager;

@@ -1,4 +1,6 @@
-@NamedInterface("chat")
+/**
+ * Chat docking and chat view support.
+ *
+ * <p>This package is internal to the UI module.
+ */
 package cafe.woden.ircclient.ui.chat;
-
-import org.springframework.modulith.NamedInterface;

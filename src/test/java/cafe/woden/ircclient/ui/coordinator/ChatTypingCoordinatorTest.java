@@ -7,8 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.irc.IrcClientService;
 import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.input.MessageInputPanel;
 import io.reactivex.rxjava3.core.Completable;

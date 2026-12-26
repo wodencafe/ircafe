@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;

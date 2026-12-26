@@ -107,7 +107,7 @@ class FeatureSubprojectBoundaryTest {
 
   @Test
   void requestTrackingDependsOnlyOnTheJdk() {
-    CompiledBoundaryRules.jdkOnly("cafe.woden.ircclient.state.LabeledResponseRequestStore")
+    CompiledBoundaryRules.jdkOnly("cafe.woden.ircclient.state.internal.LabeledResponseRequestStore")
         .check(FEATURES.get("ircafe-feature-ircv3-labeled-response"));
   }
 
@@ -247,18 +247,18 @@ class FeatureSubprojectBoundaryTest {
 
   @ParameterizedTest(name = "{0} owns {1}")
   @CsvSource({
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerAutoConnectNetworkKeyNormalizer",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerAutoConnectRulesState",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerBackendCatalog",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkMaterializer",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerDiscoveryEventRouter",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerDiscoveryHandlerCatalog",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerMappingStrategySelector",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.BouncerPluginProviderCatalog",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.GenericBouncerDiscoveryLineParser",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.SojuBouncerProtocolParser",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.ZncAutoConnectNetworkKeyNormalizer",
-    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.ZncBouncerListNetworksParser",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.BouncerAutoConnectNetworkKeyNormalizer",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerAutoConnectRulesState",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerBackendCatalog",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.BouncerDiscoveredNetworkMaterializer",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerDiscoveryEventRouter",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerDiscoveryHandlerCatalog",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerMappingStrategySelector",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.internal.BouncerPluginProviderCatalog",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.GenericBouncerDiscoveryLineParser",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.SojuBouncerProtocolParser",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.ZncAutoConnectNetworkKeyNormalizer",
+    "ircafe-feature-bouncer, cafe.woden.ircclient.bouncer.backend.ZncBouncerListNetworksParser",
     "ircafe-feature-commands, cafe.woden.ircclient.app.commands.CommandLineTokenizer",
     "ircafe-feature-commands, cafe.woden.ircclient.app.commands.FilterCommandSpec",
     "ircafe-feature-commands, cafe.woden.ircclient.app.commands.FilterCommandSpecParser",
@@ -302,7 +302,7 @@ class FeatureSubprojectBoundaryTest {
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseRawLinePreparer",
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseTagSignal",
     "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.irc.ircv3.Ircv3LabeledResponseValues",
-    "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.state.LabeledResponseRequestStore",
+    "ircafe-feature-ircv3-labeled-response, cafe.woden.ircclient.state.internal.LabeledResponseRequestStore",
     "ircafe-feature-ircv3-message-edit, cafe.woden.ircclient.irc.ircv3.Ircv3MessageEditCommandBuilder",
     "ircafe-feature-ircv3-message-edit, cafe.woden.ircclient.irc.ircv3.Ircv3MessageEditTagSignal",
     "ircafe-feature-ircv3-message-id, cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdTagPolicy",

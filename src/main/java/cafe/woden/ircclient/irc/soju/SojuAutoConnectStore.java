@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.soju;
 
-import cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore;
-import cafe.woden.ircclient.bouncer.BouncerAutoConnectNetworkKeyNormalizer;
+import cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.backend.BouncerAutoConnectNetworkKeyNormalizer;
 import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import cafe.woden.ircclient.config.properties.SojuProperties;

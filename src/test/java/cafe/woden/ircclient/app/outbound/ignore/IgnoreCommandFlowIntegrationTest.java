@@ -15,7 +15,7 @@ import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.RuntimeConfigStoreTestFixtures;
 import cafe.woden.ircclient.config.properties.IgnoreProperties;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
-import cafe.woden.ircclient.ignore.IgnoreListService;
+import cafe.woden.ircclient.ignore.internal.IgnoreListService;
 import cafe.woden.ircclient.model.TargetRef;
 import java.nio.file.Path;
 import java.util.List;

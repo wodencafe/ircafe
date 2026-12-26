@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.app.core;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
 import cafe.woden.ircclient.app.api.UiPort;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.state.api.AwayRoutingPort;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort;

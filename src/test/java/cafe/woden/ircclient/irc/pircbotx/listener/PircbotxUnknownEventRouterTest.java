@@ -11,8 +11,8 @@ import static cafe.woden.ircclient.irc.pircbotx.listener.PircbotxListenerRuntime
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.internal.BouncerBackendRegistry;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.irc.*;
 import cafe.woden.ircclient.irc.backend.*;
@@ -25,7 +25,7 @@ import cafe.woden.ircclient.irc.pircbotx.emit.PircbotxWhoEventEmitter;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxPresenceSignalSupport;
 import cafe.woden.ircclient.irc.pircbotx.state.PircbotxConnectionState;
 import cafe.woden.ircclient.irc.playback.*;
-import cafe.woden.ircclient.state.ServerIsupportState;
+import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import com.google.common.collect.ImmutableMap;
 import java.util.ArrayList;
 import java.util.List;

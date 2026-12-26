@@ -10,12 +10,12 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.UserActionRequest;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.internal.IgnoreListService;
+import cafe.woden.ircclient.ignore.internal.IgnoreStatusService;
 import cafe.woden.ircclient.irc.IrcEvent.NickInfo;
 import cafe.woden.ircclient.irc.roster.UserListStore;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.NickContextMenuFactory;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import java.awt.Component;
 import java.util.List;
 import javax.swing.JMenuItem;

@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.dcc.api.DccActionHint;
 import cafe.woden.ircclient.dcc.api.DccTransferEntry;
+import cafe.woden.ircclient.dcc.internal.DccTransferStore;
 import cafe.woden.ircclient.modulith.AbstractApplicationModuleIntegrationTest;
 import java.util.Set;
 import java.util.stream.Collectors;

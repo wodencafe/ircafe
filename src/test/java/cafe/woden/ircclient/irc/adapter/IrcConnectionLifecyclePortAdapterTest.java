@@ -11,8 +11,8 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
-import cafe.woden.ircclient.irc.IrcClientService;
-import cafe.woden.ircclient.irc.IrcDisconnectWithSourcePort;
+import cafe.woden.ircclient.irc.client.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcDisconnectWithSourcePort;
 import cafe.woden.ircclient.irc.port.IrcConnectionLifecyclePort;
 import io.reactivex.rxjava3.core.Completable;
 import org.junit.jupiter.api.Test;

@@ -18,7 +18,7 @@ import lombok.NoArgsConstructor;
  * <p><b>Per-server overrides:</b> IRCafe supports configuring different SOCKS proxies per server.
  * Because JVM-wide SOCKS system properties ({@code socksProxyHost/socksProxyPort}) are global, this
  * class intentionally does <b>not</b> set them. All networking that should be proxied must use an
- * explicit {@link java.net.Proxy} (see {@link ProxyPlan} / {@link ServerProxyResolver}).
+ * explicit {@link java.net.Proxy} (see {@link ProxyPlan} / {@link ServerProxyPlanPort}).
  */
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class NetProxyContext {

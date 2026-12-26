@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.internal.BouncerBackendRegistry;
+import cafe.woden.ircclient.bouncer.internal.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.internal.GenericBouncerEphemeralNetworkImporter;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import java.util.Map;
 import org.junit.jupiter.api.Test;

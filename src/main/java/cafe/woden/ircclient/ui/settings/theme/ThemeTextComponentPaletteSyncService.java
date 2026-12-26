@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.ui.settings.theme;
 
-import cafe.woden.ircclient.ui.SingleLineEmojiTextPane;
+import cafe.woden.ircclient.ui.text.SingleLineEmojiTextPane;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import java.awt.Color;
 import java.awt.Component;

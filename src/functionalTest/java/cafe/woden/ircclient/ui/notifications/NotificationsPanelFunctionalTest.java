@@ -9,10 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.notifications.NotificationStore;
 import cafe.woden.ircclient.notifications.api.HighlightEvent;
 import cafe.woden.ircclient.notifications.api.IrcEventRuleEvent;
 import cafe.woden.ircclient.notifications.api.RuleMatchEvent;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import io.reactivex.rxjava3.core.Flowable;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;

@@ -3,10 +3,6 @@ package cafe.woden.ircclient.architecture;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
-import cafe.woden.ircclient.app.ApplicationShutdownCoordinator;
-import cafe.woden.ircclient.app.InboundModeEventHandler;
-import cafe.woden.ircclient.app.JoinModeBurstService;
-import cafe.woden.ircclient.app.ModeFormattingService;
 import cafe.woden.ircclient.app.api.ActiveTargetPort;
 import cafe.woden.ircclient.app.api.BackendEditorProfileSpec;
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
@@ -43,25 +39,29 @@ import cafe.woden.ircclient.app.commands.FilterCommandParser;
 import cafe.woden.ircclient.app.commands.UserCommandAliasEngine;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesBus;
 import cafe.woden.ircclient.app.commands.UserCommandAliasesPort;
+import cafe.woden.ircclient.app.core.ApplicationShutdownCoordinator;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
 import cafe.woden.ircclient.app.core.IrcMediator;
 import cafe.woden.ircclient.app.core.MediatorConnectionSubscriptionBinder;
 import cafe.woden.ircclient.app.core.MediatorHistoryIngestOrchestrator;
 import cafe.woden.ircclient.app.core.MediatorUiSubscriptionBinder;
 import cafe.woden.ircclient.app.core.TargetCoordinator;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
+import cafe.woden.ircclient.app.core.mode.JoinModeBurstService;
+import cafe.woden.ircclient.app.core.mode.ModeFormattingService;
 import cafe.woden.ircclient.app.outbound.OutboundCommandDispatcher;
 import cafe.woden.ircclient.app.outbound.dispatch.OutboundCommandRegistrar;
 import cafe.woden.ircclient.app.outbound.filter.LocalFilterCommandHandler;
 import cafe.woden.ircclient.app.outbound.upload.spi.SemanticUploadCommandHandler;
-import cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore;
-import cafe.woden.ircclient.bouncer.BouncerBackendRegistry;
-import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventDispatcher;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventPort;
-import cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator;
-import cafe.woden.ircclient.bouncer.GenericBouncerAutoConnectStore;
-import cafe.woden.ircclient.bouncer.GenericBouncerEphemeralNetworkImporter;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
+import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
+import cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.backend.BouncerNetworkDiscoveryOrchestrator;
+import cafe.woden.ircclient.bouncer.internal.BouncerBackendRegistry;
+import cafe.woden.ircclient.bouncer.internal.BouncerDiscoveryEventDispatcher;
+import cafe.woden.ircclient.bouncer.internal.GenericBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.internal.GenericBouncerEphemeralNetworkImporter;
 import cafe.woden.ircclient.config.api.ApplicationRootVisibilityConfigPort;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
 import cafe.woden.ircclient.config.api.ChatAppearanceRuntimeConfigPort;
@@ -98,25 +98,24 @@ import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.config.servers.EphemeralServerRegistry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.config.servers.ServerRegistry;
-import cafe.woden.ircclient.dcc.DccTransferStore;
-import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.AssertjSwingDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.JfrSnapshotSummarizer;
-import cafe.woden.ircclient.diagnostics.JhiccupDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.RuntimeJfrService;
-import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
+import cafe.woden.ircclient.dcc.internal.DccTransferStore;
 import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
-import cafe.woden.ircclient.ignore.InboundIgnorePolicy;
+import cafe.woden.ircclient.diagnostics.internal.ApplicationDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.AssertjSwingDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrSnapshotSummarizer;
+import cafe.woden.ircclient.diagnostics.internal.JhiccupDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.RuntimeJfrService;
+import cafe.woden.ircclient.diagnostics.internal.SpringRuntimeEventsService;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
 import cafe.woden.ircclient.ignore.api.InboundIgnorePolicyPort;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
+import cafe.woden.ircclient.ignore.internal.IgnoreListService;
+import cafe.woden.ircclient.ignore.internal.IgnoreStatusService;
+import cafe.woden.ircclient.ignore.internal.InboundIgnorePolicy;
 import cafe.woden.ircclient.interceptors.api.InterceptorHit;
+import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.irc.ChatHistoryEntry;
-import cafe.woden.ircclient.irc.IrcClientService;
 import cafe.woden.ircclient.irc.ServerIrcEvent;
 import cafe.woden.ircclient.irc.adapter.BouncerIrcConnectionPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcConnectionLifecyclePortAdapter;
@@ -132,6 +131,7 @@ import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
 import cafe.woden.ircclient.irc.backend.BackendRoutingIrcClientService;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
 import cafe.woden.ircclient.irc.backend.IrcHeartbeatMaintenanceService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentPlanner;
 import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
 import cafe.woden.ircclient.irc.ircv3.Ircv3StsPolicyService;
@@ -159,11 +159,11 @@ import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.soju.SojuEphemeralNetworkImporter;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncEphemeralNetworkImporter;
-import cafe.woden.ircclient.logging.LogLine;
-import cafe.woden.ircclient.logging.history.ChatHistoryIngestResult;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
 import cafe.woden.ircclient.logging.history.LoadOlderResult;
 import cafe.woden.ircclient.logging.history.LogCursor;
+import cafe.woden.ircclient.logging.internal.LogLine;
+import cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestResult;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
@@ -174,36 +174,24 @@ import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.RegexSpec;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.model.UserCommandAlias;
-import cafe.woden.ircclient.monitor.MonitorIsonFallbackService;
-import cafe.woden.ircclient.monitor.MonitorListService;
-import cafe.woden.ircclient.monitor.MonitorSyncService;
-import cafe.woden.ircclient.net.NetHeartbeatBootstrap;
-import cafe.woden.ircclient.net.NetProxyBootstrap;
-import cafe.woden.ircclient.net.NetTlsBootstrap;
-import cafe.woden.ircclient.net.ServerProxyResolver;
-import cafe.woden.ircclient.notifications.IrcEventNotificationRulesBus;
-import cafe.woden.ircclient.notifications.IrcEventNotificationService;
-import cafe.woden.ircclient.notifications.NotificationRuleMatcher;
-import cafe.woden.ircclient.notifications.NotificationStore;
+import cafe.woden.ircclient.monitor.internal.MonitorIsonFallbackService;
+import cafe.woden.ircclient.monitor.internal.MonitorListService;
+import cafe.woden.ircclient.monitor.internal.MonitorSyncService;
+import cafe.woden.ircclient.net.internal.NetHeartbeatBootstrap;
+import cafe.woden.ircclient.net.internal.NetProxyBootstrap;
+import cafe.woden.ircclient.net.internal.NetTlsBootstrap;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
+import cafe.woden.ircclient.notifications.internal.IrcEventNotificationRulesBus;
+import cafe.woden.ircclient.notifications.internal.IrcEventNotificationService;
+import cafe.woden.ircclient.notifications.internal.NotificationRuleMatcher;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
 import cafe.woden.ircclient.notify.pushy.PushyNotificationService;
 import cafe.woden.ircclient.notify.pushy.PushySettingsBus;
 import cafe.woden.ircclient.notify.sound.NotificationSoundService;
 import cafe.woden.ircclient.notify.sound.NotificationSoundSettingsBus;
-import cafe.woden.ircclient.perform.PerformOnConnectService;
-import cafe.woden.ircclient.state.AwayRoutingState;
-import cafe.woden.ircclient.state.AwayStatusStore;
-import cafe.woden.ircclient.state.ChannelFlagModeState;
-import cafe.woden.ircclient.state.ChatHistoryRequestRoutingState;
-import cafe.woden.ircclient.state.CtcpRoutingState;
-import cafe.woden.ircclient.state.JoinRoutingState;
-import cafe.woden.ircclient.state.LabeledResponseRoutingState;
-import cafe.woden.ircclient.state.ModeRoutingState;
-import cafe.woden.ircclient.state.PendingEchoMessageState;
-import cafe.woden.ircclient.state.PendingInviteState;
-import cafe.woden.ircclient.state.RecentStatusModeState;
-import cafe.woden.ircclient.state.WhoisRoutingState;
+import cafe.woden.ircclient.perform.internal.PerformOnConnectService;
 import cafe.woden.ircclient.state.api.AwayRoutingPort;
 import cafe.woden.ircclient.state.api.ChannelFlagModeStatePort;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort;
@@ -216,8 +204,20 @@ import cafe.woden.ircclient.state.api.PendingEchoMessagePort;
 import cafe.woden.ircclient.state.api.PendingInvitePort;
 import cafe.woden.ircclient.state.api.RecentStatusModePort;
 import cafe.woden.ircclient.state.api.WhoisRoutingPort;
-import cafe.woden.ircclient.ui.SwingUiEventAdapter;
-import cafe.woden.ircclient.ui.SwingUiPort;
+import cafe.woden.ircclient.state.internal.AwayRoutingState;
+import cafe.woden.ircclient.state.internal.AwayStatusStore;
+import cafe.woden.ircclient.state.internal.ChannelFlagModeState;
+import cafe.woden.ircclient.state.internal.ChatHistoryRequestRoutingState;
+import cafe.woden.ircclient.state.internal.CtcpRoutingState;
+import cafe.woden.ircclient.state.internal.JoinRoutingState;
+import cafe.woden.ircclient.state.internal.LabeledResponseRoutingState;
+import cafe.woden.ircclient.state.internal.ModeRoutingState;
+import cafe.woden.ircclient.state.internal.PendingEchoMessageState;
+import cafe.woden.ircclient.state.internal.PendingInviteState;
+import cafe.woden.ircclient.state.internal.RecentStatusModeState;
+import cafe.woden.ircclient.state.internal.WhoisRoutingState;
+import cafe.woden.ircclient.ui.adapter.SwingUiEventAdapter;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import java.lang.annotation.Annotation;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.jmolecules.architecture.layered.DomainLayer;
@@ -572,10 +572,13 @@ class JmoleculesIncrementalAdoptionTest {
 
     assertAnnotated(SwingUiEventAdapter.class, InterfaceLayer.class);
     assertAnnotated(SwingUiPort.class, InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.ChatDockable", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.CommandHistoryStore", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.NickContextMenuFactory", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.UserListDockable", InterfaceLayer.class);
+    assertAnnotatedByName("cafe.woden.ircclient.ui.chat.ChatDockable", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.input.CommandHistoryStore", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.userlist.NickContextMenuFactory", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.userlist.UserListDockable", InterfaceLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.ui.servertree.ServerTreeDockable", InterfaceLayer.class);
     assertAnnotatedByName(
@@ -626,45 +629,52 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotatedByName(
         "cafe.woden.ircclient.config.properties.ZncProperties", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogDatabaseConfig", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.ChatLogDatabaseConfig", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogMaintenanceConfig", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogPlaybackCursorProvider", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.ChatLogWriterConfig", InfrastructureLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.logging.LogLineFactory", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.LoggingTargetLogMaintenancePortAdapter",
+        "cafe.woden.ircclient.logging.internal.ChatLogMaintenanceConfig",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.LoggingUiPortConfig", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.ChatLogPlaybackCursorProvider",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.ChatLogWriterConfig", InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LogLineFactory", InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LoggingTargetLogMaintenancePortAdapter",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.LoggingUiPortConfig", InfrastructureLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.channelmeta.ChannelMetadataDatabaseConfig",
         InfrastructureLayer.class);
     assertAnnotatedByName(
         "cafe.woden.ircclient.logging.channelmeta.ChannelMetadataStore", InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryBatchBus", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryIngestBus", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryIngestorConfig",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryBatchBus",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ChatHistoryServiceConfig", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.DbChatHistoryIngestor", InfrastructureLayer.class);
-    assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.LoggingAppHistoryPortsAdapter",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestBus",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.RemoteOnlyChatHistoryService",
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryIngestorConfig",
         InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.history.ZncPlaybackBus", InfrastructureLayer.class);
+        "cafe.woden.ircclient.logging.internal.history.ChatHistoryServiceConfig",
+        InfrastructureLayer.class);
     assertAnnotatedByName(
-        "cafe.woden.ircclient.logging.viewer.ChatLogViewerServiceConfig",
+        "cafe.woden.ircclient.logging.internal.history.DbChatHistoryIngestor",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.LoggingAppHistoryPortsAdapter",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.RemoteOnlyChatHistoryService",
+        InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.history.ZncPlaybackBus", InfrastructureLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.logging.internal.viewer.ChatLogViewerServiceConfig",
         InfrastructureLayer.class);
     assertAnnotated(PircbotxIrcClientService.class, InfrastructureLayer.class);
     assertAnnotated(MatrixIrcClientService.class, InfrastructureLayer.class);
@@ -858,7 +868,9 @@ class JmoleculesIncrementalAdoptionTest {
 
   @Test
   void componentEntryPointsInUiSupportPackagesRemainInterfaceLayerAnnotated() {
+    assertComponentPackageAnnotated("cafe.woden.ircclient.ui.adapter", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.backend", InterfaceLayer.class);
+    assertComponentPackageAnnotated("cafe.woden.ircclient.ui.browser", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.coordinator", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.ignore", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.input", InterfaceLayer.class);

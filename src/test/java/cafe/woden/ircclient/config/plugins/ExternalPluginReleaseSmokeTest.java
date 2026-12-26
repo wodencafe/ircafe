@@ -19,9 +19,9 @@ import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvid
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
 import cafe.woden.ircclient.app.translation.spi.MessageTranslationTargetView;
-import cafe.woden.ircclient.bouncer.BouncerBackendCatalog;
-import cafe.woden.ircclient.bouncer.BouncerBackendDescriptor;
-import cafe.woden.ircclient.bouncer.BouncerDiscoveryEventRouter;
+import cafe.woden.ircclient.bouncer.internal.BouncerBackendCatalog;
+import cafe.woden.ircclient.bouncer.internal.BouncerBackendDescriptor;
+import cafe.woden.ircclient.bouncer.internal.BouncerDiscoveryEventRouter;
 import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;

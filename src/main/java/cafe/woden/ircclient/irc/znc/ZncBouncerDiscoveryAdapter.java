@@ -1,7 +1,7 @@
 package cafe.woden.ircclient.irc.znc;
 
-import cafe.woden.ircclient.bouncer.BouncerDiscoveredNetworkMaterializer;
-import cafe.woden.ircclient.bouncer.ZncBouncerListNetworksParser;
+import cafe.woden.ircclient.bouncer.backend.BouncerDiscoveredNetworkMaterializer;
+import cafe.woden.ircclient.bouncer.backend.ZncBouncerListNetworksParser;
 import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
 
 /** Translates ZNC *status ListNetworks lines into generic bouncer discovery events. */

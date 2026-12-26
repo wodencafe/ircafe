@@ -1,8 +1,8 @@
 package cafe.woden.ircclient.irc.adapter;
 
 import cafe.woden.ircclient.irc.DisconnectRequestSource;
-import cafe.woden.ircclient.irc.IrcClientService;
-import cafe.woden.ircclient.irc.IrcDisconnectWithSourcePort;
+import cafe.woden.ircclient.irc.client.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcDisconnectWithSourcePort;
 import cafe.woden.ircclient.irc.port.IrcConnectionLifecyclePort;
 import io.reactivex.rxjava3.core.Completable;
 import java.util.Objects;

@@ -3,7 +3,6 @@ package cafe.woden.ircclient.notify.pushy;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.config.properties.PushyProperties;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
-import cafe.woden.ircclient.net.HttpHeaderNames;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
 import cafe.woden.ircclient.notify.api.pushy.PushyNotificationEvent;
 import cafe.woden.ircclient.notify.api.pushy.PushyNotificationPlan;
@@ -97,7 +96,7 @@ public class PushyNotificationService implements PushyNotificationPort {
       HttpRequest request =
           HttpRequest.newBuilder(URI.create(url))
               .timeout(Duration.ofSeconds(settings.readTimeoutSeconds()))
-              .header(HttpHeaderNames.CONTENT_TYPE, "application/json")
+              .header("Content-Type", "application/json")
               .POST(HttpRequest.BodyPublishers.ofString(payload, StandardCharsets.UTF_8))
               .build();
 

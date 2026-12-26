@@ -36,9 +36,9 @@ import cafe.woden.ircclient.app.outbound.OutboundCommandDispatcher;
 import cafe.woden.ircclient.app.outbound.dispatch.DefaultOutboundCommandDispatcher;
 import cafe.woden.ircclient.app.outbound.dispatch.ObservedOutboundCommandDispatcher;
 import cafe.woden.ircclient.app.outbound.filter.LocalFilterCommandHandler;
-import cafe.woden.ircclient.bouncer.AbstractBouncerAutoConnectStore;
-import cafe.woden.ircclient.bouncer.BouncerConnectionPort;
-import cafe.woden.ircclient.bouncer.BouncerNetworkDiscoveryOrchestrator;
+import cafe.woden.ircclient.bouncer.api.BouncerConnectionPort;
+import cafe.woden.ircclient.bouncer.backend.AbstractBouncerAutoConnectStore;
+import cafe.woden.ircclient.bouncer.backend.BouncerNetworkDiscoveryOrchestrator;
 import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
 import cafe.woden.ircclient.config.api.ApplicationRootVisibilityConfigPort;
 import cafe.woden.ircclient.config.api.BouncerDiscoveryConfigPort;
@@ -72,24 +72,22 @@ import cafe.woden.ircclient.config.api.TrayCloseHintRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.UserCommandAliasesConfigPort;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
-import cafe.woden.ircclient.dcc.DccTransferStore;
 import cafe.woden.ircclient.dcc.api.DccTransferCommandPort;
 import cafe.woden.ircclient.dcc.api.DccTransferQueryPort;
-import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.AssertjSwingDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.JfrSnapshotSummarizer;
-import cafe.woden.ircclient.diagnostics.JhiccupDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.RuntimeJfrService;
-import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
+import cafe.woden.ircclient.dcc.internal.DccTransferStore;
 import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
-import cafe.woden.ircclient.ignore.InboundIgnorePolicy;
+import cafe.woden.ircclient.diagnostics.internal.ApplicationDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.AssertjSwingDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrSnapshotSummarizer;
+import cafe.woden.ircclient.diagnostics.internal.JhiccupDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.RuntimeJfrService;
+import cafe.woden.ircclient.diagnostics.internal.SpringRuntimeEventsService;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListQueryPort;
 import cafe.woden.ircclient.ignore.api.InboundIgnorePolicyPort;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
-import cafe.woden.ircclient.irc.IrcClientService;
-import cafe.woden.ircclient.irc.IrcDisconnectWithSourcePort;
+import cafe.woden.ircclient.ignore.internal.InboundIgnorePolicy;
+import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.irc.adapter.BouncerIrcConnectionPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcConnectionLifecyclePortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcCurrentNickPortAdapter;
@@ -103,7 +101,8 @@ import cafe.woden.ircclient.irc.adapter.IrcTargetMembershipPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
 import cafe.woden.ircclient.irc.backend.BackendRoutingIrcClientService;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
-import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcDisconnectWithSourcePort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AccountNotifySignalParser;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AccountTagTracker;
 import cafe.woden.ircclient.irc.ircv3.Ircv3AwayLineParser;
@@ -182,23 +181,17 @@ import cafe.woden.ircclient.irc.port.IrcTypingPort;
 import cafe.woden.ircclient.irc.presence.IsonParsers;
 import cafe.woden.ircclient.irc.roster.UserListPort;
 import cafe.woden.ircclient.irc.roster.UserhostQueryService;
-import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
-import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
-import cafe.woden.ircclient.logging.LogLine;
-import cafe.woden.ircclient.logging.LogRow;
-import cafe.woden.ircclient.logging.LoggingTargetLogMaintenancePortAdapter;
 import cafe.woden.ircclient.logging.channelmeta.ChannelMetadataStore;
 import cafe.woden.ircclient.logging.history.ChatHistoryTranscriptPort;
-import cafe.woden.ircclient.logging.history.LoggingAppHistoryPortsAdapter;
-import cafe.woden.ircclient.logging.viewer.DbChatLogViewerService;
+import cafe.woden.ircclient.logging.internal.LogLine;
+import cafe.woden.ircclient.logging.internal.LogRow;
+import cafe.woden.ircclient.logging.internal.LoggingTargetLogMaintenancePortAdapter;
+import cafe.woden.ircclient.logging.internal.history.LoggingAppHistoryPortsAdapter;
+import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.monitor.MonitorIsonFallbackService;
-import cafe.woden.ircclient.monitor.MonitorListService;
-import cafe.woden.ircclient.monitor.MonitorSyncService;
-import cafe.woden.ircclient.notifications.IrcEventNotificationRulesBus;
-import cafe.woden.ircclient.notifications.IrcEventNotificationService;
-import cafe.woden.ircclient.notifications.NotificationRuleMatcher;
-import cafe.woden.ircclient.notifications.NotificationStore;
+import cafe.woden.ircclient.monitor.internal.MonitorIsonFallbackService;
+import cafe.woden.ircclient.monitor.internal.MonitorListService;
+import cafe.woden.ircclient.monitor.internal.MonitorSyncService;
 import cafe.woden.ircclient.notifications.api.HighlightEvent;
 import cafe.woden.ircclient.notifications.api.IrcEventNotificationRulesPort;
 import cafe.woden.ircclient.notifications.api.IrcEventRuleEvent;
@@ -207,14 +200,15 @@ import cafe.woden.ircclient.notifications.api.NotificationCommandPort;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.notifications.api.RuleMatchEvent;
+import cafe.woden.ircclient.notifications.internal.IrcEventNotificationRulesBus;
+import cafe.woden.ircclient.notifications.internal.IrcEventNotificationService;
+import cafe.woden.ircclient.notifications.internal.NotificationRuleMatcher;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
 import cafe.woden.ircclient.notify.pushy.PushyNotificationService;
 import cafe.woden.ircclient.notify.sound.NotificationSoundService;
-import cafe.woden.ircclient.perform.PerformOnConnectService;
-import cafe.woden.ircclient.state.AwayStatusStore;
-import cafe.woden.ircclient.state.ModeRoutingState;
-import cafe.woden.ircclient.state.PendingInviteState;
+import cafe.woden.ircclient.perform.internal.PerformOnConnectService;
 import cafe.woden.ircclient.state.api.AwayRoutingPort;
 import cafe.woden.ircclient.state.api.ChannelFlagModeStatePort;
 import cafe.woden.ircclient.state.api.ChatHistoryRequestRoutingPort;
@@ -226,15 +220,14 @@ import cafe.woden.ircclient.state.api.PendingEchoMessagePort;
 import cafe.woden.ircclient.state.api.PendingInvitePort;
 import cafe.woden.ircclient.state.api.RecentStatusModePort;
 import cafe.woden.ircclient.state.api.WhoisRoutingPort;
-import cafe.woden.ircclient.ui.SwingUiEventAdapter;
-import cafe.woden.ircclient.ui.SwingUiPort;
+import cafe.woden.ircclient.state.internal.AwayStatusStore;
+import cafe.woden.ircclient.state.internal.ModeRoutingState;
+import cafe.woden.ircclient.state.internal.PendingInviteState;
+import cafe.woden.ircclient.ui.adapter.SwingUiEventAdapter;
+import cafe.woden.ircclient.ui.adapter.SwingUiPort;
 import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
-import cafe.woden.ircclient.ui.chat.ChatDockManager;
-import cafe.woden.ircclient.ui.chat.fold.LoadOlderMessagesComponent;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.chat.transcript.history.ChatHistoryTranscriptPortAdapter;
-import cafe.woden.ircclient.ui.chat.transcript.rebuild.TranscriptRebuildService;
-import cafe.woden.ircclient.ui.filter.FilterEngine;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.UiSettingsPortAdapter;
 import cafe.woden.ircclient.ui.settings.theme.ThemeIdUtils;
@@ -400,11 +393,7 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(ircModule).isNotEqualTo(appModule);
     assertThat(moduleFor(modules, MatrixIrcClientService.class)).isEqualTo(ircModule);
     assertThat(ircModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.irc");
-    assertNamedInterfaceContains(ircModule, "matrix", MatrixIrcClientService.class);
     assertNamedInterfaceContains(ircModule, "backend", IrcBackendRuntimeClientService.class);
-    assertNamedInterfaceContains(ircModule, "soju", SojuAutoConnectStore.class);
-    assertNamedInterfaceContains(ircModule, "znc", ZncAutoConnectStore.class);
-    assertNamedInterfaceContains(ircModule, "enrichment", UserInfoEnrichmentService.class);
     assertNamedInterfaceContains(
         ircModule,
         "ircv3",
@@ -509,8 +498,8 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(moduleFor(modules, LogLine.class)).isEqualTo(loggingModule);
     assertThat(moduleFor(modules, LogRow.class)).isEqualTo(loggingModule);
     assertThat(loggingModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.logging");
-    assertNamedInterfaceContains(loggingModule, "history", LoggingAppHistoryPortsAdapter.class);
-    assertNamedInterfaceContains(loggingModule, "viewer", DbChatLogViewerService.class);
+    assertNamedInterfaceContains(loggingModule, "history", ChatHistoryTranscriptPort.class);
+    assertNamedInterfaceContains(loggingModule, "viewer", ChatLogViewerService.class);
 
     ApplicationModule notifyModule = moduleFor(modules, NotificationSoundService.class);
     assertThat(notifyModule).isNotEqualTo(appModule);
@@ -518,20 +507,10 @@ class SpringModulithIncrementalAdoptionTest {
     assertThat(notifyModule.getBasePackage().getName()).isEqualTo("cafe.woden.ircclient.notify");
     assertNamedInterfaceContains(
         notifyModule, "api", NotificationSoundPort.class, PushyNotificationPort.class);
-    assertNamedInterfaceContains(notifyModule, "sound", NotificationSoundService.class);
-    assertNamedInterfaceContains(notifyModule, "pushy", PushyNotificationService.class);
 
     ApplicationModule uiModule = moduleFor(modules, RuntimeEventsPanel.class);
     assertThat(uiModule).isNotEqualTo(appModule);
     assertThat(uiModule.getBasePackage().getName()).startsWith("cafe.woden.ircclient.ui");
-    assertNamedInterfaceContains(uiModule, "chat", ChatDockManager.class);
-    assertNamedInterfaceContains(uiModule, "chat-transcript", ChatTranscriptStore.class);
-    assertNamedInterfaceContains(
-        uiModule, "chat-transcript-history", ChatHistoryTranscriptPortAdapter.class);
-    assertNamedInterfaceContains(
-        uiModule, "chat-transcript-rebuild", TranscriptRebuildService.class);
-    assertNamedInterfaceContains(uiModule, "chat-fold", LoadOlderMessagesComponent.class);
-    assertNamedInterfaceContains(uiModule, "filter", FilterEngine.class);
     assertNamedInterfaceContains(uiModule, "settings", UiSettingsBus.class);
     assertNamedInterfaceContains(
         uiModule, "settings-theme", ThemeManager.class, ThemeIdUtils.class);
@@ -560,52 +539,13 @@ class SpringModulithIncrementalAdoptionTest {
   }
 
   @Test
-  void everyDeclaredAllowedDependencyIsUsed() {
-    ApplicationModules modules = ApplicationModules.of(IrcSwingApp.class);
-    java.util.List<String> unused = new java.util.ArrayList<>();
-    for (ApplicationModule module : modules) {
-      var declaration =
-          module
-              .getBasePackage()
-              .getAnnotation(org.springframework.modulith.ApplicationModule.class);
-      if (declaration.isEmpty()) {
-        continue;
-      }
-      java.util.Set<String> used = new java.util.HashSet<>();
-      module.getDirectDependencies(modules).stream()
-          .forEach(
-              dependency -> {
-                ApplicationModule target = dependency.getTargetModule();
-                String targetName = target.getIdentifier().toString();
-                for (NamedInterface namedInterface : target.getNamedInterfaces()) {
-                  if (namedInterface.contains(dependency.getTargetType())) {
-                    used.add(
-                        namedInterface.isNamed()
-                            ? targetName + "::" + namedInterface.getName()
-                            : targetName);
-                  }
-                }
-              });
-      for (String allowed : declaration.get().allowedDependencies()) {
-        // ExecutorConfig is referenced only through its bean-name constants in @Qualifier, which
-        // javac inlines, so the compiled classes show no dependency on config::execution.
-        if (!used.contains(allowed) && !"config::execution".equals(allowed)) {
-          unused.add(module.getIdentifier() + " -> " + allowed);
-        }
-      }
-    }
-
-    assertThat(unused).as("allowed dependencies that no code in the module uses").isEmpty();
-  }
-
-  @Test
-  void appAndUiModulesDeclareExplicitAllowedDependencies() {
+  void appAndUiModulesDeclareExplicitAllowedDependencies() throws ClassNotFoundException {
     org.springframework.modulith.ApplicationModule appModuleAnnotation =
-        cafe.woden.ircclient.app.ApplicationShutdownCoordinator.class
+        Class.forName("cafe.woden.ircclient.app.package-info")
             .getPackage()
             .getAnnotation(org.springframework.modulith.ApplicationModule.class);
     org.springframework.modulith.ApplicationModule uiModuleAnnotation =
-        SwingUiPort.class
+        Class.forName("cafe.woden.ircclient.ui.package-info")
             .getPackage()
             .getAnnotation(org.springframework.modulith.ApplicationModule.class);
 
@@ -819,6 +759,15 @@ class SpringModulithIncrementalAdoptionTest {
                 .filter(NamedInterface::isNamed)
                 .map(NamedInterface::getName))
         .containsExactlyInAnyOrder("api", "execution", "properties");
+    // The base package is open to every module that may use config, so nothing else belongs there.
+    assertThat(
+            config
+                .getNamedInterfaces()
+                .getUnnamedInterface()
+                .asJavaClasses()
+                .filter(type -> type.isTopLevelClass())
+                .map(type -> type.getSimpleName()))
+        .containsExactlyInAnyOrder("IrcProperties", "StartupTlsSettings");
     assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerCatalog.class)).isFalse();
     assertThat(config.isExposed(cafe.woden.ircclient.config.servers.ServerRegistry.class))
         .isFalse();

@@ -14,6 +14,6 @@ request-preview formatting, and conversion to the application routing port. Its
 callers continue to drive timeout checks and disconnect cleanup. The store adds
 no worker, timer, subscription, or Spring bean.
 
-The store stays in the `cafe.woden.ircclient.state` Java package to preserve the
-Spring Modulith state boundary. Gradle source ownership belongs to this feature;
+The store stays in the `cafe.woden.ircclient.state.internal` Java package to
+preserve the Spring Modulith state boundary. Gradle source ownership belongs to this feature;
 the feature does not depend on root application types or IRC transports.

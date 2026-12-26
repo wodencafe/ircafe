@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.app.api.MonitorRosterPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.monitor.MonitorPanel;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.ArrayList;

@@ -4,7 +4,7 @@ import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.logging.history.HistoryLine;
 import cafe.woden.ircclient.logging.history.LoadOlderControlState;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.SwingEdt;
+import cafe.woden.ircclient.ui.util.SwingEdt;
 import java.awt.Component;
 import java.util.List;
 import java.util.function.BooleanSupplier;

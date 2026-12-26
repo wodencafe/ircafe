@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.irc.adapter;
 
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.port.IrcShutdownPort;
 import java.util.Objects;
 import org.jmolecules.architecture.hexagonal.SecondaryAdapter;

@@ -2,6 +2,8 @@ package cafe.woden.ircclient.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import cafe.woden.ircclient.config.adapter.RuntimeConfigFirstRunSetupAdapter;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigServerRegistryAdapter;
 import cafe.woden.ircclient.config.api.FirstRunSetupConfigPort;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.config.servers.ServerRegistry;

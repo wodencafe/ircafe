@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.input;
 
-import cafe.woden.ircclient.ui.CommandHistoryStore;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.KeyEvent;

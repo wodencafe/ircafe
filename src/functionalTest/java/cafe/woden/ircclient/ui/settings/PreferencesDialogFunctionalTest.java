@@ -49,7 +49,7 @@ import cafe.woden.ircclient.irc.backend.IrcHeartbeatMaintenanceService;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
 import cafe.woden.ircclient.model.IrcEventNotificationRule;
 import cafe.woden.ircclient.model.UserCommandAlias;
-import cafe.woden.ircclient.notifications.IrcEventNotificationRulesBus;
+import cafe.woden.ircclient.notifications.internal.IrcEventNotificationRulesBus;
 import cafe.woden.ircclient.notify.api.sound.NotificationSoundSettings;
 import cafe.woden.ircclient.notify.pushy.PushyNotificationService;
 import cafe.woden.ircclient.notify.pushy.PushySettingsBus;

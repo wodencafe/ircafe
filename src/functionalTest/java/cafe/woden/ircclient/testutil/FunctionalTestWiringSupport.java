@@ -1,17 +1,16 @@
 package cafe.woden.ircclient.testutil;
 
-import cafe.woden.ircclient.app.InboundModeEventHandler;
-import cafe.woden.ircclient.app.JoinModeBurstService;
-import cafe.woden.ircclient.app.ModeFormattingService;
 import cafe.woden.ircclient.app.api.AvailableBackendIdsPort;
 import cafe.woden.ircclient.app.api.ChannelMetadataPort;
 import cafe.woden.ircclient.app.api.Ircv3ReadMarkerFeatureSupport;
 import cafe.woden.ircclient.app.api.TrayNotificationsPort;
 import cafe.woden.ircclient.app.api.UiPort;
-import cafe.woden.ircclient.app.api.UiPortDecorator;
 import cafe.woden.ircclient.app.api.UiTranscriptPort;
 import cafe.woden.ircclient.app.commands.SlashCommandPresentationCatalog;
 import cafe.woden.ircclient.app.core.ConnectionCoordinator;
+import cafe.woden.ircclient.app.core.mode.InboundModeEventHandler;
+import cafe.woden.ircclient.app.core.mode.JoinModeBurstService;
+import cafe.woden.ircclient.app.core.mode.ModeFormattingService;
 import cafe.woden.ircclient.app.outbound.backend.OutboundBackendCapabilityPolicy;
 import cafe.woden.ircclient.app.translation.MessageTranslationDispatcher;
 import cafe.woden.ircclient.app.translation.MessageTranslationSettingsBus;
@@ -26,52 +25,50 @@ import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.config.servers.ServerRegistry;
-import cafe.woden.ircclient.dcc.DccTransferStore;
-import cafe.woden.ircclient.diagnostics.ApplicationDiagnosticsService;
-import cafe.woden.ircclient.diagnostics.JfrRuntimeEventsService;
-import cafe.woden.ircclient.diagnostics.SpringRuntimeEventsService;
-import cafe.woden.ircclient.ignore.IgnoreListService;
-import cafe.woden.ircclient.ignore.IgnoreStatusService;
-import cafe.woden.ircclient.interceptors.InterceptorStore;
-import cafe.woden.ircclient.irc.IrcClientService;
+import cafe.woden.ircclient.dcc.internal.DccTransferStore;
+import cafe.woden.ircclient.diagnostics.internal.ApplicationDiagnosticsService;
+import cafe.woden.ircclient.diagnostics.internal.JfrRuntimeEventsService;
+import cafe.woden.ircclient.diagnostics.internal.SpringRuntimeEventsService;
+import cafe.woden.ircclient.ignore.internal.IgnoreListService;
+import cafe.woden.ircclient.ignore.internal.IgnoreStatusService;
+import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.irc.adapter.IrcMediatorInteractionPortAdapter;
 import cafe.woden.ircclient.irc.adapter.IrcTypingPortAdapter;
 import cafe.woden.ircclient.irc.backend.IrcBackendAvailabilityPort;
 import cafe.woden.ircclient.irc.backend.IrcBackendRuntimeClientService;
+import cafe.woden.ircclient.irc.client.IrcClientService;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
 import cafe.woden.ircclient.irc.port.IrcConnectionLifecyclePort;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import cafe.woden.ircclient.irc.roster.UserListStore;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
-import cafe.woden.ircclient.logging.ChatLogWriter;
-import cafe.woden.ircclient.logging.LogLineFactory;
-import cafe.woden.ircclient.logging.LoggingUiPortDecorator;
-import cafe.woden.ircclient.logging.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.logging.internal.ChatLogWriter;
+import cafe.woden.ircclient.logging.internal.LogLineFactory;
+import cafe.woden.ircclient.logging.internal.LoggingUiPortDecorator;
+import cafe.woden.ircclient.logging.internal.NoOpChatRedactionAuditService;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.logging.viewer.ChatRedactionAuditService;
-import cafe.woden.ircclient.monitor.MonitorListService;
-import cafe.woden.ircclient.net.ServerProxyResolver;
-import cafe.woden.ircclient.notifications.NotificationStore;
+import cafe.woden.ircclient.monitor.internal.MonitorListService;
+import cafe.woden.ircclient.net.internal.ServerProxyResolver;
+import cafe.woden.ircclient.notifications.internal.NotificationStore;
 import cafe.woden.ircclient.state.api.ChannelFlagModeStatePort;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ModeVocabulary;
 import cafe.woden.ircclient.state.api.RecentStatusModePort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
-import cafe.woden.ircclient.ui.ChatDockable;
-import cafe.woden.ircclient.ui.CommandHistoryStore;
-import cafe.woden.ircclient.ui.NickContextMenuFactory;
-import cafe.woden.ircclient.ui.UserListDockable;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
+import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
+import cafe.woden.ircclient.ui.input.CommandHistoryStore;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.servertree.ServerTreeEdtExecutor;
@@ -127,6 +124,8 @@ import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipTextPolicy;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.terminal.TerminalDockable;
+import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
+import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import io.reactivex.rxjava3.core.Completable;
 import io.reactivex.rxjava3.core.Flowable;
 import java.lang.reflect.Constructor;
@@ -536,19 +535,19 @@ public final class FunctionalTestWiringSupport {
         new LoggingUiPortDecorator(
             swingUiPort,
             writer,
-            org.mockito.Mockito.mock(cafe.woden.ircclient.logging.ChatLogRepository.class),
+            org.mockito.Mockito.mock(cafe.woden.ircclient.logging.internal.ChatLogRepository.class),
             new NoOpChatRedactionAuditService(),
             factory,
             props);
     try {
       Class<?> decoratorClass =
-          Class.forName("cafe.woden.ircclient.logging.TranscriptDecoratingUiPort");
+          Class.forName("cafe.woden.ircclient.logging.internal.TranscriptDecoratingUiPort");
       Constructor<?> ctor =
           decoratorClass.getDeclaredConstructor(UiPort.class, UiTranscriptPort.class);
       ctor.setAccessible(true);
       return (UiPort) ctor.newInstance(swingUiPort, loggingTranscriptUiPort);
-    } catch (Exception e) {
-      return new UiPortDecorator(swingUiPort) {};
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalStateException("Could not create the transcript-decorating UI port", e);
     }
   }
 
