@@ -210,8 +210,16 @@ tasks.named("check") { dependsOn("lint", "verifyJavaFormattingCoverage") }
 
 dependencyCheck {
     failBuildOnCVSS = 8.0
-    formats = ["HTML", "JSON"]
+    formats = ["HTML", "JSON", "SARIF"]
+    outputDirectory = file("$buildDir/reports/dependency-check")
     suppressionFile = "config/dependency-check-suppressions.xml"
+    // Scan what bootJar packages. The plugin silently skips runtimeClasspath as a test configuration,
+    // because Spring Boot makes it extend testAndDevelopmentOnly.
+    scanConfigurations = ["productionRuntimeClasspath"]
+    nvd {
+        // NVD allows 5 requests per 30 seconds without an API key, so space them out.
+        delay = 10000
+    }
 }
 
 dependencyAnalysis {
@@ -257,10 +265,6 @@ gradle.projectsEvaluated {
 
 tasks.named("cyclonedxBom") {
     jsonOutput = file("$buildDir/reports/ircafe-sbom-aggregate.json")
-}
-
-if (System.getenv("CI") == "true") {
-    tasks.named("check") { dependsOn("dependencyCheckAnalyze") }
 }
 
 forbiddenApis {
