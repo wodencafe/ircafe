@@ -5,7 +5,7 @@ import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
-import cafe.woden.ircclient.ui.SwingEdt;
+import cafe.woden.ircclient.ui.util.SwingEdt;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.util.List;
 import java.util.Map;

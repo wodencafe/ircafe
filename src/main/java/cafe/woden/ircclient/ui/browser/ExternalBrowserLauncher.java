@@ -1,4 +1,4 @@
-package cafe.woden.ircclient.ui;
+package cafe.woden.ircclient.ui.browser;
 
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.util.VirtualThreads;

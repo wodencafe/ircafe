@@ -4,7 +4,7 @@ import cafe.woden.ircclient.config.api.UpdateNotifierRuntimeConfigPort;
 import cafe.woden.ircclient.net.HttpHeaderNames;
 import cafe.woden.ircclient.net.HttpLite;
 import cafe.woden.ircclient.net.NetProxyContext;
-import cafe.woden.ircclient.ui.ExternalBrowserLauncher;
+import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.util.AppVersion;
 import cafe.woden.ircclient.util.VirtualThreads;

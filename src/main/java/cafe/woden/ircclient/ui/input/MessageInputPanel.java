@@ -4,7 +4,6 @@ import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionDraftPolicy;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyDraftPolicy;
-import cafe.woden.ircclient.ui.CommandHistoryStore;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.input.spi.MatrixUploadMsgTypeProvider;

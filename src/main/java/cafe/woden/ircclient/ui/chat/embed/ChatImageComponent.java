@@ -1,12 +1,12 @@
 package cafe.woden.ircclient.ui.chat.embed;
 
-import cafe.woden.ircclient.ui.SwingEdt;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.EmbedCardStyle;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
+import cafe.woden.ircclient.ui.util.SwingEdt;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import io.reactivex.rxjava3.disposables.Disposable;
 import java.awt.BorderLayout;

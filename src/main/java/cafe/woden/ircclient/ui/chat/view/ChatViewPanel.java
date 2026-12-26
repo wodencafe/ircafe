@@ -3,7 +3,7 @@ package cafe.woden.ircclient.ui.chat.view;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionCommandBuilder;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyCommandBuilder;
 import cafe.woden.ircclient.net.ProxyPlan;
-import cafe.woden.ircclient.ui.ExternalBrowserLauncher;
+import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.NickColorService;
 import cafe.woden.ircclient.ui.settings.SettingsRangeSupport;

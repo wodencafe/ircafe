@@ -573,7 +573,8 @@ class JmoleculesIncrementalAdoptionTest {
     assertAnnotated(SwingUiEventAdapter.class, InterfaceLayer.class);
     assertAnnotated(SwingUiPort.class, InterfaceLayer.class);
     assertAnnotatedByName("cafe.woden.ircclient.ui.ChatDockable", InterfaceLayer.class);
-    assertAnnotatedByName("cafe.woden.ircclient.ui.CommandHistoryStore", InterfaceLayer.class);
+    assertAnnotatedByName(
+        "cafe.woden.ircclient.ui.input.CommandHistoryStore", InterfaceLayer.class);
     assertAnnotatedByName("cafe.woden.ircclient.ui.NickContextMenuFactory", InterfaceLayer.class);
     assertAnnotatedByName("cafe.woden.ircclient.ui.UserListDockable", InterfaceLayer.class);
     assertAnnotatedByName(
@@ -867,6 +868,7 @@ class JmoleculesIncrementalAdoptionTest {
   void componentEntryPointsInUiSupportPackagesRemainInterfaceLayerAnnotated() {
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.adapter", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.backend", InterfaceLayer.class);
+    assertComponentPackageAnnotated("cafe.woden.ircclient.ui.browser", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.coordinator", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.ignore", InterfaceLayer.class);
     assertComponentPackageAnnotated("cafe.woden.ircclient.ui.input", InterfaceLayer.class);

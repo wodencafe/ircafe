@@ -23,6 +23,7 @@ import cafe.woden.ircclient.ui.userlist.UserListNickTooltipBuilder;
 import cafe.woden.ircclient.ui.userlist.UserListTypingIndicators;
 import cafe.woden.ircclient.ui.util.CloseableScope;
 import cafe.woden.ircclient.ui.util.ListContextMenuDecorator;
+import cafe.woden.ircclient.ui.util.SwingEdt;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.FlowableProcessor;
