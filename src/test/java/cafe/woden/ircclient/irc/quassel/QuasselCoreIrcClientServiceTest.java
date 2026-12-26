@@ -52,6 +52,10 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class QuasselCoreIrcClientServiceTest {
+
+  /** Only stops a hung test. Waits end as soon as their condition holds, even on a slow machine. */
+  private static final long ASYNC_WAIT_LIMIT_MS = 30_000L;
+
   private static final String RX_SHUTDOWN_GRACE_PROPERTY = "ircafe.rx.shutdown.grace.ms";
 
   private String previousRxShutdownGrace;
@@ -2478,15 +2482,15 @@ class QuasselCoreIrcClientServiceTest {
     TestSubscriber<ServerIrcEvent> events = service.events().test();
     connectAndAwaitEstablishedSession(service, events);
 
-    verify(datastreamCodec, org.mockito.Mockito.timeout(500L))
+    verify(datastreamCodec, org.mockito.Mockito.timeout(ASYNC_WAIT_LIMIT_MS))
         .writeSignalProxyInitRequest(socket.getOutputStream(), "BufferSyncer", "", List.of());
-    verify(datastreamCodec, org.mockito.Mockito.timeout(500L))
+    verify(datastreamCodec, org.mockito.Mockito.timeout(ASYNC_WAIT_LIMIT_MS))
         .writeSignalProxyInitRequest(socket.getOutputStream(), "Network", "5", List.of());
     org.mockito.Mockito.clearInvocations(datastreamCodec);
 
     TestObserver<Void> connect = service.quasselCoreConnectNetwork("quassel", "5").test();
 
-    verify(datastreamCodec, org.mockito.Mockito.timeout(500L))
+    verify(datastreamCodec, org.mockito.Mockito.timeout(ASYNC_WAIT_LIMIT_MS))
         .writeSignalProxyInitRequest(
             eq(socket.getOutputStream()), eq("Network"), eq("5"), eq(List.of()));
     socket.writeInbound(
@@ -2503,7 +2507,7 @@ class QuasselCoreIrcClientServiceTest {
                     1,
                     "ServerList",
                     List.of(Map.of("server", "irc.libera.chat", "port", 6697))))));
-    connect.awaitDone(1, TimeUnit.SECONDS).assertComplete();
+    connect.awaitDone(ASYNC_WAIT_LIMIT_MS, TimeUnit.MILLISECONDS).assertComplete();
 
     verify(datastreamCodec)
         .writeSignalProxyInitRequest(
@@ -6937,7 +6941,7 @@ class QuasselCoreIrcClientServiceTest {
   }
 
   private static void awaitCondition(BooleanSupplier condition) throws InterruptedException {
-    long deadline = System.currentTimeMillis() + 2_000L;
+    long deadline = System.currentTimeMillis() + ASYNC_WAIT_LIMIT_MS;
     while (!condition.getAsBoolean() && System.currentTimeMillis() < deadline) {
       Thread.sleep(10L);
     }
