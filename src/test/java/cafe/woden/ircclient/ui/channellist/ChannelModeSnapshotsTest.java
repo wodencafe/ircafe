@@ -58,13 +58,11 @@ class ChannelModeSnapshotsTest {
   }
 
   @Test
-  void rawModesFallBackToTheRowAndThenToUnknown() {
-    assertEquals("+m", snapshots.rawModesOr("libera", "#one", " +m "));
-    assertEquals("(Unknown)", snapshots.rawModesOr("libera", "#one", null));
-    assertEquals("(Unknown)", snapshots.rawModesOr("libera", "#one", "(unknown)"));
+  void labelsUnknownModes() {
+    assertEquals("(Unknown)", snapshots.rawModesOrUnknown("libera", "#one"));
 
     snapshots.put("libera", "#one", "+n", "");
-    assertEquals("+n", snapshots.rawModesOr("libera", "#one", "+m"));
+    assertEquals("+n", snapshots.rawModesOrUnknown("libera", "#one"));
   }
 
   @Test

@@ -381,6 +381,40 @@ class ChannelListPanelManagedOrderTest {
   }
 
   @Test
+  void managedModesStayCurrentAfterReorderingAndChangingSortMode() throws Exception {
+    onEdt(
+        () -> {
+          try {
+            ChannelListPanel panel = new ChannelListPanel();
+            panel.setServerId("libera");
+            panel.setManagedChannels(
+                "libera",
+                List.of(
+                    new ChannelListPanel.ManagedChannelRow("#beta", false, true),
+                    new ChannelListPanel.ManagedChannelRow("#alpha", false, true)),
+                ChannelListPanel.ManagedSortMode.CUSTOM);
+            panel.setChannelModeSnapshot("libera", "#beta", "+n", "");
+            JTable managedTable = field(panel, "managedTable", JTable.class);
+            JComboBox<?> sortModeCombo = field(panel, "sortModeCombo", JComboBox.class);
+
+            managedTable.getSelectionModel().setSelectionInterval(0, 0);
+            field(panel, "moveDownButton", JButton.class).doClick();
+            assertEquals("#beta", managedTable.getValueAt(1, 0));
+            panel.setChannelModeSnapshot("libera", "#beta", "+m", "");
+            assertEquals("+m", managedTable.getValueAt(1, 4));
+
+            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+            assertEquals("+m", managedTable.getValueAt(1, 4));
+            panel.setChannelModeSnapshot("libera", "#beta", "+s", "");
+            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.CUSTOM);
+            assertEquals("+s", managedTable.getValueAt(1, 4));
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+  }
+
+  @Test
   void refreshOpenDetailsDialogDoesNotClearPendingDialogStateBeforeDialogBecomesDisplayable()
       throws Exception {
     ChannelListPanel panel = new ChannelListPanel();

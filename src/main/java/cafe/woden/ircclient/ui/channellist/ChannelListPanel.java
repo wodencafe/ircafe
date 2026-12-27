@@ -90,22 +90,16 @@ public final class ChannelListPanel extends JPanel {
   }
 
   public record ManagedChannelRow(
-      String channel,
-      boolean detached,
-      boolean autoReattach,
-      int users,
-      int notifications,
-      String modes) {
+      String channel, boolean detached, boolean autoReattach, int users, int notifications) {
 
     public ManagedChannelRow(String channel, boolean detached, boolean autoReattach) {
-      this(channel, detached, autoReattach, 0, 0, "");
+      this(channel, detached, autoReattach, 0, 0);
     }
 
     public ManagedChannelRow {
       channel = Objects.toString(channel, "").trim();
       users = Math.max(0, users);
       notifications = Math.max(0, notifications);
-      modes = Objects.toString(modes, "").trim();
     }
   }
 
@@ -686,15 +680,10 @@ public final class ChannelListPanel extends JPanel {
 
     modeSnapshots.put(sid, ch, rawModes, friendlySummary);
 
-    // Recompute row modes so managed table reflects snapshots even when the source row had unknown.
     if (sid.equals(this.serverId)) {
       refreshManagedRows();
     }
     refreshOpenChannelDetails(sid, ch);
-  }
-
-  public String rawChannelModeSnapshot(String serverId, String channel) {
-    return modeSnapshots.rawModes(serverId, channel);
   }
 
   public void showChannelDetails(String serverId, String channel) {
@@ -726,7 +715,7 @@ public final class ChannelListPanel extends JPanel {
             : (managed.detached()
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
-    String modes = modeSnapshots.rawModesOr(sid, ch, managed == null ? "" : managed.modes());
+    String modes = modeSnapshots.rawModesOrUnknown(sid, ch);
     String modeSummary = modeSnapshots.summary(sid, ch, modes);
     String topic = topicSnapshotForChannel(sid, ch, list == null ? "" : list.topic());
     int users =
@@ -821,18 +810,9 @@ public final class ChannelListPanel extends JPanel {
         if (channel.isEmpty()) continue;
         String key = channel.toLowerCase(Locale.ROOT);
         if (!seen.add(key)) continue;
-        String modes = Objects.toString(row.modes(), "").trim();
-        if (modes.isEmpty()) {
-          modes = modeSnapshots.rawModes(sid, channel);
-        }
         normalized.add(
             new ManagedChannelRow(
-                channel,
-                row.detached(),
-                row.autoReattach(),
-                row.users(),
-                row.notifications(),
-                modes));
+                channel, row.detached(), row.autoReattach(), row.users(), row.notifications()));
       }
     }
 
@@ -876,7 +856,6 @@ public final class ChannelListPanel extends JPanel {
     ManagedSortMode mode = managedSortModeByServer.getOrDefault(sid, ManagedSortMode.CUSTOM);
     List<ManagedChannelRow> rows =
         List.copyOf(managedRowsByServer.getOrDefault(sid, new ArrayList<>()));
-    rows = mergeModeSnapshots(sid, rows);
 
     syncingSortModeCombo = true;
     try {
@@ -895,30 +874,6 @@ public final class ChannelListPanel extends JPanel {
     updateManagedHeader();
     updateManagedButtons();
     notifyManagedChannelSelectionChanged();
-  }
-
-  private List<ManagedChannelRow> mergeModeSnapshots(String sid, List<ManagedChannelRow> rows) {
-    if (rows == null || rows.isEmpty()) return List.of();
-    if (sid == null || sid.isBlank()) return List.copyOf(rows);
-
-    ArrayList<ManagedChannelRow> merged = new ArrayList<>(rows.size());
-    for (ManagedChannelRow row : rows) {
-      if (row == null) continue;
-      String channel = normalizeChannel(row.channel());
-      String modes = Objects.toString(row.modes(), "").trim();
-      if (modes.isEmpty()) {
-        modes = modeSnapshots.rawModes(sid, channel);
-      }
-      merged.add(
-          new ManagedChannelRow(
-              row.channel(),
-              row.detached(),
-              row.autoReattach(),
-              row.users(),
-              row.notifications(),
-              modes));
-    }
-    return List.copyOf(merged);
   }
 
   private void updateListHeader() {
@@ -1355,7 +1310,7 @@ public final class ChannelListPanel extends JPanel {
     Row listRow = findListRowByChannel(sid, selected.channel());
     String listTopic = listRow == null ? "" : listRow.topic();
     String topic = topicSnapshotForChannel(sid, selected.channel(), listTopic);
-    String modes = modeSnapshots.rawModesOr(sid, selected.channel(), selected.modes());
+    String modes = modeSnapshots.rawModesOrUnknown(sid, selected.channel());
     String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
 
     ChannelDetails details =
@@ -1389,8 +1344,7 @@ public final class ChannelListPanel extends JPanel {
             : (managed.detached()
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
-    String modes =
-        modeSnapshots.rawModesOr(sid, selected.channel(), managed == null ? "" : managed.modes());
+    String modes = modeSnapshots.rawModesOrUnknown(sid, selected.channel());
     String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
     int notifications = managed == null ? 0 : managed.notifications();
     boolean autoReattach = managed != null && managed.autoReattach();
@@ -1557,8 +1511,7 @@ public final class ChannelListPanel extends JPanel {
             : (managed.detached()
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
-    String modesText =
-        modeSnapshots.rawModesOr(sid, channel, managed == null ? "" : displayManagedModes(managed));
+    String modesText = modeSnapshots.rawModesOrUnknown(sid, channel);
     String modeSummaryText = modeSnapshots.summary(sid, channel, modesText);
     String notificationsText =
         managed == null ? "0" : String.valueOf(Math.max(0, managed.notifications()));
@@ -2192,7 +2145,7 @@ public final class ChannelListPanel extends JPanel {
 
   private String displayManagedModes(ManagedChannelRow row) {
     if (row == null) return "";
-    String modes = Objects.toString(row.modes(), "").trim();
+    String modes = modeSnapshots.rawModes(serverId, row.channel());
     if (!modes.isEmpty()) return modes;
     return message("channelList.value.unknown");
   }
@@ -2488,8 +2441,7 @@ public final class ChannelListPanel extends JPanel {
               before.detached(),
               nextValue,
               before.users(),
-              before.notifications(),
-              before.modes());
+              before.notifications());
       rows.set(rowIndex, next);
       fireTableCellUpdated(rowIndex, columnIndex);
 

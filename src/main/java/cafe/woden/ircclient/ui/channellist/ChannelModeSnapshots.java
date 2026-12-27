@@ -54,13 +54,10 @@ final class ChannelModeSnapshots {
     return snapshot == null ? "" : snapshot.rawModes();
   }
 
-  /** Returns the channel's raw modes, then {@code fallbackModes}, then an "unknown" label. */
-  String rawModesOr(String serverId, String channel, String fallbackModes) {
+  /** Returns the channel's raw modes, or an "unknown" label if none are known. */
+  String rawModesOrUnknown(String serverId, String channel) {
     String raw = rawModes(serverId, channel);
-    if (!raw.isEmpty()) return raw;
-    String fallback = Objects.toString(fallbackModes, "").trim();
-    if (fallback.isEmpty() || "(unknown)".equalsIgnoreCase(fallback)) return "(Unknown)";
-    return fallback;
+    return raw.isEmpty() ? "(Unknown)" : raw;
   }
 
   /** Returns the summary reported with the channel's modes, or describes {@code fallbackModes}. */
