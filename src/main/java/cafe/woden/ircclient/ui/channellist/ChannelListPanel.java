@@ -1,5 +1,8 @@
 package cafe.woden.ircclient.ui.channellist;
 
+import static cafe.woden.ircclient.ui.channellist.ChannelListKeys.normalizeChannel;
+import static cafe.woden.ircclient.ui.channellist.ChannelListKeys.normalizeServerId;
+
 import cafe.woden.ircclient.state.api.ModeVocabulary;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
@@ -208,8 +211,8 @@ public final class ChannelListPanel extends JPanel {
   private static final Dimension ACTION_BUTTON_SIZE = new Dimension(28, 28);
 
   private final UiMessages messages = UiMessages.bundledDefaults();
-  private final ChannelModeSummaryFormatter modeSummaryFormatter =
-      new ChannelModeSummaryFormatter(messages);
+  private final ChannelModeSnapshots modeSnapshots =
+      new ChannelModeSnapshots(new ChannelModeSummaryFormatter(messages));
 
   private final ChannelListUxMode ircListUxMode = new IrcChannelListUxMode();
   private final ChannelListUxMode matrixListUxMode = new MatrixChannelListUxMode();
@@ -251,8 +254,6 @@ public final class ChannelListPanel extends JPanel {
   private final Map<String, ChannelListRequestType> requestTypeByServer = new HashMap<>();
   private final Map<String, ArrayList<ManagedChannelRow>> managedRowsByServer = new HashMap<>();
   private final Map<String, ManagedSortMode> managedSortModeByServer = new HashMap<>();
-  private final Map<String, Map<String, ChannelModeSnapshot>> channelModeSnapshotsByServer =
-      new HashMap<>();
   private final Icon runAlisDefaultIcon = SvgIcons.action("help", ACTION_ICON_SIZE);
   private final Icon runAlisDefaultDisabledIcon = SvgIcons.actionDisabled("help", ACTION_ICON_SIZE);
   private final Icon runAlisActivityIcon = new AlisActivityIcon();
@@ -266,8 +267,6 @@ public final class ChannelListPanel extends JPanel {
   private volatile ChannelListActions actions;
   private volatile BackendUiProfile backendUiProfile = BackendUiProfile.ircOnly("");
   private volatile BiPredicate<String, String> canEditChannelModes = (server, channel) -> false;
-  private volatile Function<String, ModeVocabulary> modeVocabularyProvider =
-      server -> ModeVocabulary.fallback();
   private boolean syncingSortModeCombo;
   private ChannelDetailsDialogState channelDetailsDialog;
 
@@ -675,10 +674,7 @@ public final class ChannelListPanel extends JPanel {
   }
 
   public void setModeVocabularyProvider(Function<String, ModeVocabulary> modeVocabularyProvider) {
-    this.modeVocabularyProvider =
-        (modeVocabularyProvider == null)
-            ? server -> ModeVocabulary.fallback()
-            : modeVocabularyProvider;
+    modeSnapshots.setVocabularyProvider(modeVocabularyProvider);
     refreshOpenDetailsDialog();
   }
 
@@ -688,23 +684,7 @@ public final class ChannelListPanel extends JPanel {
     String ch = normalizeChannel(channel);
     if (sid.isEmpty() || ch.isEmpty()) return;
 
-    String raw = Objects.toString(rawModes, "").trim();
-    String summary = Objects.toString(friendlySummary, "").trim();
-    String key = ch.toLowerCase(Locale.ROOT);
-
-    if (raw.isEmpty() && summary.isEmpty()) {
-      Map<String, ChannelModeSnapshot> byChannel = channelModeSnapshotsByServer.get(sid);
-      if (byChannel != null) {
-        byChannel.remove(key);
-        if (byChannel.isEmpty()) {
-          channelModeSnapshotsByServer.remove(sid);
-        }
-      }
-    } else {
-      channelModeSnapshotsByServer
-          .computeIfAbsent(sid, __ -> new HashMap<>())
-          .put(key, new ChannelModeSnapshot(raw, summary));
-    }
+    modeSnapshots.put(sid, ch, rawModes, friendlySummary);
 
     // Recompute row modes so managed table reflects snapshots even when the source row had unknown.
     if (sid.equals(this.serverId)) {
@@ -714,11 +694,7 @@ public final class ChannelListPanel extends JPanel {
   }
 
   public String rawChannelModeSnapshot(String serverId, String channel) {
-    String sid = normalizeServerId(serverId);
-    String ch = normalizeChannel(channel);
-    if (sid.isEmpty() || ch.isEmpty()) return "";
-    ChannelModeSnapshot snapshot = channelModeSnapshot(sid, ch);
-    return snapshot == null ? "" : Objects.toString(snapshot.rawModes(), "").trim();
+    return modeSnapshots.rawModes(serverId, channel);
   }
 
   public void showChannelDetails(String serverId, String channel) {
@@ -750,8 +726,8 @@ public final class ChannelListPanel extends JPanel {
             : (managed.detached()
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
-    String modes = modeRawSnapshotForChannel(sid, ch, managed == null ? "" : managed.modes());
-    String modeSummary = modeSummarySnapshotForChannel(sid, ch, modes);
+    String modes = modeSnapshots.rawModesOr(sid, ch, managed == null ? "" : managed.modes());
+    String modeSummary = modeSnapshots.summary(sid, ch, modes);
     String topic = topicSnapshotForChannel(sid, ch, list == null ? "" : list.topic());
     int users =
         managed != null
@@ -847,8 +823,7 @@ public final class ChannelListPanel extends JPanel {
         if (!seen.add(key)) continue;
         String modes = Objects.toString(row.modes(), "").trim();
         if (modes.isEmpty()) {
-          ChannelModeSnapshot snapshot = channelModeSnapshot(sid, channel);
-          modes = snapshot == null ? "" : Objects.toString(snapshot.rawModes(), "").trim();
+          modes = modeSnapshots.rawModes(sid, channel);
         }
         normalized.add(
             new ManagedChannelRow(
@@ -932,8 +907,7 @@ public final class ChannelListPanel extends JPanel {
       String channel = normalizeChannel(row.channel());
       String modes = Objects.toString(row.modes(), "").trim();
       if (modes.isEmpty()) {
-        ChannelModeSnapshot snapshot = channelModeSnapshot(sid, channel);
-        modes = snapshot == null ? "" : Objects.toString(snapshot.rawModes(), "").trim();
+        modes = modeSnapshots.rawModes(sid, channel);
       }
       merged.add(
           new ManagedChannelRow(
@@ -1381,8 +1355,8 @@ public final class ChannelListPanel extends JPanel {
     Row listRow = findListRowByChannel(sid, selected.channel());
     String listTopic = listRow == null ? "" : listRow.topic();
     String topic = topicSnapshotForChannel(sid, selected.channel(), listTopic);
-    String modes = modeRawSnapshotForChannel(sid, selected.channel(), selected.modes());
-    String modeSummary = modeSummarySnapshotForChannel(sid, selected.channel(), modes);
+    String modes = modeSnapshots.rawModesOr(sid, selected.channel(), selected.modes());
+    String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
 
     ChannelDetails details =
         new ChannelDetails(
@@ -1416,8 +1390,8 @@ public final class ChannelListPanel extends JPanel {
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
     String modes =
-        modeRawSnapshotForChannel(sid, selected.channel(), managed == null ? "" : managed.modes());
-    String modeSummary = modeSummarySnapshotForChannel(sid, selected.channel(), modes);
+        modeSnapshots.rawModesOr(sid, selected.channel(), managed == null ? "" : managed.modes());
+    String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
     int notifications = managed == null ? 0 : managed.notifications();
     boolean autoReattach = managed != null && managed.autoReattach();
 
@@ -1525,36 +1499,6 @@ public final class ChannelListPanel extends JPanel {
     }
   }
 
-  private ChannelModeSnapshot channelModeSnapshot(String sid, String channel) {
-    String serverId = normalizeServerId(sid);
-    String ch = normalizeChannel(channel);
-    if (serverId.isEmpty() || ch.isEmpty()) return null;
-    Map<String, ChannelModeSnapshot> byChannel = channelModeSnapshotsByServer.get(serverId);
-    if (byChannel == null || byChannel.isEmpty()) return null;
-    return byChannel.get(ch.toLowerCase(Locale.ROOT));
-  }
-
-  private String modeRawSnapshotForChannel(String sid, String channel, String fallbackModes) {
-    ChannelModeSnapshot snapshot = channelModeSnapshot(sid, channel);
-    if (snapshot != null) {
-      String raw = Objects.toString(snapshot.rawModes(), "").trim();
-      if (!raw.isEmpty()) return raw;
-    }
-    String fallback = Objects.toString(fallbackModes, "").trim();
-    if (fallback.isEmpty() || "(unknown)".equalsIgnoreCase(fallback)) return "(Unknown)";
-    return fallback;
-  }
-
-  private String modeSummarySnapshotForChannel(
-      String sid, String channel, String fallbackRawModes) {
-    ChannelModeSnapshot snapshot = channelModeSnapshot(sid, channel);
-    if (snapshot != null) {
-      String summary = Objects.toString(snapshot.friendlySummary(), "").trim();
-      if (!summary.isEmpty()) return summary;
-    }
-    return friendlyModeSummaryFromRaw(sid, fallbackRawModes);
-  }
-
   private ManagedChannelRow findManagedRowByChannel(String sid, String channel) {
     String needle = normalizeChannel(channel);
     if (needle.isEmpty()) return null;
@@ -1614,9 +1558,8 @@ public final class ChannelListPanel extends JPanel {
                 ? message("channelList.state.disconnected")
                 : message("channelList.state.connected"));
     String modesText =
-        modeRawSnapshotForChannel(
-            sid, channel, managed == null ? "" : displayManagedModes(managed));
-    String modeSummaryText = modeSummarySnapshotForChannel(sid, channel, modesText);
+        modeSnapshots.rawModesOr(sid, channel, managed == null ? "" : displayManagedModes(managed));
+    String modeSummaryText = modeSnapshots.summary(sid, channel, modesText);
     String notificationsText =
         managed == null ? "0" : String.valueOf(Math.max(0, managed.notifications()));
     String autoReattachText =
@@ -1709,7 +1652,7 @@ public final class ChannelListPanel extends JPanel {
                 : message("channelList.details.value.disabled"));
     JTextArea modeSummaryArea =
         readOnlyArea(
-            fallback(details.modeSummary(), friendlyModeSummaryFromRaw(sid, details.modes())), 4);
+            fallback(details.modeSummary(), modeSnapshots.describe(sid, details.modes())), 4);
     JTextArea topicArea =
         readOnlyArea(fallback(details.topic(), message("channelList.details.value.none")), 4);
     BanListViewState initialBanListView = banListViewStateForChannel(sid, channel);
@@ -2022,10 +1965,6 @@ public final class ChannelListPanel extends JPanel {
     component.repaint();
   }
 
-  private static String normalizeServerId(String serverId) {
-    return Objects.toString(serverId, "").trim();
-  }
-
   private void configureListContextMenu() {
     listJoinSelectMenuItem.addActionListener(e -> joinSelectedServerListChannel());
     listShowDetailsMenuItem.setIcon(SvgIcons.action("eye", ACTION_ICON_SIZE));
@@ -2240,12 +2179,6 @@ public final class ChannelListPanel extends JPanel {
     return b.isEmpty() ? message("channelList.status.loading") : b;
   }
 
-  private static String normalizeChannel(String channel) {
-    String c = Objects.toString(channel, "").trim();
-    if (c.isEmpty()) return "";
-    return (c.startsWith("#") || c.startsWith("&")) ? c : "";
-  }
-
   private static String displayManagedUsers(ManagedChannelRow row) {
     if (row == null) return "";
     if (row.detached()) return "-";
@@ -2262,21 +2195,6 @@ public final class ChannelListPanel extends JPanel {
     String modes = Objects.toString(row.modes(), "").trim();
     if (!modes.isEmpty()) return modes;
     return message("channelList.value.unknown");
-  }
-
-  private ModeVocabulary vocabularyForServer(String serverId) {
-    Function<String, ModeVocabulary> provider = modeVocabularyProvider;
-    if (provider == null) return ModeVocabulary.fallback();
-    try {
-      ModeVocabulary vocabulary = provider.apply(normalizeServerId(serverId));
-      return vocabulary == null ? ModeVocabulary.fallback() : vocabulary;
-    } catch (Exception ignored) {
-      return ModeVocabulary.fallback();
-    }
-  }
-
-  private String friendlyModeSummaryFromRaw(String serverId, String rawModes) {
-    return modeSummaryFormatter.format(vocabularyForServer(serverId), rawModes);
   }
 
   private final class AlisActivityIcon implements Icon {
@@ -2602,8 +2520,6 @@ public final class ChannelListPanel extends JPanel {
 
   private record BanListViewState(
       BanListSnapshot snapshot, String statusText, boolean hasResolvedSnapshot) {}
-
-  private record ChannelModeSnapshot(String rawModes, String friendlySummary) {}
 
   private record Row(String channel, int visibleUsers, String topic) {}
 

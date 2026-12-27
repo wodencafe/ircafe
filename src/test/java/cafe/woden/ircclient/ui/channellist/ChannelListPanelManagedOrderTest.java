@@ -412,7 +412,8 @@ class ChannelListPanelManagedOrderTest {
     isupportState.applyIsupportToken("libera", "CHANMODES", "bq,,,");
     onEdt(() -> panel.setModeVocabularyProvider(isupportState::vocabularyForServer));
 
-    assertEquals("+q quiet rule alice", invokeFriendlyModeSummary(panel, "libera", "+q alice"));
+    ChannelModeSnapshots snapshots = field(panel, "modeSnapshots", ChannelModeSnapshots.class);
+    assertEquals("+q quiet rule alice", snapshots.describe("libera", "+q alice"));
   }
 
   @Test
@@ -525,15 +526,6 @@ class ChannelListPanelManagedOrderTest {
       Thread.sleep(25);
     }
     assertTrue(condition.getAsBoolean(), "Timed out waiting for condition");
-  }
-
-  private static String invokeFriendlyModeSummary(
-      ChannelListPanel panel, String serverId, String rawModes) throws Exception {
-    Method method =
-        ChannelListPanel.class.getDeclaredMethod(
-            "friendlyModeSummaryFromRaw", String.class, String.class);
-    method.setAccessible(true);
-    return (String) method.invoke(panel, serverId, rawModes);
   }
 
   private static void invokeNoArg(Object target, String methodName) throws Exception {
