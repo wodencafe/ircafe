@@ -1,5 +1,5 @@
 [versions]
-springBootPlugin = "4.0.1"
+springBootPlugin = "4.2.1"
 springDependencyManagementPlugin = "1.1.7"
 jpackagePlugin = "1.7.6"
 spotlessPlugin = "8.2.1"
@@ -21,7 +21,7 @@ jmhPlugin = "0.7.3"
 
 lombok = "1.18.42"
 jmolecules = "2.0.1"
-springModulith = "2.0.3"
+springModulith = "2.2.0"
 junitPlatform = "6.0.1"
 openRewriteRecipeBom = "3.30.0"
 errorproneCore = "2.46.0"
