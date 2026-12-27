@@ -22,25 +22,20 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Window;
-import java.awt.datatransfer.DataFlavor;
-import java.awt.datatransfer.Transferable;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
-import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JButton;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
@@ -56,7 +51,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.TransferHandler;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
@@ -169,13 +163,6 @@ public final class ChannelListPanel extends JPanel {
   private static final int LIST_COL_USERS = 1;
   private static final int LIST_COL_TOPIC = 2;
 
-  private static final int MANAGED_COL_CHANNEL = 0;
-  private static final int MANAGED_COL_STATE = 1;
-  private static final int MANAGED_COL_USERS = 2;
-  private static final int MANAGED_COL_NOTIFICATIONS = 3;
-  private static final int MANAGED_COL_MODES = 4;
-  private static final int MANAGED_COL_AUTO_REATTACH = 5;
-
   private static final int MATRIX_LIST_DEFAULT_LIMIT = 100;
   private static final int MATRIX_LIST_MAX_LIMIT = 200;
 
@@ -205,24 +192,10 @@ public final class ChannelListPanel extends JPanel {
   private final JMenuItem listShowDetailsMenuItem =
       new JMenuItem(message("channelList.menu.channelDetails"));
 
-  private final ManagedChannelTableModel managedModel = new ManagedChannelTableModel();
-  private final JTable managedTable = new JTable(managedModel);
-  private final JButton addChannelButton = new JButton();
-  private final JButton attachDetachButton = new JButton();
-  private final JButton closeChannelButton = new JButton();
-  private final JButton managedDetailsButton = new JButton();
-  private final JButton moveUpButton = new JButton();
-  private final JButton moveDownButton = new JButton();
-  private final JComboBox<ManagedSortMode> sortModeCombo =
-      new JComboBox<>(ManagedSortMode.values());
-  private final JLabel managedSubtitle = new JLabel(message("channelList.managed.hint"));
-
   private final Map<String, ArrayList<Row>> rowsByServer = new HashMap<>();
   private final Map<String, String> statusByServer = new HashMap<>();
   private final Map<String, Boolean> loadingByServer = new HashMap<>();
   private final Map<String, ChannelListRequestType> requestTypeByServer = new HashMap<>();
-  private final Map<String, ArrayList<ManagedChannelRow>> managedRowsByServer = new HashMap<>();
-  private final Map<String, ManagedSortMode> managedSortModeByServer = new HashMap<>();
   private final Icon runAlisDefaultIcon = SvgIcons.action("help", ACTION_ICON_SIZE);
   private final Icon runAlisDefaultDisabledIcon = SvgIcons.actionDisabled("help", ACTION_ICON_SIZE);
   private final Icon runAlisActivityIcon = new AlisActivityIcon();
@@ -236,7 +209,6 @@ public final class ChannelListPanel extends JPanel {
   private volatile ChannelListActions actions;
   private volatile BackendUiProfile backendUiProfile = BackendUiProfile.ircOnly("");
   private volatile BiPredicate<String, String> canEditChannelModes = (server, channel) -> false;
-  private boolean syncingSortModeCombo;
   private final ChannelRequests channelRequests =
       new ChannelRequests(
           () -> actions, (server, channel) -> canEditChannelModes.test(server, channel));
@@ -244,18 +216,20 @@ public final class ChannelListPanel extends JPanel {
       new ChannelDetailsDialog(
           this, messages, modeSnapshots, channelRequests, new ChannelDetailsLookup());
 
+  private final ManagedChannelsPanel managedChannels =
+      new ManagedChannelsPanel(
+          messages, modeSnapshots, () -> actions, this::showManagedChannelDetails);
+
   public ChannelListPanel() {
     super(new BorderLayout());
 
     JTabbedPane tabs = new JTabbedPane();
-    tabs.addTab(message("channelList.tab.managedChannels"), buildManagedChannelsTab());
+    tabs.addTab(message("channelList.tab.managedChannels"), managedChannels);
     tabs.addTab(message("channelList.tab.serverList"), buildListTab());
     tabs.setSelectedIndex(0);
     add(tabs, BorderLayout.CENTER);
 
     updateListHeader();
-    updateManagedHeader();
-    updateManagedButtons();
   }
 
   private JPanel buildListTab() {
@@ -404,215 +378,6 @@ public final class ChannelListPanel extends JPanel {
     return root;
   }
 
-  private JPanel buildManagedChannelsTab() {
-    JPanel root = new JPanel(new BorderLayout(0, 8));
-    root.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-
-    managedSubtitle.setBorder(BorderFactory.createEmptyBorder(0, 2, 0, 0));
-
-    JPanel toolbar = new JPanel(MigLayouts.fillX("[][][][][][]push[][pref!]", "[]"));
-    configureActionButton(
-        addChannelButton,
-        "plus",
-        message("channelList.action.addManaged.tooltip"),
-        message("channelList.action.addManaged.accessible"));
-    configureActionButton(
-        attachDetachButton,
-        "play",
-        message("channelList.action.reconnectDisconnect.tooltip"),
-        message("channelList.action.reconnectDisconnect.accessible"));
-    configureActionButton(
-        closeChannelButton,
-        "close",
-        message("channelList.action.closeManaged.tooltip"),
-        message("channelList.action.closeManaged.accessible"));
-    configureActionButton(
-        managedDetailsButton,
-        "eye",
-        message("channelList.action.managedDetails.tooltip"),
-        message("channelList.action.channelDetails.accessible"));
-    configureActionButton(
-        moveUpButton,
-        "arrow-up",
-        message("channelList.action.moveUp.tooltip"),
-        message("channelList.action.moveUp.accessible"));
-    configureActionButton(
-        moveDownButton,
-        "arrow-down",
-        message("channelList.action.moveDown.tooltip"),
-        message("channelList.action.moveDown.accessible"));
-
-    sortModeCombo.setToolTipText(message("channelList.sort.tooltip"));
-    sortModeCombo.setRenderer(
-        (list, value, index, isSelected, cellHasFocus) -> new JLabel(sortModeLabel(value)));
-
-    addChannelButton.addActionListener(e -> addChannelRequested());
-    attachDetachButton.addActionListener(e -> connectDisconnectSelectedRequested());
-    closeChannelButton.addActionListener(e -> closeSelectedRequested());
-    managedDetailsButton.addActionListener(e -> showManagedDetailsForSelection());
-    moveUpButton.addActionListener(e -> moveSelectedBy(-1));
-    moveDownButton.addActionListener(e -> moveSelectedBy(+1));
-    sortModeCombo.addActionListener(e -> onSortModeChangedByUser());
-
-    toolbar.add(addChannelButton);
-    toolbar.add(attachDetachButton);
-    toolbar.add(closeChannelButton);
-    toolbar.add(managedDetailsButton);
-    toolbar.add(moveUpButton);
-    toolbar.add(moveDownButton);
-    toolbar.add(new JLabel(message("channelList.sort.label")));
-    toolbar.add(sortModeCombo, MigConstraints.width(200));
-
-    managedTable.setFillsViewportHeight(true);
-    managedTable.setRowSelectionAllowed(true);
-    managedTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    managedTable.setShowHorizontalLines(false);
-    managedTable.setShowVerticalLines(false);
-    managedTable.setAutoCreateRowSorter(false);
-    managedTable.setToolTipText(message("channelList.managed.table.tooltip"));
-    managedTable.getTableHeader().setReorderingAllowed(false);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_CHANNEL).setPreferredWidth(180);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_STATE).setPreferredWidth(110);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_USERS).setPreferredWidth(70);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_NOTIFICATIONS).setPreferredWidth(100);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_MODES).setPreferredWidth(100);
-    managedTable.getColumnModel().getColumn(MANAGED_COL_AUTO_REATTACH).setPreferredWidth(120);
-    managedTable
-        .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) {
-                updateManagedButtons();
-                notifyManagedChannelSelectionChanged();
-              }
-            });
-    managedTable.addMouseListener(
-        new MouseAdapter() {
-          @Override
-          public void mouseClicked(MouseEvent e) {
-            if (!SwingUtilities.isLeftMouseButton(e) || e.getClickCount() < 2) return;
-            showManagedDetailsForSelection();
-          }
-        });
-
-    managedModel.setOnAutoReattachChanged(
-        (channel, enabled) -> {
-          ChannelListActions owner = actions;
-          if (owner != null) owner.setAutoReattach(channel, enabled);
-        });
-
-    installManagedTableRowReorderDnD();
-
-    JPanel north = new JPanel(new BorderLayout(0, 6));
-    north.add(toolbar, BorderLayout.NORTH);
-    north.add(managedSubtitle, BorderLayout.SOUTH);
-
-    JScrollPane scroll = new JScrollPane(managedTable);
-    scroll.setBorder(null);
-
-    root.add(north, BorderLayout.NORTH);
-    root.add(scroll, BorderLayout.CENTER);
-    return root;
-  }
-
-  private void installManagedTableRowReorderDnD() {
-    try {
-      managedTable.setDragEnabled(true);
-      managedTable.setDropMode(javax.swing.DropMode.INSERT_ROWS);
-    } catch (Exception ignored) {
-      return;
-    }
-
-    class ManagedRowTransferHandler extends TransferHandler {
-      private final DataFlavor rowFlavor;
-
-      ManagedRowTransferHandler() {
-        try {
-          rowFlavor =
-              new DataFlavor(DataFlavor.javaJVMLocalObjectMimeType + ";class=java.lang.Integer");
-        } catch (ClassNotFoundException e) {
-          throw new RuntimeException(e);
-        }
-      }
-
-      @Override
-      protected Transferable createTransferable(JComponent c) {
-        if (!(c instanceof JTable table)) return null;
-        int row = table.getSelectedRow();
-        if (row < 0) return null;
-        final Integer payload = row;
-        return new Transferable() {
-          @Override
-          public DataFlavor[] getTransferDataFlavors() {
-            return new DataFlavor[] {rowFlavor};
-          }
-
-          @Override
-          public boolean isDataFlavorSupported(DataFlavor flavor) {
-            return rowFlavor.equals(flavor);
-          }
-
-          @Override
-          public Object getTransferData(DataFlavor flavor) {
-            if (!isDataFlavorSupported(flavor)) return null;
-            return payload;
-          }
-        };
-      }
-
-      @Override
-      public int getSourceActions(JComponent c) {
-        return MOVE;
-      }
-
-      @Override
-      public boolean canImport(TransferSupport support) {
-        if (!support.isDrop()) return false;
-        if (!(support.getComponent() instanceof JTable)) return false;
-        if (!support.isDataFlavorSupported(rowFlavor)) return false;
-        if (currentManagedSortMode() != ManagedSortMode.CUSTOM) return false;
-        support.setShowDropLocation(true);
-        return true;
-      }
-
-      @Override
-      public boolean importData(TransferSupport support) {
-        if (!canImport(support)) return false;
-        if (!(support.getComponent() instanceof JTable table)) return false;
-        if (!(support.getDropLocation() instanceof JTable.DropLocation dl)) return false;
-
-        int dropRow = dl.getRow();
-        if (dropRow < 0) dropRow = table.getRowCount();
-
-        Integer fromRow;
-        try {
-          Object payload = support.getTransferable().getTransferData(rowFlavor);
-          if (!(payload instanceof Integer i)) return false;
-          fromRow = i;
-        } catch (Exception ex) {
-          return false;
-        }
-
-        if (fromRow == dropRow || fromRow + 1 == dropRow) return false;
-        int newRow = managedModel.moveRow(fromRow, dropRow);
-        if (newRow < 0) return false;
-
-        notifyManagedCustomOrderChanged();
-        SwingUtilities.invokeLater(
-            () -> {
-              if (newRow >= 0 && newRow < managedModel.getRowCount()) {
-                managedTable.getSelectionModel().setSelectionInterval(newRow, newRow);
-                managedTable.scrollRectToVisible(managedTable.getCellRect(newRow, 0, true));
-              }
-              updateManagedButtons();
-            });
-        return true;
-      }
-    }
-
-    managedTable.setTransferHandler(new ManagedRowTransferHandler());
-  }
-
   public void setServerId(String serverId) {
     this.serverId = normalizeServerId(serverId);
     this.backendUiProfile = currentBackendUiProfile().withServerId(this.serverId);
@@ -660,9 +425,7 @@ public final class ChannelListPanel extends JPanel {
 
     modeSnapshots.put(sid, ch, rawModes, friendlySummary);
 
-    if (sid.equals(this.serverId)) {
-      refreshManagedRows();
-    }
+    managedChannels.refreshModes(sid);
     channelDetailsDialog.refresh(sid, ch);
   }
 
@@ -686,7 +449,7 @@ public final class ChannelListPanel extends JPanel {
     String ch = normalizeChannel(channel);
     if (sid.isEmpty() || ch.isEmpty()) return null;
 
-    ManagedChannelRow managed = findManagedRowByChannel(sid, ch);
+    ManagedChannelRow managed = managedChannels.find(sid, ch);
     Row list = findListRowByChannel(sid, ch);
 
     String state =
@@ -783,32 +546,13 @@ public final class ChannelListPanel extends JPanel {
     String sid = normalizeServerId(serverId);
     if (sid.isEmpty()) return;
 
-    ArrayList<ManagedChannelRow> normalized = new ArrayList<>();
-    if (rows != null) {
-      LinkedHashSet<String> seen = new LinkedHashSet<>();
-      for (ManagedChannelRow row : rows) {
-        if (row == null) continue;
-        String channel = normalizeChannel(row.channel());
-        if (channel.isEmpty()) continue;
-        String key = channel.toLowerCase(Locale.ROOT);
-        if (!seen.add(key)) continue;
-        normalized.add(
-            new ManagedChannelRow(
-                channel, row.detached(), row.autoReattach(), row.users(), row.notifications()));
-      }
-    }
-
-    managedRowsByServer.put(sid, normalized);
-    managedSortModeByServer.put(sid, mode == null ? ManagedSortMode.CUSTOM : mode);
-    if (sid.equals(this.serverId)) {
-      refreshManagedRows();
-    }
+    managedChannels.setChannels(sid, rows, mode);
     channelDetailsDialog.refresh();
   }
 
   private void refreshCurrentServerViews() {
     refreshListRows();
-    refreshManagedRows();
+    managedChannels.showServer(serverId);
   }
 
   private void refreshListRows() {
@@ -818,44 +562,6 @@ public final class ChannelListPanel extends JPanel {
     listModel.setRows(rows);
     updateListHeader();
     updateListButtons();
-  }
-
-  private void refreshManagedRows() {
-    String sid = this.serverId;
-    if (sid.isEmpty()) {
-      syncingSortModeCombo = true;
-      try {
-        sortModeCombo.setSelectedItem(ManagedSortMode.CUSTOM);
-      } finally {
-        syncingSortModeCombo = false;
-      }
-      managedModel.setRows(List.of());
-      updateManagedHeader();
-      updateManagedButtons();
-      return;
-    }
-
-    ManagedSortMode mode = managedSortModeByServer.getOrDefault(sid, ManagedSortMode.CUSTOM);
-    List<ManagedChannelRow> rows =
-        List.copyOf(managedRowsByServer.getOrDefault(sid, new ArrayList<>()));
-
-    syncingSortModeCombo = true;
-    try {
-      sortModeCombo.setSelectedItem(mode);
-    } finally {
-      syncingSortModeCombo = false;
-    }
-
-    if (mode == ManagedSortMode.ALPHABETICAL) {
-      ArrayList<ManagedChannelRow> sorted = new ArrayList<>(rows);
-      sorted.sort((a, b) -> a.channel().compareToIgnoreCase(b.channel()));
-      rows = List.copyOf(sorted);
-    }
-    managedModel.setRows(rows);
-
-    updateManagedHeader();
-    updateManagedButtons();
-    notifyManagedChannelSelectionChanged();
   }
 
   private void updateListHeader() {
@@ -892,18 +598,6 @@ public final class ChannelListPanel extends JPanel {
     } else {
       listSubtitle.setText(message("channelList.summary.status", sid, status));
     }
-  }
-
-  private void updateManagedHeader() {
-    String sid = this.serverId;
-    if (sid.isEmpty()) {
-      managedSubtitle.setText(message("channelList.managed.hint"));
-      return;
-    }
-    int total = managedModel.getRowCount();
-    int detached = managedModel.detachedCount();
-    int attached = Math.max(0, total - detached);
-    managedSubtitle.setText(message("channelList.managed.summary", sid, total, attached, detached));
   }
 
   private void applyListFilter() {
@@ -1009,131 +703,6 @@ public final class ChannelListPanel extends JPanel {
     return MatrixChannelListUxMode.buildMatrixListCommand(options);
   }
 
-  private void addChannelRequested() {
-    String sid = this.serverId;
-    if (sid.isEmpty()) return;
-    String channel =
-        Objects.toString(
-                JOptionPane.showInputDialog(
-                    SwingUtilities.getWindowAncestor(this),
-                    message("channelList.addChannel.prompt"),
-                    message("channelList.addChannel.title"),
-                    JOptionPane.PLAIN_MESSAGE),
-                "")
-            .trim();
-    channel = normalizeChannel(channel);
-    if (channel.isEmpty()) return;
-
-    ChannelListActions owner = actions;
-    if (owner != null) owner.addChannel(channel);
-  }
-
-  private void connectDisconnectSelectedRequested() {
-    int row = managedTable.getSelectedRow();
-    if (row < 0) return;
-    ManagedChannelRow current = managedModel.rowAt(row);
-    if (current == null) return;
-    String channel = normalizeChannel(current.channel());
-    if (channel.isEmpty()) return;
-
-    if (current.detached()) {
-      ChannelListActions owner = actions;
-      if (owner != null) owner.reconnectChannel(channel);
-    } else {
-      ChannelListActions owner = actions;
-      if (owner != null) owner.disconnectChannel(channel);
-    }
-  }
-
-  private void closeSelectedRequested() {
-    int row = managedTable.getSelectedRow();
-    if (row < 0) return;
-    ManagedChannelRow current = managedModel.rowAt(row);
-    if (current == null) return;
-    String channel = normalizeChannel(current.channel());
-    if (channel.isEmpty()) return;
-
-    int choice =
-        JOptionPane.showConfirmDialog(
-            SwingUtilities.getWindowAncestor(this),
-            message("channelList.closeChannel.message", channel),
-            message("channelList.closeChannel.title"),
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.WARNING_MESSAGE);
-    if (choice != JOptionPane.YES_OPTION) return;
-
-    ChannelListActions owner = actions;
-    if (owner != null) owner.closeChannel(channel);
-  }
-
-  private void moveSelectedBy(int delta) {
-    if (currentManagedSortMode() != ManagedSortMode.CUSTOM) return;
-    int row = managedTable.getSelectedRow();
-    if (row < 0) return;
-    int moved = managedModel.moveRelative(row, delta);
-    if (moved < 0) return;
-    notifyManagedCustomOrderChanged();
-    managedTable.getSelectionModel().setSelectionInterval(moved, moved);
-    managedTable.scrollRectToVisible(managedTable.getCellRect(moved, 0, true));
-    updateManagedButtons();
-  }
-
-  private void onSortModeChangedByUser() {
-    if (syncingSortModeCombo) return;
-    ManagedSortMode mode = currentManagedSortMode();
-    String sid = this.serverId;
-    if (sid.isEmpty() || mode == null) return;
-
-    managedSortModeByServer.put(sid, mode);
-    if (mode == ManagedSortMode.ALPHABETICAL) {
-      ArrayList<ManagedChannelRow> sorted = new ArrayList<>(managedModel.rowsSnapshot());
-      sorted.sort((a, b) -> a.channel().compareToIgnoreCase(b.channel()));
-      managedModel.setRows(sorted);
-    } else {
-      managedModel.setRows(managedRowsByServer.getOrDefault(sid, new ArrayList<>()));
-    }
-
-    ChannelListActions owner = actions;
-    if (owner != null) owner.setSortMode(mode);
-    updateManagedButtons();
-  }
-
-  private void notifyManagedCustomOrderChanged() {
-    if (currentManagedSortMode() != ManagedSortMode.CUSTOM) return;
-    String sid = this.serverId;
-    if (sid.isEmpty()) return;
-
-    ArrayList<ManagedChannelRow> snapshot = new ArrayList<>(managedModel.rowsSnapshot());
-    managedRowsByServer.put(sid, snapshot);
-
-    ArrayList<String> order = new ArrayList<>(snapshot.size());
-    for (ManagedChannelRow row : snapshot) {
-      String channel = normalizeChannel(row.channel());
-      if (channel.isEmpty()) continue;
-      order.add(channel);
-    }
-
-    ChannelListActions owner = actions;
-    if (owner != null) owner.setCustomOrder(List.copyOf(order));
-  }
-
-  private ManagedSortMode currentManagedSortMode() {
-    Object selected = sortModeCombo.getSelectedItem();
-    if (selected instanceof ManagedSortMode mode) return mode;
-    return ManagedSortMode.CUSTOM;
-  }
-
-  private String sortModeLabel(ManagedSortMode mode) {
-    if (mode == null) return message("channelList.sort.manual");
-    return switch (mode) {
-      case ALPHABETICAL -> message("channelList.sort.alphabetical");
-      case MOST_RECENT_ACTIVITY -> message("channelList.sort.mostRecentActivity");
-      case MOST_UNREAD_MESSAGES -> message("channelList.sort.mostUnreadMessages");
-      case MOST_UNREAD_NOTIFICATIONS -> message("channelList.sort.mostUnreadNotifications");
-      case CUSTOM -> message("channelList.sort.manual");
-    };
-  }
-
   private void updateListButtons() {
     int row = listTable.getSelectedRow();
     boolean hasServer = !this.serverId.isBlank();
@@ -1236,59 +805,7 @@ public final class ChannelListPanel extends JPanel {
     }
   }
 
-  private void updateManagedButtons() {
-    int row = managedTable.getSelectedRow();
-    boolean hasSelection = row >= 0 && managedModel.rowAt(row) != null;
-    ManagedChannelRow selected = hasSelection ? managedModel.rowAt(row) : null;
-
-    if (selected != null && selected.detached()) {
-      attachDetachButton.setIcon(SvgIcons.action("play", ACTION_ICON_SIZE));
-      attachDetachButton.setDisabledIcon(SvgIcons.actionDisabled("play", ACTION_ICON_SIZE));
-      attachDetachButton.setToolTipText(message("channelList.action.reconnect.tooltip"));
-      attachDetachButton
-          .getAccessibleContext()
-          .setAccessibleName(message("channelList.action.reconnect.accessible"));
-    } else {
-      attachDetachButton.setIcon(SvgIcons.action("pause", ACTION_ICON_SIZE));
-      attachDetachButton.setDisabledIcon(SvgIcons.actionDisabled("pause", ACTION_ICON_SIZE));
-      attachDetachButton.setToolTipText(message("channelList.action.disconnect.tooltip"));
-      attachDetachButton
-          .getAccessibleContext()
-          .setAccessibleName(message("channelList.action.disconnect.accessible"));
-    }
-
-    boolean customMode = currentManagedSortMode() == ManagedSortMode.CUSTOM;
-    int total = managedModel.getRowCount();
-    addChannelButton.setEnabled(!this.serverId.isBlank());
-    attachDetachButton.setEnabled(hasSelection);
-    closeChannelButton.setEnabled(hasSelection);
-    managedDetailsButton.setEnabled(hasSelection);
-    moveUpButton.setEnabled(customMode && hasSelection && row > 0);
-    moveDownButton.setEnabled(customMode && hasSelection && row >= 0 && row < total - 1);
-  }
-
-  private void notifyManagedChannelSelectionChanged() {
-    int row = managedTable.getSelectedRow();
-    String channel = "";
-    if (row >= 0) {
-      ManagedChannelRow selected = managedModel.rowAt(row);
-      if (selected != null) {
-        channel = normalizeChannel(selected.channel());
-      }
-    }
-    ChannelListActions owner = actions;
-    if (owner != null && !channel.isEmpty()) owner.managedChannelSelected(channel);
-  }
-
-  private void showManagedDetailsForSelection() {
-    int row = managedTable.getSelectedRow();
-    if (row < 0) return;
-    ManagedChannelRow selected = managedModel.rowAt(row);
-    if (selected == null) return;
-
-    String sid = this.serverId;
-    if (sid.isBlank()) return;
-
+  private void showManagedChannelDetails(String sid, ManagedChannelRow selected) {
     String topic = topicFor(sid, selected.channel());
     String modes = modeSnapshots.rawModesOrUnknown(sid, selected.channel());
     String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
@@ -1317,7 +834,7 @@ public final class ChannelListPanel extends JPanel {
     String sid = this.serverId;
     if (sid.isBlank()) return;
 
-    ManagedChannelRow managed = findManagedRowByChannel(sid, selected.channel());
+    ManagedChannelRow managed = managedChannels.find(sid, selected.channel());
     String state =
         managed == null
             ? message("channelList.state.notManaged")
@@ -1349,17 +866,6 @@ public final class ChannelListPanel extends JPanel {
     if (!reported.isEmpty()) return reported;
     Row row = findListRowByChannel(sid, channel);
     return row == null ? "" : Objects.toString(row.topic(), "").trim();
-  }
-
-  private ManagedChannelRow findManagedRowByChannel(String sid, String channel) {
-    String needle = normalizeChannel(channel);
-    if (needle.isEmpty()) return null;
-    List<ManagedChannelRow> rows = managedRowsByServer.getOrDefault(sid, new ArrayList<>());
-    for (ManagedChannelRow row : rows) {
-      if (row == null) continue;
-      if (needle.equalsIgnoreCase(normalizeChannel(row.channel()))) return row;
-    }
-    return null;
   }
 
   private Row findListRowByChannel(String sid, String channel) {
@@ -1440,7 +946,7 @@ public final class ChannelListPanel extends JPanel {
 
   private void prepareListContextMenuForChannel(String channel) {
     String ch = normalizeChannel(channel);
-    ManagedChannelRow managed = findManagedRowByChannel(this.serverId, ch);
+    ManagedChannelRow managed = managedChannels.find(this.serverId, ch);
     if (managed != null && !managed.detached()) {
       listJoinSelectMenuItem.setText(message("channelList.menu.selectChannel"));
       listJoinSelectMenuItem.setIcon(SvgIcons.action("channel", ACTION_ICON_SIZE));
@@ -1613,28 +1119,10 @@ public final class ChannelListPanel extends JPanel {
     return b.isEmpty() ? message("channelList.status.loading") : b;
   }
 
-  private static String displayManagedUsers(ManagedChannelRow row) {
-    if (row == null) return "";
-    if (row.detached()) return "-";
-    return String.valueOf(Math.max(0, row.users()));
-  }
-
-  private static String displayManagedNotifications(ManagedChannelRow row) {
-    if (row == null) return "0";
-    return String.valueOf(Math.max(0, row.notifications()));
-  }
-
-  private String displayManagedModes(ManagedChannelRow row) {
-    if (row == null) return "";
-    String modes = modeSnapshots.rawModes(serverId, row.channel());
-    if (!modes.isEmpty()) return modes;
-    return message("channelList.value.unknown");
-  }
-
   private final class ChannelDetailsLookup implements ChannelDetailsDialog.Lookup {
     @Override
     public ManagedChannelRow managedChannel(String serverId, String channel) {
-      return findManagedRowByChannel(serverId, channel);
+      return managedChannels.find(serverId, channel);
     }
 
     @Override
@@ -1769,135 +1257,6 @@ public final class ChannelListPanel extends JPanel {
         case LIST_COL_TOPIC -> row.topic();
         default -> "";
       };
-    }
-  }
-
-  private final class ManagedChannelTableModel extends AbstractTableModel {
-    private final String[] columns = {
-      message("channelList.column.channel"),
-      message("channelList.column.state"),
-      message("channelList.column.users"),
-      message("channelList.column.notifications"),
-      message("channelList.column.modes"),
-      message("channelList.column.autoJoin")
-    };
-
-    private final ArrayList<ManagedChannelRow> rows = new ArrayList<>();
-    private BiConsumer<String, Boolean> onAutoReattachChanged;
-
-    void setRows(List<ManagedChannelRow> rows) {
-      this.rows.clear();
-      if (rows != null && !rows.isEmpty()) this.rows.addAll(rows);
-      fireTableDataChanged();
-    }
-
-    void setOnAutoReattachChanged(BiConsumer<String, Boolean> onAutoReattachChanged) {
-      this.onAutoReattachChanged = onAutoReattachChanged;
-    }
-
-    List<ManagedChannelRow> rowsSnapshot() {
-      return List.copyOf(rows);
-    }
-
-    int detachedCount() {
-      int count = 0;
-      for (ManagedChannelRow row : rows) {
-        if (row != null && row.detached()) count++;
-      }
-      return count;
-    }
-
-    ManagedChannelRow rowAt(int row) {
-      if (row < 0 || row >= rows.size()) return null;
-      return rows.get(row);
-    }
-
-    int moveRelative(int row, int delta) {
-      int next = row + delta;
-      if (row < 0 || row >= rows.size()) return -1;
-      if (next < 0 || next >= rows.size()) return -1;
-      ManagedChannelRow moving = rows.remove(row);
-      rows.add(next, moving);
-      fireTableDataChanged();
-      return next;
-    }
-
-    int moveRow(int fromIndex, int insertBefore) {
-      if (fromIndex < 0 || fromIndex >= rows.size()) return -1;
-      int boundedInsert = Math.max(0, Math.min(insertBefore, rows.size()));
-      ManagedChannelRow moving = rows.remove(fromIndex);
-      if (boundedInsert > fromIndex) boundedInsert--;
-      boundedInsert = Math.max(0, Math.min(boundedInsert, rows.size()));
-      rows.add(boundedInsert, moving);
-      fireTableDataChanged();
-      return boundedInsert;
-    }
-
-    @Override
-    public int getRowCount() {
-      return rows.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-      return columns.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-      return (column >= 0 && column < columns.length) ? columns[column] : "";
-    }
-
-    @Override
-    public Class<?> getColumnClass(int columnIndex) {
-      return columnIndex == MANAGED_COL_AUTO_REATTACH ? Boolean.class : String.class;
-    }
-
-    @Override
-    public boolean isCellEditable(int rowIndex, int columnIndex) {
-      return columnIndex == MANAGED_COL_AUTO_REATTACH;
-    }
-
-    @Override
-    public Object getValueAt(int rowIndex, int columnIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return "";
-      ManagedChannelRow row = rows.get(rowIndex);
-      if (row == null) return "";
-      return switch (columnIndex) {
-        case MANAGED_COL_CHANNEL -> row.channel();
-        case MANAGED_COL_STATE ->
-            row.detached()
-                ? message("channelList.state.disconnected")
-                : message("channelList.state.connected");
-        case MANAGED_COL_USERS -> displayManagedUsers(row);
-        case MANAGED_COL_NOTIFICATIONS -> displayManagedNotifications(row);
-        case MANAGED_COL_MODES -> displayManagedModes(row);
-        case MANAGED_COL_AUTO_REATTACH -> row.autoReattach();
-        default -> "";
-      };
-    }
-
-    @Override
-    public void setValueAt(Object aValue, int rowIndex, int columnIndex) {
-      if (columnIndex != MANAGED_COL_AUTO_REATTACH) return;
-      if (rowIndex < 0 || rowIndex >= rows.size()) return;
-      ManagedChannelRow before = rows.get(rowIndex);
-      if (before == null) return;
-      boolean nextValue = Boolean.TRUE.equals(aValue);
-      if (before.autoReattach() == nextValue) return;
-
-      ManagedChannelRow next =
-          new ManagedChannelRow(
-              before.channel(),
-              before.detached(),
-              nextValue,
-              before.users(),
-              before.notifications());
-      rows.set(rowIndex, next);
-      fireTableCellUpdated(rowIndex, columnIndex);
-
-      BiConsumer<String, Boolean> cb = onAutoReattachChanged;
-      if (cb != null) cb.accept(before.channel(), nextValue);
     }
   }
 
