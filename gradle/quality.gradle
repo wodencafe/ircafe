@@ -54,14 +54,7 @@ checkstyle {
     toolVersion = providers.gradleProperty("checkstyleVersion").getOrElse(catalogVersion("checkstyle"))
 }
 
-def googleCheckstyleArchive = providers.provider {
-    configurations.checkstyle
-        .resolve()
-        .find { it.name.startsWith("checkstyle-") && it.name.endsWith(".jar") }
-}
 tasks.withType(Checkstyle).configureEach {
-    enabled = false
-    config = resources.text.fromArchiveEntry(googleCheckstyleArchive.get(), "google_checks.xml")
     reports {
         html.required = true
         xml.required = false
