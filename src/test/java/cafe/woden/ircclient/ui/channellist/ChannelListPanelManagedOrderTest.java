@@ -22,18 +22,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JDialog;
 import javax.swing.JMenuItem;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
-import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 class ChannelListPanelManagedOrderTest {
 
@@ -415,30 +410,6 @@ class ChannelListPanelManagedOrderTest {
   }
 
   @Test
-  void refreshOpenDetailsDialogDoesNotClearPendingDialogStateBeforeDialogBecomesDisplayable()
-      throws Exception {
-    ChannelListPanel panel = new ChannelListPanel();
-
-    onEdt(
-        () -> {
-          try {
-            JDialog dialog = Mockito.mock(JDialog.class);
-            Mockito.when(dialog.isDisplayable()).thenReturn(false);
-            Object state =
-                newChannelDetailsDialogState(
-                    dialog, "libera", "#ircafe", ChannelListPanel.ChannelDetailsSource.MANAGED);
-            setPrivateField(panel, "channelDetailsDialog", state);
-
-            invokeNoArg(panel, "refreshOpenDetailsDialog");
-
-            assertSame(state, privateFieldValue(panel, "channelDetailsDialog"));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
-  }
-
-  @Test
   void friendlyModeSummaryUsesNegotiatedVocabularyForQuietLists() throws Exception {
     ChannelListPanel panel = new ChannelListPanel();
     ServerIsupportState isupportState = new ServerIsupportState();
@@ -510,18 +481,6 @@ class ChannelListPanelManagedOrderTest {
     return type.cast(f.get(target));
   }
 
-  private static Object privateFieldValue(Object target, String name) throws Exception {
-    Field f = target.getClass().getDeclaredField(name);
-    f.setAccessible(true);
-    return f.get(target);
-  }
-
-  private static void setPrivateField(Object target, String name, Object value) throws Exception {
-    Field f = target.getClass().getDeclaredField(name);
-    f.setAccessible(true);
-    f.set(target, value);
-  }
-
   private static void onEdt(Runnable r) throws InvocationTargetException, InterruptedException {
     if (SwingUtilities.isEventDispatchThread()) {
       r.run();
@@ -562,12 +521,6 @@ class ChannelListPanelManagedOrderTest {
     assertTrue(condition.getAsBoolean(), "Timed out waiting for condition");
   }
 
-  private static void invokeNoArg(Object target, String methodName) throws Exception {
-    Method method = target.getClass().getDeclaredMethod(methodName);
-    method.setAccessible(true);
-    method.invoke(target);
-  }
-
   private static void invokeOneArg(
       Object target, String methodName, Class<?> parameterType, Object argument) throws Exception {
     Method method = target.getClass().getDeclaredMethod(methodName, parameterType);
@@ -580,54 +533,6 @@ class ChannelListPanelManagedOrderTest {
         ChannelListPanel.class.getDeclaredMethod("repaintIfSized", javax.swing.JComponent.class);
     method.setAccessible(true);
     method.invoke(null, button);
-  }
-
-  private static Object newChannelDetailsDialogState(
-      JDialog dialog, String serverId, String channel, ChannelListPanel.ChannelDetailsSource source)
-      throws Exception {
-    Class<?> type =
-        Class.forName(
-            "cafe.woden.ircclient.ui.channellist.ChannelListPanel$ChannelDetailsDialogState");
-    var constructor =
-        type.getDeclaredConstructor(
-            JDialog.class,
-            String.class,
-            String.class,
-            ChannelListPanel.ChannelDetailsSource.class,
-            JTextField.class,
-            JTextField.class,
-            JTextField.class,
-            JTextField.class,
-            JTextArea.class,
-            JButton.class,
-            JTextField.class,
-            JTextArea.class,
-            JTable.class,
-            JTextArea.class,
-            JButton.class,
-            JButton.class,
-            JButton.class,
-            AtomicBoolean.class);
-    constructor.setAccessible(true);
-    return constructor.newInstance(
-        dialog,
-        serverId,
-        channel,
-        source,
-        new JTextField(),
-        new JTextField(),
-        new JTextField(),
-        new JTextField(),
-        new JTextArea(),
-        new JButton(),
-        new JTextField(),
-        new JTextArea(),
-        new JTable(),
-        new JTextArea(),
-        new JButton(),
-        new JButton(),
-        new JButton(),
-        new AtomicBoolean(false));
   }
 
   @FunctionalInterface

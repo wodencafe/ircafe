@@ -2,6 +2,8 @@ package cafe.woden.ircclient.ui.channellist;
 
 import static cafe.woden.ircclient.ui.channellist.ChannelListKeys.normalizeChannel;
 import static cafe.woden.ircclient.ui.channellist.ChannelListKeys.normalizeServerId;
+import static cafe.woden.ircclient.ui.channellist.ChannelListWidgets.ACTION_ICON_SIZE;
+import static cafe.woden.ircclient.ui.channellist.ChannelListWidgets.configureActionButton;
 
 import cafe.woden.ircclient.state.api.ModeVocabulary;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
@@ -9,7 +11,6 @@ import cafe.woden.ircclient.ui.backend.BackendUiProfile;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.util.MigConstraints;
-import cafe.woden.ircclient.ui.util.MigLayoutConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
 import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
@@ -17,19 +18,14 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
-import java.awt.Dialog;
-import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
 import java.awt.Window;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.event.WindowAdapter;
-import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -37,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.OptionalInt;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
@@ -46,7 +42,6 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
@@ -84,11 +79,6 @@ public final class ChannelListPanel extends JPanel {
     CUSTOM
   }
 
-  public enum ChannelDetailsSource {
-    MANAGED,
-    SERVER_LIST
-  }
-
   public record ManagedChannelRow(
       String channel, boolean detached, boolean autoReattach, int users, int notifications) {
 
@@ -102,18 +92,6 @@ public final class ChannelListPanel extends JPanel {
       notifications = Math.max(0, notifications);
     }
   }
-
-  public record ChannelDetails(
-      String serverId,
-      ChannelDetailsSource source,
-      String channel,
-      String state,
-      String topic,
-      String modes,
-      String modeSummary,
-      int users,
-      int notifications,
-      boolean autoReattach) {}
 
   public record BanListEntryRow(String mask, String setBy, String setAt) {
     public BanListEntryRow {
@@ -201,9 +179,6 @@ public final class ChannelListPanel extends JPanel {
   private static final int MATRIX_LIST_DEFAULT_LIMIT = 100;
   private static final int MATRIX_LIST_MAX_LIMIT = 200;
 
-  private static final int ACTION_ICON_SIZE = 16;
-  private static final Dimension ACTION_BUTTON_SIZE = new Dimension(28, 28);
-
   private final UiMessages messages = UiMessages.bundledDefaults();
   private final ChannelModeSnapshots modeSnapshots =
       new ChannelModeSnapshots(new ChannelModeSummaryFormatter(messages));
@@ -262,7 +237,12 @@ public final class ChannelListPanel extends JPanel {
   private volatile BackendUiProfile backendUiProfile = BackendUiProfile.ircOnly("");
   private volatile BiPredicate<String, String> canEditChannelModes = (server, channel) -> false;
   private boolean syncingSortModeCombo;
-  private ChannelDetailsDialogState channelDetailsDialog;
+  private final ChannelRequests channelRequests =
+      new ChannelRequests(
+          () -> actions, (server, channel) -> canEditChannelModes.test(server, channel));
+  private final ChannelDetailsDialog channelDetailsDialog =
+      new ChannelDetailsDialog(
+          this, messages, modeSnapshots, channelRequests, new ChannelDetailsLookup());
 
   public ChannelListPanel() {
     super(new BorderLayout());
@@ -638,7 +618,7 @@ public final class ChannelListPanel extends JPanel {
     this.backendUiProfile = currentBackendUiProfile().withServerId(this.serverId);
     updateListActionPresentation();
     refreshCurrentServerViews();
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   public String currentServerId() {
@@ -657,7 +637,7 @@ public final class ChannelListPanel extends JPanel {
     this.serverId = profile.serverId();
     updateListActionPresentation();
     refreshCurrentServerViews();
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
     updateListHeader();
     updateListButtons();
   }
@@ -669,7 +649,7 @@ public final class ChannelListPanel extends JPanel {
 
   public void setModeVocabularyProvider(Function<String, ModeVocabulary> modeVocabularyProvider) {
     modeSnapshots.setVocabularyProvider(modeVocabularyProvider);
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   public void setChannelModeSnapshot(
@@ -683,7 +663,7 @@ public final class ChannelListPanel extends JPanel {
     if (sid.equals(this.serverId)) {
       refreshManagedRows();
     }
-    refreshOpenChannelDetails(sid, ch);
+    channelDetailsDialog.refresh(sid, ch);
   }
 
   public void showChannelDetails(String serverId, String channel) {
@@ -696,12 +676,12 @@ public final class ChannelListPanel extends JPanel {
     String ch = normalizeChannel(channel);
     if (sid.isEmpty() || ch.isEmpty()) return;
 
-    ChannelDetails details = channelDetailsFor(sid, ch);
+    ChannelDetailsDialog.Details details = channelDetailsFor(sid, ch);
     if (details == null) return;
-    showChannelDetailsDialog(details);
+    channelDetailsDialog.show(details);
   }
 
-  private ChannelDetails channelDetailsFor(String serverId, String channel) {
+  private ChannelDetailsDialog.Details channelDetailsFor(String serverId, String channel) {
     String sid = normalizeServerId(serverId);
     String ch = normalizeChannel(channel);
     if (sid.isEmpty() || ch.isEmpty()) return null;
@@ -717,17 +697,19 @@ public final class ChannelListPanel extends JPanel {
                 : message("channelList.state.connected"));
     String modes = modeSnapshots.rawModesOrUnknown(sid, ch);
     String modeSummary = modeSnapshots.summary(sid, ch, modes);
-    String topic = topicSnapshotForChannel(sid, ch, list == null ? "" : list.topic());
+    String topic = topicFor(sid, ch);
     int users =
         managed != null
             ? (managed.detached() ? -1 : managed.users())
             : (list == null ? 0 : Math.max(0, list.visibleUsers()));
     int notifications = managed == null ? 0 : Math.max(0, managed.notifications());
     boolean autoReattach = managed != null && managed.autoReattach();
-    ChannelDetailsSource source =
-        managed != null ? ChannelDetailsSource.MANAGED : ChannelDetailsSource.SERVER_LIST;
+    ChannelDetailsDialog.Source source =
+        managed != null
+            ? ChannelDetailsDialog.Source.MANAGED
+            : ChannelDetailsDialog.Source.SERVER_LIST;
 
-    return new ChannelDetails(
+    return new ChannelDetailsDialog.Details(
         sid, source, ch, state, topic, modes, modeSummary, users, notifications, autoReattach);
   }
 
@@ -747,7 +729,7 @@ public final class ChannelListPanel extends JPanel {
     if (sid.equals(this.serverId)) {
       refreshListRows();
     }
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   public void appendEntry(String serverId, String channel, int visibleUsers, String topic) {
@@ -777,7 +759,7 @@ public final class ChannelListPanel extends JPanel {
       updateListHeader();
       updateListButtons();
     }
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   public void endList(String serverId, String summary) {
@@ -793,7 +775,7 @@ public final class ChannelListPanel extends JPanel {
       updateListHeader();
       updateListButtons();
     }
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   public void setManagedChannels(
@@ -821,7 +803,7 @@ public final class ChannelListPanel extends JPanel {
     if (sid.equals(this.serverId)) {
       refreshManagedRows();
     }
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   private void refreshCurrentServerViews() {
@@ -1000,7 +982,7 @@ public final class ChannelListPanel extends JPanel {
     requestTypeByServer.remove(sid);
     listTable.clearSelection();
     refreshListRows();
-    refreshOpenDetailsDialog();
+    channelDetailsDialog.refresh();
   }
 
   private void emitRunListRequest() {
@@ -1307,16 +1289,14 @@ public final class ChannelListPanel extends JPanel {
     String sid = this.serverId;
     if (sid.isBlank()) return;
 
-    Row listRow = findListRowByChannel(sid, selected.channel());
-    String listTopic = listRow == null ? "" : listRow.topic();
-    String topic = topicSnapshotForChannel(sid, selected.channel(), listTopic);
+    String topic = topicFor(sid, selected.channel());
     String modes = modeSnapshots.rawModesOrUnknown(sid, selected.channel());
     String modeSummary = modeSnapshots.summary(sid, selected.channel(), modes);
 
-    ChannelDetails details =
-        new ChannelDetails(
+    ChannelDetailsDialog.Details details =
+        new ChannelDetailsDialog.Details(
             sid,
-            ChannelDetailsSource.MANAGED,
+            ChannelDetailsDialog.Source.MANAGED,
             selected.channel(),
             selected.detached()
                 ? message("channelList.state.disconnected")
@@ -1327,7 +1307,7 @@ public final class ChannelListPanel extends JPanel {
             selected.detached() ? -1 : selected.users(),
             selected.notifications(),
             selected.autoReattach());
-    showChannelDetailsDialog(details);
+    channelDetailsDialog.show(details);
   }
 
   private void showServerListDetailsForSelection() {
@@ -1349,108 +1329,26 @@ public final class ChannelListPanel extends JPanel {
     int notifications = managed == null ? 0 : managed.notifications();
     boolean autoReattach = managed != null && managed.autoReattach();
 
-    ChannelDetails details =
-        new ChannelDetails(
+    ChannelDetailsDialog.Details details =
+        new ChannelDetailsDialog.Details(
             sid,
-            ChannelDetailsSource.SERVER_LIST,
+            ChannelDetailsDialog.Source.SERVER_LIST,
             selected.channel(),
             state,
-            topicSnapshotForChannel(sid, selected.channel(), selected.topic()),
+            topicFor(sid, selected.channel()),
             modes,
             modeSummary,
             selected.visibleUsers(),
             notifications,
             autoReattach);
-    showChannelDetailsDialog(details);
+    channelDetailsDialog.show(details);
   }
 
-  private String topicSnapshotForChannel(String sid, String channel, String fallbackTopic) {
-    ChannelListActions owner = actions;
-    if (owner != null) {
-      try {
-        String fromCallback = Objects.toString(owner.topic(sid, channel), "").trim();
-        if (!fromCallback.isEmpty()) return fromCallback;
-      } catch (Exception ignored) {
-      }
-    }
+  private String topicFor(String sid, String channel) {
+    String reported = channelRequests.topic(sid, channel);
+    if (!reported.isEmpty()) return reported;
     Row row = findListRowByChannel(sid, channel);
-    String fromList = row == null ? "" : Objects.toString(row.topic(), "").trim();
-    if (!fromList.isEmpty()) return fromList;
-    return Objects.toString(fallbackTopic, "").trim();
-  }
-
-  private BanListViewState banListViewStateForChannel(String sid, String channel) {
-    ChannelListActions owner = actions;
-    if (owner == null) {
-      return new BanListViewState(
-          BanListSnapshot.empty(),
-          message("channelList.banList.status.integrationUnavailable"),
-          false);
-    }
-    try {
-      BanListSnapshot snapshot = owner.banList(sid, channel);
-      if (snapshot == null) snapshot = BanListSnapshot.empty();
-      return new BanListViewState(
-          snapshot, banListStatusText(snapshot), snapshot.hasEntries() || snapshot.hasSummary());
-    } catch (Exception ignored) {
-      return new BanListViewState(
-          BanListSnapshot.empty(), message("channelList.banList.status.unavailable"), false);
-    }
-  }
-
-  private String banListStatusText(BanListSnapshot snapshot) {
-    if (snapshot == null) return message("channelList.banList.status.unavailable");
-    if (snapshot.hasSummary()) return snapshot.summary();
-    if (snapshot.hasEntries()) {
-      int count = snapshot.entries().size();
-      return count == 1
-          ? message("channelList.banList.status.loadedOne")
-          : message("channelList.banList.status.loadedMany", count);
-    }
-    return message("channelList.banList.status.empty");
-  }
-
-  private boolean hasCachedBanListRows(String sid, String channel) {
-    return banListViewStateForChannel(sid, channel).snapshot().hasEntries();
-  }
-
-  private boolean requestBanListRefresh(String sid, String channel) {
-    ChannelListActions owner = actions;
-    if (owner == null) return false;
-    try {
-      owner.refreshBanList(sid, channel);
-      return true;
-    } catch (Exception ignored) {
-      return false;
-    }
-  }
-
-  private void requestModeSnapshotRefresh(String sid, String channel) {
-    ChannelListActions owner = actions;
-    if (owner == null) return;
-    try {
-      owner.refreshChannelModes(sid, channel);
-    } catch (Exception ignored) {
-    }
-  }
-
-  private void requestModeSet(String sid, String channel, String modeSpec) {
-    ChannelListActions owner = actions;
-    if (owner == null) return;
-    try {
-      owner.setChannelModes(sid, channel, modeSpec);
-    } catch (Exception ignored) {
-    }
-  }
-
-  private boolean canEditChannelModes(String sid, String channel) {
-    BiPredicate<String, String> cb = canEditChannelModes;
-    if (cb == null) return false;
-    try {
-      return cb.test(sid, channel);
-    } catch (Exception ignored) {
-      return false;
-    }
+    return row == null ? "" : Objects.toString(row.topic(), "").trim();
   }
 
   private ManagedChannelRow findManagedRowByChannel(String sid, String channel) {
@@ -1475,411 +1373,6 @@ public final class ChannelListPanel extends JPanel {
     return null;
   }
 
-  public void refreshOpenChannelDetails(String serverId, String channel) {
-    ChannelDetailsDialogState state = channelDetailsDialog;
-    if (state == null) return;
-    String sid = normalizeServerId(serverId);
-    String ch = normalizeChannel(channel);
-    if (sid.isEmpty() || ch.isEmpty()) return;
-    if (!sid.equals(state.serverId())) return;
-    if (!ch.equalsIgnoreCase(state.channel())) return;
-    refreshOpenDetailsDialog();
-  }
-
-  private void refreshOpenDetailsDialog() {
-    if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(this::refreshOpenDetailsDialog);
-      return;
-    }
-
-    ChannelDetailsDialogState state = channelDetailsDialog;
-    if (state == null) return;
-    if (!state.dialog().isDisplayable()) {
-      // Newly-created modal dialogs are not displayable until setVisible(true) enters the nested
-      // event loop. Keep the state so asynchronous updates can still land in the open dialog.
-      return;
-    }
-
-    String sid = state.serverId();
-    String channel = state.channel();
-    ManagedChannelRow managed = findManagedRowByChannel(sid, channel);
-    Row list = findListRowByChannel(sid, channel);
-
-    String statusText =
-        managed == null
-            ? message("channelList.state.notManaged")
-            : (managed.detached()
-                ? message("channelList.state.disconnected")
-                : message("channelList.state.connected"));
-    String modesText = modeSnapshots.rawModesOrUnknown(sid, channel);
-    String modeSummaryText = modeSnapshots.summary(sid, channel, modesText);
-    String notificationsText =
-        managed == null ? "0" : String.valueOf(Math.max(0, managed.notifications()));
-    String autoReattachText =
-        managed == null
-            ? message("channelList.state.notManaged")
-            : (managed.autoReattach()
-                ? message("channelList.details.value.enabled")
-                : message("channelList.details.value.disabled"));
-    String usersText;
-    if (state.source() == ChannelDetailsSource.MANAGED) {
-      if (managed == null) {
-        usersText = message("channelList.details.value.notAvailable");
-      } else {
-        usersText =
-            managed.detached()
-                ? message("channelList.details.value.unavailableWhileDisconnected")
-                : String.valueOf(managed.users());
-      }
-    } else if (list != null) {
-      usersText = String.valueOf(Math.max(0, list.visibleUsers()));
-    } else if (managed != null && !managed.detached()) {
-      usersText = String.valueOf(managed.users());
-    } else {
-      usersText = message("channelList.details.value.notAvailable");
-    }
-    String topicText = topicSnapshotForChannel(sid, channel, list == null ? "" : list.topic());
-    BanListViewState banListView = banListViewStateForChannel(sid, channel);
-
-    setFieldText(state.stateField(), statusText);
-    setFieldText(state.usersField(), usersText);
-    setFieldText(state.notificationsField(), notificationsText);
-    setFieldText(state.modesField(), modesText);
-    setAreaText(state.modeSummaryArea(), modeSummaryText);
-    setFieldText(state.autoReattachField(), autoReattachText);
-    setAreaText(state.topicArea(), fallback(topicText, message("channelList.details.value.none")));
-    if (banListView.hasResolvedSnapshot()) {
-      state.pendingBanListRefresh().set(false);
-      setBanListRows(state.banListTable(), banListView.snapshot().entries());
-    } else if (!state.pendingBanListRefresh().get()) {
-      setBanListRows(state.banListTable(), banListView.snapshot().entries());
-    }
-    String banListStatusText =
-        state.pendingBanListRefresh().get() && !banListView.hasResolvedSnapshot()
-            ? message("channelList.details.status.requestedBanListRefresh")
-            : banListView.statusText();
-    setAreaText(state.banListStatusArea(), banListStatusText);
-
-    boolean canEditModes = canEditChannelModes(sid, channel);
-    state.setModesButton().setEnabled(canEditModes);
-    state
-        .setModesButton()
-        .setToolTipText(
-            canEditModes
-                ? message("channelList.details.button.setModes.tooltip.enabled")
-                : message("channelList.details.editRequiresPrivileges"));
-    updateBanManagementButtons(
-        sid,
-        channel,
-        state.banListTable(),
-        state.addBanButton(),
-        state.editBanButton(),
-        state.deleteBanButton());
-  }
-
-  private void showChannelDetailsDialog(ChannelDetails details) {
-    if (details == null) return;
-
-    ChannelDetailsDialogState existing = channelDetailsDialog;
-    if (existing != null && existing.dialog().isDisplayable()) {
-      existing.dialog().dispose();
-    }
-
-    String sid = normalizeServerId(details.serverId());
-    String channel = normalizeChannel(details.channel());
-
-    JTextField stateField = readOnlyField(details.state());
-    JTextField usersField =
-        readOnlyField(
-            details.users() < 0
-                ? message("channelList.details.value.unavailableWhileDisconnected")
-                : String.valueOf(details.users()));
-    JTextField notificationsField =
-        readOnlyField(String.valueOf(Math.max(0, details.notifications())));
-    JTextField modesField =
-        readOnlyField(fallback(details.modes(), message("channelList.value.unknown")));
-    JTextField autoReattachField =
-        readOnlyField(
-            details.autoReattach()
-                ? message("channelList.details.value.enabled")
-                : message("channelList.details.value.disabled"));
-    JTextArea modeSummaryArea =
-        readOnlyArea(
-            fallback(details.modeSummary(), modeSnapshots.describe(sid, details.modes())), 4);
-    JTextArea topicArea =
-        readOnlyArea(fallback(details.topic(), message("channelList.details.value.none")), 4);
-    BanListViewState initialBanListView = banListViewStateForChannel(sid, channel);
-    BanListTableModel banListTableModel =
-        new BanListTableModel(
-            message("channelList.details.banList.column.mask"),
-            message("channelList.details.banList.column.setBy"),
-            message("channelList.details.banList.column.setAt"));
-    banListTableModel.setRows(initialBanListView.snapshot().entries());
-    JTable banListTable = new JTable(banListTableModel);
-    banListTable.setFillsViewportHeight(true);
-    banListTable.setRowSelectionAllowed(true);
-    banListTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    banListTable.setAutoCreateRowSorter(true);
-    banListTable.setShowHorizontalLines(false);
-    banListTable.setShowVerticalLines(false);
-    banListTable.getTableHeader().setReorderingAllowed(false);
-    banListTable.getColumnModel().getColumn(0).setPreferredWidth(280);
-    banListTable.getColumnModel().getColumn(1).setPreferredWidth(140);
-    banListTable.getColumnModel().getColumn(2).setPreferredWidth(170);
-    JTextArea banListStatusArea = readOnlyArea(initialBanListView.statusText(), 2);
-
-    JScrollPane modeSummaryScroll = new JScrollPane(modeSummaryArea);
-    JScrollPane topicScroll = new JScrollPane(topicArea);
-    JScrollPane banListScroll = new JScrollPane(banListTable);
-    modeSummaryScroll.setMinimumSize(new Dimension(180, 110));
-    topicScroll.setMinimumSize(new Dimension(180, 120));
-    banListScroll.setMinimumSize(new Dimension(180, 180));
-
-    JButton refreshModesButton = new JButton(message("channelList.details.button.refreshModes"));
-    refreshModesButton.setFocusable(false);
-    refreshModesButton.addActionListener(
-        e -> {
-          requestModeSnapshotRefresh(sid, channel);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.requestedMode", channel));
-        });
-
-    JButton setModesButton = new JButton(message("channelList.details.button.setModes"));
-    setModesButton.setFocusable(false);
-    setModesButton.addActionListener(
-        e -> {
-          String existingModes = Objects.toString(modesField.getText(), "").trim();
-          String initial =
-              message("channelList.value.unknown").equalsIgnoreCase(existingModes)
-                  ? ""
-                  : existingModes;
-          Window owner = SwingUtilities.getWindowAncestor(this);
-          String modeSpec =
-              Objects.toString(
-                      JOptionPane.showInputDialog(
-                          owner, message("channelList.details.prompt.setModes"), initial),
-                      "")
-                  .trim();
-          if (modeSpec.isEmpty()) return;
-          requestModeSet(sid, channel, modeSpec);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.sentMode", channel, modeSpec));
-        });
-
-    boolean canEditModes = canEditChannelModes(sid, channel);
-    setModesButton.setEnabled(canEditModes);
-    setModesButton.setToolTipText(
-        canEditModes
-            ? message("channelList.details.button.setModes.tooltip.enabled")
-            : message("channelList.details.editRequiresPrivileges"));
-
-    JButton refreshBanListButton = new JButton();
-    configureActionButton(
-        refreshBanListButton,
-        "refresh",
-        message("channelList.details.button.refreshBanList.tooltip"),
-        message("channelList.details.button.refreshBanList.accessible"));
-    refreshBanListButton.addActionListener(
-        e -> requestBanListRefreshWithStatus(sid, channel, banListStatusArea));
-
-    JButton addBanButton = new JButton();
-    configureActionButton(
-        addBanButton,
-        "plus",
-        message("channelList.details.button.addBan.tooltip"),
-        message("channelList.details.button.addBan.accessible"));
-    addBanButton.addActionListener(e -> promptAndAddBan(sid, channel, banListStatusArea));
-
-    JButton editBanButton = new JButton();
-    configureActionButton(
-        editBanButton,
-        "edit",
-        message("channelList.details.button.editBan.tooltip"),
-        message("channelList.details.button.editBan.accessible"));
-    editBanButton.addActionListener(
-        e -> promptAndEditBan(sid, channel, banListTable, banListStatusArea));
-
-    JButton deleteBanButton = new JButton();
-    configureActionButton(
-        deleteBanButton,
-        "trash",
-        message("channelList.details.button.deleteBan.tooltip"),
-        message("channelList.details.button.deleteBan.accessible"));
-    deleteBanButton.addActionListener(
-        e -> confirmAndDeleteBan(sid, channel, banListTable, banListStatusArea));
-
-    banListTable
-        .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (e.getValueIsAdjusting()) return;
-              updateBanManagementButtons(
-                  sid, channel, banListTable, addBanButton, editBanButton, deleteBanButton);
-            });
-
-    JPanel detailsTab =
-        new JPanel(
-            MigLayouts.fillWrap(
-                12,
-                6,
-                "[right][grow,fill][right][grow,fill][right][grow,fill]",
-                "[]8[]8[]8[]8[grow,fill]"));
-    detailsTab.add(new JLabel(message("channelList.details.field.server")));
-    detailsTab.add(readOnlyField(details.serverId()), MigConstraints.growX());
-    detailsTab.add(new JLabel(message("channelList.details.field.channel")));
-    detailsTab.add(readOnlyField(details.channel()), MigConstraints.spanXGrowX(3));
-
-    detailsTab.add(new JLabel(message("channelList.details.field.source")));
-    detailsTab.add(
-        readOnlyField(
-            details.source() == ChannelDetailsSource.MANAGED
-                ? message("channelList.details.source.managed")
-                : message("channelList.details.source.serverList")),
-        MigConstraints.growX());
-    detailsTab.add(new JLabel(message("channelList.details.field.state")));
-    detailsTab.add(stateField, MigConstraints.growX());
-    detailsTab.add(new JLabel(message("channelList.details.field.autoJoin")));
-    detailsTab.add(autoReattachField, MigConstraints.growX());
-
-    detailsTab.add(new JLabel(message("channelList.details.field.users")));
-    detailsTab.add(usersField, MigConstraints.growX());
-    detailsTab.add(new JLabel(message("channelList.details.field.notifications")));
-    detailsTab.add(notificationsField, MigConstraints.growX());
-    detailsTab.add(new JLabel(message("channelList.details.field.modes")));
-    detailsTab.add(modesField, MigConstraints.growX());
-
-    JPanel modeSummaryPanel = new JPanel(new BorderLayout(0, 6));
-    modeSummaryPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-    JPanel modeActions = new JPanel(MigLayouts.fillX("[][]push", "[]"));
-    modeActions.add(refreshModesButton);
-    modeActions.add(setModesButton);
-    modeSummaryPanel.add(modeActions, BorderLayout.NORTH);
-    modeSummaryPanel.add(modeSummaryScroll, BorderLayout.CENTER);
-
-    JPanel topicPanel = new JPanel(new BorderLayout());
-    topicPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-    topicPanel.add(topicScroll, BorderLayout.CENTER);
-
-    JPanel banPanel = new JPanel(new BorderLayout(0, 6));
-    banPanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-    JPanel banActions = new JPanel(MigLayouts.fillX("[][][][]push", "[]"));
-    banActions.add(addBanButton);
-    banActions.add(editBanButton);
-    banActions.add(deleteBanButton);
-    banActions.add(refreshBanListButton);
-    banPanel.add(banActions, BorderLayout.NORTH);
-    banPanel.add(banListScroll, BorderLayout.CENTER);
-    JPanel banStatusPanel = new JPanel(new BorderLayout(0, 4));
-    banStatusPanel.add(new JLabel(message("channelList.details.field.status")), BorderLayout.NORTH);
-    banStatusPanel.add(new JScrollPane(banListStatusArea), BorderLayout.CENTER);
-    banPanel.add(banStatusPanel, BorderLayout.SOUTH);
-
-    detailsTab.add(
-        new JLabel(message("channelList.details.field.modeSummary")), MigConstraints.alignYTop());
-    detailsTab.add(modeSummaryPanel, MigConstraints.spanXGrowXMinHeight(5, 140));
-
-    detailsTab.add(
-        new JLabel(message("channelList.details.field.topic")), MigConstraints.alignYTop());
-    detailsTab.add(topicPanel, MigConstraints.spanXGrowPushYMinHeight(5, 160));
-
-    JTabbedPane detailsTabs = new JTabbedPane();
-    detailsTabs.addTab(message("channelList.details.tab.details"), detailsTab);
-    detailsTabs.addTab(message("channelList.details.tab.banList"), banPanel);
-    detailsTabs.setSelectedIndex(0);
-
-    JButton closeButton = new JButton(message("common.button.close"));
-    JPanel south = new JPanel(MigLayouts.fillX("0 12 12 12", "[grow, right]", "[]"));
-    south.add(closeButton);
-
-    JPanel root =
-        new JPanel(
-            MigLayouts.fillWrap(
-                0, 1, MigLayoutConstraints.GROW_FILL, MigLayoutConstraints.GROW_FILL_TRAILING));
-    root.add(detailsTabs, MigConstraints.growPush());
-    root.add(south, MigConstraints.growX());
-
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    JDialog dialog =
-        new JDialog(
-            owner,
-            message("channelList.details.dialog.title", details.channel()),
-            Dialog.ModalityType.APPLICATION_MODAL);
-    dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-    dialog.setContentPane(root);
-    dialog.setSize(700, 520);
-    dialog.setMinimumSize(new Dimension(620, 420));
-    dialog.setLocationRelativeTo(owner);
-    dialog.getRootPane().setDefaultButton(closeButton);
-    closeButton.addActionListener(e -> dialog.dispose());
-
-    channelDetailsDialog =
-        new ChannelDetailsDialogState(
-            dialog,
-            sid,
-            channel,
-            details.source(),
-            stateField,
-            usersField,
-            notificationsField,
-            modesField,
-            modeSummaryArea,
-            setModesButton,
-            autoReattachField,
-            topicArea,
-            banListTable,
-            banListStatusArea,
-            addBanButton,
-            editBanButton,
-            deleteBanButton,
-            new AtomicBoolean(false));
-    dialog.addWindowListener(
-        new WindowAdapter() {
-          @Override
-          public void windowClosed(WindowEvent e) {
-            if (channelDetailsDialog != null && channelDetailsDialog.dialog() == dialog) {
-              channelDetailsDialog = null;
-            }
-          }
-        });
-    refreshOpenDetailsDialog();
-    dialog.setVisible(true);
-  }
-
-  private static void setFieldText(JTextField field, String value) {
-    if (field == null) return;
-    String next = Objects.toString(value, "");
-    if (!Objects.equals(field.getText(), next)) {
-      field.setText(next);
-    }
-    field.setCaretPosition(0);
-  }
-
-  private static void setAreaText(JTextArea area, String value) {
-    if (area == null) return;
-    String next = Objects.toString(value, "");
-    if (!Objects.equals(area.getText(), next)) {
-      area.setText(next);
-    }
-    area.setCaretPosition(0);
-  }
-
-  private JTextField readOnlyField(String value) {
-    JTextField field = new JTextField(fallback(value, message("channelList.value.unknown")));
-    field.setEditable(false);
-    field.setCaretPosition(0);
-    return field;
-  }
-
-  private static JTextArea readOnlyArea(String value, int rows) {
-    JTextArea area = new JTextArea(Objects.toString(value, ""));
-    area.setEditable(false);
-    area.setLineWrap(true);
-    area.setWrapStyleWord(true);
-    area.setRows(Math.max(1, rows));
-    area.setCaretPosition(0);
-    return area;
-  }
-
   private static JTextArea createSubtitleArea(String text) {
     JTextArea area = new JTextArea(Objects.toString(text, ""));
     area.setRows(2);
@@ -1892,22 +1385,6 @@ public final class ChannelListPanel extends JPanel {
     return area;
   }
 
-  private static String fallback(String value, String fallback) {
-    String v = Objects.toString(value, "").trim();
-    return v.isEmpty() ? Objects.toString(fallback, "") : v;
-  }
-
-  private static void configureActionButton(
-      JButton button, String iconName, String tooltip, String accessibleName) {
-    button.setText("");
-    button.setIcon(SvgIcons.action(iconName, ACTION_ICON_SIZE));
-    button.setDisabledIcon(SvgIcons.actionDisabled(iconName, ACTION_ICON_SIZE));
-    button.setToolTipText(tooltip);
-    button.setFocusable(false);
-    button.setPreferredSize(ACTION_BUTTON_SIZE);
-    button.getAccessibleContext().setAccessibleName(accessibleName);
-  }
-
   private String message(String code, Object... args) {
     return messages.text(code, args);
   }
@@ -1916,6 +1393,10 @@ public final class ChannelListPanel extends JPanel {
     if (component == null) return;
     if (component.getWidth() <= 0 || component.getHeight() <= 0) return;
     component.repaint();
+  }
+
+  public void refreshOpenChannelDetails(String serverId, String channel) {
+    channelDetailsDialog.refresh(serverId, channel);
   }
 
   private void configureListContextMenu() {
@@ -2150,6 +1631,24 @@ public final class ChannelListPanel extends JPanel {
     return message("channelList.value.unknown");
   }
 
+  private final class ChannelDetailsLookup implements ChannelDetailsDialog.Lookup {
+    @Override
+    public ManagedChannelRow managedChannel(String serverId, String channel) {
+      return findManagedRowByChannel(serverId, channel);
+    }
+
+    @Override
+    public OptionalInt listedUsers(String serverId, String channel) {
+      Row row = findListRowByChannel(serverId, channel);
+      return row == null ? OptionalInt.empty() : OptionalInt.of(Math.max(0, row.visibleUsers()));
+    }
+
+    @Override
+    public String topic(String serverId, String channel) {
+      return topicFor(serverId, channel);
+    }
+  }
+
   private final class AlisActivityIcon implements Icon {
     @Override
     public int getIconWidth() {
@@ -2268,54 +1767,6 @@ public final class ChannelListPanel extends JPanel {
         case LIST_COL_CHANNEL -> row.channel();
         case LIST_COL_USERS -> row.visibleUsers();
         case LIST_COL_TOPIC -> row.topic();
-        default -> "";
-      };
-    }
-  }
-
-  private static final class BanListTableModel extends AbstractTableModel {
-    private final String[] columns;
-    private final ArrayList<BanListEntryRow> rows = new ArrayList<>();
-
-    BanListTableModel(String maskColumn, String setByColumn, String setAtColumn) {
-      this.columns = new String[] {maskColumn, setByColumn, setAtColumn};
-    }
-
-    void setRows(List<BanListEntryRow> rows) {
-      this.rows.clear();
-      if (rows != null && !rows.isEmpty()) this.rows.addAll(rows);
-      fireTableDataChanged();
-    }
-
-    @Override
-    public int getRowCount() {
-      return rows.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-      return columns.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-      return (column >= 0 && column < columns.length) ? columns[column] : "";
-    }
-
-    BanListEntryRow rowAt(int rowIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return null;
-      return rows.get(rowIndex);
-    }
-
-    @Override
-    public Object getValueAt(int rowIndex, int columnIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return "";
-      BanListEntryRow row = rows.get(rowIndex);
-      if (row == null) return "";
-      return switch (columnIndex) {
-        case 0 -> row.mask();
-        case 1 -> row.setBy();
-        case 2 -> row.setAt();
         default -> "";
       };
     }
@@ -2450,151 +1901,5 @@ public final class ChannelListPanel extends JPanel {
     }
   }
 
-  private record ChannelDetailsDialogState(
-      JDialog dialog,
-      String serverId,
-      String channel,
-      ChannelDetailsSource source,
-      JTextField stateField,
-      JTextField usersField,
-      JTextField notificationsField,
-      JTextField modesField,
-      JTextArea modeSummaryArea,
-      JButton setModesButton,
-      JTextField autoReattachField,
-      JTextArea topicArea,
-      JTable banListTable,
-      JTextArea banListStatusArea,
-      JButton addBanButton,
-      JButton editBanButton,
-      JButton deleteBanButton,
-      AtomicBoolean pendingBanListRefresh) {}
-
-  private record BanListViewState(
-      BanListSnapshot snapshot, String statusText, boolean hasResolvedSnapshot) {}
-
   private record Row(String channel, int visibleUsers, String topic) {}
-
-  private static void setBanListRows(JTable table, List<BanListEntryRow> rows) {
-    if (table == null) return;
-    if (table.getModel() instanceof BanListTableModel model) {
-      model.setRows(rows);
-    }
-  }
-
-  private void updateBanManagementButtons(
-      String sid,
-      String channel,
-      JTable banListTable,
-      JButton addBanButton,
-      JButton editBanButton,
-      JButton deleteBanButton) {
-    boolean canManageBans = canEditChannelModes(sid, channel);
-    BanListEntryRow selected = selectedBanListEntry(banListTable);
-    boolean hasSelection = selected != null;
-    String denied = message("channelList.details.editRequiresPrivileges");
-
-    if (addBanButton != null) {
-      addBanButton.setEnabled(canManageBans);
-      addBanButton.setToolTipText(
-          canManageBans ? message("channelList.details.button.addBan.tooltip") : denied);
-    }
-    if (editBanButton != null) {
-      editBanButton.setEnabled(canManageBans && hasSelection);
-      editBanButton.setToolTipText(
-          !canManageBans
-              ? denied
-              : (hasSelection
-                  ? message("channelList.details.button.editBan.tooltip")
-                  : message("channelList.details.button.editBan.tooltip.selectEntry")));
-    }
-    if (deleteBanButton != null) {
-      deleteBanButton.setEnabled(canManageBans && hasSelection);
-      deleteBanButton.setToolTipText(
-          !canManageBans
-              ? denied
-              : (hasSelection
-                  ? message("channelList.details.button.deleteBan.tooltip")
-                  : message("channelList.details.button.deleteBan.tooltip.selectEntry")));
-    }
-  }
-
-  private BanListEntryRow selectedBanListEntry(JTable banListTable) {
-    if (banListTable == null) return null;
-    int viewRow = banListTable.getSelectedRow();
-    if (viewRow < 0) return null;
-    int modelRow = banListTable.convertRowIndexToModel(viewRow);
-    if (banListTable.getModel() instanceof BanListTableModel model) {
-      return model.rowAt(modelRow);
-    }
-    return null;
-  }
-
-  private void requestBanListRefreshWithStatus(String sid, String channel, JTextArea statusArea) {
-    setPendingBanListRefresh(sid, channel, true);
-    if (requestBanListRefresh(sid, channel)) {
-      setAreaText(statusArea, message("channelList.details.status.requestedBanListRefresh"));
-      return;
-    }
-    setPendingBanListRefresh(sid, channel, false);
-    setAreaText(statusArea, message("channelList.details.status.banListRefreshUnavailable"));
-  }
-
-  private void promptAndAddBan(String sid, String channel, JTextArea statusArea) {
-    if (!canEditChannelModes(sid, channel) || GraphicsEnvironment.isHeadless()) return;
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    String mask =
-        Objects.toString(
-                JOptionPane.showInputDialog(
-                    owner, message("channelList.details.prompt.addBan", channel), ""),
-                "")
-            .trim();
-    if (mask.isEmpty()) return;
-    requestModeSet(sid, channel, "+b " + mask);
-    requestBanListRefreshWithStatus(sid, channel, statusArea);
-  }
-
-  private void promptAndEditBan(
-      String sid, String channel, JTable banListTable, JTextArea statusArea) {
-    if (!canEditChannelModes(sid, channel) || GraphicsEnvironment.isHeadless()) return;
-    BanListEntryRow selected = selectedBanListEntry(banListTable);
-    if (selected == null) return;
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    String nextMask =
-        Objects.toString(
-                JOptionPane.showInputDialog(
-                    owner, message("channelList.details.prompt.editBan", channel), selected.mask()),
-                "")
-            .trim();
-    if (nextMask.isEmpty() || nextMask.equals(selected.mask())) return;
-    requestModeSet(sid, channel, "-b " + selected.mask());
-    requestModeSet(sid, channel, "+b " + nextMask);
-    requestBanListRefreshWithStatus(sid, channel, statusArea);
-  }
-
-  private void confirmAndDeleteBan(
-      String sid, String channel, JTable banListTable, JTextArea statusArea) {
-    if (!canEditChannelModes(sid, channel) || GraphicsEnvironment.isHeadless()) return;
-    BanListEntryRow selected = selectedBanListEntry(banListTable);
-    if (selected == null) return;
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    int choice =
-        JOptionPane.showConfirmDialog(
-            owner,
-            message("channelList.details.confirm.deleteBan.message", selected.mask(), channel),
-            message("channelList.details.confirm.deleteBan.title"),
-            JOptionPane.OK_CANCEL_OPTION,
-            JOptionPane.WARNING_MESSAGE);
-    if (choice != JOptionPane.OK_OPTION) return;
-    requestModeSet(sid, channel, "-b " + selected.mask());
-    requestBanListRefreshWithStatus(sid, channel, statusArea);
-  }
-
-  private void setPendingBanListRefresh(String sid, String channel, boolean pending) {
-    ChannelDetailsDialogState state = channelDetailsDialog;
-    if (state == null) return;
-    if (!Objects.equals(state.serverId(), sid)) return;
-    if (!Objects.equals(normalizeChannel(state.channel()), normalizeChannel(channel))) return;
-    state.pendingBanListRefresh().set(pending);
-  }
 }
