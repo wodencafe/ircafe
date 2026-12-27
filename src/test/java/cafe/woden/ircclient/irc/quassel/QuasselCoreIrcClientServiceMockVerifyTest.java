@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -62,10 +63,9 @@ class QuasselCoreIrcClientServiceMockVerifyTest {
     QuasselCoreIrcClientService service =
         QuasselRuntimeTestFixtures.service(
             serverCatalog, connector, protocolProbe, authHandshake, datastreamCodec);
-    TestSubscriber<ServerIrcEvent> events = service.events().test();
 
     service.connect("quassel").blockingAwait();
-    events.awaitCount(3);
+    verify(authHandshake, timeout(5_000)).authenticate(socket, server);
 
     InOrder inOrder = inOrder(connector, protocolProbe, authHandshake);
     inOrder.verify(connector).connect(server);
