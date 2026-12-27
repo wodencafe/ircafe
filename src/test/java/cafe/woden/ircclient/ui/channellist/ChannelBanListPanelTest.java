@@ -104,6 +104,19 @@ class ChannelBanListPanelTest {
   }
 
   @Test
+  void onlyOffersAllowedActionsWhenFirstShown() throws Exception {
+    onEdt(
+        () -> {
+          when(actions.banList(any(), any())).thenReturn(TWO_BANS);
+
+          assertButtons(panel(), true, false, false);
+
+          canEdit = false;
+          assertButtons(panel(), false, false, false);
+        });
+  }
+
+  @Test
   void saysWhenARefreshCannotBeRequested() throws Exception {
     onEdt(
         () -> {

@@ -128,6 +128,7 @@ final class ChannelBanListPanel extends JPanel {
     add(buttons, BorderLayout.NORTH);
     add(tableScroll, BorderLayout.CENTER);
     add(statusPanel, BorderLayout.SOUTH);
+    updateButtons();
   }
 
   /** Shows the latest ban list, keeping the current rows while a requested refresh is pending. */
