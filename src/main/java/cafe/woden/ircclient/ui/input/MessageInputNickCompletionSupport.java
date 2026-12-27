@@ -31,6 +31,7 @@ import org.fife.ui.autocomplete.BasicCompletion;
 import org.fife.ui.autocomplete.Completion;
 import org.fife.ui.autocomplete.CompletionProvider;
 import org.fife.ui.autocomplete.DefaultCompletionProvider;
+import org.fife.ui.autocomplete.DescWindowVisibility;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -141,7 +142,7 @@ final class MessageInputNickCompletionSupport {
 
     autoCompletion.setAutoActivationEnabled(false);
     autoCompletion.setParameterAssistanceEnabled(false);
-    autoCompletion.setShowDescWindow(false);
+    autoCompletion.setDescWindowVisibility(DescWindowVisibility.NEVER);
     autoCompletion.setAutoCompleteSingleChoices(true);
     autoCompletion.setTriggerKey(KeyStroke.getKeyStroke(KeyEvent.VK_TAB, 0));
     autoCompletion.install(input);
