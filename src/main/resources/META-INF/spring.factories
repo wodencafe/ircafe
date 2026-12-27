@@ -1,2 +1,2 @@
-org.springframework.boot.env.EnvironmentPostProcessor=\
+org.springframework.boot.EnvironmentPostProcessor=\
 cafe.woden.ircclient.config.runtime.ignore.RuntimeConfigIgnoreLegacyMapKeySanitizer
