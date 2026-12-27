@@ -108,6 +108,13 @@ openRewriteTestingFrameworks = { module = "org.openrewrite.recipe:rewrite-testin
 openRewriteSpring = { module = "org.openrewrite.recipe:rewrite-spring" }
 openRewriteMigrateJava = { module = "org.openrewrite.recipe:rewrite-migrate-java" }
 
+# Dependabot only updates versions referenced by an entry. The build reads these versions by name.
+springModulithBom = { module = "org.springframework.modulith:spring-modulith-bom", version.ref = "springModulith" }
+flatlaf = { module = "com.formdev:flatlaf", version.ref = "flatlaf" }
+darklafCore = { module = "com.github.weisj:darklaf-core", version.ref = "darklaf" }
+googleJavaFormat = { module = "com.google.googlejavaformat:google-java-format", version.ref = "googleJavaFormat" }
+checkstyle = { module = "com.puppycrawl.tools:checkstyle", version.ref = "checkstyle" }
+
 [plugins]
 springBoot = { id = "org.springframework.boot", version.ref = "springBootPlugin" }
 springDependencyManagement = { id = "io.spring.dependency-management", version.ref = "springDependencyManagementPlugin" }
