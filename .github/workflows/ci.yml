@@ -115,6 +115,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Lint
         run: ./gradlew --no-daemon clean lint
@@ -138,6 +140,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Unit tests + bootJar
         run: ./gradlew --no-daemon test bootJar
@@ -161,6 +165,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Integration tests
         run: ./gradlew --no-daemon integrationTest
@@ -184,6 +190,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Architecture tests
         run: ./gradlew --no-daemon architectureTest
@@ -207,6 +215,8 @@ jobs:
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       - name: Swing functional tests
         run: ./gradlew --no-daemon functionalTest
