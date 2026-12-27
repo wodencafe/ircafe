@@ -65,6 +65,8 @@ import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.util.VirtualThreads;
 import io.reactivex.rxjava3.core.Flowable;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -72,6 +74,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.function.Predicate;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JTable;
@@ -252,8 +255,12 @@ class ChannelListLoggingDecoratorFunctionalTest {
             swingUiPort, line -> {}, new LogLineFactory(), logProps);
 
     ChannelListPanel panel = field(chat, "channelListPanel", ChannelListPanel.class);
-    JTable listTable = field(panel, "listTable", JTable.class);
-    JButton runAlisButton = field(panel, "runAlisButton", JButton.class);
+    JTable listTable = find(panel, JTable.class, t -> t.getColumnCount() == 3);
+    JButton runAlisButton =
+        find(
+            panel,
+            JButton.class,
+            b -> "Run ALIS search".equals(b.getAccessibleContext().getAccessibleName()));
     Icon defaultAlisIcon = onEdtCall(runAlisButton::getIcon);
     return new Fixture(serverTree, chat, loggingUiPort, listTable, runAlisButton, defaultAlisIcon);
   }
@@ -319,6 +326,25 @@ class ChannelListLoggingDecoratorFunctionalTest {
           }
         });
     return out.get();
+  }
+
+  private static <T extends Component> T find(
+      Container parent, Class<T> type, Predicate<T> matches) {
+    T found = search(parent, type, matches);
+    if (found == null) throw new AssertionError("No matching " + type.getSimpleName());
+    return found;
+  }
+
+  private static <T extends Component> T search(
+      Container parent, Class<T> type, Predicate<T> matches) {
+    for (Component child : parent.getComponents()) {
+      if (type.isInstance(child) && matches.test(type.cast(child))) return type.cast(child);
+      if (child instanceof Container container) {
+        T found = search(container, type, matches);
+        if (found != null) return found;
+      }
+    }
+    return null;
   }
 
   private static <T> T field(Object target, String name, Class<T> type) throws Exception {
