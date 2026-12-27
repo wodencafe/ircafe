@@ -4,7 +4,7 @@ def javaRelease = project.ext.javaRelease
 
 def errorPronePatchChecks =
     (findProperty('errorPronePatchChecks')
-            ?: 'CheckReturnValue,ReturnValueIgnored,SelfAssignment,MisleadingEscapedSpace,DuplicateBranches,UnnecessaryParentheses,DeprecatedVariable,UnusedVariable')
+        ?: 'CheckReturnValue,ReturnValueIgnored,SelfAssignment,MisleadingEscapedSpace,DuplicateBranches,UnnecessaryParentheses,DeprecatedVariable,UnusedVariable')
         .toString()
 
 def javaFormattingTargets = [
@@ -38,6 +38,15 @@ spotless {
         target "*.md", ".gitignore", "gradle.properties", "settings.gradle", "build.gradle", "gradle/**/*.gradle"
         trimTrailingWhitespace()
         endWithNewline()
+    }
+}
+
+// Runs as part of `check`, not `lint`: the PR autofix workflow runs `lint` with a write token, and CI
+// has its own groovyfmt job.
+['groovyfmtCheck', 'groovyfmtLint'].each { taskName ->
+    tasks.named(taskName) {
+        // Fail on files groovyfmt cannot parse instead of skipping them.
+        args.add('--strict')
     }
 }
 

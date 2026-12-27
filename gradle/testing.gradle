@@ -11,7 +11,7 @@ def junitPlatformVersion = catalogVersion('junitPlatform')
 configurations.configureEach {
     resolutionStrategy.eachDependency { details ->
         if (details.requested.group == 'org.junit.platform'
-                && details.requested.name == 'junit-platform-launcher') {
+            && details.requested.name == 'junit-platform-launcher') {
             details.useVersion junitPlatformVersion
             details.because 'Keep JUnit Platform launcher aligned with the JUnit 6 engine.'
         }

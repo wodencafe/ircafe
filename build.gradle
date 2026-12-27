@@ -8,6 +8,7 @@ plugins {
 
     // Clean + consistent
     alias(libs.plugins.spotless)
+    alias(libs.plugins.groovyfmt)
 
     // Supply-chain / security
     alias(libs.plugins.dependencyCheck)

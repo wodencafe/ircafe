@@ -45,10 +45,10 @@ tasks.withType(Test).configureEach {
     System.getProperties().each { key, value ->
         String k = key == null ? '' : key.toString()
         if (!k.startsWith('quassel.it.')
-                && !k.startsWith('irc.it.')
-                && !k.startsWith('ircv3.it.')
-                && !k.startsWith('memoserv.it.')
-                && !k.startsWith('matrix.it.')) {
+            && !k.startsWith('irc.it.')
+            && !k.startsWith('ircv3.it.')
+            && !k.startsWith('memoserv.it.')
+            && !k.startsWith('matrix.it.')) {
             return
         }
         systemProperty k, value

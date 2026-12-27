@@ -64,7 +64,6 @@ def serviceDescriptorEntries = { File jarFile ->
     return descriptors
 }
 
-
 def jarEntryNames = { File jarFile ->
     List<String> names = []
     JarFile jar = new JarFile(jarFile)
@@ -313,7 +312,6 @@ gradle.projectsEvaluated {
         dependsOn builtInProviderProjectsForReleaseVerification().collect { it.tasks.named('jar') }
     }
 }
-
 
 def ircv3FeatureProjectsForMigrationVerification = {
     rootProject.subprojects
