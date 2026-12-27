@@ -727,8 +727,8 @@ public final class QuasselOutboundCommandService {
       return;
     }
     List<QuasselCoreControlPort.QuasselCoreNetworkSummary> networks =
-        quasselControl.quasselCoreNetworks(serverId);
-    ui.syncQuasselNetworks(serverId, networks == null ? List.of() : List.copyOf(networks));
+        Objects.requireNonNullElse(quasselControl.quasselCoreNetworks(serverId), List.of());
+    ui.syncQuasselNetworks(serverId, List.copyOf(networks));
     if (networks.isEmpty()) {
       ui.appendStatus(
           status,

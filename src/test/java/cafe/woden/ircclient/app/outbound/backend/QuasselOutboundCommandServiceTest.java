@@ -217,6 +217,25 @@ class QuasselOutboundCommandServiceTest {
   }
 
   @Test
+  void quasselNetworkListTreatsMissingSnapshotAsEmpty() {
+    TargetRef status = new TargetRef("quassel", "status");
+    when(targetCoordinator.safeStatusTarget()).thenReturn(status);
+    when(serverCatalog.find("quassel"))
+        .thenReturn(
+            Optional.of(serverWithBackend("quassel", IrcProperties.Server.Backend.QUASSEL_CORE)));
+    when(irc.quasselCoreNetworks("quassel")).thenReturn(null);
+
+    service.handleQuasselNetwork(disposables, "quassel list");
+
+    verify(ui).syncQuasselNetworks("quassel", List.of());
+    verify(ui)
+        .appendStatus(
+            status,
+            "(qnet)",
+            "No Quassel networks are known yet. Connect first or add one with /quasselnet add.");
+  }
+
+  @Test
   void quasselNetworkAddBuildsCreateRequestAndSubmits() {
     TargetRef status = new TargetRef("quassel", "status");
     QuasselCoreControlPort.QuasselCoreNetworkSummary summary =
