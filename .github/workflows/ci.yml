@@ -4,6 +4,8 @@ on:
   push:
     branches: ["**"]
   pull_request:
+  # Started by the PR autofix workflow, whose own pushes do not trigger CI.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

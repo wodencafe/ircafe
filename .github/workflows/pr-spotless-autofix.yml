@@ -16,6 +16,8 @@ jobs:
   lint-autofix:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    outputs:
+      pushed: ${{ steps.push.outputs.pushed }}
 
     env:
       JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
@@ -61,7 +63,10 @@ jobs:
           fi
 
       - name: Commit and push formatting changes
+        id: push
         if: steps.lint.outcome == 'failure' && steps.changes.outputs.changed == 'true'
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         shell: bash
         run: |
           set -euo pipefail
@@ -69,7 +74,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -m "chore(style): apply spotless autofix"
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       - name: Fail when lint cannot be auto-fixed
         if: steps.lint.outcome == 'failure' && steps.changes.outputs.changed == 'false'
@@ -78,6 +84,20 @@ jobs:
           set -euo pipefail
           echo "::error::Gradle lint failed, but Spotless produced no changes. Manual fixes are required."
           exit 1
+
+  # Pushes made with GITHUB_TOKEN do not start workflows, but workflow_dispatch does.
+  run-ci-on-autofix:
+    needs: lint-autofix
+    if: needs.lint-autofix.outputs.pushed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start CI for the autofix commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$HEAD_REF"
 
   lint-autofix-fork-pr:
     if: github.event.pull_request.head.repo.full_name != github.repository
