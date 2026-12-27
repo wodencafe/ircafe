@@ -1497,18 +1497,7 @@ class QuasselCoreIrcClientServiceTest {
                     "ServerList",
                     List.of(Map.of("server", "irc.libera.chat", "port", 6697, "useSSL", true))))));
 
-    long deadline = System.currentTimeMillis() + 2_000L;
-    List<QuasselCoreControlPort.QuasselCoreNetworkSummary> networks = List.of();
-    while (System.currentTimeMillis() < deadline) {
-      networks = service.quasselCoreNetworks("quassel");
-      if (networks.stream().anyMatch(n -> n.networkId() == 2 && "libera".equals(n.networkName()))) {
-        break;
-      }
-      Thread.sleep(10L);
-    }
-
-    QuasselCoreControlPort.QuasselCoreNetworkSummary libera =
-        networks.stream().filter(n -> n.networkId() == 2).findFirst().orElseThrow();
+    QuasselCoreControlPort.QuasselCoreNetworkSummary libera = awaitNetworkDetails(service, 2);
     assertEquals("libera", libera.networkName());
     assertTrue(libera.connected());
     assertEquals(7, libera.identityId());
@@ -1846,18 +1835,7 @@ class QuasselCoreIrcClientServiceTest {
                     "ServerList",
                     List.of(Map.of("server", "irc.libera.chat", "port", 6697, "useSSL", true))))));
 
-    long deadline = System.currentTimeMillis() + 2_000L;
-    List<QuasselCoreControlPort.QuasselCoreNetworkSummary> networks = List.of();
-    while (System.currentTimeMillis() < deadline) {
-      networks = service.quasselCoreNetworks("quassel");
-      if (networks.stream().anyMatch(n -> n.networkId() == 9 && "libera".equals(n.networkName()))) {
-        break;
-      }
-      Thread.sleep(10L);
-    }
-
-    QuasselCoreControlPort.QuasselCoreNetworkSummary libera =
-        networks.stream().filter(n -> n.networkId() == 9).findFirst().orElseThrow();
+    QuasselCoreControlPort.QuasselCoreNetworkSummary libera = awaitNetworkDetails(service, 9);
     assertEquals("libera", libera.networkName());
     assertEquals("irc.libera.chat", libera.serverHost());
     assertEquals(6697, libera.serverPort());
@@ -1908,18 +1886,7 @@ class QuasselCoreIrcClientServiceTest {
                 "AutoReconnectRetries".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 20)));
 
-    long deadline = System.currentTimeMillis() + 2_000L;
-    List<QuasselCoreControlPort.QuasselCoreNetworkSummary> networks = List.of();
-    while (System.currentTimeMillis() < deadline) {
-      networks = service.quasselCoreNetworks("quassel");
-      if (networks.stream().anyMatch(n -> n.networkId() == 5 && "libera".equals(n.networkName()))) {
-        break;
-      }
-      Thread.sleep(10L);
-    }
-
-    QuasselCoreControlPort.QuasselCoreNetworkSummary libera =
-        networks.stream().filter(n -> n.networkId() == 5).findFirst().orElseThrow();
+    QuasselCoreControlPort.QuasselCoreNetworkSummary libera = awaitNetworkDetails(service, 5);
     assertEquals("libera", libera.networkName());
     assertEquals(1, libera.identityId());
     assertEquals("irc.libera.chat", libera.serverHost());
@@ -6940,6 +6907,19 @@ class QuasselCoreIrcClientServiceTest {
   private static void awaitEstablishedSession(QuasselCoreIrcClientService service, String serverId)
       throws InterruptedException {
     awaitCondition(() -> service.hasEstablishedQuasselCoreSession(serverId));
+  }
+
+  /** Waits for the server address, which is recorded just after the network's name. */
+  private static QuasselCoreControlPort.QuasselCoreNetworkSummary awaitNetworkDetails(
+      QuasselCoreIrcClientService service, int networkId) throws InterruptedException {
+    awaitCondition(
+        () ->
+            service.quasselCoreNetworks("quassel").stream()
+                .anyMatch(n -> n.networkId() == networkId && !n.serverHost().isBlank()));
+    return service.quasselCoreNetworks("quassel").stream()
+        .filter(n -> n.networkId() == networkId)
+        .findFirst()
+        .orElseThrow();
   }
 
   private static void awaitCondition(BooleanSupplier condition) throws InterruptedException {
