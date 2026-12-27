@@ -51,7 +51,7 @@ testcontainers = "1.20.4"
 pitestCommandLine = "1.22.1"
 pitestJunit5Plugin = "1.2.3"
 googleJavaFormat = "1.34.1"
-checkstyle = "10.26.1"
+checkstyle = "14.5.0"
 autoService = "1.1.1"
 
 [libraries]
