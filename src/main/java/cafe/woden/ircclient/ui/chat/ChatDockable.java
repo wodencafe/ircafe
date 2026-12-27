@@ -45,6 +45,7 @@ import cafe.woden.ircclient.ui.coordinator.ChatChannelListCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatDockTitleCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatHistoryActionCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatInterceptorCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatMemoServCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatMonitorCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatNickContextCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatReadMarkerCoordinator;
@@ -103,8 +104,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.DefaultStyledDocument;
 import org.jmolecules.architecture.layered.InterfaceLayer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
@@ -124,7 +123,6 @@ import org.springframework.stereotype.Component;
 @Lazy
 public class ChatDockable extends ChatViewPanel implements Dockable {
 
-  private static final Logger log = LoggerFactory.getLogger(ChatDockable.class);
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
   public static final String ID = "chat";
@@ -181,6 +179,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatTopicCoordinator topicCoordinator;
   private final ChatBanListCoordinator banListCoordinator;
 
+  private final ChatMemoServCoordinator memoServCoordinator;
   private final ChatMonitorCoordinator monitorCoordinator;
   private final ChatInterceptorCoordinator interceptorCoordinator;
   private final ChatTargetViewRouter targetViewRouter;
@@ -307,6 +306,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     this.banListCoordinator = topicBundle.banListCoordinator();
     bindTopicNotificationIndicatorUpdates(notificationStore);
 
+    this.memoServCoordinator =
+        new ChatMemoServCoordinator(
+            memoServPanel, () -> activeTarget, activationBus, irc, disposables);
+    memoServCoordinator.bind();
     CenterViewCoordinatorBundle centerViewBundle =
         createCenterViewCoordinatorBundle(
             notificationStore,
@@ -500,7 +503,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     DccTransfersPanel dccTransfersPanel =
         createDccTransfersPanel(dccTransferStore, activationBus, outboundBus);
     configureMonitorPanelCommandEmission(activationBus, outboundBus);
-    configureMemoServPanelCommandEmission(activationBus, irc);
     LogViewerPanel logViewerPanel = createLogViewerPanel(chatLogViewerService, logViewerExecutor);
     IgnoresPanel ignoresPanel = createIgnoresPanel(ignoreListDialog);
     InterceptorPanel interceptorPanel =
@@ -931,70 +933,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         });
   }
 
-  private void configureMemoServPanelCommandEmission(
-      TargetActivationBus activationBus, IrcMediatorInteractionPort irc) {
-    memoServPanel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty()) {
-            log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
-            return;
-          }
-          log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
-          if (t == null || !t.isMemoServ()) {
-            log.info(
-                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
-                t,
-                memoServCommandVerb(cmd));
-            return;
-          }
-          if (irc == null) {
-            log.info(
-                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
-                t.serverId(),
-                memoServCommandVerb(cmd));
-            return;
-          }
-          if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
-            log.info(
-                "[memoserv] chat dock dropped command containing newline serverId={} verb={}",
-                t.serverId(),
-                memoServCommandVerb(cmd));
-            return;
-          }
-          activationBus.activate(t);
-          String sid = Objects.toString(t.serverId(), "").trim();
-          if (sid.isEmpty()) {
-            log.info(
-                "[memoserv] chat dock dropped command because server id is blank target={} verb={}",
-                t,
-                memoServCommandVerb(cmd));
-            return;
-          }
-          log.info(
-              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
-              sid,
-              memoServCommandVerb(cmd),
-              cmd.length());
-          disposables.add(
-              irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
-                  .subscribe(
-                      () ->
-                          log.info(
-                              "[memoserv] chat dock raw command sent serverId={} verb={}",
-                              sid,
-                              memoServCommandVerb(cmd)),
-                      err ->
-                          log.warn(
-                              "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
-                              sid,
-                              memoServCommandVerb(cmd),
-                              cmd.length(),
-                              err)));
-        });
-  }
-
   private LogViewerPanel createLogViewerPanel(
       ChatLogViewerService chatLogViewerService, ExecutorService logViewerExecutor) {
     return new LogViewerPanel(
@@ -1200,26 +1138,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   public void observeMemoServNotice(String serverId, Instant at, String from, String text) {
-    log.info(
-        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={}",
-        serverId,
-        from,
-        Objects.toString(text, "").length());
-    log.debug(
-        "[memoserv] chat dock notice text serverId={} preview={}", serverId, memoServPreview(text));
-    memoServPanel.observeMemoServNotice(serverId, at, from, text);
-  }
-
-  private static String memoServCommandVerb(String command) {
-    String cmd = Objects.toString(command, "").trim();
-    int space = cmd.indexOf(' ');
-    return space < 0 ? cmd : cmd.substring(0, space);
-  }
-
-  private static String memoServPreview(String value) {
-    String text = Objects.toString(value, "").replace('\n', ' ').replace('\r', ' ').trim();
-    if (text.length() <= 180) return text;
-    return text.substring(0, 177) + "...";
+    memoServCoordinator.observeNotice(serverId, at, from, text);
   }
 
   public void beginChannelBanList(String serverId, String channel) {
