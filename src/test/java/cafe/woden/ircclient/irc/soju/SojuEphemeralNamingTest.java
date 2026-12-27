@@ -1,6 +1,6 @@
 package cafe.woden.ircclient.irc.soju;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
 import org.junit.jupiter.api.Test;

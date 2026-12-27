@@ -1,10 +1,18 @@
 package cafe.woden.ircclient.ui.input;
 
 import cafe.woden.ircclient.ui.util.UiColorKeys;
-import java.awt.*;
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
-import javax.swing.*;
+import javax.swing.JComponent;
+import javax.swing.Timer;
+import javax.swing.UIManager;
 
 /** Small animated three-dot indicator used for "is typing" activity. */
 final class TypingDotsIndicator extends JComponent {

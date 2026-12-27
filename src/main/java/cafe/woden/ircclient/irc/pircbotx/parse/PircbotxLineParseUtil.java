@@ -1,11 +1,6 @@
 package cafe.woden.ircclient.irc.pircbotx.parse;
 
-import cafe.woden.ircclient.irc.*;
-import cafe.woden.ircclient.irc.backend.*;
-import cafe.woden.ircclient.irc.ircv3.*;
-import cafe.woden.ircclient.irc.pircbotx.client.*;
 import cafe.woden.ircclient.irc.pircbotx.client.PircbotxIrcClientService;
-import cafe.woden.ircclient.irc.playback.*;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
