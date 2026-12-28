@@ -67,6 +67,18 @@ class InterceptorRuleFormTest {
   }
 
   @Test
+  void otherModesDoNotTurnOnTheMessagePattern() {
+    InterceptorRuleForm form = form("", InterceptorRuleMode.LIKE, "");
+    int[] position = {0};
+    JComboBox<?> nickMode = find(form, JComboBox.class, c -> position[0]++ == 1);
+
+    nickMode.setSelectedItem(InterceptorRuleMode.GLOB);
+
+    assertTrue(field(form, "Nick pattern").isEnabled());
+    assertFalse(field(form, "Message pattern").isEnabled());
+  }
+
+  @Test
   void dropsAMessagePatternThatNoChosenEventUses() {
     assertEquals("", form("join", InterceptorRuleMode.LIKE, "ping").rule().messagePattern());
     assertEquals("ping", form("ctcp", InterceptorRuleMode.LIKE, "ping").rule().messagePattern());

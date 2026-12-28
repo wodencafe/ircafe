@@ -95,16 +95,15 @@ final class InterceptorRuleForm extends JPanel {
 
     buildLayout();
 
-    messageMode.addActionListener(e -> refreshPatternFields());
-    nickMode.addActionListener(e -> refreshPatternFields());
-    hostmaskMode.addActionListener(e -> refreshPatternFields());
-    anyEvent.addActionListener(e -> refreshEventControls());
+    messageMode.addActionListener(e -> refreshControls());
+    nickMode.addActionListener(e -> refreshControls());
+    hostmaskMode.addActionListener(e -> refreshControls());
+    anyEvent.addActionListener(e -> refreshControls());
     for (JCheckBox box : events.values()) {
-      box.addActionListener(e -> refreshEventControls());
+      box.addActionListener(e -> refreshControls());
     }
     applyCtcp.addActionListener(e -> applyCtcpHelper());
-    refreshPatternFields();
-    refreshEventControls();
+    refreshControls();
   }
 
   /** Returns a rule to start from when adding the given rule, counted from 1. */
@@ -121,23 +120,27 @@ final class InterceptorRuleForm extends JPanel {
         "");
   }
 
-  /** Asks the user to edit a rule. Returns null if they cancelled or chose no event types. */
+  /**
+   * Asks the user to edit a rule, coming back to it if they chose no event types. Returns null if
+   * they cancelled.
+   */
   static InterceptorRule prompt(Window owner, String title, InterceptorRule seed) {
     InterceptorRuleForm form = new InterceptorRuleForm(owner, seed);
-    int choice =
-        JOptionPane.showConfirmDialog(
-            owner, form, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-    if (choice != JOptionPane.OK_OPTION) return null;
+    while (true) {
+      int choice =
+          JOptionPane.showConfirmDialog(
+              owner, form, title, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+      if (choice != JOptionPane.OK_OPTION) return null;
 
-    InterceptorRule rule = form.rule();
-    if (rule == null) {
+      InterceptorRule rule = form.rule();
+      if (rule != null) return rule;
+
       JOptionPane.showMessageDialog(
           owner,
           message("interceptors.rule.eventTypesRequired", message(ANY_EVENT_KEY)),
           message("interceptors.rule.eventTypesRequired.title"),
           JOptionPane.WARNING_MESSAGE);
     }
-    return rule;
   }
 
   /** Returns the rule as entered, or null if no event types are chosen. */
@@ -214,13 +217,7 @@ final class InterceptorRuleForm extends JPanel {
     add(pattern, MigConstraints.growXPushXMinWidth0Wrap());
   }
 
-  private void refreshPatternFields() {
-    setEditable(messagePattern, usesPattern(messageMode));
-    setEditable(nickPattern, usesPattern(nickMode));
-    setEditable(hostmaskPattern, usesPattern(hostmaskMode));
-  }
-
-  private void refreshEventControls() {
+  private void refreshControls() {
     for (JCheckBox box : events.values()) {
       box.setEnabled(!anyEvent.isSelected());
     }
@@ -233,6 +230,9 @@ final class InterceptorRuleForm extends JPanel {
     setEditable(ctcpCommand, ctcp);
     setEditable(ctcpValue, ctcp);
     applyCtcp.setEnabled(ctcp);
+
+    setEditable(nickPattern, usesPattern(nickMode));
+    setEditable(hostmaskPattern, usesPattern(hostmaskMode));
   }
 
   private void applyCtcpHelper() {
@@ -252,7 +252,7 @@ final class InterceptorRuleForm extends JPanel {
     messageMode.setSelectedItem(InterceptorRuleMode.LIKE);
     String normalizedCommand = command.toUpperCase(Locale.ROOT);
     messagePattern.setText(value.isEmpty() ? normalizedCommand : normalizedCommand + " " + value);
-    refreshEventControls();
+    refreshControls();
   }
 
   private boolean isChosen(InterceptorEventType type) {

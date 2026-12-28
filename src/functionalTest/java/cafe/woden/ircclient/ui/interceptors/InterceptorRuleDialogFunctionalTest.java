@@ -204,16 +204,42 @@ class InterceptorRuleDialogFunctionalTest {
   }
 
   @Test
-  void ruleWithoutEventTypesIsNotSaved() throws Exception {
+  void ruleWithoutEventTypesCanBeCorrected() throws Exception {
+    JDialog dialog = openDialog("Add trigger rule", "Add Trigger Rule");
+    onEdt(
+        () -> {
+          find(dialog, JTextField.class, f -> "Rule 2".equals(f.getText())).setText("Greetings");
+          return click(box(dialog, "Any Message"));
+        });
+    pressWithoutEventTypes(dialog);
+    assertEquals(List.of(EXISTING), saved.get().rules());
+
+    JDialog again = awaitDialog(d -> "Add Trigger Rule".equals(d.getTitle()));
+    onEdt(() -> click(box(again, "Join")));
+    press(again, "OK");
+
+    InterceptorRule rule = saved.get().rules().getLast();
+    assertEquals("Greetings", rule.label());
+    assertEquals("join", rule.eventTypesCsv());
+  }
+
+  @Test
+  void ruleWithoutEventTypesCanBeCancelled() throws Exception {
     JDialog dialog = openDialog("Add trigger rule", "Add Trigger Rule");
     onEdt(() -> click(box(dialog, "Any Message")));
+    pressWithoutEventTypes(dialog);
+
+    press(awaitDialog(d -> "Add Trigger Rule".equals(d.getTitle())), "Cancel");
+    assertEquals(List.of(EXISTING), saved.get().rules());
+    assertEquals(1, onEdt(rules::getRowCount));
+  }
+
+  /** Presses OK, then closes the warning, which leaves the rule's dialog opening again. */
+  private static void pressWithoutEventTypes(JDialog dialog) throws Exception {
     AbstractButton ok =
         onEdt(() -> find(dialog, AbstractButton.class, b -> "OK".equals(b.getText())));
     SwingUtilities.invokeLater(ok::doClick);
-
     press(awaitDialog(d -> "Event Types Required".equals(d.getTitle())), "OK");
-    assertEquals(List.of(EXISTING), saved.get().rules());
-    assertEquals(1, onEdt(rules::getRowCount));
   }
 
   private JDialog openDialog(String buttonTooltip, String title) throws Exception {
