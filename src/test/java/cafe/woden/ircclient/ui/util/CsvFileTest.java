@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import javax.swing.JTable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -33,5 +34,16 @@ class CsvFileTest {
   void addsTheExtensionWhenMissing() {
     assertEquals(Path.of("dir", "hits.csv"), CsvFile.withExtension(Path.of("dir", "hits")));
     assertEquals(Path.of("dir", "hits.CSV"), CsvFile.withExtension(Path.of("dir", "hits.CSV")));
+  }
+
+  @Test
+  void readsTheTableAsShownAndSkipsRowsThatAreGone() {
+    JTable table =
+        new JTable(new Object[][] {{"a", 1}, {null, 2}, {"c", 3}}, new Object[] {"Name", "Number"});
+    table.moveColumn(1, 0);
+
+    assertEquals(
+        List.of(List.of("Number", "Name"), List.of("3", "c"), List.of("2", "")),
+        CsvFile.rows(table, 2, 1, 3));
   }
 }

@@ -1,13 +1,12 @@
 package cafe.woden.ircclient.notify.api.panel;
 
-import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Feature-owned filename/path policy for notification panel CSV exports. */
+/** Feature-owned file name policy for notification panel CSV exports. */
 public final class NotificationPanelExportFilePlanner {
   private static final DateTimeFormatter EXPORT_TS =
       DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT);
@@ -27,14 +26,6 @@ public final class NotificationPanelExportFilePlanner {
         + "-"
         + ts
         + ".csv";
-  }
-
-  public static Path ensureCsvExtension(Path selectedPath) {
-    if (selectedPath == null) return null;
-    Path fileNamePath = selectedPath.getFileName();
-    String fileName = fileNamePath == null ? "" : fileNamePath.toString();
-    if (fileName.toLowerCase(Locale.ROOT).endsWith(".csv")) return selectedPath;
-    return selectedPath.resolveSibling(fileName + ".csv");
   }
 
   static String sanitizeServerId(String serverId) {

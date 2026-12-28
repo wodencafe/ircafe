@@ -8,6 +8,7 @@ import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayoutConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
@@ -24,10 +25,7 @@ import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.ZoneId;
@@ -45,6 +43,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.IntStream;
 import javax.swing.AbstractAction;
 import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
@@ -775,32 +774,25 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     int result = chooser.showSaveDialog(this);
     if (result != JFileChooser.APPROVE_OPTION) return;
 
-    Path path = chooser.getSelectedFile().toPath();
-    if (!path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")) {
-      path = path.resolveSibling(path.getFileName().toString() + ".csv");
-    }
-
-    ExportSnapshot snapshot = captureExportSnapshot();
-    if (snapshot.rows().isEmpty()) {
+    Path path = CsvFile.withExtension(chooser.getSelectedFile().toPath());
+    int rowCount = table.getRowCount();
+    if (rowCount == 0) {
       status.setText(message("logViewer.export.noVisibleRows"));
       return;
     }
+    List<List<String>> rows = CsvFile.rows(table, IntStream.range(0, rowCount).toArray());
 
-    setBusy(true, message("logViewer.export.inProgress", snapshot.rows().size()));
-    final Path outPath = path;
+    setBusy(true, message("logViewer.export.inProgress", rowCount));
     runningTask =
         exec.submit(
             () -> {
               try {
-                writeCsv(outPath, snapshot);
+                CsvFile.write(path, rows);
                 SwingUtilities.invokeLater(
                     () -> {
                       setBusy(false, "");
                       status.setText(
-                          message(
-                              "logViewer.export.complete",
-                              snapshot.rows().size(),
-                              outPath.toAbsolutePath()));
+                          message("logViewer.export.complete", rowCount, path.toAbsolutePath()));
                     });
               } catch (Exception ex) {
                 log.warn("[ircafe] log viewer export failed", ex);
@@ -816,72 +808,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
                     });
               }
             });
-  }
-
-  private ExportSnapshot captureExportSnapshot() {
-    TableColumnModel cm = table.getColumnModel();
-    ArrayList<Integer> modelCols = new ArrayList<>();
-    ArrayList<String> headers = new ArrayList<>();
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      TableColumn tc = cm.getColumn(i);
-      int mi = tc.getModelIndex();
-      modelCols.add(mi);
-      headers.add(model.getColumnName(mi));
-    }
-
-    ArrayList<List<String>> rows = new ArrayList<>();
-    for (int viewRow = 0; viewRow < table.getRowCount(); viewRow++) {
-      int modelRow = table.convertRowIndexToModel(viewRow);
-      ArrayList<String> row = new ArrayList<>(modelCols.size());
-      for (int mi : modelCols) {
-        row.add(Objects.toString(model.getValueAt(modelRow, mi), ""));
-      }
-      rows.add(List.copyOf(row));
-    }
-    return new ExportSnapshot(List.copyOf(headers), List.copyOf(rows));
-  }
-
-  private static void writeCsv(Path path, ExportSnapshot snapshot) throws Exception {
-    if (path == null)
-      throw new IllegalArgumentException(message("logViewer.export.error.outputPathRequired"));
-    if (snapshot == null)
-      throw new IllegalArgumentException(message("logViewer.export.error.snapshotRequired"));
-    if (path.getParent() != null) {
-      Files.createDirectories(path.getParent());
-    }
-
-    try (var out =
-        Files.newBufferedWriter(
-            path,
-            StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE,
-            StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE)) {
-      out.write(joinCsv(snapshot.headers()));
-      out.newLine();
-      for (List<String> row : snapshot.rows()) {
-        out.write(joinCsv(row));
-        out.newLine();
-      }
-    }
-  }
-
-  private static String joinCsv(List<String> cols) {
-    if (cols == null || cols.isEmpty()) return "";
-    StringBuilder sb = new StringBuilder(cols.size() * 16);
-    for (int i = 0; i < cols.size(); i++) {
-      if (i > 0) sb.append(',');
-      sb.append(csvCell(cols.get(i)));
-    }
-    return sb.toString();
-  }
-
-  private static String csvCell(String value) {
-    String s = Objects.toString(value, "");
-    boolean needsQuote =
-        s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
-    if (!needsQuote) return s;
-    return "\"" + s.replace("\"", "\"\"") + "\"";
   }
 
   private String defaultExportFileName() {
@@ -1658,6 +1584,4 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
   }
 
   private record ChannelOption(String name, boolean open, boolean fromLog) {}
-
-  private record ExportSnapshot(List<String> headers, List<List<String>> rows) {}
 }

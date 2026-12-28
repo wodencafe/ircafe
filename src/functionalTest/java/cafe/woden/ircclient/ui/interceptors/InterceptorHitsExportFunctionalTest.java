@@ -13,7 +13,7 @@ import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.InterceptorRule;
 import cafe.woden.ircclient.model.InterceptorRuleMode;
-import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.processors.PublishProcessor;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
@@ -50,13 +50,14 @@ class InterceptorHitsExportFunctionalTest {
   @TempDir Path folder;
 
   private final InterceptorStorePort store = mock(InterceptorStorePort.class);
+  private final PublishProcessor<InterceptorStorePort.Change> changes = PublishProcessor.create();
   private InterceptorPanel panel;
   private JTable hits;
 
   @BeforeEach
   void setUp() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    when(store.changes()).thenReturn(Flowable.never());
+    when(store.changes()).thenReturn(changes);
     when(store.interceptor("libera", "int-1")).thenReturn(definition());
     when(store.listHits(anyString(), anyString(), anyInt()))
         .thenReturn(List.of(hit(1, "bob", "first, with \"quotes\""), hit(2, "alice", "second")));
@@ -146,6 +147,23 @@ class InterceptorHitsExportFunctionalTest {
   }
 
   @Test
+  void leavesOutHitsRemovedWhileChoosingTheFile() throws Exception {
+    AbstractButton export = onEdt(() -> byTooltip(panel, "Export all interceptor hits"));
+    SwingUtilities.invokeLater(export::doClick);
+    JDialog dialog = awaitDialog(d -> "Export Interceptor Hits".equals(d.getTitle()));
+
+    when(store.listHits(anyString(), anyString(), anyInt()))
+        .thenReturn(List.of(hit(2, "alice", "second")));
+    changes.onNext(new InterceptorStorePort.Change("libera", "int-1"));
+    await(() -> hits.getRowCount() == 1);
+    choose(dialog, folder.resolve("hits.csv"));
+
+    List<String> lines = Files.readAllLines(folder.resolve("hits.csv"));
+    assertEquals(2, lines.size());
+    assertTrue(lines.getLast().contains(",alice,"), lines.getLast());
+  }
+
+  @Test
   void saysWhyAnExportFailed() throws Exception {
     Path file = Files.createFile(folder.resolve("not-a-folder"));
     AbstractButton export = onEdt(() -> byTooltip(panel, "Export all interceptor hits"));
@@ -163,7 +181,10 @@ class InterceptorHitsExportFunctionalTest {
 
   private static void save(AbstractButton opener, String title, Path path) throws Exception {
     SwingUtilities.invokeLater(opener::doClick);
-    JDialog dialog = awaitDialog(d -> title.equals(d.getTitle()));
+    choose(awaitDialog(d -> title.equals(d.getTitle())), path);
+  }
+
+  private static void choose(JDialog dialog, Path path) throws Exception {
     onEdt(
         () -> {
           JFileChooser chooser = find(dialog, JFileChooser.class, c -> true);

@@ -4,9 +4,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+import javax.swing.JTable;
 
 /** Writes tables of text as comma-separated values. */
 public final class CsvFile {
@@ -33,7 +37,26 @@ public final class CsvFile {
     }
   }
 
-  static String line(List<String> cells) {
+  /**
+   * Returns the column names, then the given rows, in the order shown on screen. Rows the table no
+   * longer has are left out, as it can change while the user picks a file.
+   */
+  public static List<List<String>> rows(JTable table, int... viewRows) {
+    int columns = table.getColumnCount();
+    List<List<String>> rows = new ArrayList<>(viewRows.length + 1);
+    rows.add(IntStream.range(0, columns).mapToObj(table::getColumnName).toList());
+    for (int viewRow : viewRows) {
+      if (viewRow >= table.getRowCount()) continue;
+      rows.add(
+          IntStream.range(0, columns)
+              .mapToObj(column -> Objects.toString(table.getValueAt(viewRow, column), ""))
+              .toList());
+    }
+    return rows;
+  }
+
+  /** Returns one row as text, without a line ending. */
+  public static String line(List<String> cells) {
     return cells.stream().map(CsvFile::cell).collect(Collectors.joining(","));
   }
 

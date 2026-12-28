@@ -7,8 +7,6 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.Consumer;
@@ -76,7 +74,7 @@ final class InterceptorHitsExporter {
 
     Path path = CsvFile.withExtension(selected.toPath());
     try {
-      CsvFile.write(path, lines(table, viewRows));
+      CsvFile.write(path, CsvFile.rows(table, viewRows));
       status.accept(
           message("interceptors.status.exportedHits", viewRows.length, path.toAbsolutePath()));
     } catch (Exception ex) {
@@ -88,20 +86,6 @@ final class InterceptorHitsExporter {
           message("interceptors.export.error.title"),
           JOptionPane.ERROR_MESSAGE);
     }
-  }
-
-  /** Returns the column names, then the given rows, in the order shown on screen. */
-  static List<List<String>> lines(JTable table, int... viewRows) {
-    int columns = table.getColumnCount();
-    List<List<String>> lines = new ArrayList<>(viewRows.length + 1);
-    lines.add(IntStream.range(0, columns).mapToObj(table::getColumnName).toList());
-    for (int viewRow : viewRows) {
-      lines.add(
-          IntStream.range(0, columns)
-              .mapToObj(column -> Objects.toString(table.getValueAt(viewRow, column), ""))
-              .toList());
-    }
-    return lines;
   }
 
   private static String defaultFileName(String suffix, String serverId, String interceptorId) {

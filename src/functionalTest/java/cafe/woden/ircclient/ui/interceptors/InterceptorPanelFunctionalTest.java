@@ -422,7 +422,7 @@ class InterceptorPanelFunctionalTest {
   }
 
   private static void writeHitsCsv(JTable hitsTable, Path path, int... viewRows) throws Exception {
-    CsvFile.write(path, onEdtCall(() -> InterceptorHitsExporter.lines(hitsTable, viewRows)));
+    CsvFile.write(path, onEdtCall(() -> CsvFile.rows(hitsTable, viewRows)));
   }
 
   private static <T> T readField(Object target, String name, Class<T> type) throws Exception {

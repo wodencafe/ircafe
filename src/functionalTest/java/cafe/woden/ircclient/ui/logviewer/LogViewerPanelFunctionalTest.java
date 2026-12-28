@@ -18,8 +18,8 @@ import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -123,9 +123,8 @@ class LogViewerPanelFunctionalTest {
       onEdt(() -> hideColumn(panel, hostmaskColumn));
       assertFalse(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      Object snapshot = onEdtCall(() -> captureExportSnapshot(panel));
       Path out = tempDir.resolve("log-viewer.csv");
-      writeCsv(out, snapshot);
+      CsvFile.write(out, onEdtCall(() -> CsvFile.rows(table, 0)));
 
       List<String> lines = Files.readAllLines(out);
       assertTrue(lines.size() >= 2, "csv should contain header and data");
@@ -151,33 +150,6 @@ class LogViewerPanelFunctionalTest {
         "msg-" + id,
         Map.of("time", "123"),
         "{}");
-  }
-
-  private static Object captureExportSnapshot(LogViewerPanel panel) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("captureExportSnapshot");
-      m.setAccessible(true);
-      return m.invoke(panel);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void writeCsv(Path out, Object snapshot) {
-    try {
-      Method m =
-          LogViewerPanel.class.getDeclaredMethod("writeCsv", Path.class, snapshot.getClass());
-      m.setAccessible(true);
-      m.invoke(null, out, snapshot);
-    } catch (InvocationTargetException ex) {
-      Throwable cause = ex.getCause();
-      if (cause instanceof RuntimeException runtimeException) {
-        throw runtimeException;
-      }
-      throw new RuntimeException(cause);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
   }
 
   private static void hideColumn(LogViewerPanel panel, int modelIndex) {
