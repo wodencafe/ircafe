@@ -11,7 +11,6 @@ import cafe.woden.ircclient.notify.api.NotificationSoundPort;
 import cafe.woden.ircclient.notify.api.PushyNotificationPort;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.chat.ChatDockable;
-import cafe.woden.ircclient.ui.docking.DockingTuner;
 import cafe.woden.ircclient.ui.icons.AppIcons;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
@@ -30,9 +29,6 @@ import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
 import cafe.woden.ircclient.ui.tray.TrayNotificationService;
 import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
-import io.github.andrewauclair.moderndocking.Dockable;
-import io.github.andrewauclair.moderndocking.DockingRegion;
-import io.github.andrewauclair.moderndocking.app.Docking;
 import java.awt.Dimension;
 import java.awt.Toolkit;
 import java.awt.Window;
@@ -57,7 +53,6 @@ import javax.swing.JPanel;
 import javax.swing.JRadioButtonMenuItem;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
-import javax.swing.Timer;
 import javax.swing.event.MenuEvent;
 import javax.swing.event.MenuListener;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -67,16 +62,6 @@ import org.springframework.context.annotation.Lazy;
 @InterfaceLayer
 @Lazy
 public class AppMenuBar extends JMenuBar {
-  // Default proportions used when docking.
-  //
-  // ModernDocking interprets "proportion" as the share of the split given to the *newly docked*
-  // dockable.
-  // We compute proportions from our configured px widths when possible (see proportionForSideDock).
-  // These constants are only a fallback if the window isn't sized yet.
-  private static final double DEFAULT_SERVER_DOCK_PROPORTION = 0.22;
-  private static final double DEFAULT_USERS_DOCK_PROPORTION = 0.18;
-  private static final int DEFAULT_SERVER_DOCK_WIDTH_PX = 280;
-  private static final int DEFAULT_USERS_DOCK_WIDTH_PX = 240;
   private static final String IRC_BOLD = String.valueOf((char) 0x02);
   private static final String IRC_COLOR = String.valueOf((char) 0x03);
   private static final String IRC_RESET = String.valueOf((char) 0x0F);
@@ -103,7 +88,6 @@ public class AppMenuBar extends JMenuBar {
         "app.menu.insert.color.name.lightGray"
       };
 
-  private final UiProperties uiProps;
   private final UiSettingsBus settingsBus;
 
   private final ThemeManager themeManager;
@@ -112,6 +96,7 @@ public class AppMenuBar extends JMenuBar {
   private final UserListDockable users;
   private final UiMessages messages;
   private final MemoryWidget memoryWidget;
+  private final SideDockLayout dockLayout;
   private Consumer<UiSettings> uiSettingsListener;
   private PropertyChangeListener dccTransfersVisibilityListener;
   private PropertyChangeListener applicationRootVisibilityListener;
@@ -140,7 +125,6 @@ public class AppMenuBar extends JMenuBar {
       ActiveTargetPort targetCoordinator,
       ApplicationShutdownPort shutdownCoordinator) {
 
-    this.uiProps = uiProps;
     this.settingsBus = settingsBus;
     this.themeManager = themeManager;
     this.chat = chat;
@@ -161,6 +145,10 @@ public class AppMenuBar extends JMenuBar {
                 pushyNotificationService,
                 notificationSoundService),
             this::menuRowHeightPx);
+
+    dockLayout =
+        new SideDockLayout(
+            chat, serverTree, users, uiProps, this::syncDockAppearanceAfterLayoutReset);
 
     // File
     JMenu file = new JMenu(message("app.menu.file"));
@@ -580,7 +568,8 @@ public class AppMenuBar extends JMenuBar {
     reopenServersDock.setAccelerator(
         KeyStroke.getKeyStroke(
             KeyEvent.VK_1, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
-    reopenServersDock.addActionListener(e -> ensureSideDockVisible(serverTree, DockingRegion.WEST));
+    reopenServersDock.addActionListener(
+        e -> dockLayout.showServers(SwingUtilities.getWindowAncestor(this)));
 
     JMenuItem reopenUsersDock = new JMenuItem(message("app.menu.window.reopenUsersDock"));
     reopenUsersDock.setIcon(SvgIcons.action("dock-right", 16));
@@ -588,7 +577,8 @@ public class AppMenuBar extends JMenuBar {
     reopenUsersDock.setAccelerator(
         KeyStroke.getKeyStroke(
             KeyEvent.VK_2, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
-    reopenUsersDock.addActionListener(e -> ensureSideDockVisible(users, DockingRegion.EAST));
+    reopenUsersDock.addActionListener(
+        e -> dockLayout.showUsers(SwingUtilities.getWindowAncestor(this)));
 
     JMenuItem resetLayout = new JMenuItem(message("app.menu.window.resetDockLayout"));
     resetLayout.setIcon(SvgIcons.action("refresh", 16));
@@ -596,12 +586,14 @@ public class AppMenuBar extends JMenuBar {
     resetLayout.setAccelerator(
         KeyStroke.getKeyStroke(
             KeyEvent.VK_0, InputEvent.CTRL_DOWN_MASK | InputEvent.SHIFT_DOWN_MASK));
-    resetLayout.addActionListener(e -> resetDockLayout());
+    resetLayout.addActionListener(
+        e -> dockLayout.resetToStartup(SwingUtilities.getWindowAncestor(this)));
 
     JMenuItem resetMainViewDock = new JMenuItem(message("app.menu.window.resetMainViewDock"));
     resetMainViewDock.setIcon(SvgIcons.action("refresh", 16));
     resetMainViewDock.setDisabledIcon(SvgIcons.actionDisabled("refresh", 16));
-    resetMainViewDock.addActionListener(e -> resetMainViewDock());
+    resetMainViewDock.addActionListener(
+        e -> dockLayout.restoreMainView(SwingUtilities.getWindowAncestor(this)));
 
     JCheckBoxMenuItem showChannelListNodes =
         new JCheckBoxMenuItem(message("app.menu.window.showChannelListNode"));
@@ -903,131 +895,6 @@ public class AppMenuBar extends JMenuBar {
     return Math.max(20, menuHeight);
   }
 
-  private void resetDockLayout() {
-    Window root = SwingUtilities.getWindowAncestor(this);
-    if (root == null) return;
-
-    // Reset to startup-style layout:
-    // chat in the center, servers on the left, users on the right.
-    restoreStartupLayout(root);
-  }
-
-  private void resetMainViewDock() {
-    Window root = SwingUtilities.getWindowAncestor(this);
-    if (root == null) return;
-
-    if (!isDetached(chat) && Docking.isDocked(chat)) {
-      try {
-        Docking.display(chat);
-      } catch (Exception ignored) {
-      }
-      bringToFront(chat);
-      return;
-    }
-
-    boolean hadServerDock = Docking.isDocked(serverTree);
-    boolean hadUsersDock = Docking.isDocked(users);
-    int serverSeedPx =
-        hadServerDock
-            ? currentDockWidthPx(serverTree, configuredServerDockWidthPx())
-            : configuredServerDockWidthPx();
-    int usersSeedPx =
-        hadUsersDock
-            ? currentDockWidthPx(users, configuredUsersDockWidthPx())
-            : configuredUsersDockWidthPx();
-    double serverDockProportion =
-        proportionForSideDockWidth(root, DockingRegion.WEST, serverSeedPx);
-    double usersDockProportion = proportionForSideDockWidth(root, DockingRegion.EAST, usersSeedPx);
-
-    if (hadServerDock) {
-      try {
-        Docking.undock(serverTree);
-      } catch (Exception ignored) {
-      }
-    }
-    if (hadUsersDock) {
-      try {
-        Docking.undock(users);
-      } catch (Exception ignored) {
-      }
-    }
-
-    dockSafe(chat, root);
-
-    try {
-      Docking.display(chat);
-    } catch (Exception ignored) {
-    }
-
-    if (hadServerDock) {
-      dockSafe(serverTree, chat, DockingRegion.WEST, serverDockProportion);
-    }
-    if (hadUsersDock) {
-      dockSafe(users, chat, DockingRegion.EAST, usersDockProportion);
-    }
-
-    try {
-      if (hadServerDock) Docking.display(serverTree);
-      if (hadUsersDock) Docking.display(users);
-    } catch (Exception ignored) {
-    }
-    if (hadUsersDock) {
-      SwingUtilities.invokeLater(() -> stabilizeUsersDockWidthAfterReset(root, usersSeedPx));
-    }
-
-    bringToFront(chat);
-  }
-
-  private void restoreStartupLayout(Window root) {
-    if (root == null) return;
-
-    // First dock must be chat-to-root (same anchor style as startup).
-    dockSafe(chat, root);
-
-    try {
-      Docking.display(chat);
-    } catch (Exception ignored) {
-      try {
-        Docking.display(chat);
-      } catch (Exception ignoredAgain) {
-      }
-    }
-
-    // Force a fresh side-dock arrangement so stale split geometry doesn't leak into reset.
-    try {
-      if (Docking.isDocked(serverTree)) {
-        Docking.undock(serverTree);
-      }
-    } catch (Exception ignored) {
-    }
-    try {
-      if (Docking.isDocked(users)) {
-        Docking.undock(users);
-      }
-    } catch (Exception ignored) {
-    }
-
-    // Mirror startup proportions from MainFrame:
-    // west=0.22, east=0.82 (east is divider location, not width share).
-    dockSafe(serverTree, chat, DockingRegion.WEST, DEFAULT_SERVER_DOCK_PROPORTION);
-    dockSafe(users, chat, DockingRegion.EAST, 1.0 - DEFAULT_USERS_DOCK_PROPORTION);
-    try {
-      Docking.display(serverTree);
-      Docking.display(users);
-    } catch (Exception ignored) {
-    }
-
-    // Re-apply split-pane sizing/locks (px-based) after re-docking.
-    // Run a short stabilization loop because ModernDocking may rebuild split panes over several EDT
-    // ticks.
-    SwingUtilities.invokeLater(
-        () -> {
-          applySideDockLocksWithStabilization(root);
-          syncDockAppearanceAfterLayoutReset(root);
-        });
-    bringToFront(chat);
-  }
-
   private void syncDockAppearanceAfterLayoutReset(Window root) {
     if (themeManager != null) {
       themeManager.applyAppearance(false);
@@ -1052,218 +919,6 @@ public class AppMenuBar extends JMenuBar {
       } catch (Exception ignored) {
       }
     }
-  }
-
-  private void ensureSideDockVisible(Dockable dockable, DockingRegion region) {
-    Window root = SwingUtilities.getWindowAncestor(this);
-    if (root == null) return;
-
-    // If it's already visible somewhere (tabbed or floating), just bring it forward.
-    if (!isDetached(dockable)) {
-      bringToFront(dockable);
-      return;
-    }
-
-    // Ensure the chat dock exists as an anchor.
-    if (isDetached(chat)) {
-      dockSafe(chat, root);
-    }
-
-    dockSafe(dockable, chat, region, proportionForSideDock(root, dockable, region));
-
-    // After docking, apply our split-pane sizing/lock logic.
-    SwingUtilities.invokeLater(() -> applySideDockLocks(root));
-  }
-
-  private double proportionForSideDock(Window root, Dockable dockable, DockingRegion region) {
-    int serverPx = configuredServerDockWidthPx();
-    int usersPx = configuredUsersDockWidthPx();
-
-    int targetPx =
-        (dockable == serverTree)
-            ? serverPx
-            : (dockable == users) ? usersPx : DEFAULT_USERS_DOCK_WIDTH_PX;
-
-    // If the window isn't realized yet, helper falls back to sane default proportions.
-    return proportionForSideDockWidth(root, region, targetPx);
-  }
-
-  private double proportionForSideDockWidth(Window root, DockingRegion region, int targetPx) {
-    int base =
-        (region == DockingRegion.NORTH || region == DockingRegion.SOUTH)
-            ? Math.max(1, root == null ? 0 : root.getHeight())
-            : Math.max(1, root == null ? 0 : root.getWidth());
-
-    if (base <= 1) return defaultDockProportionForRegion(region);
-
-    double widthShare = clampDockWidthShare((double) clampDockWidthPx(targetPx) / (double) base);
-    if (region == DockingRegion.EAST || region == DockingRegion.SOUTH) {
-      return 1.0 - widthShare;
-    }
-    return widthShare;
-  }
-
-  private static double defaultDockProportionForRegion(DockingRegion region) {
-    if (region == DockingRegion.EAST) return 1.0 - DEFAULT_USERS_DOCK_PROPORTION;
-    if (region == DockingRegion.WEST) return DEFAULT_SERVER_DOCK_PROPORTION;
-    if (region == DockingRegion.SOUTH) return 0.70;
-    if (region == DockingRegion.NORTH) return 0.30;
-    return DEFAULT_SERVER_DOCK_PROPORTION;
-  }
-
-  private static double clampDockWidthShare(double ratio) {
-    double value = ratio;
-    if (Double.isNaN(value) || Double.isInfinite(value)) {
-      value = DEFAULT_SERVER_DOCK_PROPORTION;
-    }
-    return Math.max(0.05, Math.min(0.45, value));
-  }
-
-  private void dockSafe(Dockable dockable, Window root) {
-    try {
-      Docking.dock(dockable, root);
-      return;
-    } catch (Exception ignored) {
-      // Fall through and try again after ensuring registration.
-    }
-
-    try {
-      Docking.registerDockable(dockable);
-    } catch (Exception ignored) {
-    }
-    Docking.dock(dockable, root);
-  }
-
-  private void dockSafe(
-      Dockable dockable, Dockable anchor, DockingRegion region, double proportion) {
-    try {
-      Docking.dock(dockable, anchor, region, proportion);
-      return;
-    } catch (Exception ignored) {
-      // Fall through and try again after ensuring registration.
-    }
-
-    try {
-      Docking.registerDockable(dockable);
-    } catch (Exception ignored) {
-    }
-    Docking.dock(dockable, anchor, region, proportion);
-  }
-
-  private boolean applySideDockLocks(Window root) {
-    return applySideDockLocks(root, configuredServerDockWidthPx(), configuredUsersDockWidthPx());
-  }
-
-  private boolean applySideDockLocks(Window root, int serverPx, int usersPx) {
-    int serverTargetPx = clampDockWidthPx(serverPx);
-    int usersTargetPx = clampDockWidthPx(usersPx);
-
-    // Best-effort: nudge to targets, then lock the dividers.
-    boolean west =
-        DockingTuner.applyInitialWestDockWidth(
-            root, (java.awt.Component) serverTree, serverTargetPx);
-    boolean east =
-        DockingTuner.applyInitialEastDockWidth(root, (java.awt.Component) users, usersTargetPx);
-    DockingTuner.lockWestDockWidth(root, (java.awt.Component) serverTree, serverTargetPx);
-    DockingTuner.lockEastDockWidth(root, (java.awt.Component) users, usersTargetPx);
-    return west && east;
-  }
-
-  private void applySideDockLocksWithStabilization(Window root) {
-    applySideDockLocksWithStabilization(
-        root, configuredServerDockWidthPx(), configuredUsersDockWidthPx());
-  }
-
-  private void applySideDockLocksWithStabilization(Window root, int serverPx, int usersPx) {
-    if (root == null) return;
-
-    boolean done = applySideDockLocks(root, serverPx, usersPx);
-    if (done) return;
-
-    final int[] passes = new int[] {0};
-    javax.swing.Timer settle = new javax.swing.Timer(110, null);
-    settle.addActionListener(
-        e -> {
-          passes[0]++;
-          boolean stable = applySideDockLocks(root, serverPx, usersPx);
-          if (stable || passes[0] >= 10) {
-            settle.stop();
-          }
-        });
-    settle.start();
-  }
-
-  private int configuredServerDockWidthPx() {
-    int width = DEFAULT_SERVER_DOCK_WIDTH_PX;
-    if (uiProps != null && uiProps.layout() != null) {
-      width = uiProps.layout().serverDockWidthPx();
-    }
-    return clampDockWidthPx(width);
-  }
-
-  private int configuredUsersDockWidthPx() {
-    int width = DEFAULT_USERS_DOCK_WIDTH_PX;
-    if (uiProps != null && uiProps.layout() != null) {
-      width = uiProps.layout().userDockWidthPx();
-    }
-    return clampDockWidthPx(width);
-  }
-
-  private int currentDockWidthPx(Dockable dockable, int fallbackPx) {
-    if (!(dockable instanceof java.awt.Component component)) return clampDockWidthPx(fallbackPx);
-    int width = component.getWidth();
-    if (width <= 0) width = component.getPreferredSize().width;
-    if (width <= 0 && component.getParent() != null) width = component.getParent().getWidth();
-    if (width <= 0) width = fallbackPx;
-    return clampDockWidthPx(width);
-  }
-
-  private static int clampDockWidthPx(int widthPx) {
-    int width = widthPx;
-    if (width <= 0) width = DEFAULT_SERVER_DOCK_WIDTH_PX;
-    return Math.max(120, Math.min(1200, width));
-  }
-
-  private void stabilizeUsersDockWidthAfterReset(Window root, int usersSeedPx) {
-    if (root == null) return;
-    int targetUsersPx = clampDockWidthPx(usersSeedPx);
-
-    Runnable applyOnce =
-        () -> {
-          DockingTuner.applyInitialEastDockWidth(root, (java.awt.Component) users, targetUsersPx);
-          DockingTuner.lockEastDockWidth(root, (java.awt.Component) users, targetUsersPx);
-        };
-
-    applyOnce.run();
-
-    final int[] passes = new int[] {0};
-    Timer settle = new Timer(120, null);
-    settle.addActionListener(
-        e -> {
-          passes[0]++;
-          applyOnce.run();
-          int usersNow = currentDockWidthPx(users, targetUsersPx);
-          if (Math.abs(usersNow - targetUsersPx) <= 8 || passes[0] >= 6) {
-            settle.stop();
-          }
-        });
-    settle.setRepeats(true);
-    settle.start();
-  }
-
-  private boolean isDetached(Dockable dockable) {
-    if (!(dockable instanceof java.awt.Component c)) return true;
-    return SwingUtilities.getWindowAncestor(c) == null;
-  }
-
-  private void bringToFront(Dockable dockable) {
-    if (!(dockable instanceof java.awt.Component c)) return;
-    Window w = SwingUtilities.getWindowAncestor(c);
-    if (w != null) {
-      w.toFront();
-      w.requestFocus();
-    }
-    c.requestFocusInWindow();
   }
 
   private MessageInputPanel activeInputPanel(ActiveInputRouter activeInputRouter) {
