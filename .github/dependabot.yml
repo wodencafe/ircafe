@@ -13,6 +13,10 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # Both need rewrite-bom 8.91.0, which was never published.
+      - dependency-name: org.openrewrite.rewrite
+        versions: ["7.40.0", "7.41.0"]
     # Minor and patch updates share PRs; each major update gets its own.
     groups:
       spring:
@@ -35,6 +39,10 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+    ignore:
+      # From v3.1.0 it expects one publisher per release, but several release jobs upload at once.
+      - dependency-name: softprops/action-gh-release
+        update-types: ["version-update:semver-major"]
     groups:
       github-actions:
         patterns: ["*"]
