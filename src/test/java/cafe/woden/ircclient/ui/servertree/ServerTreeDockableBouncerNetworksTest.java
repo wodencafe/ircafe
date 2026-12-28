@@ -1,6 +1,11 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -13,21 +18,33 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
-import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.PublishProcessor;
 import java.awt.Component;
 import java.awt.Container;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JLabel;
+import javax.swing.JPopupMenu;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
+import javax.swing.event.TreeModelEvent;
+import javax.swing.event.TreeModelListener;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.invocation.InvocationOnMock;
 
 /** Shows discovered bouncer networks in a real tree as the server catalog changes. */
 class ServerTreeDockableBouncerNetworksTest {
@@ -37,6 +54,9 @@ class ServerTreeDockableBouncerNetworksTest {
   private static final ServerEntry HOME =
       ServerEntry.persistent(IrcPropertiesTestFixtures.server("home"));
 
+  private final Set<String> autoConnectNetworks = new HashSet<>();
+  private final PublishProcessor<Map<String, Map<String, Boolean>>> autoConnectUpdates =
+      PublishProcessor.create();
   private final PublishProcessor<List<ServerEntry>> catalogUpdates = PublishProcessor.create();
   private final SojuAutoConnectStore autoConnect = mock(SojuAutoConnectStore.class);
   private ServerTreeDockable dockable;
@@ -46,7 +66,17 @@ class ServerTreeDockableBouncerNetworksTest {
     ServerCatalog catalog = mock(ServerCatalog.class);
     when(catalog.entries()).thenReturn(List.of(WORK, HOME));
     when(catalog.updates()).thenReturn(catalogUpdates);
-    when(autoConnect.updates()).thenReturn(Flowable.never());
+    when(autoConnect.updates()).thenReturn(autoConnectUpdates);
+    when(autoConnect.isEnabled(any(), any()))
+        .thenAnswer(call -> autoConnectNetworks.contains(networkKey(call)));
+    doAnswer(
+            call -> {
+              if (call.<Boolean>getArgument(2)) autoConnectNetworks.add(networkKey(call));
+              else autoConnectNetworks.remove(networkKey(call));
+              return null;
+            })
+        .when(autoConnect)
+        .setEnabled(any(), any(), anyBoolean());
     SwingUtilities.invokeAndWait(
         () ->
             dockable =
@@ -121,7 +151,7 @@ class ServerTreeDockableBouncerNetworksTest {
 
   @Test
   void prefersTheKnownBouncerOverTheOneInTheServerId() throws Exception {
-    when(autoConnect.isEnabled("home", "libera")).thenReturn(true);
+    autoConnectNetworks.add("home/libera");
 
     update(WORK, HOME, network("soju:work:libera", "home"));
 
@@ -140,6 +170,96 @@ class ServerTreeDockableBouncerNetworksTest {
 
     update(WORK, HOME);
     assertEquals("Server", statusLabel("work"));
+  }
+
+  @Test
+  void turnsAutoConnectOnAndOffFromTheMenu() throws Exception {
+    update(WORK, HOME, network("soju:work:libera", null));
+    assertFalse(autoConnectItem("soju:work:libera").isSelected());
+
+    clickAutoConnect("soju:work:libera");
+    assertEquals(Set.of("work/libera"), autoConnectNetworks);
+    assertEquals("libera (auto)", shownText("soju:work:libera"));
+    assertTrue(autoConnectItem("soju:work:libera").isSelected());
+    assertEquals(
+        "Auto-connect \"libera\" next time", autoConnectItem("soju:work:libera").getText());
+
+    clickAutoConnect("soju:work:libera");
+    assertEquals(Set.of(), autoConnectNetworks);
+    assertEquals("libera", shownText("soju:work:libera"));
+  }
+
+  @Test
+  void redrawsNetworksWhenAutoConnectChangesElsewhere() throws Exception {
+    update(WORK, HOME, network("soju:work:libera", null), network("znc:home:oftc", null));
+    List<Object> redrawn = new ArrayList<>();
+    SwingUtilities.invokeAndWait(
+        () ->
+            tree(dockable)
+                .getModel()
+                .addTreeModelListener(
+                    new TreeModelHandler(
+                        event -> {
+                          for (Object child : event.getChildren()) {
+                            redrawn.add(((DefaultMutableTreeNode) child).getUserObject());
+                          }
+                        })));
+
+    autoConnectUpdates.onNext(Map.of());
+    SwingUtilities.invokeAndWait(() -> {});
+
+    assertEquals(List.of("soju:work:libera"), redrawn);
+  }
+
+  private static String networkKey(InvocationOnMock call) {
+    return call.getArgument(0) + "/" + call.getArgument(1);
+  }
+
+  private JCheckBoxMenuItem autoConnectItem(String serverId) throws Exception {
+    AtomicReference<JCheckBoxMenuItem> found = new AtomicReference<>();
+    SwingUtilities.invokeAndWait(
+        () ->
+            found.set(
+                Arrays.stream(menu(serverId).getComponents())
+                    .filter(JCheckBoxMenuItem.class::isInstance)
+                    .map(JCheckBoxMenuItem.class::cast)
+                    .filter(item -> item.getText().contains("next time"))
+                    .findFirst()
+                    .orElseThrow()));
+    return found.get();
+  }
+
+  private void clickAutoConnect(String serverId) throws Exception {
+    JCheckBoxMenuItem item = autoConnectItem(serverId);
+    SwingUtilities.invokeAndWait(item::doClick);
+  }
+
+  @SuppressWarnings("unchecked")
+  private JPopupMenu menu(String serverId) {
+    try {
+      Field builder = ServerTreeDockable.class.getDeclaredField("contextMenuBuilder");
+      builder.setAccessible(true);
+      return ((Function<TreePath, JPopupMenu>) builder.get(dockable))
+          .apply(new TreePath(serverNode(serverId).getPath()));
+    } catch (ReflectiveOperationException e) {
+      throw new AssertionError(e);
+    }
+  }
+
+  private record TreeModelHandler(Consumer<TreeModelEvent> changed) implements TreeModelListener {
+    @Override
+    public void treeNodesChanged(TreeModelEvent event) {
+      changed.accept(event);
+    }
+
+    @Override
+    public void treeNodesInserted(TreeModelEvent event) {}
+
+    @Override
+    public void treeNodesRemoved(TreeModelEvent event) {}
+
+    @Override
+    public void treeStructureChanged(TreeModelEvent event) {}
   }
 
   private static ServerEntry network(String id, String originId) {

@@ -175,8 +175,10 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         (backendId, serverId) -> originForServer(in, backendId, serverId),
         (backendId, originId, networkKey) ->
             isAutoConnectEnabled(in, backendId, originId, networkKey),
+        // The plain name: the label's "(auto)" suffix would make this a different network.
         serverId ->
-            in.serverLabelPolicy().prettyServerLabel(in.serverLabelPolicyContext(), serverId),
+            Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
+                .getOrDefault(serverId, serverId),
         (backendId, originId, networkKey, enabled) ->
             setAutoConnectEnabled(in, backendId, originId, networkKey, enabled),
         backendId -> refreshAutoConnectBadges(in, backendId),
