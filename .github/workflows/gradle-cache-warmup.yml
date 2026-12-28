@@ -55,6 +55,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          # The only job that writes this cache: it is saved once per set of build files, never updated.
           cache-read-only: false
 
       - name: Resolve application and test dependencies
@@ -62,3 +63,8 @@ jobs:
         run: |
           set -euo pipefail
           ./gradlew --no-daemon :bootJar :testClasses :functionalTestClasses --stacktrace
+
+      # CI runs on Linux x64 only, so the other platforms do not need these.
+      - name: Resolve test and lint tools
+        if: matrix.os == 'ubuntu-24.04'
+        run: ./gradlew --no-daemon resolveCiTools spotlessCheck --stacktrace
