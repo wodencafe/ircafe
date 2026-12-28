@@ -98,10 +98,10 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellRenderer;
+import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeHeaderControls;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeNetworkInfoDialogBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
-import cafe.woden.ircclient.ui.servertree.view.ServerTreeTypingIndicatorStyle;
 import cafe.woden.ircclient.ui.servertree.viewmodel.ServerTreeConnectionStateViewModel;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.util.TreeNodeActions;
@@ -111,7 +111,6 @@ import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import jakarta.annotation.PreDestroy;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Rectangle;
@@ -175,7 +174,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private static final int TYPING_ACTIVITY_HOLD_MS = 8000;
   private static final int TYPING_ACTIVITY_FADE_MS = 900;
   private static final int TYPING_ACTIVITY_TICK_MS = 100;
-  private static final int TREE_BADGE_SCALE_PERCENT_DEFAULT = 100;
   public static final String PROP_CHANNEL_LIST_NODES_VISIBLE = "channelListNodesVisible";
   public static final String PROP_DCC_TRANSFERS_NODES_VISIBLE = "dccTransfersNodesVisible";
   public static final String PROP_LOG_VIEWER_NODES_VISIBLE = "logViewerNodesVisible";
@@ -382,13 +380,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
   private final ServerCatalogPort serverCatalog;
   private final BackendUiProfileProvider backendUiProfileProvider;
-  private volatile ServerTreeTypingIndicatorStyle typingIndicatorStyle =
-      ServerTreeTypingIndicatorStyle.DOTS;
-  private volatile boolean typingIndicatorsTreeEnabled = true;
-  private volatile int unreadBadgeScalePercent = TREE_BADGE_SCALE_PERCENT_DEFAULT;
-  private volatile boolean serverTreeNotificationBadgesEnabled = true;
-  private volatile Color unreadChannelTextColor = null;
-  private volatile Color highlightChannelTextColor = null;
+  private volatile ServerTreeDisplaySettings displaySettings = ServerTreeDisplaySettings.DEFAULTS;
   private volatile BiFunction<String, String, String> quasselNetworkTooltipProvider =
       (serverId, networkToken) -> "";
   private boolean startupSelectionCompleted = false;
@@ -667,7 +659,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this::isPrivateMessageTarget,
                 uiHooks::isServerNode,
                 this::clearChannelDisconnectedWarning,
-                () -> ServerTreeCellRenderer.typingSlotWidthForStyle(typingIndicatorStyle),
+                () ->
+                    ServerTreeCellRenderer.typingSlotWidthForStyle(
+                        displaySettings.typingIndicatorStyle()),
                 this::clearPrivateMessageOnlineStates,
                 ServerTreeServerActionOverlay.context(uiHooks),
                 ServerTreeChannelStateCoordinator.context(
@@ -1010,17 +1004,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 settingsBus,
                 jfrRuntimeEventsService,
                 runtimeConfig,
-                () -> typingIndicatorsTreeEnabled,
-                enabled -> typingIndicatorsTreeEnabled = enabled,
+                settings -> displaySettings = settings,
                 this::clearTypingIndicatorsIfReady,
-                style -> typingIndicatorStyle = style,
-                enabled -> serverTreeNotificationBadgesEnabled = enabled,
-                percent -> unreadBadgeScalePercent = percent,
-                color -> unreadChannelTextColor = color,
-                color -> highlightChannelTextColor = color,
                 this::refreshTreeLayoutAfterUiChange,
-                this::refreshApplicationJfrNode,
-                TREE_BADGE_SCALE_PERCENT_DEFAULT));
+                this::refreshApplicationJfrNode));
 
     this.serverLifecycleFacade = lifecycleSettingsCollaborators.serverLifecycleFacade();
     this.settingsSynchronizer = lifecycleSettingsCollaborators.settingsSynchronizer();
@@ -1078,16 +1065,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             APPLICATION_ROOT_LABEL,
             cellPresentationPolicy,
             ServerTreeCellPresentationPolicy.context(
-                () -> serverTreeNotificationBadgesEnabled,
-                () -> unreadBadgeScalePercent,
-                () -> typingIndicatorStyle,
-                () -> typingIndicatorsTreeEnabled,
+                () -> displaySettings,
                 this::isPrivateMessageTarget,
                 privateMessageOnlineStateStore::isOnline,
                 this::isChannelPinned,
                 this::isChannelMuted,
-                () -> unreadChannelTextColor,
-                () -> highlightChannelTextColor,
                 this::isApplicationJfrActive,
                 this::isInterceptorEnabled,
                 node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
@@ -1151,7 +1133,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 TYPING_ACTIVITY_HOLD_MS,
                 TYPING_ACTIVITY_FADE_MS,
                 this::onTypingActivityAnimationTick,
-                () -> typingIndicatorsTreeEnabled,
+                () -> displaySettings.typingIndicators(),
                 () -> ServerTreeDockable.this.isShowing() && tree.isShowing(),
                 this::repaintTreeNode,
                 this::ensureNode,

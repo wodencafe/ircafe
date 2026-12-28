@@ -16,7 +16,6 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
-import java.awt.Color;
 import java.util.HashMap;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -73,17 +72,10 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     mock(UiSettingsBus.class),
                     null,
                     null,
-                    () -> true,
                     __ -> {},
                     () -> {},
-                    __ -> {},
-                    __ -> {},
-                    __ -> {},
-                    (Color __) -> {},
-                    (Color __) -> {},
                     () -> {},
-                    () -> {},
-                    100));
+                    () -> {}));
 
     assertNotNull(collaborators.serverRootLifecycleManager());
     assertNotNull(collaborators.serverLifecycleFacade());

@@ -267,6 +267,32 @@ public final class UiSettingsTestFixtures {
       return this;
     }
 
+    public Builder typingIndicatorsTreeEnabled(boolean typingIndicatorsTreeEnabled) {
+      this.typingIndicatorsTreeEnabled = typingIndicatorsTreeEnabled;
+      return this;
+    }
+
+    public Builder typingIndicatorsTreeStyle(String typingIndicatorsTreeStyle) {
+      this.typingIndicatorsTreeStyle = typingIndicatorsTreeStyle;
+      return this;
+    }
+
+    public Builder serverTreeNotificationBadgesEnabled(
+        boolean serverTreeNotificationBadgesEnabled) {
+      this.serverTreeNotificationBadgesEnabled = serverTreeNotificationBadgesEnabled;
+      return this;
+    }
+
+    public Builder serverTreeUnreadChannelColor(String serverTreeUnreadChannelColor) {
+      this.serverTreeUnreadChannelColor = serverTreeUnreadChannelColor;
+      return this;
+    }
+
+    public Builder serverTreeHighlightChannelColor(String serverTreeHighlightChannelColor) {
+      this.serverTreeHighlightChannelColor = serverTreeHighlightChannelColor;
+      return this;
+    }
+
     public UiSettings build() {
       return new UiSettings(
           theme,
