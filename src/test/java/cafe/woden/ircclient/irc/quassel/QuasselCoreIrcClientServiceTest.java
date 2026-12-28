@@ -40,6 +40,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.AfterEach;
@@ -51,6 +52,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.stubbing.Answer;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class QuasselCoreIrcClientServiceTest {
@@ -1111,6 +1113,11 @@ class QuasselCoreIrcClientServiceTest {
         .thenReturn(
             new QuasselCoreAuthHandshake.AuthResult(
                 "quassel", 1, List.of(1, 2), Map.of(11, primary, 22, secondary)));
+    IOException failure = new IOException("partial native marker write");
+    AtomicBoolean failMarkerWrite = new AtomicBoolean(false);
+    org.mockito.Mockito.doAnswer(failWhile(failMarkerWrite, failure))
+        .when(codec)
+        .writeSignalProxySync(any(), eq("BufferSyncer"), eq(""), eq(failingSlot), any());
     var service = QuasselRuntimeTestFixtures.service(catalog, connector, probe, handshake, codec);
     var events = service.events().test();
     try {
@@ -1153,10 +1160,7 @@ class QuasselCoreIrcClientServiceTest {
                   && line.message().contains("marker-write-baseline"));
       assertTrue(service.isReadMarkerAvailable("quassel"));
 
-      IOException failure = new IOException("partial native marker write");
-      org.mockito.Mockito.doThrow(failure)
-          .when(codec)
-          .writeSignalProxySync(any(), eq("BufferSyncer"), eq(""), eq(failingSlot), any());
+      failMarkerWrite.set(true);
       service
           .sendReadMarker(
               "quassel", "#ircafe{net:secondary}", Instant.ofEpochSecond(1_700_000_001L))
@@ -1198,9 +1202,7 @@ class QuasselCoreIrcClientServiceTest {
               socket.getOutputStream(),
               "2sendInput(BufferInfo,QString)",
               List.of(secondary, "next message"));
-      org.mockito.Mockito.doCallRealMethod()
-          .when(codec)
-          .writeSignalProxySync(any(), eq("BufferSyncer"), eq(""), eq(failingSlot), any());
+      failMarkerWrite.set(false);
       service
           .sendReadMarker(
               "quassel", "#ircafe{net:secondary}", Instant.ofEpochSecond(1_700_000_001L))
@@ -1987,10 +1989,12 @@ class QuasselCoreIrcClientServiceTest {
     org.mockito.Mockito.doThrow(failure)
         .when(codec)
         .writeSignalProxyRpcCall(any(), eq("2createNetwork(NetworkInfo,QStringList)"), any());
-    org.mockito.Mockito.doThrow(failure)
+    AtomicBoolean failRemove = new AtomicBoolean(true);
+    org.mockito.Mockito.doAnswer(failWhile(failRemove, failure))
         .when(codec)
         .writeSignalProxyRpcCall(any(), eq("2removeNetwork(NetworkId)"), any());
-    org.mockito.Mockito.doThrow(failure)
+    AtomicBoolean failUpdate = new AtomicBoolean(true);
+    org.mockito.Mockito.doAnswer(failWhile(failUpdate, failure))
         .when(codec)
         .writeSignalProxySync(any(), eq("Network"), eq("1"), eq("requestSetNetworkInfo"), any());
     QuasselCoreIrcClientService service =
@@ -2054,9 +2058,7 @@ class QuasselCoreIrcClientServiceTest {
               .findFirst()
               .orElseThrow()
               .networkName());
-      org.mockito.Mockito.doCallRealMethod()
-          .when(codec)
-          .writeSignalProxySync(any(), eq("Network"), eq("1"), eq("requestSetNetworkInfo"), any());
+      failUpdate.set(false);
       service.quasselCoreUpdateNetwork("quassel", "1", update).blockingAwait();
       assertEquals(
           "FailedRename",
@@ -2065,9 +2067,7 @@ class QuasselCoreIrcClientServiceTest {
               .findFirst()
               .orElseThrow()
               .networkName());
-      org.mockito.Mockito.doCallRealMethod()
-          .when(codec)
-          .writeSignalProxyRpcCall(any(), eq("2removeNetwork(NetworkId)"), any());
+      failRemove.set(false);
       service.quasselCoreRemoveNetwork("quassel", "1").blockingAwait();
       assertTrue(
           service.quasselCoreNetworks("quassel").stream()
@@ -2226,37 +2226,6 @@ class QuasselCoreIrcClientServiceTest {
                     7,
                     Map.of(
                         "identityId", 7, "identityName", "quassel", "nicks", List.of("quassel")))));
-    QuasselCoreIrcClientService service =
-        QuasselRuntimeTestFixtures.service(
-            serverCatalog, connector, protocolProbe, authHandshake, codec);
-    TestSubscriber<ServerIrcEvent> events = service.events().test();
-    connectAndAwaitEstablishedSession(service, events);
-    verify(codec, org.mockito.Mockito.timeout(500L))
-        .writeSignalProxyInitRequest(socket.getOutputStream(), "Network", "1", List.of());
-    org.mockito.Mockito.clearInvocations(codec);
-
-    socket.writeInbound(
-        encodeSignalProxyFrame(
-            List.of(
-                QuasselCoreDatastreamCodec.SIGNAL_PROXY_SYNC,
-                "NetworkInfo".getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                "1".getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                "sync()".getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                Map.of(
-                    "networkName",
-                    "broken",
-                    "identity",
-                    0,
-                    "ServerList",
-                    List.of(Map.of("Host", "irc.example.net", "Port", 6667))))));
-    socket.writeInbound(
-        encodeRpcCall(
-            codec, "2displayStatusMsg(QString,QString)", List.of("", "preflight-state-loaded")));
-    awaitEvent(
-        events,
-        event ->
-            event instanceof IrcEvent.ServerResponseLine line
-                && line.message().contains("preflight-state-loaded"));
     byte[] confirmation =
         encodeSignalProxyFrame(
             List.of(
@@ -2291,7 +2260,37 @@ class QuasselCoreIrcClientServiceTest {
           .writeSignalProxyRpcCall(
               eq(socket.getOutputStream()), eq("2createNetwork(NetworkInfo,QStringList)"), any());
     }
+    QuasselCoreIrcClientService service =
+        QuasselRuntimeTestFixtures.service(
+            serverCatalog, connector, protocolProbe, authHandshake, codec);
+    TestSubscriber<ServerIrcEvent> events = service.events().test();
+    connectAndAwaitEstablishedSession(service, events);
+    verify(codec, org.mockito.Mockito.timeout(500L))
+        .writeSignalProxyInitRequest(socket.getOutputStream(), "Network", "1", List.of());
+    org.mockito.Mockito.clearInvocations(codec);
 
+    socket.writeInbound(
+        encodeSignalProxyFrame(
+            List.of(
+                QuasselCoreDatastreamCodec.SIGNAL_PROXY_SYNC,
+                "NetworkInfo".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "1".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "sync()".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                Map.of(
+                    "networkName",
+                    "broken",
+                    "identity",
+                    0,
+                    "ServerList",
+                    List.of(Map.of("Host", "irc.example.net", "Port", 6667))))));
+    socket.writeInbound(
+        encodeRpcCall(
+            codec, "2displayStatusMsg(QString,QString)", List.of("", "preflight-state-loaded")));
+    awaitEvent(
+        events,
+        event ->
+            event instanceof IrcEvent.ServerResponseLine line
+                && line.message().contains("preflight-state-loaded"));
     service
         .quasselCoreConnectNetwork("quassel", "1")
         .test()
@@ -4231,12 +4230,8 @@ class QuasselCoreIrcClientServiceTest {
     QuasselCoreAuthHandshake authHandshake = mock(QuasselCoreAuthHandshake.class);
     QuasselCoreDatastreamCodec codec = org.mockito.Mockito.spy(new QuasselCoreDatastreamCodec());
     IOException failure = new IOException("heartbeat write failed");
-    var failHeartbeat = new java.util.concurrent.atomic.AtomicBoolean(false);
-    org.mockito.Mockito.doAnswer(
-            invocation -> {
-              if (failHeartbeat.get()) throw failure;
-              return invocation.callRealMethod();
-            })
+    AtomicBoolean failHeartbeat = new AtomicBoolean(false);
+    org.mockito.Mockito.doAnswer(failWhile(failHeartbeat, failure))
         .when(codec)
         .writeSignalProxyHeartBeat(any(OutputStream.class), any());
     IrcProperties.Server server = server();
@@ -6836,6 +6831,14 @@ class QuasselCoreIrcClientServiceTest {
         .realName("Quassel Test")
         .backend(IrcProperties.Server.Backend.QUASSEL_CORE)
         .build();
+  }
+
+  /** Fails while the switch is on, so a test needn't restub a codec that a session is using. */
+  private static Answer<Object> failWhile(AtomicBoolean failing, IOException failure) {
+    return invocation -> {
+      if (failing.get()) throw failure;
+      return invocation.callRealMethod();
+    };
   }
 
   private static void awaitEvent(
