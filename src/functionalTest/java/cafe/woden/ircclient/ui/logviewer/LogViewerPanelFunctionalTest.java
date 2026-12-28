@@ -98,6 +98,26 @@ class LogViewerPanelFunctionalTest {
   }
 
   @Test
+  void channelButtonIsEnabledOnlyWhileAServerIsSelected() throws Exception {
+    ChatLogViewerService service = mock(ChatLogViewerService.class);
+    when(service.enabled()).thenReturn(true);
+    when(service.search(any())).thenReturn(new ChatLogViewerResult(List.of(), 0, false, false));
+    LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of()));
+    JButton channels = readField(panel, "channelListButton", JButton.class);
+
+    try {
+      assertFalse(onEdtCall(channels::isEnabled));
+      onEdt(() -> panel.setServerId("libera"));
+      assertTrue(onEdtCall(channels::isEnabled));
+      onEdt(() -> panel.setServerId(""));
+      assertFalse(onEdtCall(channels::isEnabled));
+    } finally {
+      onEdt(panel::close);
+      flushEdt();
+    }
+  }
+
+  @Test
   void columnVisibilityAndCsvExportFlowWork() throws Exception {
     ChatLogViewerService service = mock(ChatLogViewerService.class);
     when(service.enabled()).thenReturn(true);

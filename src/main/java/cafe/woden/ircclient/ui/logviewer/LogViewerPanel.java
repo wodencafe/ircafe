@@ -250,6 +250,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     this.serverId = sid;
     hideChannelPickerPopup();
     updateHeader();
+    updateChannelFilterUi();
     model.setRows(List.of());
     updateButtons(false);
     if (!sid.isEmpty() && service.enabled()) {
