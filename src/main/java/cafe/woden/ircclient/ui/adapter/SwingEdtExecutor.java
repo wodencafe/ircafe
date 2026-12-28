@@ -3,9 +3,12 @@ package cafe.woden.ircclient.ui.adapter;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import javax.swing.SwingUtilities;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Small helper to centralize EDT handoff for Swing-facing adapters. */
 final class SwingEdtExecutor {
+  private static final Logger log = LoggerFactory.getLogger(SwingEdtExecutor.class);
 
   void run(Runnable task) {
     if (SwingUtilities.isEventDispatchThread()) {
@@ -20,7 +23,8 @@ final class SwingEdtExecutor {
     if (SwingUtilities.isEventDispatchThread()) {
       try {
         return supplier.get();
-      } catch (Exception ignored) {
+      } catch (Exception e) {
+        log.warn("UI call failed; using fallback result", e);
         return fallback;
       }
     }
@@ -31,11 +35,13 @@ final class SwingEdtExecutor {
           () -> {
             try {
               out.set(supplier.get());
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+              log.warn("UI call failed; using fallback result", e);
               out.set(fallback);
             }
           });
-    } catch (Exception ignored) {
+    } catch (Exception e) {
+      log.warn("UI call failed; using fallback result", e);
       return fallback;
     }
     return out.get();
