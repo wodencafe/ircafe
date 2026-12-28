@@ -4,6 +4,7 @@ import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -43,7 +44,7 @@ public final class ServerTreeServerCatalogSynchronizer {
 
     void removeServerRoot(String serverId);
 
-    void updateBouncerControlLabels(Map<String, Set<String>> nextBouncerControlByBackendId);
+    void updateBouncerControlLabels(Set<String> nextControlServerIds);
 
     void nodeChangedForServer(String serverId);
 
@@ -71,9 +72,7 @@ public final class ServerTreeServerCatalogSynchronizer {
 
     Set<String> ephemeralServerIds();
 
-    Map<String, Set<String>> bouncerControlServerIdsByBackendId();
-
-    Map<String, Map<String, String>> originByServerIdByBackendId();
+    ServerTreeBouncerServers bouncerServers();
   }
 
   public static Context context(
@@ -82,8 +81,7 @@ public final class ServerTreeServerCatalogSynchronizer {
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       Map<String, String> serverDisplayNames,
       Set<String> ephemeralServerIds,
-      Map<String, Set<String>> bouncerControlServerIdsByBackendId,
-      Map<String, Map<String, String>> originByServerIdByBackendId,
+      ServerTreeBouncerServers bouncerServers,
       DefaultTreeModel model,
       DefaultMutableTreeNode root,
       BooleanSupplier startupSelectionCompleted,
@@ -91,7 +89,7 @@ public final class ServerTreeServerCatalogSynchronizer {
       Supplier<TargetRef> selectedTargetRef,
       Consumer<String> addServerRoot,
       Consumer<String> removeServerRoot,
-      Consumer<Map<String, Set<String>>> updateBouncerControlLabels,
+      Consumer<Set<String>> updateBouncerControlLabels,
       Supplier<Set<TreePath>> snapshotExpandedTreePaths,
       Consumer<Set<TreePath>> restoreExpandedTreePaths,
       BooleanSupplier hasValidTreeSelection,
@@ -104,9 +102,7 @@ public final class ServerTreeServerCatalogSynchronizer {
     Objects.requireNonNull(leaves, "leaves");
     Objects.requireNonNull(serverDisplayNames, "serverDisplayNames");
     Objects.requireNonNull(ephemeralServerIds, "ephemeralServerIds");
-    Objects.requireNonNull(
-        bouncerControlServerIdsByBackendId, "bouncerControlServerIdsByBackendId");
-    Objects.requireNonNull(originByServerIdByBackendId, "originByServerIdByBackendId");
+    Objects.requireNonNull(bouncerServers, "bouncerServers");
     Objects.requireNonNull(model, "model");
     Objects.requireNonNull(root, "root");
     Objects.requireNonNull(startupSelectionCompleted, "startupSelectionCompleted");
@@ -164,9 +160,8 @@ public final class ServerTreeServerCatalogSynchronizer {
       }
 
       @Override
-      public void updateBouncerControlLabels(
-          Map<String, Set<String>> nextBouncerControlByBackendId) {
-        updateBouncerControlLabels.accept(nextBouncerControlByBackendId);
+      public void updateBouncerControlLabels(Set<String> nextControlServerIds) {
+        updateBouncerControlLabels.accept(nextControlServerIds);
       }
 
       @Override
@@ -238,13 +233,8 @@ public final class ServerTreeServerCatalogSynchronizer {
       }
 
       @Override
-      public Map<String, Set<String>> bouncerControlServerIdsByBackendId() {
-        return bouncerControlServerIdsByBackendId;
-      }
-
-      @Override
-      public Map<String, Map<String, String>> originByServerIdByBackendId() {
-        return originByServerIdByBackendId;
+      public ServerTreeBouncerServers bouncerServers() {
+        return bouncerServers;
       }
     };
   }
@@ -253,9 +243,7 @@ public final class ServerTreeServerCatalogSynchronizer {
     Context in = Objects.requireNonNull(context, "context");
     Map<String, String> serverDisplayNames = in.serverDisplayNames();
     Set<String> ephemeralServerIds = in.ephemeralServerIds();
-    Map<String, Set<String>> bouncerControlServerIdsByBackendId =
-        in.bouncerControlServerIdsByBackendId();
-    Map<String, Map<String, String>> originByServerIdByBackendId = in.originByServerIdByBackendId();
+    ServerTreeBouncerServers bouncerServers = in.bouncerServers();
 
     if (in.treeHasSelectionPath()) {
       in.markStartupSelectionCompleted();
@@ -265,12 +253,8 @@ public final class ServerTreeServerCatalogSynchronizer {
     Set<String> newIds = new HashSet<>();
     Map<String, String> nextDisplay = new HashMap<>();
     Set<String> nextEphemeral = new HashSet<>();
-    Map<String, Set<String>> nextBouncerControlByBackendId = new HashMap<>();
-    Map<String, Map<String, String>> nextOriginByServerIdByBackendId = new HashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      nextBouncerControlByBackendId.put(backendId, new HashSet<>());
-      nextOriginByServerIdByBackendId.put(backendId, new HashMap<>());
-    }
+    Set<String> nextControlServerIds = new HashSet<>();
+    Map<String, String> nextOriginByServerId = new HashMap<>();
 
     if (latest != null) {
       for (ServerEntry entry : latest) {
@@ -290,28 +274,14 @@ public final class ServerTreeServerCatalogSynchronizer {
             origin = parseOriginFromCompoundServerId(id, prefix);
           }
           if (!origin.isBlank()) {
-            nextBouncerControlByBackendId
-                .computeIfAbsent(backendId, ignored -> new HashSet<>())
-                .add(origin);
-            nextOriginByServerIdByBackendId
-                .computeIfAbsent(backendId, ignored -> new HashMap<>())
-                .put(id, origin);
+            nextControlServerIds.add(origin);
+            nextOriginByServerId.put(id, origin);
           }
         }
       }
     }
 
-    for (Map<String, String> originsByServerId : originByServerIdByBackendId.values()) {
-      if (originsByServerId != null) {
-        originsByServerId.clear();
-      }
-    }
-    for (Map.Entry<String, Map<String, String>> entry :
-        nextOriginByServerIdByBackendId.entrySet()) {
-      Map<String, String> target =
-          originByServerIdByBackendId.computeIfAbsent(entry.getKey(), ignored -> new HashMap<>());
-      target.putAll(entry.getValue());
-    }
+    bouncerServers.replaceOrigins(nextOriginByServerId);
 
     boolean serverStructureChanged = false;
     for (String id : newIds) {
@@ -334,15 +304,11 @@ public final class ServerTreeServerCatalogSynchronizer {
         serverStructureChanged = true;
         serverDisplayNames.remove(existing);
         ephemeralServerIds.remove(existing);
-        for (Set<String> controlServerIds : bouncerControlServerIdsByBackendId.values()) {
-          if (controlServerIds != null) {
-            controlServerIds.remove(existing);
-          }
-        }
+        bouncerServers.removeControlServer(existing);
       }
     }
 
-    in.updateBouncerControlLabels(nextBouncerControlByBackendId);
+    in.updateBouncerControlLabels(nextControlServerIds);
 
     for (String id : newIds) {
       String next = nextDisplay.getOrDefault(id, id);

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
-import java.util.Map;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -16,7 +16,7 @@ class ServerTreeBouncerDetachPolicyTest {
     ServerTreeBouncerDetachPolicy policy = new ServerTreeBouncerDetachPolicy();
     ServerTreeBouncerDetachPolicy.Context context =
         ServerTreeBouncerDetachPolicy.context(
-            Map.of(),
+            bouncers(),
             __ -> ConnectionState.CONNECTED,
             __ -> ServerTreeBouncerBackends.GENERIC,
             (serverId, capability) -> false);
@@ -29,7 +29,7 @@ class ServerTreeBouncerDetachPolicyTest {
     ServerTreeBouncerDetachPolicy policy = new ServerTreeBouncerDetachPolicy();
     ServerTreeBouncerDetachPolicy.Context context =
         ServerTreeBouncerDetachPolicy.context(
-            Map.of(ServerTreeBouncerBackends.GENERIC, Set.of("origin")),
+            bouncers("origin"),
             __ -> ConnectionState.CONNECTED,
             __ -> null,
             (serverId, capability) -> false);
@@ -42,7 +42,7 @@ class ServerTreeBouncerDetachPolicyTest {
     ServerTreeBouncerDetachPolicy policy = new ServerTreeBouncerDetachPolicy();
     ServerTreeBouncerDetachPolicy.Context context =
         ServerTreeBouncerDetachPolicy.context(
-            Map.of(),
+            bouncers(),
             __ -> ConnectionState.CONNECTED,
             __ -> null,
             (serverId, capability) -> "znc.in/playback".equals(capability));
@@ -55,11 +55,17 @@ class ServerTreeBouncerDetachPolicyTest {
     ServerTreeBouncerDetachPolicy policy = new ServerTreeBouncerDetachPolicy();
     ServerTreeBouncerDetachPolicy.Context context =
         ServerTreeBouncerDetachPolicy.context(
-            Map.of(ServerTreeBouncerBackends.SOJU, Set.of("origin")),
+            bouncers("origin"),
             __ -> ConnectionState.DISCONNECTED,
             __ -> ServerTreeBouncerBackends.SOJU,
             (serverId, capability) -> true);
 
     assertFalse(policy.supportsBouncerDetach(context, "origin"));
+  }
+
+  private static ServerTreeBouncerServers bouncers(String... serverIds) {
+    ServerTreeBouncerServers servers = new ServerTreeBouncerServers();
+    servers.replaceControlServers(Set.of(serverIds));
+    return servers;
   }
 }

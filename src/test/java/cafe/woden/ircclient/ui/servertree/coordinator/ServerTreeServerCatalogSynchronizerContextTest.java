@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -38,8 +38,8 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     AtomicBoolean startupSelectionCompleted = new AtomicBoolean(false);
     AtomicReference<String> addedServer = new AtomicReference<>();
     AtomicReference<String> removedServer = new AtomicReference<>();
-    AtomicReference<Map<String, Set<String>>> bouncerControlByBackend =
-        new AtomicReference<>(Map.of());
+    AtomicReference<Set<String>> controlServers = new AtomicReference<>();
+    ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
     AtomicReference<Set<TreePath>> restoredPaths = new AtomicReference<>(Set.of());
     AtomicReference<TargetRef> selectedTarget = new AtomicReference<>();
     AtomicReference<String> startupDefaultServer = new AtomicReference<>();
@@ -57,8 +57,7 @@ class ServerTreeServerCatalogSynchronizerContextTest {
             leaves,
             new java.util.HashMap<>(),
             new java.util.HashSet<>(),
-            new java.util.HashMap<>(),
-            new java.util.HashMap<>(),
+            bouncerServers,
             model,
             root,
             startupSelectionCompleted::get,
@@ -66,7 +65,7 @@ class ServerTreeServerCatalogSynchronizerContextTest {
             () -> leafRef,
             addedServer::set,
             removedServer::set,
-            bouncerControlByBackend::set,
+            controlServers::set,
             () -> Set.of(expandedPath),
             restoredPaths::set,
             hasValidSelection::get,
@@ -94,16 +93,8 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     assertEquals("oftc", addedServer.get());
     assertEquals("oftc", removedServer.get());
 
-    Map<String, Set<String>> nextBouncerControlByBackend =
-        Map.of(
-            ServerTreeBouncerBackends.SOJU,
-            Set.of("s1"),
-            ServerTreeBouncerBackends.ZNC,
-            Set.of("z1"),
-            ServerTreeBouncerBackends.GENERIC,
-            Set.of("g1"));
-    context.updateBouncerControlLabels(nextBouncerControlByBackend);
-    assertEquals(nextBouncerControlByBackend, bouncerControlByBackend.get());
+    context.updateBouncerControlLabels(Set.of("work"));
+    assertEquals(Set.of("work"), controlServers.get());
 
     assertEquals(Set.of(expandedPath), context.snapshotExpandedTreePaths());
     context.restoreExpandedTreePaths(Set.of(defaultPath));
@@ -123,8 +114,7 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     assertTrue(context.hasValidTreeSelection());
     assertTrue(context.serverDisplayNames().isEmpty());
     assertTrue(context.ephemeralServerIds().isEmpty());
-    assertTrue(context.bouncerControlServerIdsByBackendId().isEmpty());
-    assertTrue(context.originByServerIdByBackendId().isEmpty());
+    assertSame(bouncerServers, context.bouncerServers());
 
     CountDownLatch latch = new CountDownLatch(1);
     context.runLater(latch::countDown);

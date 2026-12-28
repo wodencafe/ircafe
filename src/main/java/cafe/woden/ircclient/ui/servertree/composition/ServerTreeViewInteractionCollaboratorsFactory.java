@@ -22,6 +22,7 @@ import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
@@ -35,11 +36,9 @@ import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipTextPolicy;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.awt.event.MouseEvent;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -331,8 +330,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         return resolved;
       }
     }
-    Map<String, String> originsByServerId = originMapForBackend(inputs, backendId);
-    String mapped = originsByServerId.get(serverId);
+    String mapped = inputs.bouncerServers().originOf(serverId);
     return mapped == null || mapped.isBlank() ? originFromServerId(backendId, serverId) : mapped;
   }
 
@@ -388,17 +386,6 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
   private static void refreshAutoConnectBadges(Inputs inputs, String backendId) {
     if (inputs == null || inputs.nodeBadgeUpdater() == null) return;
     inputs.nodeBadgeUpdater().refreshAutoConnectBadges(inputs.nodeBadgeUpdaterContext(), backendId);
-  }
-
-  private static Set<String> orderedBackendIds(Inputs inputs) {
-    LinkedHashSet<String> backendIds = new LinkedHashSet<>(ServerTreeBouncerBackends.orderedIds());
-    if (inputs != null && inputs.bouncerControlServerIdsByBackendId() != null) {
-      backendIds.addAll(inputs.bouncerControlServerIdsByBackendId().keySet());
-    }
-    if (inputs != null && inputs.originByServerIdByBackendId() != null) {
-      backendIds.addAll(inputs.originByServerIdByBackendId().keySet());
-    }
-    return backendIds;
   }
 
   private static String normalizeBackendId(String backendId) {
@@ -458,28 +445,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       return false;
     }
     String serverId = nodeData.ref.serverId();
-    return isBouncerControlServer(inputs, serverId);
-  }
-
-  private static boolean isBouncerControlServer(Inputs inputs, String serverId) {
-    if (inputs == null || inputs.bouncerControlServerIdsByBackendId() == null) {
-      return false;
-    }
-    for (Set<String> serverIds : inputs.bouncerControlServerIdsByBackendId().values()) {
-      if (serverIds != null && serverIds.contains(serverId)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static Map<String, String> originMapForBackend(Inputs inputs, String backendId) {
-    if (inputs == null || inputs.originByServerIdByBackendId() == null) {
-      return Map.of();
-    }
-    Map<String, String> origins =
-        inputs.originByServerIdByBackendId().getOrDefault(backendId, Map.of());
-    return origins == null ? Map.of() : origins;
+    return inputs.bouncerServers().isControlServer(serverId);
   }
 
   private static InterceptorDefinition interceptorDefinition(
@@ -505,8 +471,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeServerLabelPolicy.Context serverLabelPolicyContext,
       Map<String, String> serverDisplayNames,
       java.util.function.Function<String, String> backendDisplayNameForServer,
-      Map<String, Set<String>> bouncerControlServerIdsByBackendId,
-      Map<String, Map<String, String>> originByServerIdByBackendId,
+      ServerTreeBouncerServers bouncerServers,
       Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId,
       Supplier<Boolean> isApplicationJfrActive,
       ServerTreeServerActionOverlay serverActionOverlay,

@@ -85,6 +85,7 @@ import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParen
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
@@ -283,14 +284,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final Map<String, String> serverDisplayNames = new HashMap<>();
   private final Set<String> ephemeralServerIds = new HashSet<>();
-  private final Map<String, Set<String>> bouncerControlServerIdsByBackendId =
-      createBouncerControlServerIdsByBackendId();
-  private final Map<String, Map<String, String>> originByServerIdByBackendId =
-      createOriginByServerIdByBackendId();
-  private final Map<String, Map<String, DefaultMutableTreeNode>> networksGroupByOriginByBackendId =
-      createNetworksGroupByOriginByBackendId();
-  private final Map<String, String> networksGroupLabelByBackendId =
-      createNetworksGroupLabelByBackendId();
+  private final ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
 
   private final ServerTreeNodeClassifier.Context nodeClassifierContext;
 
@@ -567,10 +561,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
     this.serverLabelPolicyContext =
         ServerTreeServerLabelPolicy.context(
-            serverDisplayNames,
-            ephemeralServerIds,
-            originByServerIdByBackendId,
-            autoConnectStoreByBackendId);
+            serverDisplayNames, ephemeralServerIds, bouncerServers, autoConnectStoreByBackendId);
 
     this.networkInfoDialogBuilder =
         Objects.requireNonNull(networkInfoDialogBuilder, "networkInfoDialogBuilder");
@@ -595,8 +586,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             leaves,
             serverDisplayNames,
             ephemeralServerIds,
-            bouncerControlServerIdsByBackendId,
-            originByServerIdByBackendId,
+            bouncerServers,
             model,
             root,
             () -> startupSelectionCompleted,
@@ -615,16 +605,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.statusLabelManagerContext =
         ServerTreeStatusLabelManager.context(
-            STATUS_LABEL,
-            BOUNCER_CONTROL_LABEL,
-            bouncerControlServerIdsByBackendId,
-            leaves,
-            model::nodeChanged);
+            STATUS_LABEL, BOUNCER_CONTROL_LABEL, bouncerServers, leaves, model::nodeChanged);
 
     this.networkGroupManagerContext =
         ServerTreeNetworkGroupManager.context(
-            networksGroupLabelByBackendId,
-            networksGroupByOriginByBackendId,
             serverId -> serverNodeResolver.serverNodeForServer(serverNodeResolverContext, serverId),
             serverId ->
                 serverNodeResolver.privateMessagesNodeForServer(
@@ -691,7 +675,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.serverStateCleanerContext = stateInteractionCollaborators.serverStateCleanerContext();
     this.serverParentResolverContext =
         ServerTreeServerParentResolver.context(
-            originByServerIdByBackendId,
+            bouncerServers,
             serverId -> this.serverNodeResolver.hasServer(serverNodeResolverContext, serverId),
             this::addServerRoot,
             () -> ircRoot,
@@ -701,7 +685,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.bouncerDetachPolicyContext =
         ServerTreeBouncerDetachPolicy.context(
-            bouncerControlServerIdsByBackendId,
+            bouncerServers,
             uiHooks::connectionStateForServer,
             serverId ->
                 serverLabelPolicy.backendIdForEphemeralServer(serverLabelPolicyContext, serverId),
@@ -925,8 +909,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     backendUiProfileProvider == null
                         ? ""
                         : backendUiProfileProvider.backendDisplayNameForServer(serverId),
-                bouncerControlServerIdsByBackendId,
-                originByServerIdByBackendId,
+                bouncerServers,
                 autoConnectStoreByBackendId,
                 this::isApplicationJfrActive,
                 serverActionOverlay,
@@ -1985,55 +1968,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     tree.repaint(dirty.x, dirty.y, dirty.width, dirty.height);
   }
 
-  private Set<String> bouncerControlServerIdsForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return bouncerControlServerIdsByBackendId.computeIfAbsent(
-        normalized, ignored -> new HashSet<>());
-  }
-
-  private Map<String, String> originByServerIdForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return originByServerIdByBackendId.computeIfAbsent(normalized, ignored -> new HashMap<>());
-  }
-
-  private Map<String, DefaultMutableTreeNode> networksGroupByOriginForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return networksGroupByOriginByBackendId.computeIfAbsent(normalized, ignored -> new HashMap<>());
-  }
-
-  private static Map<String, Set<String>> createBouncerControlServerIdsByBackendId() {
-    Map<String, Set<String>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashSet<>());
-    }
-    return state;
-  }
-
-  private static Map<String, Map<String, String>> createOriginByServerIdByBackendId() {
-    Map<String, Map<String, String>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashMap<>());
-    }
-    return state;
-  }
-
-  private static Map<String, Map<String, DefaultMutableTreeNode>>
-      createNetworksGroupByOriginByBackendId() {
-    Map<String, Map<String, DefaultMutableTreeNode>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashMap<>());
-    }
-    return state;
-  }
-
-  private static Map<String, String> createNetworksGroupLabelByBackendId() {
-    Map<String, String> labels = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      labels.put(backendId, ServerTreeBouncerBackends.defaultNetworksGroupLabel(backendId));
-    }
-    return labels;
-  }
-
   private static Map<String, BouncerAutoConnectStore> createAutoConnectStoreByBackendId(
       List<BouncerAutoConnectStore> autoConnectStores) {
     Map<String, BouncerAutoConnectStore> stores = new LinkedHashMap<>();
@@ -2102,8 +2036,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     }
   }
 
-  private void updateBouncerControlLabels(Map<String, Set<String>> nextBouncerControlByBackendId) {
-    serverLifecycleFacade.updateBouncerControlLabels(nextBouncerControlByBackendId);
+  private void updateBouncerControlLabels(Set<String> nextControlServerIds) {
+    serverLifecycleFacade.updateBouncerControlLabels(nextControlServerIds);
   }
 
   private void refreshTreeLayoutAfterUiChange() {

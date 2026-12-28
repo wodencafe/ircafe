@@ -6,9 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import java.util.Map;
 import java.util.Set;
 import javax.swing.tree.DefaultMutableTreeNode;
 import org.junit.jupiter.api.Test;
@@ -32,20 +30,13 @@ class ServerTreeServerLifecycleFacadeTest {
     assertSame(nodes, facade.addServerRoot("libera"));
     facade.removeServerRoot("libera");
 
-    Map<String, Set<String>> bouncerControlByBackend =
-        Map.of(
-            ServerTreeBouncerBackends.SOJU,
-            Set.of("soju-origin"),
-            ServerTreeBouncerBackends.ZNC,
-            Set.of("znc-origin"),
-            ServerTreeBouncerBackends.GENERIC,
-            Set.of("bouncer-origin"));
-    facade.updateBouncerControlLabels(bouncerControlByBackend);
+    Set<String> controlServers = Set.of("soju-origin", "znc-origin");
+    facade.updateBouncerControlLabels(controlServers);
 
     verify(rootLifecycleManager).addServerRoot("libera");
     verify(rootLifecycleManager).removeServerRoot("libera");
     verify(statusLabelManager)
-        .updateBouncerControlLabels(statusLabelManagerContext, bouncerControlByBackend);
+        .updateBouncerControlLabels(statusLabelManagerContext, controlServers);
   }
 
   private static ServerNodes serverNodes(String serverId) {
