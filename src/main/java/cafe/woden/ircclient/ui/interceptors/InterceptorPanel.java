@@ -32,17 +32,10 @@ import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicLong;
@@ -67,13 +60,9 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import javax.swing.filechooser.FileNameExtensionFilter;
-import javax.swing.table.AbstractTableModel;
 
 /** Editor/view for a single interceptor node. */
 public final class InterceptorPanel extends JPanel implements AutoCloseable {
-  private static final DateTimeFormatter TIME_FMT =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
   private static final InterceptorRuleMode[] CHANNEL_FILTER_MODES = {
@@ -156,10 +145,12 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
   private final JButton createInterceptorButton =
       new JButton(message("interceptors.button.create"));
 
-  private final RulesTableModel rulesModel = new RulesTableModel();
+  private final InterceptorRulesTableModel rulesModel = new InterceptorRulesTableModel();
   private final JTable rulesTable = new JTable(rulesModel);
-  private final HitsTableModel hitsModel = new HitsTableModel();
+  private final InterceptorHitsTableModel hitsModel = new InterceptorHitsTableModel();
   private final JTable hitsTable = new JTable(hitsModel);
+  private final InterceptorHitsExporter hitsExporter =
+      new InterceptorHitsExporter(hitsTable, status::setText);
   private final JTabbedPane tabs = new JTabbedPane();
   private final JPanel centerPanel = new JPanel(new CardLayout());
   private final JPanel emptyStatePanel =
@@ -624,8 +615,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     hitsPopupJumpToMessage.addActionListener(e -> jumpToSelectedHitMessage());
     hitsPopupClearSelected.addActionListener(e -> clearSelectedHitRows());
     hitsPopupClearAll.addActionListener(e -> clearAllHitRows());
-    hitsPopupExportSelectedCsv.addActionListener(e -> exportSelectedHitsTableAsCsv());
-    hitsPopupExportAllCsv.addActionListener(e -> exportHitsTableAsCsv());
+    hitsPopupExportSelectedCsv.addActionListener(
+        e -> hitsExporter.exportSelected(serverId, interceptorId));
+    hitsPopupExportAllCsv.addActionListener(e -> hitsExporter.exportAll(serverId, interceptorId));
 
     hitsPopupMenu.setLightWeightPopupEnabled(true);
     hitsPopupMenu.add(hitsPopupJumpToMessage);
@@ -650,7 +642,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
         });
     hitsTable.getSelectionModel().addListSelectionListener(e -> updateHitButtons());
 
-    exportHitsCsv.addActionListener(e -> exportHitsTableAsCsv());
+    exportHitsCsv.addActionListener(e -> hitsExporter.exportAll(serverId, interceptorId));
     clearSelectedHits.addActionListener(e -> clearSelectedHitRows());
     createInterceptorButton.addActionListener(e -> createInterceptorFromOverview());
 
@@ -760,33 +752,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     return rulesTable.convertRowIndexToModel(row);
   }
 
-  private List<Integer> allHitViewRows() {
-    int rowCount = hitsTable.getRowCount();
-    if (rowCount <= 0) return List.of();
-    ArrayList<Integer> rows = new ArrayList<>(rowCount);
-    for (int viewRow = 0; viewRow < rowCount; viewRow++) {
-      rows.add(viewRow);
-    }
-    return rows;
-  }
-
-  private List<Integer> selectedHitViewRows() {
-    int[] selectedRows = hitsTable.getSelectedRows();
-    if (selectedRows == null || selectedRows.length == 0) return List.of();
-    ArrayList<Integer> rows = new ArrayList<>(selectedRows.length);
-    for (int viewRow : selectedRows) {
-      if (viewRow >= 0) {
-        rows.add(viewRow);
-      }
-    }
-    return rows;
-  }
-
   private List<InterceptorHit> selectedHits() {
-    List<Integer> viewRows = selectedHitViewRows();
-    if (viewRows.isEmpty()) return List.of();
-    ArrayList<InterceptorHit> rows = new ArrayList<>(viewRows.size());
-    for (int viewRow : viewRows) {
+    ArrayList<InterceptorHit> rows = new ArrayList<>();
+    for (int viewRow : hitsTable.getSelectedRows()) {
       int modelRow = hitsTable.convertRowIndexToModel(viewRow);
       InterceptorHit hit = hitsModel.rowAt(modelRow);
       if (hit != null) {
@@ -844,45 +812,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
             saveCurrentDefinition();
           }
         });
-  }
-
-  private static String formatEventTypesForDisplay(String rawCsv) {
-    String raw = Objects.toString(rawCsv, "").trim();
-    if (raw.isEmpty()) return message(InterceptorRuleForm.ANY_EVENT_KEY);
-
-    String[] parts = raw.split("[,\\n;]");
-    ArrayList<String> labels = new ArrayList<>(parts.length);
-    for (String part : parts) {
-      String token = Objects.toString(part, "").trim();
-      if (token.isEmpty()) continue;
-      InterceptorEventType type = resolveEventType(token);
-      labels.add(type != null ? type.toString() : token);
-    }
-    if (labels.isEmpty()) return message(InterceptorRuleForm.ANY_EVENT_KEY);
-    return String.join(", ", labels);
-  }
-
-  private static InterceptorEventType resolveEventType(String raw) {
-    String value = Objects.toString(raw, "").trim();
-    if (value.isEmpty()) return null;
-
-    InterceptorEventType byToken = InterceptorEventType.fromToken(value);
-    if (byToken != null) return byToken;
-
-    String foldedValue = foldEventLabel(value);
-    for (InterceptorEventType type : InterceptorEventType.values()) {
-      if (type == null) continue;
-      if (value.equalsIgnoreCase(type.toString())) return type;
-      if (foldedValue.equals(foldEventLabel(type.toString()))) return type;
-    }
-    return null;
-  }
-
-  private static String foldEventLabel(String raw) {
-    String value = Objects.toString(raw, "").trim().toLowerCase(Locale.ROOT);
-    if (value.isEmpty()) return "";
-    value = value.replace('-', ' ').replace('_', ' ');
-    return value.replaceAll("\\s+", " ").trim();
   }
 
   private void configureActionButtons() {
@@ -976,136 +905,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
           message("interceptors.create.error.title"),
           JOptionPane.ERROR_MESSAGE);
     }
-  }
-
-  private void exportHitsTableAsCsv() {
-    exportHitsAsCsv(allHitViewRows(), message("interceptors.export.dialogTitle.all"), false);
-  }
-
-  private void exportSelectedHitsTableAsCsv() {
-    exportHitsAsCsv(
-        selectedHitViewRows(), message("interceptors.export.dialogTitle.selected"), true);
-  }
-
-  private void exportHitsAsCsv(List<Integer> viewRows, String dialogTitle, boolean selectedOnly) {
-    if (viewRows == null || viewRows.isEmpty()) {
-      status.setText(
-          selectedOnly
-              ? message("interceptors.status.noSelectedHitsToExport")
-              : message("interceptors.status.noHitsToExport"));
-      return;
-    }
-
-    JFileChooser chooser = new JFileChooser();
-    chooser.setDialogTitle(dialogTitle);
-    chooser.setFileFilter(
-        new FileNameExtensionFilter(message("interceptors.export.csvFilter"), "csv"));
-    chooser.setAcceptAllFileFilterUsed(true);
-    chooser.setSelectedFile(new File(defaultHitsExportFileName(selectedOnly)));
-
-    int result = chooser.showSaveDialog(SwingUtilities.getWindowAncestor(this));
-    if (result != JFileChooser.APPROVE_OPTION) return;
-
-    File selected = chooser.getSelectedFile();
-    if (selected == null) return;
-
-    Path path = selected.toPath();
-    String fileName = path.getFileName() == null ? "" : path.getFileName().toString();
-    if (!fileName.toLowerCase(Locale.ROOT).endsWith(".csv")) {
-      path = path.resolveSibling(fileName + ".csv");
-    }
-
-    try {
-      writeHitsCsv(path, viewRows);
-      status.setText(
-          message("interceptors.status.exportedHits", viewRows.size(), path.toAbsolutePath()));
-    } catch (Exception ex) {
-      String msg = Objects.toString(ex.getMessage(), ex.getClass().getSimpleName());
-      status.setText(message("interceptors.status.exportFailed", msg));
-      JOptionPane.showMessageDialog(
-          SwingUtilities.getWindowAncestor(this),
-          message("interceptors.export.error.message", msg),
-          message("interceptors.export.error.title"),
-          JOptionPane.ERROR_MESSAGE);
-    }
-  }
-
-  private void writeHitsCsv(Path path, List<Integer> viewRows) throws Exception {
-    if (path == null) throw new IllegalArgumentException("Output path is required.");
-    if (viewRows == null || viewRows.isEmpty()) {
-      throw new IllegalArgumentException("At least one row is required.");
-    }
-    if (path.getParent() != null) {
-      Files.createDirectories(path.getParent());
-    }
-
-    try (var out =
-        Files.newBufferedWriter(
-            path,
-            StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE,
-            StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE)) {
-
-      int viewColumnCount = hitsTable.getColumnCount();
-      ArrayList<String> headers = new ArrayList<>(viewColumnCount);
-      for (int viewCol = 0; viewCol < viewColumnCount; viewCol++) {
-        headers.add(Objects.toString(hitsTable.getColumnName(viewCol), ""));
-      }
-      out.write(joinCsv(headers));
-      out.newLine();
-
-      for (int viewRow : viewRows) {
-        if (viewRow < 0 || viewRow >= hitsTable.getRowCount()) continue;
-        int modelRow = hitsTable.convertRowIndexToModel(viewRow);
-        ArrayList<String> row = new ArrayList<>(viewColumnCount);
-
-        for (int viewCol = 0; viewCol < viewColumnCount; viewCol++) {
-          int modelCol = hitsTable.convertColumnIndexToModel(viewCol);
-          row.add(Objects.toString(hitsModel.getValueAt(modelRow, modelCol), ""));
-        }
-
-        out.write(joinCsv(row));
-        out.newLine();
-      }
-    }
-  }
-
-  private static String joinCsv(List<String> cols) {
-    if (cols == null || cols.isEmpty()) return "";
-    StringBuilder sb = new StringBuilder(cols.size() * 24);
-    for (int i = 0; i < cols.size(); i++) {
-      if (i > 0) sb.append(',');
-      sb.append(csvCell(cols.get(i)));
-    }
-    return sb.toString();
-  }
-
-  private static String csvCell(String value) {
-    String s = Objects.toString(value, "");
-    boolean needsQuote =
-        s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
-    if (!needsQuote) return s;
-    return "\"" + s.replace("\"", "\"\"") + "\"";
-  }
-
-  private String defaultHitsExportFileName(boolean selectedOnly) {
-    String sid = serverId.isBlank() ? "server" : serverId.replaceAll("[^A-Za-z0-9._-]+", "_");
-    String iid =
-        interceptorId.isBlank() ? "interceptor" : interceptorId.replaceAll("[^A-Za-z0-9._-]+", "_");
-    String ts =
-        DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT)
-            .withZone(ZoneId.systemDefault())
-            .format(Instant.now());
-    return "ircafe-interceptor-hits"
-        + (selectedOnly ? "-selected" : "")
-        + "-"
-        + sid
-        + "-"
-        + iid
-        + "-"
-        + ts
-        + ".csv";
   }
 
   private void browseForCustomSoundPath() {
@@ -1721,173 +1520,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     @Override
     public String toString() {
       return message(label);
-    }
-  }
-
-  private static final class RulesTableModel extends AbstractTableModel {
-    private static final String[] COL_KEYS = {
-      "interceptors.rules.column.on",
-      "interceptors.rules.column.why",
-      "interceptors.rules.column.events",
-      "interceptors.rules.column.message",
-      "interceptors.rules.column.nick",
-      "interceptors.rules.column.hostmask"
-    };
-    private final List<InterceptorRule> rows = new ArrayList<>();
-
-    @Override
-    public int getRowCount() {
-      return rows.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-      return COL_KEYS.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-      return column >= 0 && column < COL_KEYS.length ? message(COL_KEYS[column]) : "";
-    }
-
-    @Override
-    public Class<?> getColumnClass(int columnIndex) {
-      return columnIndex == 0 ? Boolean.class : String.class;
-    }
-
-    @Override
-    public boolean isCellEditable(int rowIndex, int columnIndex) {
-      return false;
-    }
-
-    @Override
-    public Object getValueAt(int rowIndex, int columnIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return "";
-      InterceptorRule r = rows.get(rowIndex);
-      if (r == null) return "";
-      return switch (columnIndex) {
-        case 0 -> r.enabled();
-        case 1 -> r.label();
-        case 2 -> formatEventTypesForDisplay(r.eventTypesCsv());
-        case 3 -> summarizeDimension(r.messageMode(), r.messagePattern());
-        case 4 -> summarizeDimension(r.nickMode(), r.nickPattern());
-        case 5 -> summarizeDimension(r.hostmaskMode(), r.hostmaskPattern());
-        default -> "";
-      };
-    }
-
-    void setRows(List<InterceptorRule> rules) {
-      rows.clear();
-      if (rules != null) {
-        for (InterceptorRule r : rules) {
-          if (r == null) continue;
-          rows.add(r);
-        }
-      }
-      fireTableDataChanged();
-    }
-
-    int addRule(InterceptorRule rule) {
-      if (rule == null) return -1;
-      rows.add(rule);
-      int row = rows.size() - 1;
-      fireTableRowsInserted(row, row);
-      return row;
-    }
-
-    InterceptorRule ruleAt(int row) {
-      if (row < 0 || row >= rows.size()) return null;
-      return rows.get(row);
-    }
-
-    void setRule(int row, InterceptorRule updated) {
-      if (row < 0 || row >= rows.size() || updated == null) return;
-      rows.set(row, updated);
-      fireTableRowsUpdated(row, row);
-    }
-
-    void removeRow(int row) {
-      if (row < 0 || row >= rows.size()) return;
-      rows.remove(row);
-      fireTableRowsDeleted(row, row);
-    }
-
-    List<InterceptorRule> snapshot() {
-      return List.copyOf(rows);
-    }
-
-    private static String summarizeDimension(InterceptorRuleMode mode, String pattern) {
-      if (mode == InterceptorRuleMode.ALL) return message("interceptors.rules.summary.any");
-      String p = Objects.toString(pattern, "").trim();
-      if (p.isEmpty()) return message("interceptors.rules.summary.any");
-      return InterceptorModes.label(mode) + ": " + p;
-    }
-  }
-
-  private static final class HitsTableModel extends AbstractTableModel {
-    private static final String[] COL_KEYS = {
-      "interceptors.hits.column.time",
-      "interceptors.hits.column.server",
-      "interceptors.hits.column.from",
-      "interceptors.hits.column.hostmask",
-      "interceptors.hits.column.channel",
-      "interceptors.hits.column.why",
-      "interceptors.hits.column.event",
-      "interceptors.hits.column.message"
-    };
-
-    private List<InterceptorHit> rows = List.of();
-
-    @Override
-    public int getRowCount() {
-      return rows.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-      return COL_KEYS.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-      return column >= 0 && column < COL_KEYS.length ? message(COL_KEYS[column]) : "";
-    }
-
-    @Override
-    public Object getValueAt(int rowIndex, int columnIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return "";
-      InterceptorHit r = rows.get(rowIndex);
-      if (r == null) return "";
-      return switch (columnIndex) {
-        case 0 -> formatTime(r.at());
-        case 1 -> r.serverId();
-        case 2 -> r.fromNick();
-        case 3 -> r.fromHostmask();
-        case 4 -> r.channel();
-        case 5 -> r.reason();
-        case 6 -> r.eventType();
-        case 7 -> r.message();
-        default -> "";
-      };
-    }
-
-    InterceptorHit rowAt(int rowIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return null;
-      return rows.get(rowIndex);
-    }
-
-    void setRows(List<InterceptorHit> rows) {
-      this.rows = rows == null ? List.of() : List.copyOf(rows);
-      fireTableDataChanged();
-    }
-
-    private static String formatTime(Instant at) {
-      if (at == null) return "";
-      try {
-        return TIME_FMT.format(at);
-      } catch (Exception ignored) {
-        return at.toString();
-      }
     }
   }
 }

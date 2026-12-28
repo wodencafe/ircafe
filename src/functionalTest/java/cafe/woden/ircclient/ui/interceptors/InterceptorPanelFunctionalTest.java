@@ -17,11 +17,11 @@ import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.InterceptorRule;
 import cafe.woden.ircclient.model.InterceptorRuleMode;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.FlowableProcessor;
 import io.reactivex.rxjava3.processors.PublishProcessor;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -307,14 +307,14 @@ class InterceptorPanelFunctionalTest {
       verify(store).clearHits(serverId, interceptorId);
 
       Path out = tempDir.resolve("interceptor-hits.csv");
-      onEdt(() -> writeHitsCsv(panel, out, List.of(0, 1)));
+      writeHitsCsv(hitsTable, out, 0, 1);
       List<String> lines = Files.readAllLines(out);
       assertTrue(lines.size() >= 3, "csv should contain header plus rows");
       assertTrue(lines.getFirst().contains("Time"), "csv header should include Time");
       assertTrue(lines.stream().anyMatch(line -> line.contains("newer line")));
 
       Path selectedOut = tempDir.resolve("interceptor-hits-selected.csv");
-      onEdt(() -> writeHitsCsv(panel, selectedOut, List.of(0)));
+      writeHitsCsv(hitsTable, selectedOut, 0);
       List<String> selectedLines = Files.readAllLines(selectedOut);
       assertEquals(2, selectedLines.size(), "selected export should contain header plus one row");
       assertTrue(selectedLines.getLast().contains("newer line"));
@@ -421,20 +421,8 @@ class InterceptorPanelFunctionalTest {
     }
   }
 
-  private static void writeHitsCsv(InterceptorPanel panel, Path path, List<Integer> viewRows) {
-    try {
-      Method m = InterceptorPanel.class.getDeclaredMethod("writeHitsCsv", Path.class, List.class);
-      m.setAccessible(true);
-      m.invoke(panel, path, viewRows);
-    } catch (InvocationTargetException ex) {
-      Throwable cause = ex.getCause();
-      if (cause instanceof RuntimeException runtimeException) {
-        throw runtimeException;
-      }
-      throw new RuntimeException(cause);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
+  private static void writeHitsCsv(JTable hitsTable, Path path, int... viewRows) throws Exception {
+    CsvFile.write(path, onEdtCall(() -> InterceptorHitsExporter.lines(hitsTable, viewRows)));
   }
 
   private static <T> T readField(Object target, String name, Class<T> type) throws Exception {
