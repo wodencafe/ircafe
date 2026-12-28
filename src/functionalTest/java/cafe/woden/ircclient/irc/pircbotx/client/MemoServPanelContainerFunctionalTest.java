@@ -48,8 +48,8 @@ import cafe.woden.ircclient.bouncer.api.BouncerDiscoveryEventPort;
 import cafe.woden.ircclient.bouncer.internal.BouncerBackendRegistry;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
+import cafe.woden.ircclient.config.adapter.RuntimeConfigCtcpReplyAdapter;
 import cafe.woden.ircclient.config.adapter.RuntimeConfigDiagnosticsAdapter;
-import cafe.woden.ircclient.config.api.CtcpReplyRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.SojuProperties;
 import cafe.woden.ircclient.config.properties.ZncProperties;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
@@ -604,7 +604,7 @@ class MemoServPanelContainerFunctionalTest {
             hookInstaller,
             botFactory,
             bridgeListenerFactory,
-            (CtcpReplyRuntimeConfigPort) runtimeConfig,
+            new RuntimeConfigCtcpReplyAdapter(runtimeConfig),
             runtimeConfig::readDefaultQuitMessage,
             stsPolicies,
             Ircv3OutboundCommandRuntimeCatalog.applicationClasspath(),
