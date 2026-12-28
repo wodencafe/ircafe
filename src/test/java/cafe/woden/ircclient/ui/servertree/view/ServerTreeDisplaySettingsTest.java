@@ -1,22 +1,26 @@
 package cafe.woden.ircclient.ui.servertree.view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
+import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.UiSettingsTestFixtures;
 import java.awt.Color;
 import org.junit.jupiter.api.Test;
 
 class ServerTreeDisplaySettingsTest {
 
-  private final UiSettingsRuntimeConfigPort runtimeConfig = mock(UiSettingsRuntimeConfigPort.class);
-
   @Test
   void readsWhatTheUserChose() {
-    when(runtimeConfig.readServerTreeUnreadBadgeScalePercent(100)).thenReturn(125);
+    UiSettingsBus bus =
+        UiSettingsTestFixtures.bus(
+            UiSettingsTestFixtures.builder()
+                .typingIndicatorsTreeEnabled(false)
+                .typingIndicatorsTreeStyle("glow-dot")
+                .serverTreeNotificationBadgesEnabled(false)
+                .serverTreeUnreadChannelColor("#112233")
+                .serverTreeHighlightChannelColor("#aabbcc")
+                .build());
+    bus.setServerTreeBadgeScalePercent(125);
 
     assertEquals(
         new ServerTreeDisplaySettings(
@@ -26,33 +30,26 @@ class ServerTreeDisplaySettingsTest {
             125,
             new Color(0x112233),
             new Color(0xAABBCC)),
-        ServerTreeDisplaySettings.read(
-            UiSettingsTestFixtures.builder()
-                .typingIndicatorsTreeEnabled(false)
-                .typingIndicatorsTreeStyle("glow-dot")
-                .serverTreeNotificationBadgesEnabled(false)
-                .serverTreeUnreadChannelColor("#112233")
-                .serverTreeHighlightChannelColor("#aabbcc")
-                .build(),
-            runtimeConfig));
+        ServerTreeDisplaySettings.read(bus));
   }
 
   @Test
   void usesTheDefaultsWithoutSettings() {
-    assertEquals(ServerTreeDisplaySettings.DEFAULTS, ServerTreeDisplaySettings.read(null, null));
+    assertEquals(ServerTreeDisplaySettings.DEFAULTS, ServerTreeDisplaySettings.read(null));
     assertEquals(
         ServerTreeDisplaySettings.DEFAULTS,
-        ServerTreeDisplaySettings.read(UiSettingsTestFixtures.defaultSettings(), null));
+        ServerTreeDisplaySettings.read(
+            UiSettingsTestFixtures.bus(UiSettingsTestFixtures.defaultSettings())));
   }
 
   @Test
   void keepsTheBadgeSizeUsable() {
-    when(runtimeConfig.readServerTreeUnreadBadgeScalePercent(anyInt())).thenReturn(10, 900);
-    assertEquals(50, ServerTreeDisplaySettings.read(null, runtimeConfig).badgeScalePercent());
-    assertEquals(150, ServerTreeDisplaySettings.read(null, runtimeConfig).badgeScalePercent());
+    UiSettingsBus bus = UiSettingsTestFixtures.bus(UiSettingsTestFixtures.defaultSettings());
 
-    when(runtimeConfig.readServerTreeUnreadBadgeScalePercent(anyInt()))
-        .thenThrow(new IllegalStateException("unreadable"));
-    assertEquals(100, ServerTreeDisplaySettings.read(null, runtimeConfig).badgeScalePercent());
+    bus.setServerTreeBadgeScalePercent(10);
+    assertEquals(50, ServerTreeDisplaySettings.read(bus).badgeScalePercent());
+
+    bus.setServerTreeBadgeScalePercent(900);
+    assertEquals(150, ServerTreeDisplaySettings.read(bus).badgeScalePercent());
   }
 }

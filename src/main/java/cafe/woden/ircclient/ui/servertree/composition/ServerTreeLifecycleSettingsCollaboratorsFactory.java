@@ -2,7 +2,6 @@ package cafe.woden.ircclient.ui.servertree.composition;
 
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
@@ -138,7 +137,6 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
         new ServerTreeSettingsSynchronizer(
             in.settingsBus(),
             in.jfrRuntimeEventsService(),
-            in.runtimeConfig(),
             in.applyDisplaySettings(),
             in.clearTypingIndicators(),
             in.refreshTreeLayoutAfterUiChange(),
@@ -186,7 +184,6 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
-      UiSettingsRuntimeConfigPort runtimeConfig,
       Consumer<ServerTreeDisplaySettings> applyDisplaySettings,
       Runnable clearTypingIndicators,
       Runnable refreshTreeLayoutAfterUiChange,

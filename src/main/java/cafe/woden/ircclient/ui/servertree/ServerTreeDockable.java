@@ -1003,7 +1003,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 networkGroupManagerContext,
                 settingsBus,
                 jfrRuntimeEventsService,
-                runtimeConfig,
                 settings -> displaySettings = settings,
                 this::clearTypingIndicatorsIfReady,
                 this::refreshTreeLayoutAfterUiChange,

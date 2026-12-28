@@ -95,6 +95,20 @@ class ServerTreeDockableDisplaySettingsTest {
   }
 
   @Test
+  void resizesBadgesWhenOnlyTheirSizeChanges() throws Exception {
+    int normal = onEdt(() -> channel().getPreferredSize().width);
+
+    onEdt(
+        () -> {
+          bus.setServerTreeBadgeScalePercent(150);
+          return null;
+        });
+
+    int larger = onEdt(() -> channel().getPreferredSize().width);
+    assertTrue(larger > normal, larger + " > " + normal);
+  }
+
+  @Test
   void stopsShowingTypingWhenItIsTurnedOff() throws Exception {
     onEdt(
         () -> {

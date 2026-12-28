@@ -18,6 +18,7 @@ public final class UiSettingsTestFixtures {
         new UiSettingsBus(
             Mockito.mock(UiProperties.class), Mockito.mock(UiSettingsRuntimeConfigPort.class));
     bus.set(initial);
+    bus.setServerTreeBadgeScalePercent(100);
     return bus;
   }
 

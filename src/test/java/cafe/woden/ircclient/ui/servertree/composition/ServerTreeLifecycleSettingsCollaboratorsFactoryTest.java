@@ -71,7 +71,6 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     mock(ServerTreeNetworkGroupManager.Context.class),
                     mock(UiSettingsBus.class),
                     null,
-                    null,
                     __ -> {},
                     () -> {},
                     () -> {},

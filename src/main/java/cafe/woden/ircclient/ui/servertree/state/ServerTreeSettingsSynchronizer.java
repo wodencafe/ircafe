@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.servertree.state;
 
-import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.settings.UiSettings;
@@ -15,7 +14,6 @@ public final class ServerTreeSettingsSynchronizer {
 
   private final UiSettingsBus settingsBus;
   private final JfrRuntimeEventsPort jfrRuntimeEventsService;
-  private final UiSettingsRuntimeConfigPort runtimeConfig;
   private final Consumer<ServerTreeDisplaySettings> applyDisplaySettings;
   private final Runnable clearTypingIndicators;
   private final Runnable refreshTreeLayout;
@@ -23,12 +21,12 @@ public final class ServerTreeSettingsSynchronizer {
 
   private volatile ServerTreeDisplaySettings current = ServerTreeDisplaySettings.DEFAULTS;
   private Consumer<UiSettings> settingsListener;
+  private Runnable badgeScaleListener;
   private PropertyChangeListener jfrStateListener;
 
   /**
    * @param settingsBus may be null, which keeps the defaults
    * @param jfrRuntimeEventsService may be null
-   * @param runtimeConfig may be null
    * @param applyDisplaySettings receives the settings whenever they are read
    * @param clearTypingIndicators runs when the user turns typing indicators off
    * @param refreshTreeLayout runs on the EDT after a settings change
@@ -37,14 +35,12 @@ public final class ServerTreeSettingsSynchronizer {
   public ServerTreeSettingsSynchronizer(
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
-      UiSettingsRuntimeConfigPort runtimeConfig,
       Consumer<ServerTreeDisplaySettings> applyDisplaySettings,
       Runnable clearTypingIndicators,
       Runnable refreshTreeLayout,
       Runnable refreshJfrNode) {
     this.settingsBus = settingsBus;
     this.jfrRuntimeEventsService = jfrRuntimeEventsService;
-    this.runtimeConfig = runtimeConfig;
     this.applyDisplaySettings =
         Objects.requireNonNull(applyDisplaySettings, "applyDisplaySettings");
     this.clearTypingIndicators =
@@ -67,6 +63,12 @@ public final class ServerTreeSettingsSynchronizer {
             SwingUtilities.invokeLater(refreshTreeLayout);
           };
       settingsBus.addListener(settingsListener);
+      badgeScaleListener =
+          () -> {
+            applySettings();
+            SwingUtilities.invokeLater(refreshTreeLayout);
+          };
+      settingsBus.addServerTreeBadgeScaleListener(badgeScaleListener);
     }
 
     if (jfrRuntimeEventsService != null) {
@@ -83,6 +85,8 @@ public final class ServerTreeSettingsSynchronizer {
     if (settingsListener != null) {
       settingsBus.removeListener(settingsListener);
       settingsListener = null;
+      settingsBus.removeServerTreeBadgeScaleListener(badgeScaleListener);
+      badgeScaleListener = null;
     }
     if (jfrStateListener != null) {
       jfrRuntimeEventsService.removeStateListener(jfrStateListener);
@@ -91,9 +95,7 @@ public final class ServerTreeSettingsSynchronizer {
   }
 
   private void applySettings() {
-    current =
-        ServerTreeDisplaySettings.read(
-            settingsBus == null ? null : settingsBus.get(), runtimeConfig);
+    current = ServerTreeDisplaySettings.read(settingsBus);
     applyDisplaySettings.accept(current);
   }
 }

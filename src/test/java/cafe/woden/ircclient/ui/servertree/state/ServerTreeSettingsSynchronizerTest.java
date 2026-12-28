@@ -29,7 +29,6 @@ class ServerTreeSettingsSynchronizerTest {
       new ServerTreeSettingsSynchronizer(
           bus,
           jfr,
-          null,
           settings -> events.add(settings.typingIndicators() ? "typing on" : "typing off"),
           () -> events.add("clear typing"),
           () -> events.add("refresh tree"),
@@ -52,6 +51,17 @@ class ServerTreeSettingsSynchronizerTest {
   }
 
   @Test
+  void refreshesTheTreeWhenOnlyTheBadgeSizeChanges() throws Exception {
+    synchronizer.bindListeners();
+
+    bus.setServerTreeBadgeScalePercent(150);
+    assertEquals(List.of("typing on", "refresh tree"), take());
+
+    bus.setServerTreeBadgeScalePercent(150);
+    assertEquals(List.of(), take());
+  }
+
+  @Test
   void stopsListeningAfterShutdown() throws Exception {
     PropertyChangeListener[] jfrListener = new PropertyChangeListener[1];
     doAnswer(
@@ -69,6 +79,7 @@ class ServerTreeSettingsSynchronizerTest {
 
     synchronizer.shutdown();
     bus.set(withoutTyping);
+    bus.setServerTreeBadgeScalePercent(150);
     assertEquals(List.of(), take());
     verify(jfr).removeStateListener(jfrListener[0]);
   }
@@ -77,8 +88,7 @@ class ServerTreeSettingsSynchronizerTest {
   void showsTheDefaultsWithoutASettingsBus() {
     List<ServerTreeDisplaySettings> applied = new ArrayList<>();
     ServerTreeSettingsSynchronizer alone =
-        new ServerTreeSettingsSynchronizer(
-            null, null, null, applied::add, () -> {}, () -> {}, () -> {});
+        new ServerTreeSettingsSynchronizer(null, null, applied::add, () -> {}, () -> {}, () -> {});
 
     alone.applyInitialSettings();
     alone.bindListeners();
