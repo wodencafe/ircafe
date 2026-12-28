@@ -50,7 +50,7 @@ archunit = "1.5.1"
 testcontainers = "1.20.4"
 pitestCommandLine = "1.31.0"
 pitestJunit5Plugin = "1.2.3"
-googleJavaFormat = "1.34.1"
+googleJavaFormat = "2.0.0"
 checkstyle = "14.5.0"
 autoService = "1.1.1"
 
