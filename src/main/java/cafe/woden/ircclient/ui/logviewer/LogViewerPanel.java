@@ -4,7 +4,6 @@ import cafe.woden.ircclient.config.properties.ConfigPropertyKeys;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerMatchMode;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerQuery;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerResult;
-import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
@@ -12,27 +11,18 @@ import cafe.woden.ircclient.ui.util.CsvFile;
 import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayoutConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
-import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
 import cafe.woden.ircclient.util.VirtualThreads;
 import com.formdev.flatlaf.FlatClientProperties;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Cursor;
-import java.awt.Dialog;
 import java.awt.Insets;
-import java.awt.Window;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.nio.file.Path;
 import java.text.SimpleDateFormat;
 import java.time.Duration;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Date;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
@@ -43,28 +33,18 @@ import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
-import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
-import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPopupMenu;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JTable;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.RowSorter;
-import javax.swing.SortOrder;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
-import javax.swing.table.AbstractTableModel;
-import javax.swing.table.TableColumn;
-import javax.swing.table.TableColumnModel;
-import javax.swing.table.TableRowSorter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -89,24 +69,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     ChatLogViewerMatchMode.LIST
   };
 
-  private static final DateTimeFormatter TS_FMT =
-      DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
-
-  private static final int COL_TIME = 0;
-  private static final int COL_NICK = 1;
-  private static final int COL_MESSAGE = 2;
-  private static final int COL_CHANNEL = 3;
-  private static final int COL_HOSTMASK = 4;
-  private static final int COL_KIND = 5;
-  private static final int COL_DIRECTION = 6;
-  private static final int COL_MESSAGE_ID = 7;
-  private static final int COL_TAGS = 8;
-  private static final int COL_META = 9;
-
-  private static final int[] OPTIONAL_COLUMNS = {
-    COL_HOSTMASK, COL_KIND, COL_DIRECTION, COL_MESSAGE_ID, COL_TAGS, COL_META
-  };
-
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
   private final ChatLogViewerService service;
@@ -123,16 +85,16 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
   private final JPanel north = new JPanel(new BorderLayout());
   private final JPanel footer = new JPanel(new BorderLayout());
 
-  private final javax.swing.JTextField nickField = new javax.swing.JTextField();
+  private final JTextField nickField = new JTextField();
   private final JComboBox<ChatLogViewerMatchMode> nickMode =
       new JComboBox<>(TEXT_MATCH_MODES.clone());
-  private final javax.swing.JTextField messageField = new javax.swing.JTextField();
+  private final JTextField messageField = new JTextField();
   private final JComboBox<ChatLogViewerMatchMode> messageMode =
       new JComboBox<>(TEXT_MATCH_MODES.clone());
-  private final javax.swing.JTextField hostmaskField = new javax.swing.JTextField();
+  private final JTextField hostmaskField = new JTextField();
   private final JComboBox<ChatLogViewerMatchMode> hostmaskMode =
       new JComboBox<>(TEXT_MATCH_MODES.clone());
-  private final javax.swing.JTextField channelField = new javax.swing.JTextField();
+  private final JTextField channelField = new JTextField();
   private final JComboBox<ChatLogViewerMatchMode> channelMode =
       new JComboBox<>(CHANNEL_MATCH_MODES.clone());
   private final JButton channelListButton = new JButton(message("logViewer.button.pickChannels"));
@@ -157,10 +119,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
           MigLayouts.fillXWithHideMode(
               "2 18 0 0", 3, "[right][grow,fill][pref!][grow,fill]", "[]"));
 
-  private final LogViewerTableModel model = new LogViewerTableModel();
-  private final JTable table = new JTable(model);
-  private final TableRowSorter<LogViewerTableModel> sorter = new TableRowSorter<>(model);
-  private final LinkedHashMap<Integer, TableColumn> allColumnByModelIndex = new LinkedHashMap<>();
+  private final LogTable results = new LogTable(row -> LogRowDetailsDialog.show(this, row));
   private final LogChannelPicker channelPicker =
       new LogChannelPicker(
           channelListButton,
@@ -219,7 +178,9 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
 
     buildHeader();
     add(north, BorderLayout.NORTH);
-    buildTable();
+    JScrollPane scroll = new JScrollPane(results.component());
+    scroll.setBorder(null);
+    add(scroll, BorderLayout.CENTER);
     buildFilters();
     buildStatusBar();
     add(footer, BorderLayout.SOUTH);
@@ -234,7 +195,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     channelPicker.hide();
     updateHeader();
     updateChannelFilterUi();
-    model.setRows(List.of());
+    results.setRows(List.of());
     updateButtons(false);
     if (!sid.isEmpty() && service.enabled()) {
       runSearch(true);
@@ -368,32 +329,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     updateDatePresetUi();
   }
 
-  private void buildTable() {
-    table.setFillsViewportHeight(true);
-    table.setRowSelectionAllowed(true);
-    table.setShowHorizontalLines(false);
-    table.setShowVerticalLines(false);
-    table.getTableHeader().setReorderingAllowed(false);
-    table.getTableHeader().setToolTipText(message("logViewer.tooltip.sortColumn"));
-
-    table.setRowSorter(sorter);
-    sorter.setSortsOnUpdates(true);
-    sorter.setSortKeys(List.of(new RowSorter.SortKey(COL_TIME, SortOrder.DESCENDING)));
-    for (int i = 0; i < model.getColumnCount(); i++) {
-      sorter.setSortable(i, true);
-    }
-
-    captureColumns();
-    for (int col : OPTIONAL_COLUMNS) {
-      hideColumn(col);
-    }
-    applyPreferredWidths();
-
-    JScrollPane scroll = new JScrollPane(table);
-    scroll.setBorder(null);
-    add(scroll, BorderLayout.CENTER);
-  }
-
   private void buildStatusBar() {
     JPanel south = new JPanel(new BorderLayout());
     south.setBorder(BorderFactory.createEmptyBorder(6, 10, 8, 10));
@@ -406,7 +341,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     searchButton.addActionListener(e -> runSearch(false));
     resetButton.addActionListener(e -> resetFiltersAndSearch());
     exportButton.addActionListener(e -> exportVisibleRows());
-    columnsButton.addActionListener(e -> showColumnsMenu(columnsButton));
+    columnsButton.addActionListener(e -> results.showColumnsMenu(columnsButton));
     channelListButton.addActionListener(e -> showChannelListPickerDialog());
     includeServerEvents.addActionListener(e -> runSearch(false));
     includeProtocolDetails.addActionListener(e -> runSearch(false));
@@ -416,100 +351,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     hostmaskField.addActionListener(e -> runSearch(false));
     channelField.addActionListener(e -> runSearch(false));
     channelMode.addActionListener(e -> updateChannelFilterUi());
-    table.addMouseListener(
-        new MouseAdapter() {
-          @Override
-          public void mouseClicked(MouseEvent e) {
-            if (!SwingUtilities.isLeftMouseButton(e)) return;
-            if (e.getClickCount() != 2) return;
-
-            int viewRow = table.rowAtPoint(e.getPoint());
-            if (viewRow < 0) return;
-            table.setRowSelectionInterval(viewRow, viewRow);
-            openRowDetailsDialog(viewRow);
-          }
-        });
-  }
-
-  private void openRowDetailsDialog(int viewRow) {
-    if (viewRow < 0) return;
-    int modelRow = table.convertRowIndexToModel(viewRow);
-    ChatLogViewerRow row = model.rowAt(modelRow);
-    if (row == null) return;
-    showRowDetailsDialog(row);
-  }
-
-  private void showRowDetailsDialog(ChatLogViewerRow row) {
-    if (row == null) return;
-
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    String sid = Objects.toString(row.serverId(), "").trim();
-    String title =
-        sid.isEmpty()
-            ? message("logViewer.details.title")
-            : message("logViewer.details.title.server", sid);
-
-    JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
-    dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-
-    JPanel content = new JPanel(MigLayouts.singleColumnFill(12, "[][grow,fill][]"));
-
-    JPanel form = new JPanel(MigLayouts.twoColumnForm(0));
-    addReadOnlyFormRow(
-        form,
-        message("logViewer.details.field.rowId"),
-        row.id() > 0L ? String.valueOf(row.id()) : "");
-    addReadOnlyFormRow(
-        form, message("logViewer.details.field.time"), formatEpochMs(row.tsEpochMs()));
-    addReadOnlyFormRow(form, message("logViewer.details.field.server"), row.serverId());
-    addReadOnlyFormRow(form, message("logViewer.details.field.target"), row.target());
-    addReadOnlyFormRow(form, message("logViewer.details.field.nick"), row.fromNick());
-    addReadOnlyFormRow(form, message("logViewer.details.field.hostmask"), row.hostmask());
-    addReadOnlyFormRow(
-        form,
-        message("logViewer.details.field.direction"),
-        row.direction() == null ? "" : row.direction().name());
-    addReadOnlyFormRow(
-        form, message("logViewer.details.field.kind"), row.kind() == null ? "" : row.kind().name());
-    addReadOnlyFormRow(form, message("logViewer.details.field.messageId"), row.messageId());
-    addReadOnlyFormRow(
-        form, message("logViewer.details.field.messageTags"), formatTags(row.ircv3Tags()));
-    addReadOnlyFormRow(form, message("logViewer.details.field.meta"), row.metaJson());
-    content.add(form, MigConstraints.growX());
-
-    JPanel messagePanel = new JPanel(MigLayouts.singleColumnFill(0, "[]4[grow,fill]"));
-    messagePanel.add(new JLabel(message("logViewer.details.message")), MigConstraints.growX());
-    JTextArea messageArea = new JTextArea(Objects.toString(row.text(), ""));
-    messageArea.setEditable(false);
-    messageArea.setLineWrap(true);
-    messageArea.setWrapStyleWord(true);
-    messageArea.setCaretPosition(0);
-    JScrollPane messageScroll = new JScrollPane(messageArea);
-    messagePanel.add(messageScroll, MigConstraints.growPushMinHeight(140));
-    content.add(messagePanel, MigConstraints.growPush());
-
-    JButton close = new JButton(message("common.button.close"));
-    close.addActionListener(ev -> dialog.dispose());
-    JPanel actions = new JPanel(MigLayouts.fillXGrowTrailing());
-    actions.add(new JLabel(""), MigConstraints.growX());
-    actions.add(close, MigConstraints.tagOk());
-    content.add(actions, MigConstraints.growX());
-
-    dialog.setContentPane(content);
-    dialog.getRootPane().setDefaultButton(close);
-    dialog.pack();
-    dialog.setSize(Math.max(760, dialog.getWidth()), Math.max(520, dialog.getHeight()));
-    dialog.setLocationRelativeTo(owner == null ? this : owner);
-    dialog.setVisible(true);
-  }
-
-  private static void addReadOnlyFormRow(JPanel panel, String label, String value) {
-    if (panel == null) return;
-    panel.add(new JLabel(Objects.toString(label, "")));
-    JTextField field = new JTextField(Objects.toString(value, ""));
-    field.setEditable(false);
-    field.setCaretPosition(0);
-    panel.add(field, MigConstraints.growX());
   }
 
   private void refreshAvailability() {
@@ -519,7 +360,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
       status.setText(
           message("logViewer.status.enableLogging", ConfigPropertyKeys.LOGGING_ENABLED_TRUE));
       setControlsEnabled(false);
-      model.setRows(List.of());
+      results.setRows(List.of());
       return;
     }
     setControlsEnabled(true);
@@ -662,8 +503,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
       long req, ChatLogViewerQuery query, ChatLogViewerResult result, long elapsedMs) {
     if (req != requestSeq.get()) return;
 
-    model.setRows(result.rows());
-    sorter.sort();
+    results.setRows(result.rows());
     updateButtons(false);
 
     int shown = result.rows().size();
@@ -695,11 +535,11 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
   private void setBusy(boolean busy, String statusText) {
     Cursor c = busy ? Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR) : Cursor.getDefaultCursor();
     setCursor(c);
-    table.setCursor(c);
+    results.component().setCursor(c);
     searchButton.setEnabled(!busy && service.enabled() && !serverId.isEmpty());
     resetButton.setEnabled(!busy && service.enabled());
     columnsButton.setEnabled(!busy && service.enabled());
-    exportButton.setEnabled(!busy && service.enabled() && model.getRowCount() > 0);
+    exportButton.setEnabled(!busy && service.enabled() && !results.isEmpty());
     if (statusText != null && !statusText.isBlank()) {
       status.setText(statusText);
     }
@@ -709,7 +549,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     searchButton.setEnabled(!busy && service.enabled() && !serverId.isEmpty());
     resetButton.setEnabled(!busy && service.enabled());
     columnsButton.setEnabled(!busy && service.enabled());
-    exportButton.setEnabled(!busy && service.enabled() && model.getRowCount() > 0);
+    exportButton.setEnabled(!busy && service.enabled() && !results.isEmpty());
   }
 
   private void configureTopActionButtons() {
@@ -741,7 +581,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
   }
 
   private void exportVisibleRows() {
-    if (model.getRowCount() <= 0) {
+    if (results.isEmpty()) {
       status.setText(message("logViewer.export.noRows"));
       return;
     }
@@ -753,6 +593,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     if (result != JFileChooser.APPROVE_OPTION) return;
 
     Path path = CsvFile.withExtension(chooser.getSelectedFile().toPath());
+    JTable table = results.component();
     int rowCount = table.getRowCount();
     if (rowCount == 0) {
       status.setText(message("logViewer.export.noVisibleRows"));
@@ -792,107 +633,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     String sid = serverId.isBlank() ? "server" : serverId.replaceAll("[^A-Za-z0-9._-]+", "_");
     String ts = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new Date());
     return "ircafe-logs-" + sid + "-" + ts + ".csv";
-  }
-
-  private void showColumnsMenu(Component invoker) {
-    JPopupMenu menu = new JPopupMenu();
-    for (int modelIndex : OPTIONAL_COLUMNS) {
-      String name = model.getColumnName(modelIndex);
-      JCheckBoxMenuItem item = new JCheckBoxMenuItem(name, isColumnVisible(modelIndex));
-      item.addActionListener(
-          e -> {
-            if (item.isSelected()) {
-              showColumn(modelIndex);
-            } else {
-              hideColumn(modelIndex);
-            }
-          });
-      menu.add(item);
-    }
-    PopupMenuThemeSupport.prepareForDisplay(menu);
-    menu.show(invoker, 0, invoker.getHeight());
-  }
-
-  private void captureColumns() {
-    TableColumnModel cm = table.getColumnModel();
-    allColumnByModelIndex.clear();
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      TableColumn tc = cm.getColumn(i);
-      allColumnByModelIndex.put(tc.getModelIndex(), tc);
-    }
-  }
-
-  private boolean isColumnVisible(int modelIndex) {
-    TableColumnModel cm = table.getColumnModel();
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      if (cm.getColumn(i).getModelIndex() == modelIndex) return true;
-    }
-    return false;
-  }
-
-  private void hideColumn(int modelIndex) {
-    TableColumnModel cm = table.getColumnModel();
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      TableColumn tc = cm.getColumn(i);
-      if (tc.getModelIndex() != modelIndex) continue;
-      cm.removeColumn(tc);
-      return;
-    }
-  }
-
-  private void showColumn(int modelIndex) {
-    if (isColumnVisible(modelIndex)) return;
-    TableColumn tc = allColumnByModelIndex.get(modelIndex);
-    if (tc == null) return;
-    TableColumnModel cm = table.getColumnModel();
-    cm.addColumn(tc);
-    reorderVisibleColumns();
-    applyPreferredWidth(tc.getModelIndex(), tc);
-  }
-
-  private void reorderVisibleColumns() {
-    TableColumnModel cm = table.getColumnModel();
-    int desiredView = 0;
-    for (int modelIndex = 0; modelIndex < model.getColumnCount(); modelIndex++) {
-      int current = viewIndexForModel(modelIndex, cm);
-      if (current < 0) continue;
-      if (current != desiredView) {
-        cm.moveColumn(current, desiredView);
-      }
-      desiredView++;
-    }
-  }
-
-  private static int viewIndexForModel(int modelIndex, TableColumnModel cm) {
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      if (cm.getColumn(i).getModelIndex() == modelIndex) return i;
-    }
-    return -1;
-  }
-
-  private void applyPreferredWidths() {
-    TableColumnModel cm = table.getColumnModel();
-    for (int i = 0; i < cm.getColumnCount(); i++) {
-      TableColumn tc = cm.getColumn(i);
-      applyPreferredWidth(tc.getModelIndex(), tc);
-    }
-  }
-
-  private static void applyPreferredWidth(int modelIndex, TableColumn tc) {
-    if (tc == null) return;
-    switch (modelIndex) {
-      case COL_TIME -> tc.setPreferredWidth(165);
-      case COL_NICK -> tc.setPreferredWidth(120);
-      case COL_MESSAGE -> tc.setPreferredWidth(640);
-      case COL_CHANNEL -> tc.setPreferredWidth(160);
-      case COL_HOSTMASK -> tc.setPreferredWidth(250);
-      case COL_KIND -> tc.setPreferredWidth(90);
-      case COL_DIRECTION -> tc.setPreferredWidth(95);
-      case COL_MESSAGE_ID -> tc.setPreferredWidth(230);
-      case COL_TAGS -> tc.setPreferredWidth(320);
-      case COL_META -> tc.setPreferredWidth(420);
-      default -> {}
-    }
   }
 
   private void updateChannelFilterUi() {
@@ -1061,30 +801,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     repaint();
   }
 
-  private static String formatEpochMs(long epochMs) {
-    if (epochMs <= 0L) return "";
-    try {
-      return TS_FMT.format(java.time.Instant.ofEpochMilli(epochMs));
-    } catch (Exception e) {
-      return String.valueOf(epochMs);
-    }
-  }
-
-  private static String formatTags(Map<String, String> tags) {
-    if (tags == null || tags.isEmpty()) return "";
-    StringBuilder sb = new StringBuilder(tags.size() * 16);
-    boolean first = true;
-    for (Map.Entry<String, String> e : tags.entrySet()) {
-      if (!first) sb.append("; ");
-      String key = Objects.toString(e.getKey(), "").trim();
-      String val = Objects.toString(e.getValue(), "").trim();
-      if (val.isEmpty()) sb.append(key);
-      else sb.append(key).append('=').append(val);
-      first = false;
-    }
-    return sb.toString();
-  }
-
   private enum DateRangePreset {
     ALL_TIME("logViewer.datePreset.allTime"),
     LAST_1_HOUR("logViewer.datePreset.last1h"),
@@ -1100,69 +816,6 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
 
     private String label() {
       return message(code);
-    }
-  }
-
-  private static final class LogViewerTableModel extends AbstractTableModel {
-    private static final String[] COL_CODES = {
-      "logViewer.column.time",
-      "logViewer.column.nick",
-      "logViewer.column.message",
-      "logViewer.column.channel",
-      "logViewer.column.hostmask",
-      "logViewer.column.kind",
-      "logViewer.column.direction",
-      "logViewer.column.messageId",
-      "logViewer.column.messageTags",
-      "logViewer.column.meta"
-    };
-
-    private List<ChatLogViewerRow> rows = List.of();
-
-    void setRows(List<ChatLogViewerRow> rows) {
-      this.rows = (rows == null) ? List.of() : List.copyOf(rows);
-      fireTableDataChanged();
-    }
-
-    ChatLogViewerRow rowAt(int rowIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return null;
-      return rows.get(rowIndex);
-    }
-
-    @Override
-    public int getRowCount() {
-      return rows.size();
-    }
-
-    @Override
-    public int getColumnCount() {
-      return COL_CODES.length;
-    }
-
-    @Override
-    public String getColumnName(int column) {
-      return (column >= 0 && column < COL_CODES.length) ? message(COL_CODES[column]) : "";
-    }
-
-    @Override
-    public Object getValueAt(int rowIndex, int columnIndex) {
-      if (rowIndex < 0 || rowIndex >= rows.size()) return "";
-      ChatLogViewerRow row = rows.get(rowIndex);
-      if (row == null) return "";
-
-      return switch (columnIndex) {
-        case COL_TIME -> formatEpochMs(row.tsEpochMs());
-        case COL_NICK -> row.fromNick();
-        case COL_MESSAGE -> row.text();
-        case COL_CHANNEL -> row.target();
-        case COL_HOSTMASK -> row.hostmask();
-        case COL_KIND -> row.kind().name();
-        case COL_DIRECTION -> row.direction().name();
-        case COL_MESSAGE_ID -> row.messageId();
-        case COL_TAGS -> formatTags(row.ircv3Tags());
-        case COL_META -> row.metaJson();
-        default -> "";
-      };
     }
   }
 }

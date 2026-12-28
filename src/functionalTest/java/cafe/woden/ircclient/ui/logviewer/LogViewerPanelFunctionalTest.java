@@ -20,7 +20,6 @@ import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
 import cafe.woden.ircclient.ui.util.CsvFile;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -53,7 +52,7 @@ class LogViewerPanelFunctionalTest {
                 List.of(row(1L, "#ircafe", "alice", "initial")), 1, false, false));
 
     LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of("#open")));
-    JTable table = readField(panel, "table", JTable.class);
+    JTable table = readField(panel, "results", LogTable.class).component();
     JTextField nickField = readField(panel, "nickField", JTextField.class);
     JTextField messageField = readField(panel, "messageField", JTextField.class);
     JButton searchButton = readField(panel, "searchButton", JButton.class);
@@ -128,19 +127,20 @@ class LogViewerPanelFunctionalTest {
                 List.of(row(42L, "#ircafe", "alice", "hello from logs")), 1, false, false));
 
     LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of()));
-    JTable table = readField(panel, "table", JTable.class);
+    JTable table = readField(panel, "results", LogTable.class).component();
 
     try {
       onEdt(() -> panel.setServerId("libera"));
       waitFor(() -> onEdtBoolean(() -> table.getRowCount() == 1), Duration.ofSeconds(3));
 
-      int hostmaskColumn = readStaticInt(LogViewerPanel.class, "COL_HOSTMASK");
+      LogTable results = readField(panel, "results", LogTable.class);
+      int hostmaskColumn = LogColumn.HOSTMASK.ordinal();
       assertFalse(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      onEdt(() -> showColumn(panel, hostmaskColumn));
+      onEdt(() -> results.setVisible(LogColumn.HOSTMASK, true));
       assertTrue(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      onEdt(() -> hideColumn(panel, hostmaskColumn));
+      onEdt(() -> results.setVisible(LogColumn.HOSTMASK, false));
       assertFalse(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
       Path out = tempDir.resolve("log-viewer.csv");
@@ -172,38 +172,12 @@ class LogViewerPanelFunctionalTest {
         "{}");
   }
 
-  private static void hideColumn(LogViewerPanel panel, int modelIndex) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("hideColumn", int.class);
-      m.setAccessible(true);
-      m.invoke(panel, modelIndex);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void showColumn(LogViewerPanel panel, int modelIndex) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("showColumn", int.class);
-      m.setAccessible(true);
-      m.invoke(panel, modelIndex);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
   private static boolean hasModelColumn(JTable table, int modelIndex) {
     TableColumnModel columnModel = table.getColumnModel();
     for (int i = 0; i < columnModel.getColumnCount(); i++) {
       if (columnModel.getColumn(i).getModelIndex() == modelIndex) return true;
     }
     return false;
-  }
-
-  private static int readStaticInt(Class<?> type, String fieldName) throws Exception {
-    Field field = type.getDeclaredField(fieldName);
-    field.setAccessible(true);
-    return field.getInt(null);
   }
 
   private static <T> T readField(Object target, String fieldName, Class<T> type) throws Exception {
