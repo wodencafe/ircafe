@@ -159,13 +159,12 @@ public final class ServerTreeQuasselNetworkNodeMenuBuilder {
       remove.setIcon(SvgIcons.action("close", 16));
       remove.setDisabledIcon(SvgIcons.actionDisabled("close", 16));
       remove.setEnabled(networkTokenKnown);
-      remove.addActionListener(
-          ev -> {
-            if (!context.confirmRemoveQuasselNetwork(serverId, networkToken, label)) {
-              return;
-            }
-            context.removeQuasselNetwork(serverId, networkToken);
-          });
+      remove.addActionListener(ev -> {
+        if (!context.confirmRemoveQuasselNetwork(serverId, networkToken, label)) {
+          return;
+        }
+        context.removeQuasselNetwork(serverId, networkToken);
+      });
       menu.add(remove);
       menu.addSeparator();
     } else {
@@ -182,13 +181,12 @@ public final class ServerTreeQuasselNetworkNodeMenuBuilder {
         new JMenuItem(MESSAGES.text("serverTree.quasselNetworkMenu.manageNetworks"));
     manageNetworks.setIcon(SvgIcons.action("edit", 16));
     manageNetworks.setDisabledIcon(SvgIcons.actionDisabled("edit", 16));
-    manageNetworks.addActionListener(
-        ev -> {
-          log.info(
-              "server-tree menu: Manage Quassel Networks clicked for serverId={} from network-node",
-              serverId);
-          context.openQuasselNetworkManager(serverId);
-        });
+    manageNetworks.addActionListener(ev -> {
+      log.info(
+          "server-tree menu: Manage Quassel Networks clicked for serverId={} from network-node",
+          serverId);
+      context.openQuasselNetworkManager(serverId);
+    });
     menu.add(manageNetworks);
 
     if (context.isQuasselSetupPending(serverId)) {

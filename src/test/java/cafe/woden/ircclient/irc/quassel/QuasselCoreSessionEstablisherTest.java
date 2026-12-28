@@ -79,33 +79,29 @@ class QuasselCoreSessionEstablisherTest {
   @BeforeEach
   void configureStages() throws Exception {
     when(lifecycle.abortEstablishmentIfRequested(session, null))
-        .thenAnswer(
-            invocation -> {
-              trace.add("guard-before");
-              return false;
-            });
+        .thenAnswer(invocation -> {
+          trace.add("guard-before");
+          return false;
+        });
     when(connector.connect(server))
-        .thenAnswer(
-            invocation -> {
-              assertNull(session.socketRef.get());
-              assertEquals(QuasselSessionPhase.TRANSPORT_CONNECTING, session.phase.get());
-              trace.add("connect");
-              return socket;
-            });
+        .thenAnswer(invocation -> {
+          assertNull(session.socketRef.get());
+          assertEquals(QuasselSessionPhase.TRANSPORT_CONNECTING, session.phase.get());
+          trace.add("connect");
+          return socket;
+        });
     when(lifecycle.abortEstablishmentIfRequested(session, socket))
-        .thenAnswer(
-            invocation -> {
-              trace.add("guard-after");
-              return false;
-            });
+        .thenAnswer(invocation -> {
+          trace.add("guard-after");
+          return false;
+        });
     when(handshakes.negotiateDatastream(socket))
-        .thenAnswer(
-            invocation -> {
-              assertNull(session.socketRef.get());
-              assertEquals(QuasselSessionPhase.TRANSPORT_CONNECTING, session.phase.get());
-              trace.add("probe");
-              return probe;
-            });
+        .thenAnswer(invocation -> {
+          assertNull(session.socketRef.get());
+          assertEquals(QuasselSessionPhase.TRANSPORT_CONNECTING, session.phase.get());
+          trace.add("probe");
+          return probe;
+        });
     doAnswer(
             invocation -> {
               assertSame(socket, session.socketRef.get());
@@ -126,14 +122,13 @@ class QuasselCoreSessionEstablisherTest {
         .when(events)
         .emitConnectionPhase(session, "protocol-negotiated", PROBE_SOURCE);
     when(authentication.authenticate(socket, server))
-        .thenAnswer(
-            invocation -> {
-              assertSame(socket, session.socketRef.get());
-              assertSame(probe, session.probeSelection.get());
-              assertEquals(QuasselSessionPhase.AUTHENTICATING, session.phase.get());
-              trace.add("authenticate");
-              return auth;
-            });
+        .thenAnswer(invocation -> {
+          assertSame(socket, session.socketRef.get());
+          assertSame(probe, session.probeSelection.get());
+          assertEquals(QuasselSessionPhase.AUTHENTICATING, session.phase.get());
+          trace.add("authenticate");
+          return auth;
+        });
     doAnswer(
             invocation -> {
               assertEquals(QuasselSessionPhase.AUTHENTICATING, session.phase.get());

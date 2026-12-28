@@ -95,46 +95,40 @@ public final class NotificationsPanelSupport {
                 notifications.model::setRule,
                 refreshRuleButtons);
 
-    add.addActionListener(
-        e ->
-            NotificationRuleTableSupport.addRow(
-                notifications.table,
-                () ->
-                    notificationRuleEditor.prompt(
-                        MESSAGES.text("preferences.notifications.rules.dialog.addTitle"), null),
-                notifications.model::addRule,
-                refreshRuleButtons));
+    add.addActionListener(e ->
+        NotificationRuleTableSupport.addRow(
+            notifications.table,
+            () ->
+                notificationRuleEditor.prompt(
+                    MESSAGES.text("preferences.notifications.rules.dialog.addTitle"), null),
+            notifications.model::addRule,
+            refreshRuleButtons));
 
     edit.addActionListener(e -> openEditRuleDialog.run());
 
-    duplicate.addActionListener(
-        e ->
-            NotificationRuleTableSupport.duplicateSelectedRow(
-                notifications.table, notifications.model::duplicateRow, refreshRuleButtons));
+    duplicate.addActionListener(e ->
+        NotificationRuleTableSupport.duplicateSelectedRow(
+            notifications.table, notifications.model::duplicateRow, refreshRuleButtons));
 
-    remove.addActionListener(
-        e ->
-            NotificationRuleTableSupport.removeSelectedRow(
-                notifications.table,
-                row ->
-                    NotificationRulesTableModel.effectiveRuleLabel(notifications.model.ruleAt(row)),
-                label ->
-                    PreferencesUiSupport.confirmOkCancel(
-                        owner,
-                        MESSAGES.text("preferences.notifications.rules.remove.confirm", label),
-                        MESSAGES.text("preferences.notifications.rules.remove.title")),
-                notifications.model::removeRow,
-                refreshRuleButtons));
+    remove.addActionListener(e ->
+        NotificationRuleTableSupport.removeSelectedRow(
+            notifications.table,
+            row -> NotificationRulesTableModel.effectiveRuleLabel(notifications.model.ruleAt(row)),
+            label ->
+                PreferencesUiSupport.confirmOkCancel(
+                    owner,
+                    MESSAGES.text("preferences.notifications.rules.remove.confirm", label),
+                    MESSAGES.text("preferences.notifications.rules.remove.title")),
+            notifications.model::removeRow,
+            refreshRuleButtons));
 
-    up.addActionListener(
-        e ->
-            NotificationRuleTableSupport.moveSelectedRow(
-                notifications.table, -1, notifications.model::moveRow, refreshRuleButtons));
+    up.addActionListener(e ->
+        NotificationRuleTableSupport.moveSelectedRow(
+            notifications.table, -1, notifications.model::moveRow, refreshRuleButtons));
 
-    down.addActionListener(
-        e ->
-            NotificationRuleTableSupport.moveSelectedRow(
-                notifications.table, 1, notifications.model::moveRow, refreshRuleButtons));
+    down.addActionListener(e ->
+        NotificationRuleTableSupport.moveSelectedRow(
+            notifications.table, 1, notifications.model::moveRow, refreshRuleButtons));
 
     SettingsTableSupport.refreshOnSelectionChange(notifications.table, refreshRuleButtons);
     SettingsTableSupport.editOnDoubleClick(notifications.table, openEditRuleDialog);
@@ -166,19 +160,17 @@ public final class NotificationsPanelSupport {
     JPanel testButtons =
         PreferencesUiSupport.actionButtonRow(runTest, clearTest, notifications.testStatus);
 
-    runTest.addActionListener(
-        e -> {
-          SettingsTableSupport.stopEditing(notifications.table);
-          validationRefresher.refresh(notifications);
-          notifications.testRunner.runTest(notifications);
-        });
+    runTest.addActionListener(e -> {
+      SettingsTableSupport.stopEditing(notifications.table);
+      validationRefresher.refresh(notifications);
+      notifications.testRunner.runTest(notifications);
+    });
 
-    clearTest.addActionListener(
-        e -> {
-          notifications.testInput.setText("");
-          notifications.testOutput.setText("");
-          notifications.testStatus.setText(" ");
-        });
+    clearTest.addActionListener(e -> {
+      notifications.testInput.setText("");
+      notifications.testOutput.setText("");
+      notifications.testStatus.setText(" ");
+    });
 
     JPanel rulesTab = new JPanel(MigLayouts.singleColumnFill(0, MigLayouts.rows(2, 8)));
     rulesTab.setOpaque(false);

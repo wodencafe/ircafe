@@ -22,13 +22,12 @@ class LibreTranslateMessageTranslationBackendWiringTest {
 
   @Test
   void wiresLibreTranslateBackendAsTranslationProvider() {
-    runner.run(
-        context -> {
-          assertThat(context).hasSingleBean(LibreTranslateMessageTranslationBackend.class);
-          assertThat(context).hasSingleBean(MessageTranslationBackendProvider.class);
-          assertThat(context.getBean(MessageTranslationBackendProvider.class).backendId())
-              .isEqualTo(LibreTranslateMessageTranslationBackend.BACKEND_ID);
-        });
+    runner.run(context -> {
+      assertThat(context).hasSingleBean(LibreTranslateMessageTranslationBackend.class);
+      assertThat(context).hasSingleBean(MessageTranslationBackendProvider.class);
+      assertThat(context.getBean(MessageTranslationBackendProvider.class).backendId())
+          .isEqualTo(LibreTranslateMessageTranslationBackend.BACKEND_ID);
+    });
   }
 
   @Configuration(proxyBeanMethods = false)

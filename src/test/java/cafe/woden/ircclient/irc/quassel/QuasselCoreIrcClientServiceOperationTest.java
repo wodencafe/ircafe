@@ -35,10 +35,9 @@ class QuasselCoreIrcClientServiceOperationTest {
     request
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "server id is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "server id is blank".equals(error.getMessage()));
     verifyNoInteractions(catalog, connector, probe, auth, codec);
   }
 
@@ -51,13 +50,12 @@ class QuasselCoreIrcClientServiceOperationTest {
     request
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof BackendNotAvailableException unavailable
-                    && "quassel-core".equals(unavailable.backendId())
-                    && "core".equals(unavailable.serverId())
-                    && operation.description.equals(unavailable.operation())
-                    && "offline".equals(unavailable.detail()));
+        .assertError(error ->
+            error instanceof BackendNotAvailableException unavailable
+                && "quassel-core".equals(unavailable.backendId())
+                && "core".equals(unavailable.serverId())
+                && operation.description.equals(unavailable.operation())
+                && "offline".equals(unavailable.detail()));
     verifyNoInteractions(catalog, connector, probe, auth, codec);
   }
 
@@ -65,19 +63,17 @@ class QuasselCoreIrcClientServiceOperationTest {
   @ValueSource(strings = {"planned", "raw"})
   void invalidInputStillTakesPrecedenceOverAnUnavailableSession(String kind) {
     Completable request =
-        assertDoesNotThrow(
-            () ->
-                "planned".equals(kind)
-                    ? service.sendToChannel("core", "", "hello")
-                    : service.sendRaw("core", "PRIVMSG #room :hello\r\nQUIT"));
+        assertDoesNotThrow(() ->
+            "planned".equals(kind)
+                ? service.sendToChannel("core", "", "hello")
+                : service.sendRaw("core", "PRIVMSG #room :hello\r\nQUIT"));
     request
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && ("planned".equals(kind) ? "channel is blank" : "raw line contains CR/LF")
-                        .equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && ("planned".equals(kind) ? "channel is blank" : "raw line contains CR/LF")
+                    .equals(error.getMessage()));
     verifyNoInteractions(catalog, connector, probe, auth, codec);
   }
 

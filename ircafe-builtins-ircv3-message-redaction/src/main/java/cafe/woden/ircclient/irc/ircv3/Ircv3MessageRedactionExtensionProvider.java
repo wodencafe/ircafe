@@ -95,11 +95,10 @@ public final class Ircv3MessageRedactionExtensionProvider
       return List.of();
     }
     return Ircv3MessageRedactionTagSignal.fromTags(request.tags())
-        .map(
-            signal ->
-                List.of(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.MESSAGE_REDACTION, signal.messageId())))
+        .map(signal ->
+            List.of(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.MESSAGE_REDACTION, signal.messageId())))
         .orElseGet(List::of);
   }
 
@@ -115,11 +114,10 @@ public final class Ircv3MessageRedactionExtensionProvider
       return List.of();
     }
     return Ircv3MessageRedactionCommandSignal.parse(request.command(), request.parameters())
-        .map(
-            signal ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.MessageRedactionObserved(
-                        signal.target(), signal.messageId())))
+        .map(signal ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.MessageRedactionObserved(
+                    signal.target(), signal.messageId())))
         .orElseGet(List::of);
   }
 

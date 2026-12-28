@@ -55,10 +55,9 @@ class QuasselCoreHistoryRequestTest {
       request(service, mode, "", "", "msgid=20")
           .test()
           .awaitDone(5, TimeUnit.SECONDS)
-          .assertError(
-              error ->
-                  error instanceof IllegalArgumentException
-                      && "target is blank".equals(error.getMessage()));
+          .assertError(error ->
+              error instanceof IllegalArgumentException
+                  && "target is blank".equals(error.getMessage()));
     } finally {
       service.shutdownNow();
     }
@@ -72,11 +71,10 @@ class QuasselCoreHistoryRequestTest {
       request(service, mode, " quassel ", "#room", "msgid=opaque")
           .test()
           .awaitDone(5, TimeUnit.SECONDS)
-          .assertError(
-              error ->
-                  error instanceof BackendNotAvailableException
-                      && error.getMessage().contains("quassel")
-                      && error.getMessage().contains("Quassel Core backend is not connected"));
+          .assertError(error ->
+              error instanceof BackendNotAvailableException
+                  && error.getMessage().contains("quassel")
+                  && error.getMessage().contains("Quassel Core backend is not connected"));
     } finally {
       service.shutdownNow();
     }

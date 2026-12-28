@@ -118,12 +118,11 @@ class MatrixHistoryRequestCoordinatorTest {
             eq(ROOM),
             eq(CENTER.toEpochMilli()),
             anyInt()))
-        .thenAnswer(
-            ignored -> {
-              assertNotSame(caller, Thread.currentThread());
-              assertTrue(batches.isEmpty());
-              return entries;
-            });
+        .thenAnswer(ignored -> {
+          assertNotSame(caller, Thread.currentThread());
+          assertTrue(batches.isEmpty());
+          return entries;
+        });
     Completable request = requests.requestBefore(" matrix ", " #room ", CENTER, limit);
     verifyNoInteractions(catalog, targets, cursors);
     request.blockingAwait();
@@ -202,19 +201,15 @@ class MatrixHistoryRequestCoordinatorTest {
     requests
         .requestBefore(SID, TARGET, "*", 3)
         .test()
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && error.getMessage().equals("selector must be msgid=... or timestamp=..."));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && error.getMessage().equals("selector must be msgid=... or timestamp=..."));
     requests
         .requestLatest(SID, TARGET, "unsupported=value", 3)
         .test()
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && error
-                        .getMessage()
-                        .equals("selector must be *, msgid=..., or timestamp=..."));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && error.getMessage().equals("selector must be *, msgid=..., or timestamp=..."));
     verifyNoInteractions(catalog, targets, cursors);
   }
 
@@ -318,12 +313,11 @@ class MatrixHistoryRequestCoordinatorTest {
     requests
         .requestBetween(SID, TARGET, " ", "*", 3)
         .test()
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && error
-                        .getMessage()
-                        .equals("CHATHISTORY BETWEEN requires <start-selector> <end-selector>"));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && error
+                    .getMessage()
+                    .equals("CHATHISTORY BETWEEN requires <start-selector> <end-selector>"));
     verifyNoInteractions(catalog, targets, cursors);
   }
 

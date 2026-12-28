@@ -138,13 +138,12 @@ class QuasselCoreReadinessCoordinatorTest {
   void cancellationFailureIsIgnoredAndTaskIsDetachedBeforePublication() {
     var calls = new AtomicInteger();
     readiness.fallbackTask.set(
-        Disposable.fromRunnable(
-            () -> {
-              assertNull(readiness.fallbackTask.get());
-              assertTrue(events.isEmpty());
-              calls.incrementAndGet();
-              throw new IllegalStateException("cancel failed");
-            }));
+        Disposable.fromRunnable(() -> {
+          assertNull(readiness.fallbackTask.get());
+          assertTrue(events.isEmpty());
+          calls.incrementAndGet();
+          throw new IllegalStateException("cancel failed");
+        }));
     readiness.observeSync();
     readiness.emitIfReady();
     readiness.cancelFallback();
@@ -200,19 +199,17 @@ class QuasselCoreReadinessCoordinatorTest {
     var start = new CountDownLatch(1);
     try (var workers = Executors.newFixedThreadPool(2)) {
       var first =
-          workers.submit(
-              () -> {
-                start.await();
-                readiness.emitIfReady();
-                return null;
-              });
+          workers.submit(() -> {
+            start.await();
+            readiness.emitIfReady();
+            return null;
+          });
       var second =
-          workers.submit(
-              () -> {
-                start.await();
-                readiness.emitIfReady();
-                return null;
-              });
+          workers.submit(() -> {
+            start.await();
+            readiness.emitIfReady();
+            return null;
+          });
       start.countDown();
       first.get(2, TimeUnit.SECONDS);
       second.get(2, TimeUnit.SECONDS);
@@ -455,11 +452,10 @@ class QuasselCoreReadinessCoordinatorTest {
           @Override
           public Disposable scheduleDirect(Runnable runnable, long delay, TimeUnit unit) {
             owner.get().close();
-            return Disposable.fromRunnable(
-                () -> {
-                  cancellations.incrementAndGet();
-                  throw new IllegalStateException("late disposal failed");
-                });
+            return Disposable.fromRunnable(() -> {
+              cancellations.incrementAndGet();
+              throw new IllegalStateException("late disposal failed");
+            });
           }
         };
     var coordinator =

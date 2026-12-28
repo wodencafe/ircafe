@@ -44,18 +44,16 @@ public final class ChatInterceptorCoordinator {
   public void bind(CompositeDisposable disposables) {
     Objects.requireNonNull(disposables, "disposables");
 
-    interceptorPanel.setOnSelectTarget(
-        ref -> {
-          if (ref == null) return;
-          targetSelectionHandler.accept(ref);
-        });
-    interceptorPanel.setOnJumpToMessage(
-        (ref, messageId) -> {
-          if (ref == null) return;
-          String msgId = Objects.toString(messageId, "").trim();
-          if (msgId.isEmpty()) return;
-          hitMessageNavigator.accept(ref, msgId);
-        });
+    interceptorPanel.setOnSelectTarget(ref -> {
+      if (ref == null) return;
+      targetSelectionHandler.accept(ref);
+    });
+    interceptorPanel.setOnJumpToMessage((ref, messageId) -> {
+      if (ref == null) return;
+      String msgId = Objects.toString(messageId, "").trim();
+      if (msgId.isEmpty()) return;
+      hitMessageNavigator.accept(ref, msgId);
+    });
     interceptorPanel.setOnLocalDefinitionNameChanged(dockTitleRefresher);
 
     disposables.add(
@@ -73,14 +71,13 @@ public final class ChatInterceptorCoordinator {
                   if (!Objects.equals(activeTarget.interceptorId(), change.interceptorId())) return;
                   if (interceptorPanel.consumeLocalDefinitionStoreChangeRefreshSkip()) return;
 
-                  SwingUtilities.invokeLater(
-                      () -> {
-                        dockTitleRefresher.run();
-                        interceptorPanel.setInterceptorTarget(
-                            activeTarget.serverId(),
-                            activeTarget.networkQualifierToken(),
-                            activeTarget.interceptorId());
-                      });
+                  SwingUtilities.invokeLater(() -> {
+                    dockTitleRefresher.run();
+                    interceptorPanel.setInterceptorTarget(
+                        activeTarget.serverId(),
+                        activeTarget.networkQualifierToken(),
+                        activeTarget.interceptorId());
+                  });
                 },
                 err -> {
                   // Keep chat UI usable even if interceptor updates fail.

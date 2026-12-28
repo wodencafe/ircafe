@@ -51,24 +51,24 @@ class MatrixOutboundUploadMsgTypeProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.outbound;
+    package example.outbound;
 
-        import cafe.woden.ircclient.app.outbound.upload.spi.MatrixOutboundUploadMsgTypeProvider;
-        import java.util.Map;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.outbound.upload.spi.MatrixOutboundUploadMsgTypeProvider;
+    import java.util.Map;
+    import java.util.Set;
 
-        public final class ExampleMatrixOutboundUploadMsgTypes
-            implements MatrixOutboundUploadMsgTypeProvider {
-          @Override
-          public Set<String> uploadMsgTypes() {
-            return Set.of("m.voice");
-          }
+    public final class ExampleMatrixOutboundUploadMsgTypes
+        implements MatrixOutboundUploadMsgTypeProvider {
+      @Override
+      public Set<String> uploadMsgTypes() {
+        return Set.of("m.voice");
+      }
 
-          @Override
-          public Map<String, String> uploadMsgTypeAliases() {
-            return Map.of("sticker", "m.sticker");
-          }
-        }
-        """;
+      @Override
+      public Map<String, String> uploadMsgTypeAliases() {
+        return Map.of("sticker", "m.sticker");
+      }
+    }
+    """;
   }
 }

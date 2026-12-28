@@ -59,13 +59,12 @@ public class LabeledResponseRoutingState implements LabeledResponseRoutingPort {
   @Override
   public List<TimedOutLabeledRequest> collectTimedOut(Duration timeout, int maxCount) {
     return requests.collectTimedOut(timeout, maxCount).stream()
-        .map(
-            request ->
-                new TimedOutLabeledRequest(
-                    request.serverId(),
-                    request.label(),
-                    toRoutingRequest(request.request()),
-                    request.timedOutAt()))
+        .map(request ->
+            new TimedOutLabeledRequest(
+                request.serverId(),
+                request.label(),
+                toRoutingRequest(request.request()),
+                request.timedOutAt()))
         .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
   }
 

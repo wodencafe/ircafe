@@ -69,20 +69,19 @@ final class EmbedHostLayoutUtil {
     JTextPane pane = (JTextPane) SwingUtilities.getAncestorOfClass(JTextPane.class, embed);
     if (pane == null) return;
 
-    SwingUtilities.invokeLater(
-        () -> {
-          try {
-            if (pane.getUI() instanceof BasicTextUI btui) {
-              View root = btui.getRootView(pane);
-              if (root != null) {
-                root.preferenceChanged(null, true, true);
-              }
-            }
-          } catch (Exception ignored) {
-            // best-effort
+    SwingUtilities.invokeLater(() -> {
+      try {
+        if (pane.getUI() instanceof BasicTextUI btui) {
+          View root = btui.getRootView(pane);
+          if (root != null) {
+            root.preferenceChanged(null, true, true);
           }
-          pane.revalidate();
-          pane.repaint();
-        });
+        }
+      } catch (Exception ignored) {
+        // best-effort
+      }
+      pane.revalidate();
+      pane.repaint();
+    });
   }
 }

@@ -87,10 +87,9 @@ class QuasselCoreLagProbeCoordinatorTest {
     request
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "server id is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "server id is blank".equals(error.getMessage()));
     assertTrue(requests.isEmpty());
     assertTrue(writes.isEmpty());
     verifyNoInteractions(codec);
@@ -103,13 +102,12 @@ class QuasselCoreLagProbeCoordinatorTest {
         .request(" core ")
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof BackendNotAvailableException unavailable
-                    && "quassel-core".equals(unavailable.backendId())
-                    && "core".equals(unavailable.serverId())
-                    && "request lag probe".equals(unavailable.operation())
-                    && "offline".equals(unavailable.detail()));
+        .assertError(error ->
+            error instanceof BackendNotAvailableException unavailable
+                && "quassel-core".equals(unavailable.backendId())
+                && "core".equals(unavailable.serverId())
+                && "request lag probe".equals(unavailable.operation())
+                && "offline".equals(unavailable.detail()));
     assertTrue(writes.isEmpty());
     verifyNoInteractions(codec);
   }
@@ -122,10 +120,9 @@ class QuasselCoreLagProbeCoordinatorTest {
         .request("core")
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalStateException
-                    && "Quassel socket is closed".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalStateException
+                && "Quassel socket is closed".equals(error.getMessage()));
     assertTrue(writes.isEmpty());
     verifyNoInteractions(codec);
     original.lag.observeReply(List.of(pending));
@@ -169,10 +166,9 @@ class QuasselCoreLagProbeCoordinatorTest {
   @Test
   void senderFailureBeforeEncodingPropagatesWithoutWriting() {
     var error = new IllegalStateException("sender failed before codec");
-    beforeWrite.set(
-        () -> {
-          throw error;
-        });
+    beforeWrite.set(() -> {
+      throw error;
+    });
     coordinator.request("core").test().awaitDone(5, TimeUnit.SECONDS).assertError(error);
     assertEquals(OptionalLong.empty(), coordinator.lastMeasuredLagMs("core"));
     assertTrue(writes.isEmpty());

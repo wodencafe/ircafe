@@ -33,12 +33,11 @@ final class PreferencesDialogWindowSupport {
           public void windowClosed(java.awt.event.WindowEvent event) {
             if (!rollbackOnClose.get()) return;
             if (!rollbackScheduled.compareAndSet(false, true)) return;
-            SwingUtilities.invokeLater(
-                () -> {
-                  if (rollbackOnClose.get()) {
-                    request.appearancePreview().restoreCommittedAppearance();
-                  }
-                });
+            SwingUtilities.invokeLater(() -> {
+              if (rollbackOnClose.get()) {
+                request.appearancePreview().restoreCommittedAppearance();
+              }
+            });
           }
         });
 
@@ -46,29 +45,26 @@ final class PreferencesDialogWindowSupport {
     if (request.closeables() != null) {
       request.closeables().forEach(scope::add);
     }
-    scope.addCleanup(
-        () -> {
-          if (request.dialogClosed() != null) {
-            request.dialogClosed().accept(dialog);
-          }
-        });
+    scope.addCleanup(() -> {
+      if (request.dialogClosed() != null) {
+        request.dialogClosed().accept(dialog);
+      }
+    });
 
     PreferencesDialogActionButtonsSupport.Buttons buttons = request.buttons();
     buttons.apply().addActionListener(e -> request.doApply().run());
     buttons
         .ok()
-        .addActionListener(
-            e -> {
-              request.doApply().run();
-              rollbackOnClose.set(false);
-              dialog.dispose();
-            });
+        .addActionListener(e -> {
+          request.doApply().run();
+          rollbackOnClose.set(false);
+          dialog.dispose();
+        });
     buttons
         .cancel()
-        .addActionListener(
-            e -> {
-              dialog.dispose();
-            });
+        .addActionListener(e -> {
+          dialog.dispose();
+        });
 
     JTabbedPane tabs = buildTabs(request.tabs());
     dialog.setLayout(new BorderLayout());

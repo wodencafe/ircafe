@@ -14,51 +14,48 @@ class MessageInputContextMenuSupportTest {
 
   @Test
   void popupCaretPositioningPreservesSelectionWhenClickIsInsideSelection() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try (ContextMenuFixture fixture = newFixture("alpha beta gamma")) {
-            fixture.input().select(6, 10);
-            fixture.input().setPopupModelPosition(8);
+    SwingUtilities.invokeAndWait(() -> {
+      try (ContextMenuFixture fixture = newFixture("alpha beta gamma")) {
+        fixture.input().select(6, 10);
+        fixture.input().setPopupModelPosition(8);
 
-            fixture.support().positionCaretForPopup(new Point(4, 4));
+        fixture.support().positionCaretForPopup(new Point(4, 4));
 
-            assertEquals(6, fixture.input().getSelectionStart());
-            assertEquals(10, fixture.input().getSelectionEnd());
-            assertEquals("beta", fixture.input().getSelectedText());
-          }
-        });
+        assertEquals(6, fixture.input().getSelectionStart());
+        assertEquals(10, fixture.input().getSelectionEnd());
+        assertEquals("beta", fixture.input().getSelectedText());
+      }
+    });
   }
 
   @Test
   void popupCaretPositioningMovesCaretWhenClickIsOutsideSelection() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try (ContextMenuFixture fixture = newFixture("alpha beta gamma")) {
-            fixture.input().select(6, 10);
-            fixture.input().setPopupModelPosition(2);
+    SwingUtilities.invokeAndWait(() -> {
+      try (ContextMenuFixture fixture = newFixture("alpha beta gamma")) {
+        fixture.input().select(6, 10);
+        fixture.input().setPopupModelPosition(2);
 
-            fixture.support().positionCaretForPopup(new Point(4, 4));
+        fixture.support().positionCaretForPopup(new Point(4, 4));
 
-            assertEquals(2, fixture.input().getCaretPosition());
-            assertEquals(2, fixture.input().getSelectionStart());
-            assertEquals(2, fixture.input().getSelectionEnd());
-          }
-        });
+        assertEquals(2, fixture.input().getCaretPosition());
+        assertEquals(2, fixture.input().getSelectionStart());
+        assertEquals(2, fixture.input().getSelectionEnd());
+      }
+    });
   }
 
   @Test
   void installAttachesPopupListenerToInputViewport() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try (ContextMenuFixture fixture = newFixture("")) {
-            JScrollPane scrollPane = new JScrollPane(fixture.input());
-            int before = scrollPane.getViewport().getMouseListeners().length;
+    SwingUtilities.invokeAndWait(() -> {
+      try (ContextMenuFixture fixture = newFixture("")) {
+        JScrollPane scrollPane = new JScrollPane(fixture.input());
+        int before = scrollPane.getViewport().getMouseListeners().length;
 
-            fixture.support().install();
+        fixture.support().install();
 
-            assertEquals(before + 1, scrollPane.getViewport().getMouseListeners().length);
-          }
-        });
+        assertEquals(before + 1, scrollPane.getViewport().getMouseListeners().length);
+      }
+    });
   }
 
   private static ContextMenuFixture newFixture(String text) {

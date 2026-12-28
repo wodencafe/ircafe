@@ -120,11 +120,10 @@ class PircbotxConnectSessionSupportTest {
       support.runBotLoop("libera", connection, bot, reconnectScheduler);
       assertTrue(
           logs.list.stream()
-              .anyMatch(
-                  entry ->
-                      entry.getFormattedMessage().contains("IRC session failed: server=libera")
-                          && entry.getThrowableProxy() != null
-                          && "boom".equals(entry.getThrowableProxy().getMessage())));
+              .anyMatch(entry ->
+                  entry.getFormattedMessage().contains("IRC session failed: server=libera")
+                      && entry.getThrowableProxy() != null
+                      && "boom".equals(entry.getThrowableProxy().getMessage())));
     } finally {
       logger.detachAppender(logs);
       logs.stop();

@@ -31,17 +31,16 @@ class EmojiInlineViewFunctionalTest {
     AtomicReference<BufferedImage> fallback = new AtomicReference<>();
     CountDownLatch repainted = new CountDownLatch(1);
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            pane.set(pane(images, view));
-            fallback.set(paint(pane.get()));
-            paint(pane.get());
-            pane.get().onRepaint =
-                () -> {
-                  assertTrue(SwingUtilities.isEventDispatchThread());
-                  repainted.countDown();
-                };
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        pane.set(pane(images, view));
+        fallback.set(paint(pane.get()));
+        paint(pane.get());
+        pane.get().onRepaint =
+            () -> {
+              assertTrue(SwingUtilities.isEventDispatchThread());
+              repainted.countDown();
+            };
+      });
       assertTrue(images.started.await(2, TimeUnit.SECONDS));
       assertEquals(1, images.loads.get(), "repeated paints must share the pending view load");
       assertTrue(hasInk(fallback.get()), "text fallback remains visible while decoding is blocked");
@@ -51,9 +50,8 @@ class EmojiInlineViewFunctionalTest {
       assertTrue(edtResponsive.await(2, TimeUnit.SECONDS), "decoding must not hold the EDT");
       images.release.countDown();
       assertTrue(repainted.await(5, TimeUnit.SECONDS));
-      SwingUtilities.invokeAndWait(
-          () ->
-              assertTrue(hasMagenta(paint(pane.get())), "completion must paint the loaded asset"));
+      SwingUtilities.invokeAndWait(() ->
+          assertTrue(hasMagenta(paint(pane.get())), "completion must paint the loaded asset"));
       assertEquals(1, images.loads.get());
     } finally {
       images.release.countDown();
@@ -68,17 +66,15 @@ class EmojiInlineViewFunctionalTest {
     AtomicReference<RecordingPane> pane = new AtomicReference<>();
     AtomicInteger repaints = new AtomicInteger();
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            pane.set(pane(images, view));
-            paint(pane.get());
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        pane.set(pane(images, view));
+        paint(pane.get());
+      });
       assertTrue(images.started.await(2, TimeUnit.SECONDS));
-      SwingUtilities.invokeAndWait(
-          () -> {
-            pane.get().onRepaint = repaints::incrementAndGet;
-            view.get().setParent(null);
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        pane.get().onRepaint = repaints::incrementAndGet;
+        view.get().setParent(null);
+      });
       assertTrue(images.interrupted.await(2, TimeUnit.SECONDS), "detaching cancels decoding");
       SwingUtilities.invokeAndWait(() -> assertEquals(0, repaints.get()));
     } finally {
@@ -94,20 +90,18 @@ class EmojiInlineViewFunctionalTest {
     AtomicReference<RecordingPane> pane = new AtomicReference<>();
     CountDownLatch repainted = new CountDownLatch(1);
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            pane.set(pane(images, view));
-            paint(pane.get());
-            pane.get().onRepaint = repainted::countDown;
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        pane.set(pane(images, view));
+        paint(pane.get());
+        pane.get().onRepaint = repainted::countDown;
+      });
       assertTrue(images.started.await(2, TimeUnit.SECONDS));
       images.release.countDown();
       assertTrue(repainted.await(5, TimeUnit.SECONDS));
-      SwingUtilities.invokeAndWait(
-          () -> {
-            assertTrue(hasInk(paint(pane.get())));
-            paint(pane.get());
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        assertTrue(hasInk(paint(pane.get())));
+        paint(pane.get());
+      });
       assertEquals(1, images.loads.get());
     } finally {
       images.release.countDown();
@@ -179,10 +173,9 @@ class EmojiInlineViewFunctionalTest {
   }
 
   private static void detach(AtomicReference<EmojiInlineView> view) throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          if (view.get() != null) view.get().setParent(null);
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      if (view.get() != null) view.get().setParent(null);
+    });
   }
 
   private static final class RecordingPane extends JTextPane {

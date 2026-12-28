@@ -57,12 +57,11 @@ public final class LoadOlderMessagesComponent extends JPanel {
     applyTheme();
     setState(State.READY);
 
-    button.addActionListener(
-        e -> {
-          if (state != State.READY) return;
-          if (!button.isEnabled()) return;
-          requestLoadOnce();
-        });
+    button.addActionListener(e -> {
+      if (state != State.READY) return;
+      if (!button.isEnabled()) return;
+      requestLoadOnce();
+    });
 
     row.add(button);
     add(row);

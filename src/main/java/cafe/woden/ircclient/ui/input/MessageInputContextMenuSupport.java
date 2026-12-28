@@ -95,36 +95,34 @@ public final class MessageInputContextMenuSupport {
     pasteItem.addActionListener(e -> input.paste());
 
     final JMenuItem deleteItem = new JMenuItem(MESSAGES.text("messageInput.context.delete"));
-    deleteItem.addActionListener(
-        e -> {
-          if (!input.isEditable() || !input.isEnabled()) return;
-          int start = Math.min(input.getSelectionStart(), input.getSelectionEnd());
-          int end = Math.max(input.getSelectionStart(), input.getSelectionEnd());
-          try {
-            if (start != end) {
-              input.getDocument().remove(start, end - start);
-              input.setCaretPosition(start);
-            } else {
-              int caret = input.getCaretPosition();
-              int len = input.getDocument().getLength();
-              if (caret < len) {
-                input.getDocument().remove(caret, 1);
-              } else {
-                Toolkit.getDefaultToolkit().beep();
-              }
-            }
-          } catch (BadLocationException ex) {
+    deleteItem.addActionListener(e -> {
+      if (!input.isEditable() || !input.isEnabled()) return;
+      int start = Math.min(input.getSelectionStart(), input.getSelectionEnd());
+      int end = Math.max(input.getSelectionStart(), input.getSelectionEnd());
+      try {
+        if (start != end) {
+          input.getDocument().remove(start, end - start);
+          input.setCaretPosition(start);
+        } else {
+          int caret = input.getCaretPosition();
+          int len = input.getDocument().getLength();
+          if (caret < len) {
+            input.getDocument().remove(caret, 1);
+          } else {
             Toolkit.getDefaultToolkit().beep();
           }
-        });
+        }
+      } catch (BadLocationException ex) {
+        Toolkit.getDefaultToolkit().beep();
+      }
+    });
 
     final JMenuItem clearItem = new JMenuItem(MESSAGES.text("messageInput.context.clear"));
-    clearItem.addActionListener(
-        e -> {
-          if (!input.isEditable() || !input.isEnabled()) return;
-          if (input.getDocument().getLength() == 0) return;
-          input.setText("");
-        });
+    clearItem.addActionListener(e -> {
+      if (!input.isEditable() || !input.isEnabled()) return;
+      if (input.getDocument().getLength() == 0) return;
+      input.setText("");
+    });
     clearItem.setToolTipText(MESSAGES.text("messageInput.context.clear.tooltip"));
     try {
       clearItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, KeyEvent.CTRL_DOWN_MASK));
@@ -133,11 +131,10 @@ public final class MessageInputContextMenuSupport {
     }
 
     final JMenuItem selectAllItem = new JMenuItem(MESSAGES.text("messageInput.context.selectAll"));
-    selectAllItem.addActionListener(
-        e -> {
-          if (!input.isEnabled()) return;
-          input.selectAll();
-        });
+    selectAllItem.addActionListener(e -> {
+      if (!input.isEnabled()) return;
+      input.selectAll();
+    });
 
     final JMenuItem checkSpellingItem =
         new JMenuItem(MESSAGES.text("messageInput.context.checkSpelling"));

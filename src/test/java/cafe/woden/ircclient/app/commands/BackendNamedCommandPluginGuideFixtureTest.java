@@ -109,94 +109,94 @@ class BackendNamedCommandPluginGuideFixtureTest {
 
   private static String guideHandlerSource() {
     return """
-        package example.commands;
+    package example.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import java.util.List;
-        import java.util.Map;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import java.util.List;
+    import java.util.Map;
+    import java.util.Set;
 
-        public final class ExampleBackendAnnounceCommandHandler
-            implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("backendannounce", "bannounce");
-          }
+    public final class ExampleBackendAnnounceCommandHandler
+        implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("backendannounce", "bannounce");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            String commandToken = "/" + matchedCommandName;
-            String args =
-                line != null && line.length() > commandToken.length()
-                    ? line.substring(commandToken.length()).trim()
-                    : "";
-            return new BackendNamedCommandParseResult("backendannounce", args);
-          }
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        String commandToken = "/" + matchedCommandName;
+        String args =
+            line != null && line.length() > commandToken.length()
+                ? line.substring(commandToken.length()).trim()
+                : "";
+        return new BackendNamedCommandParseResult("backendannounce", args);
+      }
 
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(
-                new SlashCommandDescriptor(
-                    "/backendannounce", "Send a backend plugin announcement"));
-          }
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(
+            new SlashCommandDescriptor(
+                "/backendannounce", "Send a backend plugin announcement"));
+      }
 
-          @Override
-          public List<String> generalHelpLines() {
-            return List.of(
-                "/backendannounce <message> - backend plugin announcement");
-          }
+      @Override
+      public List<String> generalHelpLines() {
+        return List.of(
+            "/backendannounce <message> - backend plugin announcement");
+      }
 
-          @Override
-          public Map<String, List<String>> topicHelpLines() {
-            return Map.of(
-                "backendannounce", List.of("Usage: /backendannounce <message>"));
-          }
-        }
-        """;
+      @Override
+      public Map<String, List<String>> topicHelpLines() {
+        return Map.of(
+            "backendannounce", List.of("Usage: /backendannounce <message>"));
+      }
+    }
+    """;
   }
 
   private static String guideExecutorSource() {
     return """
-        package example.commands;
+    package example.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandTargetView;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandTargetView;
+    import java.util.Set;
 
-        public final class ExampleBackendAnnounceCommandExecutor
-            implements BackendNamedCommandExecutor {
-          @Override
-          public Set<String> handledCommandNames() {
-            return Set.of("backendannounce");
-          }
+    public final class ExampleBackendAnnounceCommandExecutor
+        implements BackendNamedCommandExecutor {
+      @Override
+      public Set<String> handledCommandNames() {
+        return Set.of("backendannounce");
+      }
 
-          @Override
-          public boolean handle(
-              BackendNamedCommandExecutionContext context,
-              BackendNamedCommandRequest command) {
-            if (context == null
-                || command == null
-                || !"backendannounce".equals(command.command())) {
-              return false;
-            }
-            SlashCommandTargetView target = context.activeTargetOrSafeStatusTarget();
-            if (!context.isConnected(target.serverId())) {
-              context.appendError(target, "(backendannounce)", "not connected");
-              return true;
-            }
-            context.ensureTargetExists(target);
-            context.selectTarget(target);
-            context.sendRaw(
-                target.serverId(), "PRIVMSG " + target.target() + " :" + command.args());
-            context.appendStatus(target, "(backendannounce)", "sent " + command.args());
-            return true;
-          }
+      @Override
+      public boolean handle(
+          BackendNamedCommandExecutionContext context,
+          BackendNamedCommandRequest command) {
+        if (context == null
+            || command == null
+            || !"backendannounce".equals(command.command())) {
+          return false;
         }
-        """;
+        SlashCommandTargetView target = context.activeTargetOrSafeStatusTarget();
+        if (!context.isConnected(target.serverId())) {
+          context.appendError(target, "(backendannounce)", "not connected");
+          return true;
+        }
+        context.ensureTargetExists(target);
+        context.selectTarget(target);
+        context.sendRaw(
+            target.serverId(), "PRIVMSG " + target.target() + " :" + command.args());
+        context.appendStatus(target, "(backendannounce)", "sent " + command.args());
+        return true;
+      }
+    }
+    """;
   }
 
   private static final class RecordingBackendNamedCommandExecutionContext

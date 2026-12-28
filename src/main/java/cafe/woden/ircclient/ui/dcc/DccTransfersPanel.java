@@ -102,12 +102,11 @@ public final class DccTransfersPanel extends JPanel implements AutoCloseable {
 
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) {
-                updateActionButtonState();
-              }
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) {
+            updateActionButtonState();
+          }
+        });
 
     table.addMouseListener(
         new MouseAdapter() {

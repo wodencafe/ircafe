@@ -39,26 +39,24 @@ class LoggingUiPortConfigTest {
   void loggingUiPortBeanCreatedWhenLoggingEnabled() {
     runner
         .withPropertyValues(LOGGING_ENABLED_TRUE)
-        .run(
-            ctx -> {
-              UiPort ui = ctx.getBean(UiPort.class);
-              assertInstanceOf(TranscriptDecoratingUiPort.class, ui);
-              assertInstanceOf(
-                  LoggingUiPortDecorator.class,
-                  ctx.getBean("loggingTranscriptUiPort", UiTranscriptPort.class));
-              // SwingUiPort + primary TranscriptDecoratingUiPort
-              assertEquals(2, ctx.getBeansOfType(UiPort.class).size());
-            });
+        .run(ctx -> {
+          UiPort ui = ctx.getBean(UiPort.class);
+          assertInstanceOf(TranscriptDecoratingUiPort.class, ui);
+          assertInstanceOf(
+              LoggingUiPortDecorator.class,
+              ctx.getBean("loggingTranscriptUiPort", UiTranscriptPort.class));
+          // SwingUiPort + primary TranscriptDecoratingUiPort
+          assertEquals(2, ctx.getBeansOfType(UiPort.class).size());
+        });
   }
 
   @Test
   void loggingUiPortBeanBacksOffWhenLoggingDisabled() {
     runner
         .withPropertyValues(LOGGING_ENABLED_FALSE)
-        .run(
-            ctx ->
-                // Only SwingUiPort remains when the conditional logging decorator is disabled.
-                assertEquals(1, ctx.getBeansOfType(UiPort.class).size()));
+        .run(ctx ->
+            // Only SwingUiPort remains when the conditional logging decorator is disabled.
+            assertEquals(1, ctx.getBeansOfType(UiPort.class).size()));
   }
 
   @Test
@@ -66,39 +64,35 @@ class LoggingUiPortConfigTest {
     runner
         .withBean("baseUiPort", UiPort.class, () -> Mockito.mock(UiPort.class))
         .withPropertyValues(LOGGING_ENABLED_TRUE)
-        .run(
-            ctx -> {
-              UiPort selected = ctx.getBean(UiPort.class);
-              assertInstanceOf(TranscriptDecoratingUiPort.class, selected);
-              assertInstanceOf(
-                  LoggingUiPortDecorator.class,
-                  ctx.getBean("loggingTranscriptUiPort", UiTranscriptPort.class));
-              // baseUiPort + SwingUiPort + primary TranscriptDecoratingUiPort
-              assertEquals(3, ctx.getBeansOfType(UiPort.class).size());
-            });
+        .run(ctx -> {
+          UiPort selected = ctx.getBean(UiPort.class);
+          assertInstanceOf(TranscriptDecoratingUiPort.class, selected);
+          assertInstanceOf(
+              LoggingUiPortDecorator.class,
+              ctx.getBean("loggingTranscriptUiPort", UiTranscriptPort.class));
+          // baseUiPort + SwingUiPort + primary TranscriptDecoratingUiPort
+          assertEquals(3, ctx.getBeansOfType(UiPort.class).size());
+        });
   }
 
   @Test
   void primaryUiPortDelegatesChannelListMethodsToSwingUiPort() {
     runner
         .withPropertyValues(LOGGING_ENABLED_TRUE)
-        .run(
-            ctx -> {
-              UiPort ui = ctx.getBean(UiPort.class);
-              SwingUiPort swing = ctx.getBean(SwingUiPort.class);
+        .run(ctx -> {
+          UiPort ui = ctx.getBean(UiPort.class);
+          SwingUiPort swing = ctx.getBean(SwingUiPort.class);
 
-              ui.beginChannelList("libera", "Loading /LIST results...");
-              ui.appendChannelListEntry("libera", "#ircafe", 42, "The channel topic");
-              ui.endChannelList("libera", "End of /LIST.");
+          ui.beginChannelList("libera", "Loading /LIST results...");
+          ui.appendChannelListEntry("libera", "#ircafe", 42, "The channel topic");
+          ui.endChannelList("libera", "End of /LIST.");
 
-              InOrder order = inOrder(swing);
-              order.verify(swing).beginChannelList("libera", "Loading /LIST results...");
-              order
-                  .verify(swing)
-                  .appendChannelListEntry("libera", "#ircafe", 42, "The channel topic");
-              order.verify(swing).endChannelList("libera", "End of /LIST.");
-              verifyNoMoreInteractions(swing);
-            });
+          InOrder order = inOrder(swing);
+          order.verify(swing).beginChannelList("libera", "Loading /LIST results...");
+          order.verify(swing).appendChannelListEntry("libera", "#ircafe", 42, "The channel topic");
+          order.verify(swing).endChannelList("libera", "End of /LIST.");
+          verifyNoMoreInteractions(swing);
+        });
   }
 
   @Test

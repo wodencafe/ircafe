@@ -174,14 +174,13 @@ class Ircv3ErgoShowcaseFunctionalTest {
           connectAndJoin(runtimePeer.service(), peerCfg.serverId(), cfg.channel(), peerEvents);
 
           TargetRef channelTarget = new TargetRef(appCfg.serverId(), cfg.channel());
-          onEdt(
-              () -> {
-                chat.chat().setSize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
-                // ComponentView needs a displayable hierarchy to lay out embedded reaction chips.
-                chat.chat().addNotify();
-                chat.chat().setActiveTarget(channelTarget);
-                chat.chat().setInputEnabled(true);
-              });
+          onEdt(() -> {
+            chat.chat().setSize(CAPTURE_WIDTH, CAPTURE_HEIGHT);
+            // ComponentView needs a displayable hierarchy to lay out embedded reaction chips.
+            chat.chat().addNotify();
+            chat.chat().setActiveTarget(channelTarget);
+            chat.chat().setInputEnabled(true);
+          });
           flushEdt();
 
           captureReplyScene(
@@ -333,18 +332,17 @@ class Ircv3ErgoShowcaseFunctionalTest {
         chat.chat(), List.of(":+1:", ":eyes:"), UI_TIMEOUT, "reaction chips did not render");
     captureScene(chat.chat(), outputDir.resolve("react.png"));
     assertTrue(
-        onEdtCall(
-            () -> {
-              MessageReactionsComponent reactions =
-                  findFirst(chat.chat(), MessageReactionsComponent.class);
-              if (reactions == null || reactions.getWidth() <= 0 || reactions.getHeight() <= 0) {
-                return false;
-              }
-              for (Component chip : reactions.getComponents()) {
-                if (chip.getWidth() <= 0 || chip.getHeight() <= 0) return false;
-              }
-              return true;
-            }),
+        onEdtCall(() -> {
+          MessageReactionsComponent reactions =
+              findFirst(chat.chat(), MessageReactionsComponent.class);
+          if (reactions == null || reactions.getWidth() <= 0 || reactions.getHeight() <= 0) {
+            return false;
+          }
+          for (Component chip : reactions.getComponents()) {
+            if (chip.getWidth() <= 0 || chip.getHeight() <= 0) return false;
+          }
+          return true;
+        }),
         "reaction chips must occupy visible space in the screenshot");
   }
 
@@ -432,15 +430,14 @@ class Ircv3ErgoShowcaseFunctionalTest {
   }
 
   private static void resetScene(ChatFixture chat, TargetRef channelTarget) throws Exception {
-    onEdt(
-        () -> {
-          chat.transcripts().clearTarget(channelTarget);
-          chat.inputPanel().clearReplyCompose();
-          chat.inputPanel().setDraftText("");
-          chat.inputPanel().clearRemoteTypingIndicator();
-          chat.chat().setActiveTarget(channelTarget);
-          chat.chat().setInputEnabled(true);
-        });
+    onEdt(() -> {
+      chat.transcripts().clearTarget(channelTarget);
+      chat.inputPanel().clearReplyCompose();
+      chat.inputPanel().setDraftText("");
+      chat.inputPanel().clearRemoteTypingIndicator();
+      chat.chat().setActiveTarget(channelTarget);
+      chat.chat().setInputEnabled(true);
+    });
     flushEdt();
   }
 
@@ -641,9 +638,8 @@ class Ircv3ErgoShowcaseFunctionalTest {
         FunctionalTestWiringSupport.fallbackIsupportState();
     BackendUiProfileProvider backendUiProfileProvider = mock(BackendUiProfileProvider.class);
     when(backendUiProfileProvider.profileForServer(anyString()))
-        .thenAnswer(
-            invocation ->
-                BackendUiProfile.ircOnly(Objects.toString(invocation.getArgument(0), "")));
+        .thenAnswer(invocation ->
+            BackendUiProfile.ircOnly(Objects.toString(invocation.getArgument(0), "")));
     MessageActionCapabilityPolicy messageActionCapabilityPolicy =
         mock(MessageActionCapabilityPolicy.class);
     ActiveInputRouter activeInputRouter = new ActiveInputRouter();
@@ -676,43 +672,42 @@ class Ircv3ErgoShowcaseFunctionalTest {
         VirtualThreads.newSingleThreadExecutor("test-ircv3-showcase-interceptor");
 
     AtomicReference<ChatDockable> chatRef = new AtomicReference<>();
-    onEdt(
-        () ->
-            chatRef.set(
-                FunctionalTestWiringSupport.newChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    irc,
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    usersDock,
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    channelMetadata,
-                    chatLogViewerService,
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    null,
-                    null,
-                    null,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    logViewerExecutor,
-                    interceptorRefreshExecutor)));
+    onEdt(() ->
+        chatRef.set(
+            FunctionalTestWiringSupport.newChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                irc,
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                usersDock,
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                channelMetadata,
+                chatLogViewerService,
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                null,
+                null,
+                null,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                logViewerExecutor,
+                interceptorRefreshExecutor)));
 
     ChatDockable chat = chatRef.get();
     MessageInputPanel inputPanel = onEdtCall(() -> findFirst(chat, MessageInputPanel.class));
@@ -727,24 +722,21 @@ class Ircv3ErgoShowcaseFunctionalTest {
 
     ServerCatalog serverCatalog = mock(ServerCatalog.class);
     when(serverCatalog.require(anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              IrcProperties.Server server = serversById.get(sid);
-              if (server == null) {
-                throw new IllegalArgumentException("Unknown server id: " + sid);
-              }
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          IrcProperties.Server server = serversById.get(sid);
+          if (server == null) {
+            throw new IllegalArgumentException("Unknown server id: " + sid);
+          }
+          return server;
+        });
     when(serverCatalog.find(anyString()))
-        .thenAnswer(
-            invocation ->
-                Optional.ofNullable(
-                    serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
+        .thenAnswer(invocation ->
+            Optional.ofNullable(
+                serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
     when(serverCatalog.containsId(anyString()))
-        .thenAnswer(
-            invocation ->
-                serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
+        .thenAnswer(invocation ->
+            serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
 
     IrcProperties props =
         new IrcProperties(
@@ -848,14 +840,13 @@ class Ircv3ErgoShowcaseFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -868,14 +859,13 @@ class Ircv3ErgoShowcaseFunctionalTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 
@@ -923,54 +913,49 @@ class Ircv3ErgoShowcaseFunctionalTest {
       String sid = Objects.toString(event.serverId(), "").trim();
       IrcEvent payload = event.event();
       try {
-        onEdt(
-            () -> {
-              switch (payload) {
-                case IrcEvent.JoinedChannel joined -> {
-                  transcripts.ensureTargetExists(new TargetRef(sid, joined.channel()));
-                }
-                case IrcEvent.ChannelMessage message -> {
-                  TargetRef target = new TargetRef(sid, message.channel());
-                  transcripts.appendChatAt(
-                      target,
-                      message.from(),
-                      message.text(),
-                      false,
-                      epochMs(message.at()),
-                      message.messageId(),
-                      safeTags(message.ircv3Tags()));
-                }
-                case IrcEvent.MessageReactObserved react -> {
-                  TargetRef target = new TargetRef(sid, react.target());
-                  transcripts.applyMessageReaction(
-                      target,
-                      react.messageId(),
-                      react.reaction(),
-                      react.from(),
-                      epochMs(react.at()));
-                }
-                case IrcEvent.MessageRedactionObserved redaction -> {
-                  TargetRef target = new TargetRef(sid, redaction.target());
-                  transcripts.applyMessageRedaction(
-                      target,
-                      redaction.messageId(),
-                      redaction.from(),
-                      epochMs(redaction.at()),
-                      "",
-                      Map.of());
-                }
-                case IrcEvent.UserTypingObserved typing -> {
-                  TargetRef target = new TargetRef(sid, typing.target());
-                  chat.showTypingIndicator(target, typing.from(), typing.state());
-                }
-                case IrcEvent.Ircv3CapabilityChanged capabilityChanged -> {
-                  chat.normalizeIrcv3CapabilityUiState(sid, capabilityChanged.capability());
-                }
-                default -> {
-                  // Other events are not needed for screenshot staging.
-                }
-              }
-            });
+        onEdt(() -> {
+          switch (payload) {
+            case IrcEvent.JoinedChannel joined -> {
+              transcripts.ensureTargetExists(new TargetRef(sid, joined.channel()));
+            }
+            case IrcEvent.ChannelMessage message -> {
+              TargetRef target = new TargetRef(sid, message.channel());
+              transcripts.appendChatAt(
+                  target,
+                  message.from(),
+                  message.text(),
+                  false,
+                  epochMs(message.at()),
+                  message.messageId(),
+                  safeTags(message.ircv3Tags()));
+            }
+            case IrcEvent.MessageReactObserved react -> {
+              TargetRef target = new TargetRef(sid, react.target());
+              transcripts.applyMessageReaction(
+                  target, react.messageId(), react.reaction(), react.from(), epochMs(react.at()));
+            }
+            case IrcEvent.MessageRedactionObserved redaction -> {
+              TargetRef target = new TargetRef(sid, redaction.target());
+              transcripts.applyMessageRedaction(
+                  target,
+                  redaction.messageId(),
+                  redaction.from(),
+                  epochMs(redaction.at()),
+                  "",
+                  Map.of());
+            }
+            case IrcEvent.UserTypingObserved typing -> {
+              TargetRef target = new TargetRef(sid, typing.target());
+              chat.showTypingIndicator(target, typing.from(), typing.state());
+            }
+            case IrcEvent.Ircv3CapabilityChanged capabilityChanged -> {
+              chat.normalizeIrcv3CapabilityUiState(sid, capabilityChanged.capability());
+            }
+            default -> {
+              // Other events are not needed for screenshot staging.
+            }
+          }
+        });
       } catch (Exception ex) {
         throw new RuntimeException(ex);
       }
@@ -1006,11 +991,10 @@ class Ircv3ErgoShowcaseFunctionalTest {
 
     @Override
     public void close() throws Exception {
-      onEdt(
-          () -> {
-            shutdownChatDockable(chat);
-            chat.removeNotify();
-          });
+      onEdt(() -> {
+        shutdownChatDockable(chat);
+        chat.removeNotify();
+      });
       flushEdt();
       try {
         logViewerExecutor.shutdownNow();

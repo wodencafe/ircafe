@@ -28,10 +28,9 @@ class RuntimeConfigBoundaryContractTest {
       throws IOException {
     JavaClasses fixture = compile(consumerPackage, fieldType);
 
-    assertThatThrownBy(
-            () ->
-                ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
-                    fixture))
+    assertThatThrownBy(() ->
+            ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
+                fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("cafe.woden.ircclient." + consumerPackage + ".Consumer")
         .hasMessageContaining("cafe.woden.ircclient.config.runtime.RuntimeConfigStore");
@@ -41,10 +40,9 @@ class RuntimeConfigBoundaryContractTest {
   void configAdaptersCanReferenceTheInternalStore() throws IOException {
     JavaClasses fixture = compile("config", "RuntimeConfigStore");
 
-    assertThatCode(
-            () ->
-                ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
-                    fixture))
+    assertThatCode(() ->
+            ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
+                fixture))
         .doesNotThrowAnyException();
   }
 
@@ -52,10 +50,9 @@ class RuntimeConfigBoundaryContractTest {
   void consumersCanReferencePublicConfigPorts() throws IOException {
     JavaClasses fixture = compile("app", "cafe.woden.ircclient.config.api.SettingsPort");
 
-    assertThatCode(
-            () ->
-                ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
-                    fixture))
+    assertThatCode(() ->
+            ArchitectureGuardrailsTest.only_config_should_depend_on_runtime_config_store.check(
+                fixture))
         .doesNotThrowAnyException();
   }
 

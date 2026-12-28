@@ -69,17 +69,16 @@ final class NickColorOverrideEntryDialog {
     preview.setPreferredSize(new Dimension(120, 28));
 
     JButton pick = new JButton(uiMessages.text("nickColors.overrides.entry.pick"));
-    pick.addActionListener(
-        e -> {
-          Color current = parseHexColor(hex.getText());
-          if (current == null) current = seedColor != null ? seedColor : Color.WHITE;
-          Color chosen =
-              JColorChooser.showDialog(
-                  dlg, uiMessages.text("nickColors.overrides.entry.chooseColor.title"), current);
-          if (chosen != null) {
-            hex.setText(toHex(chosen));
-          }
-        });
+    pick.addActionListener(e -> {
+      Color current = parseHexColor(hex.getText());
+      if (current == null) current = seedColor != null ? seedColor : Color.WHITE;
+      Color chosen =
+          JColorChooser.showDialog(
+              dlg, uiMessages.text("nickColors.overrides.entry.chooseColor.title"), current);
+      if (chosen != null) {
+        hex.setText(toHex(chosen));
+      }
+    });
 
     // Layout
     JPanel form = new JPanel(new GridBagLayout());
@@ -140,23 +139,21 @@ final class NickColorOverrideEntryDialog {
     nick.getDocument().addDocumentListener(new SimpleDocListener(validate));
     hex.getDocument().addDocumentListener(new SimpleDocListener(validate));
 
-    cancel.addActionListener(
-        e -> {
-          result[0] = Optional.empty();
-          dlg.dispose();
-        });
+    cancel.addActionListener(e -> {
+      result[0] = Optional.empty();
+      dlg.dispose();
+    });
 
-    ok.addActionListener(
-        e -> {
-          String n = normalizeNickKey(nick.getText());
-          Color c = parseHexColor(hex.getText());
-          if (n.isEmpty() || c == null) {
-            validate.run();
-            return;
-          }
-          result[0] = Optional.of(new Entry(n, toHex(c)));
-          dlg.dispose();
-        });
+    ok.addActionListener(e -> {
+      String n = normalizeNickKey(nick.getText());
+      Color c = parseHexColor(hex.getText());
+      if (n.isEmpty() || c == null) {
+        validate.run();
+        return;
+      }
+      result[0] = Optional.of(new Entry(n, toHex(c)));
+      dlg.dispose();
+    });
 
     validate.run();
 

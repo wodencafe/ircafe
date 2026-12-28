@@ -301,30 +301,29 @@ public final class IrcEventNotificationRuleDialogSupport {
               IrcEventNotificationRule.EventType.INVITE_RECEIVED)
         };
 
-    eventType.addActionListener(
-        e -> {
-          IrcEventNotificationRule.EventType selectedEvent =
-              PreferencesUiSupport.selectedComboItem(
-                  eventType,
-                  IrcEventNotificationRule.EventType.class,
-                  IrcEventNotificationRule.EventType.INVITE_RECEIVED);
-          IrcEventNotificationRule.EventType previous = priorEvent[0];
-          if (previous == null) previous = IrcEventNotificationRule.EventType.INVITE_RECEIVED;
-          Object selectedSound = builtInSound.getSelectedItem();
-          if (selectedSound instanceof BuiltInSound currentSound) {
-            IrcEventNotificationSoundSelectionPlan plan =
-                IrcEventNotificationSoundSelectionPlanner.planDefaultSoundForEventChange(
-                    enumName(previous),
-                    enumName(selectedEvent),
-                    currentSound.name(),
-                    soundUseCustom.isSelected());
-            if (plan.updateBuiltInSound()) {
-              builtInSound.setSelectedItem(BuiltInSound.fromId(plan.soundId()));
-            }
-          }
-          priorEvent[0] = selectedEvent;
-          refreshCtcpFieldState.run();
-        });
+    eventType.addActionListener(e -> {
+      IrcEventNotificationRule.EventType selectedEvent =
+          PreferencesUiSupport.selectedComboItem(
+              eventType,
+              IrcEventNotificationRule.EventType.class,
+              IrcEventNotificationRule.EventType.INVITE_RECEIVED);
+      IrcEventNotificationRule.EventType previous = priorEvent[0];
+      if (previous == null) previous = IrcEventNotificationRule.EventType.INVITE_RECEIVED;
+      Object selectedSound = builtInSound.getSelectedItem();
+      if (selectedSound instanceof BuiltInSound currentSound) {
+        IrcEventNotificationSoundSelectionPlan plan =
+            IrcEventNotificationSoundSelectionPlanner.planDefaultSoundForEventChange(
+                enumName(previous),
+                enumName(selectedEvent),
+                currentSound.name(),
+                soundUseCustom.isSelected());
+        if (plan.updateBuiltInSound()) {
+          builtInSound.setSelectedItem(BuiltInSound.fromId(plan.soundId()));
+        }
+      }
+      priorEvent[0] = selectedEvent;
+      refreshCtcpFieldState.run();
+    });
 
     sourceMode.addActionListener(e -> refreshSourceFieldState.run());
     channelScope.addActionListener(e -> refreshChannelFieldState.run());
@@ -332,26 +331,24 @@ public final class IrcEventNotificationRuleDialogSupport {
     ctcpValueMode.addActionListener(e -> refreshCtcpFieldState.run());
     scriptEnabled.addActionListener(e -> refreshScriptState.run());
 
-    applyCtcpTemplate.addActionListener(
-        e -> {
-          CtcpNotificationRuleTemplate template =
-              PreferencesUiSupport.selectedComboItem(
-                  ctcpTemplate,
-                  CtcpNotificationRuleTemplate.class,
-                  CtcpNotificationRuleTemplate.CUSTOM);
-          IrcEventNotificationCtcpTemplatePlan plan =
-              IrcEventNotificationCtcpTemplatePlanner.plan(template.templateId());
-          eventType.setSelectedItem(
-              eventTypeValue(plan.eventType(), IrcEventNotificationRule.EventType.CTCP_RECEIVED));
-          ctcpCommandMode.setSelectedItem(
-              ctcpMatchModeValue(
-                  plan.ctcpCommandMode(), IrcEventNotificationRule.CtcpMatchMode.ANY));
-          ctcpCommandPattern.setText(plan.ctcpCommandPattern());
-          ctcpValueMode.setSelectedItem(
-              ctcpMatchModeValue(plan.ctcpValueMode(), IrcEventNotificationRule.CtcpMatchMode.ANY));
-          ctcpValuePattern.setText(plan.ctcpValuePattern());
-          refreshCtcpFieldState.run();
-        });
+    applyCtcpTemplate.addActionListener(e -> {
+      CtcpNotificationRuleTemplate template =
+          PreferencesUiSupport.selectedComboItem(
+              ctcpTemplate,
+              CtcpNotificationRuleTemplate.class,
+              CtcpNotificationRuleTemplate.CUSTOM);
+      IrcEventNotificationCtcpTemplatePlan plan =
+          IrcEventNotificationCtcpTemplatePlanner.plan(template.templateId());
+      eventType.setSelectedItem(
+          eventTypeValue(plan.eventType(), IrcEventNotificationRule.EventType.CTCP_RECEIVED));
+      ctcpCommandMode.setSelectedItem(
+          ctcpMatchModeValue(plan.ctcpCommandMode(), IrcEventNotificationRule.CtcpMatchMode.ANY));
+      ctcpCommandPattern.setText(plan.ctcpCommandPattern());
+      ctcpValueMode.setSelectedItem(
+          ctcpMatchModeValue(plan.ctcpValueMode(), IrcEventNotificationRule.CtcpMatchMode.ANY));
+      ctcpValuePattern.setText(plan.ctcpValuePattern());
+      refreshCtcpFieldState.run();
+    });
 
     refreshSourceFieldState.run();
     refreshChannelFieldState.run();

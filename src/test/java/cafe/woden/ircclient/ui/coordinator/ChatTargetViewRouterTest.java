@@ -72,11 +72,10 @@ class ChatTargetViewRouterTest {
     assertEquals("libera", refreshedServerId.get());
     verify(channelListPanel)
         .setBackendUiProfile(
-            argThat(
-                profile ->
-                    profile != null
-                        && "libera".equals(profile.serverId())
-                        && !profile.isMatrixServer()));
+            argThat(profile ->
+                profile != null
+                    && "libera".equals(profile.serverId())
+                    && !profile.isMatrixServer()));
     verifyNoInteractions(monitorPanel);
   }
 

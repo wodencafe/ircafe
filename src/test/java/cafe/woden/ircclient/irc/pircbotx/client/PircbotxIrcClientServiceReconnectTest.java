@@ -118,29 +118,27 @@ class PircbotxIrcClientServiceReconnectTest {
               runtime.messageTags());
       PircbotxBotFactory bots = mock(PircbotxBotFactory.class);
       when(bots.build(any(), anyString(), any()))
-          .thenAnswer(
-              invocation -> {
-                sessions.incrementAndGet();
-                ListenerAdapter listener = invocation.getArgument(2);
-                PircBotX bot = mock(PircBotX.class);
-                doAnswer(
-                        unused -> {
-                          IOException failure =
-                              new IOException("ZNC connection closed before registration");
-                          if (failureMode == FailureMode.CRASH_THEN_DISCONNECT) {
-                            lateDisconnect.set(
-                                () ->
-                                    listener.onDisconnect(new DisconnectEvent(bot, null, failure)));
-                          } else if (failureMode != FailureMode.CRASH) {
-                            listener.onDisconnect(new DisconnectEvent(bot, null, failure));
-                          }
-                          if (failureMode != FailureMode.DISCONNECT) throw failure;
-                          return null;
-                        })
-                    .when(bot)
-                    .startBot();
-                return bot;
-              });
+          .thenAnswer(invocation -> {
+            sessions.incrementAndGet();
+            ListenerAdapter listener = invocation.getArgument(2);
+            PircBotX bot = mock(PircBotX.class);
+            doAnswer(
+                    unused -> {
+                      IOException failure =
+                          new IOException("ZNC connection closed before registration");
+                      if (failureMode == FailureMode.CRASH_THEN_DISCONNECT) {
+                        lateDisconnect.set(
+                            () -> listener.onDisconnect(new DisconnectEvent(bot, null, failure)));
+                      } else if (failureMode != FailureMode.CRASH) {
+                        listener.onDisconnect(new DisconnectEvent(bot, null, failure));
+                      }
+                      if (failureMode != FailureMode.DISCONNECT) throw failure;
+                      return null;
+                    })
+                .when(bot)
+                .startBot();
+            return bot;
+          });
       timers = new PircbotxConnectionTimersRx(props, servers, heartbeatExec, reconnectExec);
       service =
           new PircbotxIrcClientService(
@@ -160,17 +158,16 @@ class PircbotxIrcClientServiceReconnectTest {
       subscription =
           service
               .events()
-              .subscribe(
-                  event -> {
-                    if (event.event() instanceof IrcEvent.Reconnecting retry) {
-                      Action callback = lateDisconnect.getAndSet(null);
-                      if (callback != null) callback.run();
-                      retries.offer(retry);
-                    } else if (event.event() instanceof IrcEvent.Error error
-                        && "Reconnect aborted (max attempts reached)".equals(error.message())) {
-                      aborted.offer(error);
-                    }
-                  });
+              .subscribe(event -> {
+                if (event.event() instanceof IrcEvent.Reconnecting retry) {
+                  Action callback = lateDisconnect.getAndSet(null);
+                  if (callback != null) callback.run();
+                  retries.offer(retry);
+                } else if (event.event() instanceof IrcEvent.Error error
+                    && "Reconnect aborted (max attempts reached)".equals(error.message())) {
+                  aborted.offer(error);
+                }
+              });
     }
 
     @Override

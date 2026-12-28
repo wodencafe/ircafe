@@ -61,13 +61,12 @@ class ThemeLookAndFeelInstallerTest {
   @AfterAll
   void restoreLookAndFeel() throws Exception {
     if (initialLookAndFeelClassName == null || initialLookAndFeelClassName.isBlank()) return;
-    onEdt(
-        () -> {
-          try {
-            UIManager.setLookAndFeel(initialLookAndFeelClassName);
-          } catch (Exception ignored) {
-          }
-        });
+    onEdt(() -> {
+      try {
+        UIManager.setLookAndFeel(initialLookAndFeelClassName);
+      } catch (Exception ignored) {
+      }
+    });
   }
 
   private static void onEdt(Runnable r) throws InvocationTargetException, InterruptedException {

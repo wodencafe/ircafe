@@ -68,12 +68,11 @@ public final class PircbotxRosterEmitter {
 
     List<IrcEvent.NickInfo> nicks =
         channel.getUsers().stream()
-            .map(
-                user ->
-                    new IrcEvent.NickInfo(
-                        user.getNick(),
-                        prefixForUser(vocabulary, user, owners, admins, ops, halfOps, voices),
-                        PircbotxUtil.hostmaskFromUser(user)))
+            .map(user ->
+                new IrcEvent.NickInfo(
+                    user.getNick(),
+                    prefixForUser(vocabulary, user, owners, admins, ops, halfOps, voices),
+                    PircbotxUtil.hostmaskFromUser(user)))
             .sorted(
                 Comparator.comparingInt(
                         (IrcEvent.NickInfo nick) -> prefixRank(vocabulary, nick.prefix()))

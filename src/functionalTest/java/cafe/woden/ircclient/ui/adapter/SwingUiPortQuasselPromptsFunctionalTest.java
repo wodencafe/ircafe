@@ -72,18 +72,17 @@ class SwingUiPortQuasselPromptsFunctionalTest {
     caller.start();
 
     JDialog dialog = waitForDialog("Quassel Core Setup - quassel", Duration.ofSeconds(8));
-    onEdt(
-        () -> {
-          JTextField adminUser =
-              findComponentNextToLabel(dialog, "Admin user", JTextField.class, f -> true);
-          JPasswordField adminPassword =
-              findComponentNextToLabel(dialog, "Admin password", JPasswordField.class, f -> true);
-          assertNotNull(adminUser, "admin user field should be visible");
-          assertNotNull(adminPassword, "admin password field should be visible");
-          adminUser.setText("admin");
-          adminPassword.setText("secret");
-          clickButton(dialog, "OK");
-        });
+    onEdt(() -> {
+      JTextField adminUser =
+          findComponentNextToLabel(dialog, "Admin user", JTextField.class, f -> true);
+      JPasswordField adminPassword =
+          findComponentNextToLabel(dialog, "Admin password", JPasswordField.class, f -> true);
+      assertNotNull(adminUser, "admin user field should be visible");
+      assertNotNull(adminPassword, "admin password field should be visible");
+      adminUser.setText("admin");
+      adminPassword.setText("secret");
+      clickButton(dialog, "OK");
+    });
 
     joinCaller(caller, error);
 
@@ -287,14 +286,13 @@ class SwingUiPortQuasselPromptsFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

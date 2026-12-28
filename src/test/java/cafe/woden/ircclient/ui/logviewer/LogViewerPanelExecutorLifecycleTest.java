@@ -101,14 +101,13 @@ class LogViewerPanelExecutorLifecycleTest {
       return;
     }
     AtomicReference<Throwable> err = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Throwable t) {
-            err.set(t);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Throwable t) {
+        err.set(t);
+      }
+    });
     rethrowIfNeeded(err.get());
   }
 
@@ -118,14 +117,13 @@ class LogViewerPanelExecutorLifecycleTest {
     }
     AtomicReference<T> out = new AtomicReference<>();
     AtomicReference<Throwable> err = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Throwable t) {
-            err.set(t);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Throwable t) {
+        err.set(t);
+      }
+    });
     rethrowIfNeeded(err.get());
     return out.get();
   }

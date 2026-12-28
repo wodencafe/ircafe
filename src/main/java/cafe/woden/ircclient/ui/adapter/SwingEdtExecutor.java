@@ -27,14 +27,13 @@ final class SwingEdtExecutor {
 
     AtomicReference<T> out = new AtomicReference<>(fallback);
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            try {
-              out.set(supplier.get());
-            } catch (Exception ignored) {
-              out.set(fallback);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        try {
+          out.set(supplier.get());
+        } catch (Exception ignored) {
+          out.set(fallback);
+        }
+      });
     } catch (Exception ignored) {
       return fallback;
     }

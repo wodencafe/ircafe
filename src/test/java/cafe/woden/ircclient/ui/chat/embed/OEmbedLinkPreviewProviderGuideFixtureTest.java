@@ -69,42 +69,42 @@ class OEmbedLinkPreviewProviderGuideFixtureTest {
 
   private static String guideProviderSource(int port) {
     return """
-        package example.embed;
+    package example.embed;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedLinkPreviewProvider;
-        import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedResponseFields;
-        import java.net.URI;
-        import java.net.URLEncoder;
-        import java.nio.charset.StandardCharsets;
+    import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedLinkPreviewProvider;
+    import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedResponseFields;
+    import java.net.URI;
+    import java.net.URLEncoder;
+    import java.nio.charset.StandardCharsets;
 
-        public final class ExampleOEmbedProvider implements OEmbedLinkPreviewProvider {
-          @Override
-          public String id() {
-            return "guide-oembed";
-          }
+    public final class ExampleOEmbedProvider implements OEmbedLinkPreviewProvider {
+      @Override
+      public String id() {
+        return "guide-oembed";
+      }
 
-          @Override
-          public boolean matches(URI uri) {
-            return uri != null && "guide-oembed.example".equals(uri.getHost());
-          }
+      @Override
+      public boolean matches(URI uri) {
+        return uri != null && "guide-oembed.example".equals(uri.getHost());
+      }
 
-          @Override
-          public URI endpointFor(URI uri, String originalUrl) {
-            String encoded = URLEncoder.encode(originalUrl, StandardCharsets.UTF_8);
-            return URI.create("http://127.0.0.1:PORT/oembed?url=" + encoded);
-          }
+      @Override
+      public URI endpointFor(URI uri, String originalUrl) {
+        String encoded = URLEncoder.encode(originalUrl, StandardCharsets.UTF_8);
+        return URI.create("http://127.0.0.1:PORT/oembed?url=" + encoded);
+      }
 
-          @Override
-          public String defaultSiteName() {
-            return "Guide oEmbed";
-          }
+      @Override
+      public String defaultSiteName() {
+        return "Guide oEmbed";
+      }
 
-          @Override
-          public String titleFallback(OEmbedResponseFields fields) {
-            return "Guide oEmbed preview";
-          }
-        }
-        """
+      @Override
+      public String titleFallback(OEmbedResponseFields fields) {
+        return "Guide oEmbed preview";
+      }
+    }
+    """
         .replace("PORT", Integer.toString(port));
   }
 

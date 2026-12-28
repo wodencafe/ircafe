@@ -29,22 +29,21 @@ class ChatLogServiceMockVerifyTest {
     CountDownLatch flushStarted = new CountDownLatch(1);
     CountDownLatch releaseFlush = new CountDownLatch(1);
     when(repo.insertBatch(anyList()))
-        .thenAnswer(
-            invocation -> {
-              flushStarted.countDown();
-              long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
-              while (System.nanoTime() < deadlineNanos) {
-                try {
-                  if (releaseFlush.await(100, TimeUnit.MILLISECONDS)) {
-                    List<LogLine> batch = invocation.getArgument(0);
-                    return new int[batch.size()];
-                  }
-                } catch (InterruptedException ignored) {
-                  // Simulate a blocking JDBC call that does not stop immediately on interrupt.
-                }
+        .thenAnswer(invocation -> {
+          flushStarted.countDown();
+          long deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+          while (System.nanoTime() < deadlineNanos) {
+            try {
+              if (releaseFlush.await(100, TimeUnit.MILLISECONDS)) {
+                List<LogLine> batch = invocation.getArgument(0);
+                return new int[batch.size()];
               }
-              throw new IllegalStateException("timed out waiting to release blocked flush");
-            });
+            } catch (InterruptedException ignored) {
+              // Simulate a blocking JDBC call that does not stop immediately on interrupt.
+            }
+          }
+          throw new IllegalStateException("timed out waiting to release blocked flush");
+        });
 
     ChatLogService service = new ChatLogService(repo, txTemplate(), enabledProps());
     LogLine line = line("blocked-write");

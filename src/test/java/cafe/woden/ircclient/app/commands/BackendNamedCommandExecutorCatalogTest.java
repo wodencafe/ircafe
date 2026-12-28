@@ -206,28 +206,28 @@ class BackendNamedCommandExecutorCatalogTest {
 
   private static String pluginSpiExecutorSource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
+    import java.util.Set;
 
-        public final class PluginSpiBackendNamedCommandExecutor
-            implements BackendNamedCommandExecutor {
-          @Override
-          public Set<String> handledCommandNames() {
-            return Set.of("backendexec");
-          }
+    public final class PluginSpiBackendNamedCommandExecutor
+        implements BackendNamedCommandExecutor {
+      @Override
+      public Set<String> handledCommandNames() {
+        return Set.of("backendexec");
+      }
 
-          @Override
-          public boolean handle(
-              BackendNamedCommandExecutionContext context,
-              BackendNamedCommandRequest command) {
-            return command != null && "backendexec".equals(command.command());
-          }
-        }
-        """;
+      @Override
+      public boolean handle(
+          BackendNamedCommandExecutionContext context,
+          BackendNamedCommandRequest command) {
+        return command != null && "backendexec".equals(command.command());
+      }
+    }
+    """;
   }
 
   private static final class FakeInstalledPluginsPort implements InstalledPluginsPort {

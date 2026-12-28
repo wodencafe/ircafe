@@ -44,32 +44,31 @@ class MessageInputPanelFunctionalTest {
 
   @Test
   void caretQueriesDuringTypingDoNotRaiseInputBar() throws Exception {
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          try {
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            assertNotNull(input);
-            panel.setNickCompletions(List.of("alice", "alina"));
-            JPanel chat = new JPanel(new BorderLayout());
-            chat.add(new JPanel(), BorderLayout.CENTER);
-            chat.add(panel, BorderLayout.SOUTH);
-            chat.setSize(500, 300);
-            layoutRecursively(chat);
-            Rectangle initialBounds = panel.getBounds();
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      try {
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        assertNotNull(input);
+        panel.setNickCompletions(List.of("alice", "alina"));
+        JPanel chat = new JPanel(new BorderLayout());
+        chat.add(new JPanel(), BorderLayout.CENTER);
+        chat.add(panel, BorderLayout.SOUTH);
+        chat.setSize(500, 300);
+        layoutRecursively(chat);
+        Rectangle initialBounds = panel.getBounds();
 
-            for (char c : "hello alice hello alina ".repeat(4).toCharArray()) {
-              input.replaceSelection(String.valueOf(c));
-              // Completion/caret code may query the new text before the viewport has resized.
-              input.modelToView2D(input.getCaretPosition());
-              layoutRecursively(chat);
-              assertEquals(initialBounds, panel.getBounds(), "draft: " + input.getText());
-            }
-          } finally {
-            panel.shutdownResources();
-          }
-        });
+        for (char c : "hello alice hello alina ".repeat(4).toCharArray()) {
+          input.replaceSelection(String.valueOf(c));
+          // Completion/caret code may query the new text before the viewport has resized.
+          input.modelToView2D(input.getCaretPosition());
+          layoutRecursively(chat);
+          assertEquals(initialBounds, panel.getBounds(), "draft: " + input.getText());
+        }
+      } finally {
+        panel.shutdownResources();
+      }
+    });
   }
 
   private static void layoutRecursively(Container container) {
@@ -89,12 +88,11 @@ class MessageInputPanelFunctionalTest {
     JTextComponent input = findFirst(panel, JTextComponent.class);
     assertNotNull(input, "message input field should be present");
 
-    onEdt(
-        () -> {
-          panel.setSize(320, 72);
-          panel.doLayout();
-          input.setText("😀");
-        });
+    onEdt(() -> {
+      panel.setSize(320, 72);
+      panel.doLayout();
+      input.setText("😀");
+    });
     flushEdt();
     flushEdt();
     waitFor(() -> hasEmojiRun(input), Duration.ofSeconds(1));
@@ -134,85 +132,82 @@ class MessageInputPanelFunctionalTest {
 
   @Test
   void sendingIrcMessagesAndActionsDoesNotEmitTypingDoneEvenWhenSendTakesFocus() throws Exception {
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          List<String> events = new CopyOnWriteArrayList<>();
-          panel.setOnTypingStateChanged(state -> events.add("typing:" + state));
-          Disposable subscription =
-              panel.outboundMessages().subscribe(line -> events.add("message:" + line));
-          try {
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            JButton send = findNamedButton(panel, "messageSendButton");
-            assertNotNull(input);
-            assertNotNull(send);
-            for (String message : List.of("hello", "/me waves")) {
-              events.clear();
-              input.setText(message);
-              FocusEvent focusToSend = new FocusEvent(input, FocusEvent.FOCUS_LOST, false, send);
-              for (var listener : input.getFocusListeners()) listener.focusLost(focusToSend);
-              send.doClick();
-              panel.flushTypingDone();
-              assertEquals(List.of("typing:active", "message:" + message), events);
-              assertTrue(input.getText().isEmpty());
-            }
-          } finally {
-            subscription.dispose();
-            panel.shutdownResources();
-          }
-        });
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      List<String> events = new CopyOnWriteArrayList<>();
+      panel.setOnTypingStateChanged(state -> events.add("typing:" + state));
+      Disposable subscription =
+          panel.outboundMessages().subscribe(line -> events.add("message:" + line));
+      try {
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        JButton send = findNamedButton(panel, "messageSendButton");
+        assertNotNull(input);
+        assertNotNull(send);
+        for (String message : List.of("hello", "/me waves")) {
+          events.clear();
+          input.setText(message);
+          FocusEvent focusToSend = new FocusEvent(input, FocusEvent.FOCUS_LOST, false, send);
+          for (var listener : input.getFocusListeners()) listener.focusLost(focusToSend);
+          send.doClick();
+          panel.flushTypingDone();
+          assertEquals(List.of("typing:active", "message:" + message), events);
+          assertTrue(input.getText().isEmpty());
+        }
+      } finally {
+        subscription.dispose();
+        panel.shutdownResources();
+      }
+    });
   }
 
   @Test
   void leavingDraftPausesAndClearingItEndsTyping() throws Exception {
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          List<String> states = new CopyOnWriteArrayList<>();
-          panel.setOnTypingStateChanged(states::add);
-          try {
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            assertNotNull(input);
-            input.setText("unfinished draft");
-            FocusEvent focusOutside =
-                new FocusEvent(input, FocusEvent.FOCUS_LOST, false, new JButton());
-            for (var listener : input.getFocusListeners()) listener.focusLost(focusOutside);
-            assertEquals(List.of("active", "paused"), states);
-            input.setText("");
-            assertEquals(List.of("active", "paused", "done"), states);
-          } finally {
-            panel.shutdownResources();
-          }
-        });
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      List<String> states = new CopyOnWriteArrayList<>();
+      panel.setOnTypingStateChanged(states::add);
+      try {
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        assertNotNull(input);
+        input.setText("unfinished draft");
+        FocusEvent focusOutside =
+            new FocusEvent(input, FocusEvent.FOCUS_LOST, false, new JButton());
+        for (var listener : input.getFocusListeners()) listener.focusLost(focusOutside);
+        assertEquals(List.of("active", "paused"), states);
+        input.setText("");
+        assertEquals(List.of("active", "paused", "done"), states);
+      } finally {
+        panel.shutdownResources();
+      }
+    });
   }
 
   @Test
   void matrixMessageSubmissionStillSendsExplicitTypingDone() throws Exception {
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          List<String> events = new CopyOnWriteArrayList<>();
-          panel.setOnTypingStateChanged(state -> events.add("typing:" + state));
-          panel.setBackendUiProfile(
-              new BackendUiProfile("matrix", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
-          Disposable subscription =
-              panel.outboundMessages().subscribe(line -> events.add("message:" + line));
-          try {
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            JButton send = findNamedButton(panel, "messageSendButton");
-            assertNotNull(input);
-            assertNotNull(send);
-            input.setText("hello");
-            send.doClick();
-            assertEquals(List.of("typing:active", "typing:done", "message:hello"), events);
-          } finally {
-            subscription.dispose();
-            panel.shutdownResources();
-          }
-        });
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      List<String> events = new CopyOnWriteArrayList<>();
+      panel.setOnTypingStateChanged(state -> events.add("typing:" + state));
+      panel.setBackendUiProfile(
+          new BackendUiProfile("matrix", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
+      Disposable subscription =
+          panel.outboundMessages().subscribe(line -> events.add("message:" + line));
+      try {
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        JButton send = findNamedButton(panel, "messageSendButton");
+        assertNotNull(input);
+        assertNotNull(send);
+        input.setText("hello");
+        send.doClick();
+        assertEquals(List.of("typing:active", "typing:done", "message:hello"), events);
+      } finally {
+        subscription.dispose();
+        panel.shutdownResources();
+      }
+    });
   }
 
   @Test
@@ -225,19 +220,17 @@ class MessageInputPanelFunctionalTest {
     JButton attach = findNamedButton(panel, "messageAttachButton");
     assertNotNull(attach, "attach button should be present");
 
-    onEdt(
-        () -> {
-          panel.setBackendUiProfile(
-              new BackendUiProfile("libera", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
-          assertFalse(attach.isVisible(), "attach should hide on IRC servers");
-        });
+    onEdt(() -> {
+      panel.setBackendUiProfile(
+          new BackendUiProfile("libera", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
+      assertFalse(attach.isVisible(), "attach should hide on IRC servers");
+    });
 
-    onEdt(
-        () -> {
-          panel.setBackendUiProfile(
-              new BackendUiProfile("matrix", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
-          assertTrue(attach.isVisible(), "attach should show on Matrix servers");
-        });
+    onEdt(() -> {
+      panel.setBackendUiProfile(
+          new BackendUiProfile("matrix", BackendUiContext.fromMatrixServerPredicate(MATRIX)));
+      assertTrue(attach.isVisible(), "attach should show on Matrix servers");
+    });
   }
 
   @Test
@@ -255,11 +248,9 @@ class MessageInputPanelFunctionalTest {
       JTextComponent input = findFirst(panel, JTextComponent.class);
       assertNotNull(input, "message input field should be present");
 
-      onEdt(
-          () ->
-              panel.setBackendUiProfile(
-                  new BackendUiProfile(
-                      "libera", BackendUiContext.fromMatrixServerPredicate(MATRIX))));
+      onEdt(() ->
+          panel.setBackendUiProfile(
+              new BackendUiProfile("libera", BackendUiContext.fromMatrixServerPredicate(MATRIX))));
       onEdt(() -> input.setText("keep draft"));
       flushEdt();
 
@@ -331,11 +322,10 @@ class MessageInputPanelFunctionalTest {
       onEdt(() -> input.setText("first caption"));
       flushEdt();
 
-      onEdt(
-          () ->
-              assertTrue(
-                  dropFiles(input, List.of(image.toFile(), audio.toFile())),
-                  "multi file drop should import"));
+      onEdt(() ->
+          assertTrue(
+              dropFiles(input, List.of(image.toFile(), audio.toFile())),
+              "multi file drop should import"));
       flushEdt();
 
       waitFor(() -> outbound.size() == 2, Duration.ofSeconds(3));
@@ -434,14 +424,13 @@ class MessageInputPanelFunctionalTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

@@ -88,11 +88,10 @@ class StatusBarTest {
     JLabel lagLabel = readLabel(statusBar, "lagLabel");
 
     Color statusTextColor = new Color(240, 240, 240);
-    onEdtVoid(
-        () -> {
-          serverLabel.setForeground(statusTextColor);
-          statusBar.setLagIndicatorReading(null, "Measuring lag...");
-        });
+    onEdtVoid(() -> {
+      serverLabel.setForeground(statusTextColor);
+      statusBar.setLagIndicatorReading(null, "Measuring lag...");
+    });
     assertEquals(statusTextColor, lagLabel.getForeground());
 
     onEdtVoid(() -> statusBar.setLagIndicatorReading(1100L, "Lag measured"));
@@ -111,11 +110,10 @@ class StatusBarTest {
     StatusBar statusBar = onEdt(StatusBarTest::newStatusBar);
     JLabel noticeLabel = readLabel(statusBar, "noticeLabel");
 
-    onEdtVoid(
-        () -> {
-          statusBar.setBackground(bg);
-          statusBar.enqueueNotification("Highlight notice", null);
-        });
+    onEdtVoid(() -> {
+      statusBar.setBackground(bg);
+      statusBar.enqueueNotification("Highlight notice", null);
+    });
 
     Color fg = noticeLabel.getForeground();
     assertTrue(relativeLuminance(fg) > relativeLuminance(bg));
@@ -137,22 +135,20 @@ class StatusBarTest {
     StatusBar statusBar = onEdt(StatusBarTest::newStatusBar);
     JLabel noticeLabel = readLabel(statusBar, "noticeLabel");
 
-    onEdtVoid(
-        () -> {
-          statusBar.setBackground(lightBg);
-          statusBar.enqueueNotification("Theme refresh notice", null);
-        });
+    onEdtVoid(() -> {
+      statusBar.setBackground(lightBg);
+      statusBar.enqueueNotification("Theme refresh notice", null);
+    });
     Color before = noticeLabel.getForeground();
 
-    onEdtVoid(
-        () -> {
-          UIManager.put(UiColorKeys.PANEL_BACKGROUND, darkBg);
-          UIManager.put(UiColorKeys.LABEL_FOREGROUND, darkAccent);
-          UIManager.put(UiColorKeys.COMPONENT_LINK_COLOR, darkAccent);
-          UIManager.put(UiColorKeys.ACCENT_COLOR, darkAccent);
-          statusBar.setBackground(darkBg);
-          invokePrivate(statusBar, "refreshThemeAwareColors");
-        });
+    onEdtVoid(() -> {
+      UIManager.put(UiColorKeys.PANEL_BACKGROUND, darkBg);
+      UIManager.put(UiColorKeys.LABEL_FOREGROUND, darkAccent);
+      UIManager.put(UiColorKeys.COMPONENT_LINK_COLOR, darkAccent);
+      UIManager.put(UiColorKeys.ACCENT_COLOR, darkAccent);
+      statusBar.setBackground(darkBg);
+      invokePrivate(statusBar, "refreshThemeAwareColors");
+    });
 
     Color after = noticeLabel.getForeground();
     assertNotEquals(before, after);
@@ -179,10 +175,9 @@ class StatusBarTest {
     onEdtVoid(() -> writeField(statusBar, "updateNotifierTooltipPopup", popup));
 
     JToolTip tooltip =
-        onEdt(
-            () ->
-                invokePrivate(
-                    statusBar, "createUpdateNotifierTooltipAlertOnEdt", "Update is available"));
+        onEdt(() ->
+            invokePrivate(
+                statusBar, "createUpdateNotifierTooltipAlertOnEdt", "Update is available"));
     assertTrue(tooltip.getMouseListeners().length > 0);
 
     MouseEvent click =
@@ -260,14 +255,13 @@ class StatusBarTest {
     }
     final Object[] holder = new Object[1];
     final Exception[] error = new Exception[1];
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            holder[0] = supplier.get();
-          } catch (Exception ex) {
-            error[0] = ex;
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        holder[0] = supplier.get();
+      } catch (Exception ex) {
+        error[0] = ex;
+      }
+    });
     if (error[0] != null) throw error[0];
     @SuppressWarnings("unchecked")
     T value = (T) holder[0];
@@ -275,11 +269,10 @@ class StatusBarTest {
   }
 
   private static void onEdtVoid(ThrowingRunnable runnable) throws Exception {
-    onEdt(
-        () -> {
-          runnable.run();
-          return null;
-        });
+    onEdt(() -> {
+      runnable.run();
+      return null;
+    });
   }
 
   @FunctionalInterface

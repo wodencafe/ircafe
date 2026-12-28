@@ -150,30 +150,19 @@ public final class NickContextMenuFactory {
     private void wireActions() {
       openQuery.addActionListener(e -> safe(() -> callbacks.openQuery(popupCtx, popupNick)));
 
-      whois.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.WHOIS)));
-      version.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.CTCP_VERSION)));
-      ping.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.CTCP_PING)));
-      time.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.CTCP_TIME)));
+      whois.addActionListener(e ->
+          safe(
+              () -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.WHOIS)));
+      version.addActionListener(e ->
+          safe(() ->
+              callbacks.emitUserAction(
+                  popupCtx, popupNick, UserActionRequest.Action.CTCP_VERSION)));
+      ping.addActionListener(e ->
+          safe(() ->
+              callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.CTCP_PING)));
+      time.addActionListener(e ->
+          safe(() ->
+              callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.CTCP_TIME)));
       dccChat.addActionListener(
           e -> safe(() -> callbacks.requestDccAction(popupCtx, popupNick, DccAction.CHAT)));
       dccSend.addActionListener(
@@ -184,40 +173,20 @@ public final class NickContextMenuFactory {
           e -> safe(() -> callbacks.requestDccAction(popupCtx, popupNick, DccAction.GET_FILE)));
       dccClose.addActionListener(
           e -> safe(() -> callbacks.requestDccAction(popupCtx, popupNick, DccAction.CLOSE_CHAT)));
-      op.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.OP)));
-      deop.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.DEOP)));
-      voice.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.VOICE)));
-      devoice.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.DEVOICE)));
-      kick.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(
-                          popupCtx, popupNick, UserActionRequest.Action.KICK)));
-      ban.addActionListener(
-          e ->
-              safe(
-                  () ->
-                      callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.BAN)));
+      op.addActionListener(e ->
+          safe(() -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.OP)));
+      deop.addActionListener(e ->
+          safe(() -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.DEOP)));
+      voice.addActionListener(e ->
+          safe(
+              () -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.VOICE)));
+      devoice.addActionListener(e ->
+          safe(() ->
+              callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.DEVOICE)));
+      kick.addActionListener(e ->
+          safe(() -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.KICK)));
+      ban.addActionListener(e ->
+          safe(() -> callbacks.emitUserAction(popupCtx, popupNick, UserActionRequest.Action.BAN)));
 
       ignore.addActionListener(
           e -> safe(() -> callbacks.promptIgnore(popupCtx, popupNick, false, false)));

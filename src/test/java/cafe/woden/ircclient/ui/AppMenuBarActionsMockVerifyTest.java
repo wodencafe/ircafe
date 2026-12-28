@@ -95,9 +95,8 @@ class AppMenuBarActionsMockVerifyTest {
   void editServersActionOpensManageServersDialog() throws Exception {
     ServerDialogs serverDialogs = mock(ServerDialogs.class);
     AppMenuBar menuBar =
-        onEdtCall(
-            () ->
-                newMenuBar(mock(ApplicationShutdownCoordinator.class), null, null, serverDialogs));
+        onEdtCall(() ->
+            newMenuBar(mock(ApplicationShutdownCoordinator.class), null, null, serverDialogs));
 
     JMenuItem editServers = findMenuItem(menuBar, "Edit Servers...");
     assertNotNull(editServers);
@@ -112,22 +111,19 @@ class AppMenuBarActionsMockVerifyTest {
     ThemeManager themeManager = mock(ThemeManager.class);
     when(themeManager.featuredThemes()).thenReturn(new ThemeOption[0]);
     AppMenuBar menuBar =
-        onEdtCall(
-            () ->
-                newMenuBar(
-                    mock(ApplicationShutdownCoordinator.class), null, null, null, themeManager));
+        onEdtCall(() ->
+            newMenuBar(mock(ApplicationShutdownCoordinator.class), null, null, null, themeManager));
 
     var method =
         AppMenuBar.class.getDeclaredMethod("syncDockAppearanceAfterLayoutReset", Window.class);
     method.setAccessible(true);
-    onEdt(
-        () -> {
-          try {
-            method.invoke(menuBar, new Object[] {null});
-          } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-          }
-        });
+    onEdt(() -> {
+      try {
+        method.invoke(menuBar, new Object[] {null});
+      } catch (ReflectiveOperationException e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     verify(themeManager).applyAppearance(false);
   }
@@ -138,33 +134,30 @@ class AppMenuBarActionsMockVerifyTest {
     AtomicBoolean captureRanOnEdt = new AtomicBoolean(true);
     CountDownLatch latch = new CountDownLatch(1);
     when(runtimeJfrService.captureSnapshot())
-        .thenAnswer(
-            __ -> {
-              captureRanOnEdt.set(SwingUtilities.isEventDispatchThread());
-              return new RuntimeJfrService.SnapshotReport(null, "snapshot ok");
-            });
+        .thenAnswer(__ -> {
+          captureRanOnEdt.set(SwingUtilities.isEventDispatchThread());
+          return new RuntimeJfrService.SnapshotReport(null, "snapshot ok");
+        });
 
     AppMenuBar menuBar =
-        onEdtCall(
-            () ->
-                newMenuBar(
-                    mock(ApplicationShutdownCoordinator.class),
-                    null,
-                    null,
-                    null,
-                    null,
-                    runtimeJfrService));
+        onEdtCall(() ->
+            newMenuBar(
+                mock(ApplicationShutdownCoordinator.class),
+                null,
+                null,
+                null,
+                null,
+                runtimeJfrService));
 
     Method method = AppMenuBar.class.getDeclaredMethod("captureJfrSnapshotAsync", Consumer.class);
     method.setAccessible(true);
-    onEdt(
-        () -> {
-          try {
-            method.invoke(menuBar, (Consumer<String>) __ -> latch.countDown());
-          } catch (ReflectiveOperationException e) {
-            throw new RuntimeException(e);
-          }
-        });
+    onEdt(() -> {
+      try {
+        method.invoke(menuBar, (Consumer<String>) __ -> latch.countDown());
+      } catch (ReflectiveOperationException e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     assertTrue(latch.await(5, TimeUnit.SECONDS));
     assertFalse(captureRanOnEdt.get());
@@ -279,14 +272,13 @@ class AppMenuBarActionsMockVerifyTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -300,14 +292,13 @@ class AppMenuBarActionsMockVerifyTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

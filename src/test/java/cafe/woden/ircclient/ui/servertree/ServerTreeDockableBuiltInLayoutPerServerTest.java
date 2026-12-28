@@ -38,39 +38,34 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
 
   @Test
   void defaultLayoutPlacesMovableBuiltInsUnderOther() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(null);
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(null);
+        invokeAddServerRoot(dockable, "libera");
 
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            DefaultMutableTreeNode monitorNode = nodeField(serverNodes, "monitorNode");
-            DefaultMutableTreeNode interceptorsNode = nodeField(serverNodes, "interceptorsNode");
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        DefaultMutableTreeNode monitorNode = nodeField(serverNodes, "monitorNode");
+        DefaultMutableTreeNode interceptorsNode = nodeField(serverNodes, "interceptorsNode");
 
-            assertNotNull(serverNode);
-            assertNotNull(otherNode);
-            assertNotNull(monitorNode);
-            assertNotNull(interceptorsNode);
+        assertNotNull(serverNode);
+        assertNotNull(otherNode);
+        assertNotNull(monitorNode);
+        assertNotNull(interceptorsNode);
 
-            assertEquals(
-                otherNode, leafNode(dockable, new TargetRef("libera", "status")).getParent());
-            assertEquals(
-                otherNode, leafNode(dockable, TargetRef.notifications("libera")).getParent());
-            assertEquals(otherNode, leafNode(dockable, TargetRef.logViewer("libera")).getParent());
-            assertEquals(
-                otherNode, leafNode(dockable, TargetRef.weechatFilters("libera")).getParent());
-            assertEquals(otherNode, leafNode(dockable, TargetRef.ignores("libera")).getParent());
-            assertEquals(otherNode, monitorNode.getParent());
-            assertEquals(otherNode, interceptorsNode.getParent());
-            assertEquals(
-                serverNode, leafNode(dockable, TargetRef.channelList("libera")).getParent());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertEquals(otherNode, leafNode(dockable, new TargetRef("libera", "status")).getParent());
+        assertEquals(otherNode, leafNode(dockable, TargetRef.notifications("libera")).getParent());
+        assertEquals(otherNode, leafNode(dockable, TargetRef.logViewer("libera")).getParent());
+        assertEquals(otherNode, leafNode(dockable, TargetRef.weechatFilters("libera")).getParent());
+        assertEquals(otherNode, leafNode(dockable, TargetRef.ignores("libera")).getParent());
+        assertEquals(otherNode, monitorNode.getParent());
+        assertEquals(otherNode, interceptorsNode.getParent());
+        assertEquals(serverNode, leafNode(dockable, TargetRef.channelList("libera")).getParent());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
@@ -89,26 +84,24 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
                 ServerTreeBuiltInLayoutNode.IGNORES,
                 ServerTreeBuiltInLayoutNode.INTERCEPTORS)));
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(runtime);
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(runtime);
+        invokeAddServerRoot(dockable, "libera");
 
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            DefaultMutableTreeNode monitorNode = nodeField(serverNodes, "monitorNode");
-            DefaultMutableTreeNode interceptorsNode = nodeField(serverNodes, "interceptorsNode");
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        DefaultMutableTreeNode monitorNode = nodeField(serverNodes, "monitorNode");
+        DefaultMutableTreeNode interceptorsNode = nodeField(serverNodes, "interceptorsNode");
 
-            assertEquals(
-                serverNode, leafNode(dockable, new TargetRef("libera", "status")).getParent());
-            assertEquals(serverNode, monitorNode.getParent());
-            assertEquals(otherNode, interceptorsNode.getParent());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertEquals(serverNode, leafNode(dockable, new TargetRef("libera", "status")).getParent());
+        assertEquals(serverNode, monitorNode.getParent());
+        assertEquals(otherNode, interceptorsNode.getParent());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
@@ -117,33 +110,31 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
     RuntimeConfigStore runtime =
         RuntimeConfigStoreTestFixtures.storeWithServers(cfg, server("libera"));
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(runtime);
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(runtime);
+        invokeAddServerRoot(dockable, "libera");
 
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            DefaultMutableTreeNode statusNode =
-                leafNode(dockable, new TargetRef("libera", "status"));
-            DefaultTreeModel model = model(dockable);
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        DefaultMutableTreeNode statusNode = leafNode(dockable, new TargetRef("libera", "status"));
+        DefaultTreeModel model = model(dockable);
 
-            model.removeNodeFromParent(statusNode);
-            int insertIdx = serverNode.getIndex(otherNode);
-            model.insertNodeInto(statusNode, serverNode, Math.max(0, insertIdx));
+        model.removeNodeFromParent(statusNode);
+        int insertIdx = serverNode.getIndex(otherNode);
+        model.insertNodeInto(statusNode, serverNode, Math.max(0, insertIdx));
 
-            invokePersistBuiltInLayoutFromTree(dockable, "libera");
+        invokePersistBuiltInLayoutFromTree(dockable, "libera");
 
-            ServerTreeBuiltInLayout persisted =
-                runtime.readServerTreeBuiltInLayoutByServer().get("libera");
-            assertNotNull(persisted);
-            assertEquals(ServerTreeBuiltInLayoutNode.SERVER, persisted.rootOrder().get(0));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        ServerTreeBuiltInLayout persisted =
+            runtime.readServerTreeBuiltInLayoutByServer().get("libera");
+        assertNotNull(persisted);
+        assertEquals(ServerTreeBuiltInLayoutNode.SERVER, persisted.rootOrder().get(0));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
@@ -171,29 +162,28 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
                 ServerTreeRootSiblingNode.CHANNEL_LIST,
                 ServerTreeRootSiblingNode.NOTIFICATIONS)));
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(runtime);
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(runtime);
+        invokeAddServerRoot(dockable, "libera");
 
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode pmNode = nodeField(serverNodes, "pmNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            DefaultMutableTreeNode notificationsNode =
-                leafNode(dockable, TargetRef.notifications("libera"));
-            DefaultMutableTreeNode channelListNode =
-                leafNode(dockable, TargetRef.channelList("libera"));
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode pmNode = nodeField(serverNodes, "pmNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        DefaultMutableTreeNode notificationsNode =
+            leafNode(dockable, TargetRef.notifications("libera"));
+        DefaultMutableTreeNode channelListNode =
+            leafNode(dockable, TargetRef.channelList("libera"));
 
-            assertEquals(0, serverNode.getIndex(otherNode));
-            assertEquals(1, serverNode.getIndex(pmNode));
-            assertEquals(2, serverNode.getIndex(channelListNode));
-            assertEquals(3, serverNode.getIndex(notificationsNode));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertEquals(0, serverNode.getIndex(otherNode));
+        assertEquals(1, serverNode.getIndex(pmNode));
+        assertEquals(2, serverNode.getIndex(channelListNode));
+        assertEquals(3, serverNode.getIndex(notificationsNode));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
@@ -213,74 +203,71 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
                 ServerTreeBuiltInLayoutNode.MONITOR,
                 ServerTreeBuiltInLayoutNode.INTERCEPTORS)));
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(runtime);
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(runtime);
+        invokeAddServerRoot(dockable, "libera");
 
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode pmNode = nodeField(serverNodes, "pmNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            DefaultMutableTreeNode notificationsNode =
-                leafNode(dockable, TargetRef.notifications("libera"));
-            DefaultMutableTreeNode channelListNode =
-                leafNode(dockable, TargetRef.channelList("libera"));
-            DefaultTreeModel model = model(dockable);
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode pmNode = nodeField(serverNodes, "pmNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        DefaultMutableTreeNode notificationsNode =
+            leafNode(dockable, TargetRef.notifications("libera"));
+        DefaultMutableTreeNode channelListNode =
+            leafNode(dockable, TargetRef.channelList("libera"));
+        DefaultTreeModel model = model(dockable);
 
-            moveToServerIndex(model, serverNode, pmNode, 0);
-            moveToServerIndex(model, serverNode, channelListNode, 1);
-            moveToServerIndex(model, serverNode, otherNode, 2);
-            moveToServerIndex(model, serverNode, notificationsNode, 3);
+        moveToServerIndex(model, serverNode, pmNode, 0);
+        moveToServerIndex(model, serverNode, channelListNode, 1);
+        moveToServerIndex(model, serverNode, otherNode, 2);
+        moveToServerIndex(model, serverNode, notificationsNode, 3);
 
-            invokePersistRootSiblingOrderFromTree(dockable, "libera");
+        invokePersistRootSiblingOrderFromTree(dockable, "libera");
 
-            ServerTreeRootSiblingOrder persisted =
-                runtime.readServerTreeRootSiblingOrderByServer().get("libera");
-            assertNotNull(persisted);
-            assertEquals(
-                List.of(
-                    ServerTreeRootSiblingNode.PRIVATE_MESSAGES,
-                    ServerTreeRootSiblingNode.CHANNEL_LIST,
-                    ServerTreeRootSiblingNode.OTHER,
-                    ServerTreeRootSiblingNode.NOTIFICATIONS),
-                persisted.order());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        ServerTreeRootSiblingOrder persisted =
+            runtime.readServerTreeRootSiblingOrderByServer().get("libera");
+        assertNotNull(persisted);
+        assertEquals(
+            List.of(
+                ServerTreeRootSiblingNode.PRIVATE_MESSAGES,
+                ServerTreeRootSiblingNode.CHANNEL_LIST,
+                ServerTreeRootSiblingNode.OTHER,
+                ServerTreeRootSiblingNode.NOTIFICATIONS),
+            persisted.order());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void otherNodeIsCollapsedByDefaultWhenServerIsAdded() throws Exception {
     AtomicReference<ServerTreeDockable> ref = new AtomicReference<>();
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(null);
-            invokeAddServerRoot(dockable, "libera");
-            ref.set(dockable);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(null);
+        invokeAddServerRoot(dockable, "libera");
+        ref.set(dockable);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     onEdt(() -> {});
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = ref.get();
-            Object serverNodes = serverNodes(dockable, "libera");
-            DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
-            DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
-            JTree tree = tree(dockable);
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = ref.get();
+        Object serverNodes = serverNodes(dockable, "libera");
+        DefaultMutableTreeNode serverNode = nodeField(serverNodes, "serverNode");
+        DefaultMutableTreeNode otherNode = nodeField(serverNodes, "otherNode");
+        JTree tree = tree(dockable);
 
-            assertFalse(tree.isExpanded(new TreePath(otherNode.getPath())));
-            assertTrue(tree.isExpanded(new TreePath(serverNode.getPath())));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertFalse(tree.isExpanded(new TreePath(otherNode.getPath())));
+        assertTrue(tree.isExpanded(new TreePath(serverNode.getPath())));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable(RuntimeConfigStore runtimeConfig) {

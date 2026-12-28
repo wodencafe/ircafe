@@ -53,19 +53,19 @@ class MatrixUploadMsgTypeProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.input;
+    package example.input;
 
-        import cafe.woden.ircclient.ui.input.spi.MatrixUploadMsgTypeProvider;
-        import cafe.woden.ircclient.ui.input.spi.MatrixUploadMsgTypeRule;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.input.spi.MatrixUploadMsgTypeProvider;
+    import cafe.woden.ircclient.ui.input.spi.MatrixUploadMsgTypeRule;
+    import java.util.List;
 
-        public final class ExampleMatrixUploadMsgTypes implements MatrixUploadMsgTypeProvider {
-          @Override
-          public List<MatrixUploadMsgTypeRule> uploadMsgTypeRules() {
-            return List.of(new MatrixUploadMsgTypeRule("m.audio", new String[] {".opus"}));
-          }
-        }
-        """;
+    public final class ExampleMatrixUploadMsgTypes implements MatrixUploadMsgTypeProvider {
+      @Override
+      public List<MatrixUploadMsgTypeRule> uploadMsgTypeRules() {
+        return List.of(new MatrixUploadMsgTypeRule("m.audio", new String[] {".opus"}));
+      }
+    }
+    """;
   }
 
   private static final class UploadContext implements MessageInputUploadUxMode.Context {

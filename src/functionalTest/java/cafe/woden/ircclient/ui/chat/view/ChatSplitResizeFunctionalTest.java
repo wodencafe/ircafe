@@ -26,11 +26,10 @@ class ChatSplitResizeFunctionalTest {
       onEdt(fixture::pin);
       for (int divider : new int[] {280, 200, 120, 240, 360, 440, 320}) {
         onEdt(() -> fixture.resize(divider));
-        onEdt(
-            () -> {
-              assertAtBottom(fixture.upper);
-              assertAtBottom(fixture.lower);
-            });
+        onEdt(() -> {
+          assertAtBottom(fixture.upper);
+          assertAtBottom(fixture.lower);
+        });
       }
     } finally {
       onEdt(fixture::close);
@@ -45,19 +44,17 @@ class ChatSplitResizeFunctionalTest {
     try {
       onEdt(fixture::install);
       onEdt(fixture::pin);
-      onEdt(
-          () -> {
-            fixture.upper.scroll.getVerticalScrollBar().setValue(120);
-            assertFalse(fixture.upper.follow);
-          });
+      onEdt(() -> {
+        fixture.upper.scroll.getVerticalScrollBar().setValue(120);
+        assertFalse(fixture.upper.follow);
+      });
       for (int divider : new int[] {200, 120, 320, 440}) {
         onEdt(() -> fixture.resize(divider));
-        onEdt(
-            () -> {
-              assertEquals(120, fixture.upper.scroll.getVerticalScrollBar().getValue());
-              assertFalse(fixture.upper.follow);
-              assertAtBottom(fixture.lower);
-            });
+        onEdt(() -> {
+          assertEquals(120, fixture.upper.scroll.getVerticalScrollBar().getValue());
+          assertFalse(fixture.upper.follow);
+          assertAtBottom(fixture.lower);
+        });
       }
     } finally {
       onEdt(fixture::close);
@@ -77,18 +74,16 @@ class ChatSplitResizeFunctionalTest {
     try {
       onEdt(fixture::install);
       onEdt(fixture::pin);
-      onEdt(
-          () -> {
-            fixture.resize(200);
-            fixture.upper.scroll.getVerticalScrollBar().setValue(120);
-            assertFalse(fixture.upper.follow);
-          });
-      onEdt(
-          () -> {
-            assertEquals(120, fixture.upper.scroll.getVerticalScrollBar().getValue());
-            assertFalse(fixture.upper.follow);
-            assertAtBottom(fixture.lower);
-          });
+      onEdt(() -> {
+        fixture.resize(200);
+        fixture.upper.scroll.getVerticalScrollBar().setValue(120);
+        assertFalse(fixture.upper.follow);
+      });
+      onEdt(() -> {
+        assertEquals(120, fixture.upper.scroll.getVerticalScrollBar().getValue());
+        assertFalse(fixture.upper.follow);
+        assertAtBottom(fixture.lower);
+      });
     } finally {
       onEdt(fixture::close);
     }

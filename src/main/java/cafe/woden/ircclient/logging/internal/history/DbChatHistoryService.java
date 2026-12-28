@@ -124,16 +124,15 @@ public final class DbChatHistoryService implements ChatHistoryService {
       return Single.just(emptyPage(cursor, true));
     }
 
-    return Single.create(
-        emitter -> {
-          try {
-            exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, cursor, limit)));
-          } catch (RuntimeException e) {
-            // The executor refused the task, so no worker will ever release the guard.
-            loading.remove(target);
-            emitter.onError(e);
-          }
-        });
+    return Single.create(emitter -> {
+      try {
+        exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, cursor, limit)));
+      } catch (RuntimeException e) {
+        // The executor refused the task, so no worker will ever release the guard.
+        loading.remove(target);
+        emitter.onError(e);
+      }
+    });
   }
 
   /** Fetches one page and releases the in-flight guard before the result is handed on. */
@@ -361,75 +360,74 @@ public final class DbChatHistoryService implements ChatHistoryService {
     final String serverId = target.serverId();
     final String tgt = target.target();
 
-    exec.execute(
-        () -> {
-          List<LogRow> rows;
-          LogCursor cursorCandidate;
-          boolean hasMore;
-          try {
-            if (earliestExistingTs.isPresent()) {
-              long beforeTs = earliestExistingTs.getAsLong();
-              // beforeId=0 => exclude rows at exactly beforeTs, ensuring we only get strictly
-              // older.
-              rows = repo.fetchOlderRows(serverId, tgt, beforeTs, 0L, limitFinal);
-            } else {
-              rows = repo.fetchRecentRows(serverId, tgt, limitFinal);
-            }
-          } catch (Exception e) {
-            log.warn("History fetch failed for {} / {}", serverId, tgt, e);
-            return;
-          }
+    exec.execute(() -> {
+      List<LogRow> rows;
+      LogCursor cursorCandidate;
+      boolean hasMore;
+      try {
+        if (earliestExistingTs.isPresent()) {
+          long beforeTs = earliestExistingTs.getAsLong();
+          // beforeId=0 => exclude rows at exactly beforeTs, ensuring we only get strictly
+          // older.
+          rows = repo.fetchOlderRows(serverId, tgt, beforeTs, 0L, limitFinal);
+        } else {
+          rows = repo.fetchRecentRows(serverId, tgt, limitFinal);
+        }
+      } catch (Exception e) {
+        log.warn("History fetch failed for {} / {}", serverId, tgt, e);
+        return;
+      }
 
-          if (rows == null || rows.isEmpty()) {
-            // Prevent repeated selection events (e.g. UI refreshes) from later causing a confusing
-            // "History" divider when there isn't actually any older history to insert.
-            if (earliestExistingTs.isPresent()) {
-              oldestCursor.put(target, new LogCursor(earliestExistingTs.getAsLong(), 0L));
-              noMoreOlder.put(target, Boolean.TRUE);
-            }
-            return;
-          }
+      if (rows == null || rows.isEmpty()) {
+        // Prevent repeated selection events (e.g. UI refreshes) from later causing a confusing
+        // "History" divider when there isn't actually any older history to insert.
+        if (earliestExistingTs.isPresent()) {
+          oldestCursor.put(target, new LogCursor(earliestExistingTs.getAsLong(), 0L));
+          noMoreOlder.put(target, Boolean.TRUE);
+        }
+        return;
+      }
 
-          // Oldest in this batch is the last (since newest-first ordering).
-          LogRow batchOldest = rows.get(rows.size() - 1);
-          cursorCandidate = new LogCursor(batchOldest.line().tsEpochMs(), batchOldest.id());
+      // Oldest in this batch is the last (since newest-first ordering).
+      LogRow batchOldest = rows.get(rows.size() - 1);
+      cursorCandidate = new LogCursor(batchOldest.line().tsEpochMs(), batchOldest.id());
 
-          try {
-            hasMore =
-                repo.hasOlderRows(serverId, tgt, cursorCandidate.tsEpochMs(), cursorCandidate.id());
-          } catch (Exception e) {
-            log.debug("Initial-history hasMore check failed for {} / {}", serverId, tgt, e);
-            hasMore = true;
-          }
+      try {
+        hasMore =
+            repo.hasOlderRows(serverId, tgt, cursorCandidate.tsEpochMs(), cursorCandidate.id());
+      } catch (Exception e) {
+        log.debug("Initial-history hasMore check failed for {} / {}", serverId, tgt, e);
+        hasMore = true;
+      }
 
-          // Convert to lines in chronological order (oldest-first).
-          Collections.reverse(rows);
-          List<LogLine> lines = new ArrayList<>(rows.size());
-          for (LogRow r : rows) {
-            if (r == null) continue;
-            LogLine line = r.line();
-            if (line == null) continue;
-            if (!shouldIncludeInHistory(line)) continue;
-            lines.add(line);
-          }
+      // Convert to lines in chronological order (oldest-first).
+      Collections.reverse(rows);
+      List<LogLine> lines = new ArrayList<>(rows.size());
+      for (LogRow r : rows) {
+        if (r == null) continue;
+        LogLine line = r.line();
+        if (line == null) continue;
+        if (!shouldIncludeInHistory(line)) continue;
+        lines.add(line);
+      }
 
-          final boolean hasMoreFinal = hasMore;
-          final LogCursor cursorCandidateFinal = cursorCandidate;
-          var unused =
-              historyReplay
-                  .prefill(this, target, HistoryLines.of(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
-                  .subscribe(
-                      () -> {
-                        // Only a rendered prefill moves the cursor, so a failed one is retried the
-                        // next time the target is selected.
-                        oldestCursor.put(target, cursorCandidateFinal);
-                        if (!hasMoreFinal) {
-                          noMoreOlder.put(target, Boolean.TRUE);
-                        } else {
-                          noMoreOlder.remove(target);
-                        }
-                      },
-                      err -> log.debug("History replay error for {} / {}", serverId, tgt, err));
-        });
+      final boolean hasMoreFinal = hasMore;
+      final LogCursor cursorCandidateFinal = cursorCandidate;
+      var unused =
+          historyReplay
+              .prefill(this, target, HistoryLines.of(lines), hasMoreFinal, DEFAULT_PAGE_SIZE)
+              .subscribe(
+                  () -> {
+                    // Only a rendered prefill moves the cursor, so a failed one is retried the
+                    // next time the target is selected.
+                    oldestCursor.put(target, cursorCandidateFinal);
+                    if (!hasMoreFinal) {
+                      noMoreOlder.put(target, Boolean.TRUE);
+                    } else {
+                      noMoreOlder.remove(target);
+                    }
+                  },
+                  err -> log.debug("History replay error for {} / {}", serverId, tgt, err));
+    });
   }
 }

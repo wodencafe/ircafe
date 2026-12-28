@@ -200,17 +200,16 @@ class QuasselCoreChannelMembershipTest {
       for (int i = 0; i < 16; i++) {
         workers.add(
             Thread.ofVirtual()
-                .start(
-                    () -> {
-                      ready.countDown();
-                      try {
-                        start.await();
-                      } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        return;
-                      }
-                      concurrent.observeJoin(at, "#chat", 1);
-                    }));
+                .start(() -> {
+                  ready.countDown();
+                  try {
+                    start.await();
+                  } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                  }
+                  concurrent.observeJoin(at, "#chat", 1);
+                }));
       }
       assertTrue(ready.await(2, java.util.concurrent.TimeUnit.SECONDS));
     } finally {

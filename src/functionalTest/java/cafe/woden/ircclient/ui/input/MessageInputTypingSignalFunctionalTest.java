@@ -31,21 +31,18 @@ class MessageInputTypingSignalFunctionalTest {
   void arrowReturnsToGreenWhenTypingStops(String action, boolean acknowledgeSend) throws Exception {
     MessageInputPanel[] panels = new MessageInputPanel[1];
     List<String> states = new CopyOnWriteArrayList<>();
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          panels[0] = panel;
-          panel.setTypingSignalAvailable(true);
-          panel.setOnTypingStateChanged(
-              state -> {
-                states.add(state);
-                // Only ACTIVE is acknowledged: local cleanup must also work without a reply.
-                if (acknowledgeSend && "active".equals(state))
-                  panel.onLocalTypingIndicatorSent(state);
-              });
-          panel.addNotify();
-        });
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      panels[0] = panel;
+      panel.setTypingSignalAvailable(true);
+      panel.setOnTypingStateChanged(state -> {
+        states.add(state);
+        // Only ACTIVE is acknowledged: local cleanup must also work without a reply.
+        if (acknowledgeSend && "active".equals(state)) panel.onLocalTypingIndicatorSent(state);
+      });
+      panel.addNotify();
+    });
     MessageInputPanel panel = panels[0];
     try {
       JTextComponent input = findFirst(panel, JTextComponent.class);
@@ -54,11 +51,10 @@ class MessageInputTypingSignalFunctionalTest {
       assertNotNull(input);
       assertNotNull(signal);
       assertNotNull(send);
-      onEdt(
-          () -> {
-            assertEquals(0x35C86E, signal.debugArrowColorForTest().getRGB() & 0xFFFFFF);
-            input.setText("hello");
-          });
+      onEdt(() -> {
+        assertEquals(0x35C86E, signal.debugArrowColorForTest().getRGB() & 0xFFFFFF);
+        input.setText("hello");
+      });
       waitFor(
           () -> {
             var color = signal.debugArrowColorForTest();
@@ -70,18 +66,17 @@ class MessageInputTypingSignalFunctionalTest {
                 && signal.debugArrowGlowForTest() > 0.2f;
           },
           Duration.ofSeconds(1));
-      onEdt(
-          () -> {
-            switch (action) {
-              case "send" -> send.doClick();
-              case "clear" -> input.setText("");
-              case "switch" -> panel.flushTypingForBufferSwitch();
-              case "pause" -> {
-                /* Let the inactivity timer fire. */
-              }
-              default -> throw new AssertionError(action);
-            }
-          });
+      onEdt(() -> {
+        switch (action) {
+          case "send" -> send.doClick();
+          case "clear" -> input.setText("");
+          case "switch" -> panel.flushTypingForBufferSwitch();
+          case "pause" -> {
+            /* Let the inactivity timer fire. */
+          }
+          default -> throw new AssertionError(action);
+        }
+      });
       waitFor(
           () -> (signal.debugArrowColorForTest().getRGB() & 0xFFFFFF) == 0x35C86E,
           Duration.ofSeconds(4));
@@ -94,17 +89,15 @@ class MessageInputTypingSignalFunctionalTest {
       } else {
         assertEquals(List.of("active", "paused"), states);
       }
-      onEdt(
-          () -> {
-            panel.removeNotify();
-            assertFalse(signal.isDisplayable());
-          });
+      onEdt(() -> {
+        panel.removeNotify();
+        assertFalse(signal.isDisplayable());
+      });
     } finally {
-      onEdt(
-          () -> {
-            panel.shutdownResources();
-            if (panel.isDisplayable()) panel.removeNotify();
-          });
+      onEdt(() -> {
+        panel.shutdownResources();
+        if (panel.isDisplayable()) panel.removeNotify();
+      });
     }
   }
 
@@ -112,19 +105,17 @@ class MessageInputTypingSignalFunctionalTest {
   void pauseAcknowledgementProducesSingleGreenPulse() throws Exception {
     MessageInputPanel[] panels = new MessageInputPanel[1];
     List<String> states = new CopyOnWriteArrayList<>();
-    onEdt(
-        () -> {
-          MessageInputPanel panel =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          panels[0] = panel;
-          panel.setTypingSignalAvailable(true);
-          panel.setOnTypingStateChanged(
-              state -> {
-                states.add(state);
-                if ("active".equals(state)) panel.onLocalTypingIndicatorSent(state);
-              });
-          panel.addNotify();
-        });
+    onEdt(() -> {
+      MessageInputPanel panel =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      panels[0] = panel;
+      panel.setTypingSignalAvailable(true);
+      panel.setOnTypingStateChanged(state -> {
+        states.add(state);
+        if ("active".equals(state)) panel.onLocalTypingIndicatorSent(state);
+      });
+      panel.addNotify();
+    });
     MessageInputPanel panel = panels[0];
     try {
       JTextComponent input = findFirst(panel, JTextComponent.class);
@@ -145,31 +136,27 @@ class MessageInputTypingSignalFunctionalTest {
           Duration.ofSeconds(1));
       waitFor(() -> signal.debugArrowGlowForTest() == 0.12f, Duration.ofSeconds(1));
       Thread.sleep(600);
-      onEdt(
-          () -> {
-            assertEquals(0x35C86E, signal.debugArrowColorForTest().getRGB() & 0xFFFFFF);
-            assertEquals(0.12f, signal.debugArrowGlowForTest());
-          });
+      onEdt(() -> {
+        assertEquals(0x35C86E, signal.debugArrowColorForTest().getRGB() & 0xFFFFFF);
+        assertEquals(0.12f, signal.debugArrowGlowForTest());
+      });
       assertEquals(List.of("active", "paused"), states);
     } finally {
-      onEdt(
-          () -> {
-            panel.shutdownResources();
-            if (panel.isDisplayable()) panel.removeNotify();
-          });
+      onEdt(() -> {
+        panel.shutdownResources();
+        if (panel.isDisplayable()) panel.removeNotify();
+      });
     }
   }
 
   @Test
   void delayedSendAlternatesVioletAndGrayUntilBackgroundCompletion() throws Exception {
     MessageInputPanel[] panels = new MessageInputPanel[1];
-    onEdt(
-        () -> {
-          panels[0] =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          panels[0].setTypingSignalAvailable(true);
-          panels[0].addNotify();
-        });
+    onEdt(() -> {
+      panels[0] = new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      panels[0].setTypingSignalAvailable(true);
+      panels[0].addNotify();
+    });
     MessageInputPanel panel = panels[0];
     try {
       JTextComponent input = findFirst(panel, JTextComponent.class);
@@ -204,11 +191,10 @@ class MessageInputTypingSignalFunctionalTest {
           },
           Duration.ofSeconds(1));
     } finally {
-      onEdt(
-          () -> {
-            panel.shutdownResources();
-            if (panel.isDisplayable()) panel.removeNotify();
-          });
+      onEdt(() -> {
+        panel.shutdownResources();
+        if (panel.isDisplayable()) panel.removeNotify();
+      });
     }
   }
 

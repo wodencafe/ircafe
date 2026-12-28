@@ -56,12 +56,11 @@ public class EmbedLoadPolicyDialog {
       final EmbedLoadPolicySnapshot[] out = {EmbedLoadPolicySnapshot.defaults()};
       final boolean[] changed = {false};
       try {
-        SwingUtilities.invokeAndWait(
-            () -> {
-              Optional<EmbedLoadPolicySnapshot> result = open(owner, seed);
-              changed[0] = result.isPresent();
-              out[0] = result.orElse(EmbedLoadPolicySnapshot.defaults());
-            });
+        SwingUtilities.invokeAndWait(() -> {
+          Optional<EmbedLoadPolicySnapshot> result = open(owner, seed);
+          changed[0] = result.isPresent();
+          out[0] = result.orElse(EmbedLoadPolicySnapshot.defaults());
+        });
       } catch (Exception ignored) {
       }
       return changed[0] ? Optional.of(out[0]) : Optional.empty();
@@ -177,24 +176,21 @@ public class EmbedLoadPolicyDialog {
           refreshValidation.run();
         };
 
-    scope.addActionListener(
-        e -> {
-          applySelection.run();
-          loadSelection.run();
-        });
+    scope.addActionListener(e -> {
+      applySelection.run();
+      loadSelection.run();
+    });
 
-    inheritGlobal.addActionListener(
-        e -> {
-          ScopeOption selected =
-              PreferencesUiSupport.selectedComboItem(scope, ScopeOption.class, null);
-          if (selected == null || selected.global()) return;
-          if (inheritGlobal.isSelected()) {
-            byServerRef.remove(selected.serverId());
-          } else if (!byServerRef.containsKey(selected.serverId())) {
-            byServerRef.put(selected.serverId(), EmbedLoadPolicyScope.defaults());
-          }
-          loadSelection.run();
-        });
+    inheritGlobal.addActionListener(e -> {
+      ScopeOption selected = PreferencesUiSupport.selectedComboItem(scope, ScopeOption.class, null);
+      if (selected == null || selected.global()) return;
+      if (inheritGlobal.isSelected()) {
+        byServerRef.remove(selected.serverId());
+      } else if (!byServerRef.containsKey(selected.serverId())) {
+        byServerRef.put(selected.serverId(), EmbedLoadPolicyScope.defaults());
+      }
+      loadSelection.run();
+    });
 
     JDialog dialog =
         new JDialog(
@@ -205,21 +201,20 @@ public class EmbedLoadPolicyDialog {
     dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
     dialog.setMinimumSize(new Dimension(920, 680));
 
-    save.addActionListener(
-        e -> {
-          stopTableEditing(controls);
-          if (!validateAllPatternTables(controls, messages)) {
-            PreferencesUiSupport.showWarningMessage(
-                dialog,
-                message("preferences.embeds.advancedPolicy.validation.invalidPattern.message"),
-                message("preferences.embeds.advancedPolicy.validation.invalidPattern.title"));
-            save.setEnabled(false);
-            return;
-          }
-          applySelection.run();
-          result[0] = new EmbedLoadPolicySnapshot(globalRef[0], byServerRef);
-          dialog.dispose();
-        });
+    save.addActionListener(e -> {
+      stopTableEditing(controls);
+      if (!validateAllPatternTables(controls, messages)) {
+        PreferencesUiSupport.showWarningMessage(
+            dialog,
+            message("preferences.embeds.advancedPolicy.validation.invalidPattern.message"),
+            message("preferences.embeds.advancedPolicy.validation.invalidPattern.title"));
+        save.setEnabled(false);
+        return;
+      }
+      applySelection.run();
+      result[0] = new EmbedLoadPolicySnapshot(globalRef[0], byServerRef);
+      dialog.dispose();
+    });
     cancel.addActionListener(e -> dialog.dispose());
 
     loadSelection.run();
@@ -400,46 +395,42 @@ public class EmbedLoadPolicyDialog {
     JButton up = new JButton(message("common.button.up"));
     JButton down = new JButton(message("common.button.down"));
 
-    add.addActionListener(
-        e -> {
-          model.addRow(new Object[] {""});
-          int row = model.getRowCount() - 1;
-          if (row >= 0) {
-            SettingsTableSupport.selectModelRow(table, row);
-            table.editCellAt(row, 0);
-            if (table.getEditorComponent() != null) {
-              table.getEditorComponent().requestFocus();
-            }
-          }
-        });
-    remove.addActionListener(
-        e -> {
-          SettingsTableSupport.stopEditing(table);
-          int[] rows = table.getSelectedRows();
-          for (int i = rows.length - 1; i >= 0; i--) {
-            model.removeRow(rows[i]);
-          }
-        });
-    up.addActionListener(
-        e -> {
-          SettingsTableSupport.stopEditing(table);
-          int row = table.getSelectedRow();
-          if (row <= 0) return;
-          Object value = model.getValueAt(row, 0);
-          model.removeRow(row);
-          model.insertRow(row - 1, new Object[] {value});
-          SettingsTableSupport.selectModelRow(table, row - 1);
-        });
-    down.addActionListener(
-        e -> {
-          SettingsTableSupport.stopEditing(table);
-          int row = table.getSelectedRow();
-          if (row < 0 || row >= model.getRowCount() - 1) return;
-          Object value = model.getValueAt(row, 0);
-          model.removeRow(row);
-          model.insertRow(row + 1, new Object[] {value});
-          SettingsTableSupport.selectModelRow(table, row + 1);
-        });
+    add.addActionListener(e -> {
+      model.addRow(new Object[] {""});
+      int row = model.getRowCount() - 1;
+      if (row >= 0) {
+        SettingsTableSupport.selectModelRow(table, row);
+        table.editCellAt(row, 0);
+        if (table.getEditorComponent() != null) {
+          table.getEditorComponent().requestFocus();
+        }
+      }
+    });
+    remove.addActionListener(e -> {
+      SettingsTableSupport.stopEditing(table);
+      int[] rows = table.getSelectedRows();
+      for (int i = rows.length - 1; i >= 0; i--) {
+        model.removeRow(rows[i]);
+      }
+    });
+    up.addActionListener(e -> {
+      SettingsTableSupport.stopEditing(table);
+      int row = table.getSelectedRow();
+      if (row <= 0) return;
+      Object value = model.getValueAt(row, 0);
+      model.removeRow(row);
+      model.insertRow(row - 1, new Object[] {value});
+      SettingsTableSupport.selectModelRow(table, row - 1);
+    });
+    down.addActionListener(e -> {
+      SettingsTableSupport.stopEditing(table);
+      int row = table.getSelectedRow();
+      if (row < 0 || row >= model.getRowCount() - 1) return;
+      Object value = model.getValueAt(row, 0);
+      model.removeRow(row);
+      model.insertRow(row + 1, new Object[] {value});
+      SettingsTableSupport.selectModelRow(table, row + 1);
+    });
 
     JPanel actions =
         new JPanel(MigLayouts.wrap(0, 1, MigLayoutConstraints.GROW_FILL, MigLayouts.rows(4, 4)));

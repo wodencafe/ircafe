@@ -35,11 +35,10 @@ class PircbotxPresenceSignalSupportTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserHostmaskObserved hm
-                        && "alice".equals(hm.nick())
-                        && "alice!u@h".equals(hm.hostmask())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserHostmaskObserved hm
+                    && "alice".equals(hm.nick())
+                    && "alice!u@h".equals(hm.hostmask())));
     IrcEvent.UserAwayStateObserved away =
         out.stream()
             .map(ServerIrcEvent::event)
@@ -91,21 +90,19 @@ class PircbotxPresenceSignalSupportTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserAccountStateObserved ac
-                        && "alice".equals(ac.nick())
-                        && IrcEvent.AccountState.LOGGED_IN == ac.accountState()
-                        && "alice-account".equals(ac.accountName())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserAccountStateObserved ac
+                    && "alice".equals(ac.nick())
+                    && IrcEvent.AccountState.LOGGED_IN == ac.accountState()
+                    && "alice-account".equals(ac.accountName())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserSetNameObserved sn
-                        && "alice".equals(sn.nick())
-                        && "Alice Liddell".equals(sn.realName())
-                        && sn.source() == IrcEvent.UserSetNameObserved.Source.EXTENDED_JOIN));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserSetNameObserved sn
+                    && "alice".equals(sn.nick())
+                    && "Alice Liddell".equals(sn.realName())
+                    && sn.source() == IrcEvent.UserSetNameObserved.Source.EXTENDED_JOIN));
   }
 
   @Test

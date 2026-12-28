@@ -70,29 +70,27 @@ class PircbotxZncPlaybackIntegrationTest {
     CountDownLatch backlogReceived = new CountDownLatch(1);
     var bus = PublishProcessor.<ServerIrcEvent>create().toSerialized();
     var subscription =
-        bus.subscribe(
-            event -> {
-              if (event.event() instanceof IrcEvent.ChannelMessage message) {
-                if (message.text().equals("live message")) {
-                  persistedCursor.set(LIVE_SECONDS);
-                  liveReceived.countDown();
-                }
-                if (message.text().equals("offline message")) backlogReceived.countDown();
-              }
-            });
+        bus.subscribe(event -> {
+          if (event.event() instanceof IrcEvent.ChannelMessage message) {
+            if (message.text().equals("live message")) {
+              persistedCursor.set(LIVE_SECONDS);
+              liveReceived.countDown();
+            }
+            if (message.text().equals("offline message")) backlogReceived.countDown();
+          }
+        });
     try (PlaybackLogs logs = new PlaybackLogs();
         ScriptedZnc server = new ScriptedZnc(playbackCapability, liveReceived)) {
       PircBotX bot = bot(server.port(), persistedCursor, bus);
       AtomicReference<Throwable> failure = new AtomicReference<>();
       Thread runner =
-          Thread.startVirtualThread(
-              () -> {
-                try {
-                  bot.startBot();
-                } catch (Throwable error) {
-                  failure.set(error);
-                }
-              });
+          Thread.startVirtualThread(() -> {
+            try {
+              bot.startBot();
+            } catch (Throwable error) {
+              failure.set(error);
+            }
+          });
       try {
         assertTrue(liveReceived.await(10, TimeUnit.SECONDS), "live messages must reach the bridge");
         if (playbackCapability) {

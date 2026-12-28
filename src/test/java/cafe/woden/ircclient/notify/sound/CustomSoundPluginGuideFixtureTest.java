@@ -100,65 +100,65 @@ class CustomSoundPluginGuideFixtureTest {
 
   private static String guideExtensionProviderSource() {
     return """
-        package example.notify;
+    package example.notify;
 
-        import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
+    import java.util.List;
 
-        public final class ExampleCustomSoundExtensionProvider
-            implements CustomSoundFileExtensionProvider {
-          @Override
-          public List<String> soundFileExtensions() {
-            return List.of(".OPUS", " opus ", "bad extension", "");
-          }
-        }
-        """;
+    public final class ExampleCustomSoundExtensionProvider
+        implements CustomSoundFileExtensionProvider {
+      @Override
+      public List<String> soundFileExtensions() {
+        return List.of(".OPUS", " opus ", "bad extension", "");
+      }
+    }
+    """;
   }
 
   private static String guideThrowingPlaybackProviderSource() {
     return """
-        package example.notify;
+    package example.notify;
 
-        import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
-        import java.nio.file.Path;
+    import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
+    import java.nio.file.Path;
 
-        public final class ExampleThrowingCustomSoundPlaybackProvider
-            implements CustomSoundPlaybackProvider {
-          @Override
-          public boolean playCustomSound(Path path) {
-            if (path != null && path.toString().endsWith(".opus")) {
-              throw new IllegalStateException("demonstrate provider failure isolation");
-            }
-            return false;
-          }
+    public final class ExampleThrowingCustomSoundPlaybackProvider
+        implements CustomSoundPlaybackProvider {
+      @Override
+      public boolean playCustomSound(Path path) {
+        if (path != null && path.toString().endsWith(".opus")) {
+          throw new IllegalStateException("demonstrate provider failure isolation");
         }
-        """;
+        return false;
+      }
+    }
+    """;
   }
 
   private static String guidePlaybackProviderSource() {
     return """
-        package example.notify;
+    package example.notify;
 
-        import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
+    import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
 
-        public final class ExampleCustomSoundPlaybackProvider
-            implements CustomSoundPlaybackProvider {
-          @Override
-          public boolean playCustomSound(Path path) throws Exception {
-            if (path == null || !path.toString().endsWith(".opus")) {
-              return false;
-            }
-            String marker = System.getProperty("ircafe.test.customSoundPlaybackMarker");
-            if (marker == null || marker.isBlank()) {
-              return false;
-            }
-            Files.writeString(Path.of(marker), path.toString());
-            return true;
-          }
+    public final class ExampleCustomSoundPlaybackProvider
+        implements CustomSoundPlaybackProvider {
+      @Override
+      public boolean playCustomSound(Path path) throws Exception {
+        if (path == null || !path.toString().endsWith(".opus")) {
+          return false;
         }
-        """;
+        String marker = System.getProperty("ircafe.test.customSoundPlaybackMarker");
+        if (marker == null || marker.isBlank()) {
+          return false;
+        }
+        Files.writeString(Path.of(marker), path.toString());
+        return true;
+      }
+    }
+    """;
   }
 
   private static final class DirectExecutorService extends AbstractExecutorService {

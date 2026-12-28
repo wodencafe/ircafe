@@ -370,11 +370,10 @@ public final class ServerTreeServerNodeMenuBuilder {
           new JMenuItem(MESSAGES.text("serverTree.serverMenu.manageQuasselNetworks"));
       manageQuasselNetworks.setIcon(SvgIcons.action("edit", 16));
       manageQuasselNetworks.setDisabledIcon(SvgIcons.actionDisabled("edit", 16));
-      manageQuasselNetworks.addActionListener(
-          ev -> {
-            log.info("server-tree menu: Manage Quassel Networks clicked for serverId={}", serverId);
-            context.openQuasselNetworkManager(serverId);
-          });
+      manageQuasselNetworks.addActionListener(ev -> {
+        log.info("server-tree menu: Manage Quassel Networks clicked for serverId={}", serverId);
+        context.openQuasselNetworkManager(serverId);
+      });
       menu.add(manageQuasselNetworks);
     }
 
@@ -406,9 +405,8 @@ public final class ServerTreeServerNodeMenuBuilder {
           new JCheckBoxMenuItem(
               MESSAGES.text("serverTree.serverMenu.autoConnectOnStartup", pretty));
       startupAutoConnect.setSelected(context.readServerAutoConnectOnStart(serverId, true));
-      startupAutoConnect.addActionListener(
-          ev ->
-              context.rememberServerAutoConnectOnStart(serverId, startupAutoConnect.isSelected()));
+      startupAutoConnect.addActionListener(ev ->
+          context.rememberServerAutoConnectOnStart(serverId, startupAutoConnect.isSelected()));
       menu.add(startupAutoConnect);
     }
 
@@ -463,12 +461,11 @@ public final class ServerTreeServerNodeMenuBuilder {
             MESSAGES.text("serverTree.serverMenu.autoConnectNextTime", networkKey));
     auto.setSelected(enabled);
     auto.setEnabled(originId != null && !originId.isBlank());
-    auto.addActionListener(
-        ev -> {
-          if (originId == null || originId.isBlank()) return;
-          context.setAutoConnectEnabled(backendId, originId, networkKey, auto.isSelected());
-          context.refreshAutoConnectBadges(backendId);
-        });
+    auto.addActionListener(ev -> {
+      if (originId == null || originId.isBlank()) return;
+      context.setAutoConnectEnabled(backendId, originId, networkKey, auto.isSelected());
+      context.refreshAutoConnectBadges(backendId);
+    });
     menu.add(auto);
   }
 

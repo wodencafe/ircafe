@@ -53,23 +53,21 @@ class NimbusDarkThemeAuditFunctionalTest {
   @AfterAll
   void restoreLookAndFeel() throws Exception {
     if (initialLookAndFeelClassName == null || initialLookAndFeelClassName.isBlank()) return;
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            themeManager.installLookAndFeel("nimbus");
-            UIManager.setLookAndFeel(initialLookAndFeelClassName);
-          } catch (Exception ignored) {
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        themeManager.installLookAndFeel("nimbus");
+        UIManager.setLookAndFeel(initialLookAndFeelClassName);
+      } catch (Exception ignored) {
+      }
+    });
   }
 
   private ThemeGalleryAudit.Report audit(String theme) throws Exception {
     AtomicReference<ThemeGalleryAudit.Report> report = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          themeManager.installLookAndFeel(theme);
-          report.set(ThemeGalleryAudit.run());
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      themeManager.installLookAndFeel(theme);
+      report.set(ThemeGalleryAudit.run());
+    });
     return report.get();
   }
 

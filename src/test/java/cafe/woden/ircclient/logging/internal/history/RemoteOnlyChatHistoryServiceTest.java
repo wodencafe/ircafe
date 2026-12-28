@@ -93,37 +93,35 @@ class RemoteOnlyChatHistoryServiceTest {
       AtomicBoolean sentOnEdt = new AtomicBoolean(true);
       when(irc.requestChatHistoryBefore("libera", "#ircafe", 3000L, 2))
           .thenReturn(
-              Completable.fromAction(
-                  () -> {
-                    sentOnEdt.set(SwingUtilities.isEventDispatchThread());
-                    firstBatch.complete(
-                        new ChatHistoryBatchBus.BatchEvent(
-                            "libera",
-                            "#ircafe",
-                            "batch-1",
-                            List.of(
-                                new ChatHistoryEntry(
-                                    Instant.ofEpochMilli(2000L),
-                                    ChatHistoryEntry.Kind.PRIVMSG,
-                                    "#ircafe",
-                                    "bob",
-                                    "newer"),
-                                new ChatHistoryEntry(
-                                    Instant.ofEpochMilli(1000L),
-                                    ChatHistoryEntry.Kind.PRIVMSG,
-                                    "#ircafe",
-                                    "alice",
-                                    "older")),
-                            1000L,
-                            2000L));
-                  }));
+              Completable.fromAction(() -> {
+                sentOnEdt.set(SwingUtilities.isEventDispatchThread());
+                firstBatch.complete(
+                    new ChatHistoryBatchBus.BatchEvent(
+                        "libera",
+                        "#ircafe",
+                        "batch-1",
+                        List.of(
+                            new ChatHistoryEntry(
+                                Instant.ofEpochMilli(2000L),
+                                ChatHistoryEntry.Kind.PRIVMSG,
+                                "#ircafe",
+                                "bob",
+                                "newer"),
+                            new ChatHistoryEntry(
+                                Instant.ofEpochMilli(1000L),
+                                ChatHistoryEntry.Kind.PRIVMSG,
+                                "#ircafe",
+                                "alice",
+                                "older")),
+                        1000L,
+                        2000L));
+              }));
       when(irc.requestChatHistoryBefore("libera", "#ircafe", 999L, 2))
           .thenReturn(
-              Completable.fromAction(
-                  () ->
-                      lastBatch.complete(
-                          new ChatHistoryBatchBus.BatchEvent(
-                              "libera", "#ircafe", "batch-2", List.of(), 0, 0))));
+              Completable.fromAction(() ->
+                  lastBatch.complete(
+                      new ChatHistoryBatchBus.BatchEvent(
+                          "libera", "#ircafe", "batch-2", List.of(), 0, 0))));
 
       LoadOlderResult first = loadFromEdt(service, target);
       assertFalse(sentOnEdt.get());
@@ -229,11 +227,10 @@ class RemoteOnlyChatHistoryServiceTest {
       when(chatHistoryFeatureSupport.isRemoteHistoryAvailable("libera")).thenReturn(true);
       AtomicBoolean fetchedOnEdt = new AtomicBoolean(true);
       when(transcripts.earliestTimestampEpochMs(target))
-          .thenAnswer(
-              inv -> {
-                fetchedOnEdt.set(SwingUtilities.isEventDispatchThread());
-                return OptionalLong.empty();
-              });
+          .thenAnswer(inv -> {
+            fetchedOnEdt.set(SwingUtilities.isEventDispatchThread());
+            return OptionalLong.empty();
+          });
       CompletableFuture<Boolean> batchBegunOnEdt = new CompletableFuture<>();
       doAnswer(
               inv -> {
@@ -288,10 +285,9 @@ class RemoteOnlyChatHistoryServiceTest {
   private static LoadOlderResult loadFromEdt(RemoteOnlyChatHistoryService service, TargetRef target)
       throws Exception {
     CompletableFuture<LoadOlderResult> reply = new CompletableFuture<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var unused = service.loadOlder(target, 2).subscribe(reply::complete);
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      var unused = service.loadOlder(target, 2).subscribe(reply::complete);
+    });
     return reply.get(5, TimeUnit.SECONDS);
   }
 }

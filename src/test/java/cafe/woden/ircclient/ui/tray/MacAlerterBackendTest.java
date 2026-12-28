@@ -153,11 +153,10 @@ class MacAlerterBackendTest {
   @Test
   void closeSuppressesClickAlreadyQueuedOnEdt() throws Exception {
     send(process("@CONTENTCLICKED", 0), click);
-    SwingUtilities.invokeAndWait(
-        () -> {
-          io.triggerActions();
-          backend.close();
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      io.triggerActions();
+      backend.close();
+    });
     flushEdt();
     verifyNoInteractions(click, fallback);
   }

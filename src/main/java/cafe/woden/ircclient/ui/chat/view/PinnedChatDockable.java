@@ -222,44 +222,41 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
             ? BackendUiProfile.ircOnly(target.serverId())
             : backendUiProfileProvider.apply(target.serverId());
     this.inputPanel.setBackendUiProfile(initialProfile);
-    this.inputPanel.setQuickReactionCommandResolver(
-        (ircTarget, messageId, reactionToken) -> {
-          String expectedTarget = Objects.toString(ircTarget, "").trim();
-          if (!expectedTarget.isEmpty() && !Objects.equals(this.target.target(), expectedTarget)) {
-            return "";
-          }
-          return MessageReactionToggleSupport.resolveCommand(
-              this.target,
-              messageId,
-              reactionToken,
-              false,
-              transcripts,
-              this.messageActionCapabilityPolicy,
-              this.currentNickLookup);
-        });
+    this.inputPanel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
+      String expectedTarget = Objects.toString(ircTarget, "").trim();
+      if (!expectedTarget.isEmpty() && !Objects.equals(this.target.target(), expectedTarget)) {
+        return "";
+      }
+      return MessageReactionToggleSupport.resolveCommand(
+          this.target,
+          messageId,
+          reactionToken,
+          false,
+          transcripts,
+          this.messageActionCapabilityPolicy,
+          this.currentNickLookup);
+    });
     configureOutboundInputTranslation();
     add(inputPanel, BorderLayout.SOUTH);
 
     // Persist draft text continuously so closing/undocking doesn't lose the latest draft.
-    inputPanel.setOnDraftChanged(
-        draft -> {
-          try {
-            if (this.onDraftChanged != null) {
-              this.onDraftChanged.accept(this.target, draft == null ? "" : draft);
-            }
-          } catch (Exception ignored) {
-          }
-        });
+    inputPanel.setOnDraftChanged(draft -> {
+      try {
+        if (this.onDraftChanged != null) {
+          this.onDraftChanged.accept(this.target, draft == null ? "" : draft);
+        }
+      } catch (Exception ignored) {
+      }
+    });
     inputPanel.setOnTypingStateChanged(this::onLocalTypingStateChanged);
 
     if (this.activeInputRouter != null) {
-      inputPanel.setOnActivated(
-          () -> {
-            this.activeInputRouter.activate(inputPanel);
-            if (activate != null) {
-              activate.accept(target);
-            }
-          });
+      inputPanel.setOnActivated(() -> {
+        this.activeInputRouter.activate(inputPanel);
+        if (activate != null) {
+          activate.accept(target);
+        }
+      });
     }
 
     // Forward outbound lines into the shared bus, but first activate this target so
@@ -454,10 +451,9 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   private List<ChatTranscriptContextMenuDecorator.TranslationLanguageChoice>
       translationLanguageChoices() {
     return outboundTranslationTargetLanguages().stream()
-        .map(
-            language ->
-                new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
-                    language.code(), language.label() + " (" + language.code() + ")"))
+        .map(language ->
+            new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
+                language.code(), language.label() + " (" + language.code() + ")"))
         .toList();
   }
 

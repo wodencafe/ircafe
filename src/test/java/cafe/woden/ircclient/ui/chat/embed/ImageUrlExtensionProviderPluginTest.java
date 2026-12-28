@@ -83,18 +83,18 @@ class ImageUrlExtensionProviderPluginTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.util.List;
+    import %s;
+    import java.util.List;
 
-        public final class PluginImageUrlExtension implements ImageUrlExtensionProvider {
-          @Override
-          public List<String> imageFileExtensions() {
-            return List.of("jxl");
-          }
-        }
-        """
+    public final class PluginImageUrlExtension implements ImageUrlExtensionProvider {
+      @Override
+      public List<String> imageFileExtensions() {
+        return List.of("jxl");
+      }
+    }
+    """
         .formatted(providerImport);
   }
 }

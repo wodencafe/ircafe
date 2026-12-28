@@ -60,52 +60,52 @@ class Ircv3InboundCommandSignalProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.ircv3;
+    package example.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandOperation;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandRequest;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandSignal;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandSignalProvider;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandOperation;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandRequest;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandSignal;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundCommandSignalProvider;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class ExampleSetNameRuntimeProvider
-            implements Ircv3InboundCommandSignalProvider {
+    public final class ExampleSetNameRuntimeProvider
+        implements Ircv3InboundCommandSignalProvider {
 
-          @Override
-          public String providerId() {
-            return "example-setname-runtime";
-          }
+      @Override
+      public String providerId() {
+        return "example-setname-runtime";
+      }
 
-          @Override
-          public int inboundCommandPriority() {
-            return 100;
-          }
+      @Override
+      public int inboundCommandPriority() {
+        return 100;
+      }
 
-          @Override
-          public Set<Ircv3InboundCommandOperation> inboundCommandOperations() {
-            return Set.of(Ircv3InboundCommandOperation.IDENTITY_CHANGE);
-          }
+      @Override
+      public Set<Ircv3InboundCommandOperation> inboundCommandOperations() {
+        return Set.of(Ircv3InboundCommandOperation.IDENTITY_CHANGE);
+      }
 
-          @Override
-          public List<Ircv3InboundCommandSignal> parse(
-              Ircv3InboundCommandOperation operation,
-              Ircv3InboundCommandRequest request) {
-            if (operation != Ircv3InboundCommandOperation.IDENTITY_CHANGE
-                || request == null
-                || !"SETNAME".equalsIgnoreCase(request.command())
-                || request.parameters().isEmpty()) {
-              return List.of();
-            }
-            String name = request.parameters().getFirst().replaceFirst("^:", "").trim();
-            return List.of(
-                new Ircv3InboundCommandSignal.SetNameObserved(
-                    request.sourceNick(),
-                    "",
-                    "plugin-" + name,
-                    Ircv3InboundCommandSignal.SetNameSource.SETNAME));
-          }
+      @Override
+      public List<Ircv3InboundCommandSignal> parse(
+          Ircv3InboundCommandOperation operation,
+          Ircv3InboundCommandRequest request) {
+        if (operation != Ircv3InboundCommandOperation.IDENTITY_CHANGE
+            || request == null
+            || !"SETNAME".equalsIgnoreCase(request.command())
+            || request.parameters().isEmpty()) {
+          return List.of();
         }
-        """;
+        String name = request.parameters().getFirst().replaceFirst("^:", "").trim();
+        return List.of(
+            new Ircv3InboundCommandSignal.SetNameObserved(
+                request.sourceNick(),
+                "",
+                "plugin-" + name,
+                Ircv3InboundCommandSignal.SetNameSource.SETNAME));
+      }
+    }
+    """;
   }
 }

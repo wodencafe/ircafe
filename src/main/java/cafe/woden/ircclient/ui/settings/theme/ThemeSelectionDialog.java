@@ -168,25 +168,24 @@ public class ThemeSelectionDialog {
 
     themeList = new JList<>(model);
     themeList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-    themeList.setCellRenderer(
-        (list, value, index, isSelected, cellHasFocus) -> {
-          JLabel l =
-              (JLabel)
-                  new DefaultListCellRenderer()
-                      .getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-          if (value != null) {
-            String pack = packLabel(value.pack());
-            String tone = toneLabel(value.tone());
-            l.setText(
-                "<html>"
-                    + esc(value.label())
-                    + " <span style='color:gray'>&mdash; "
-                    + esc(pack)
-                    + "</span></html>");
-            l.setToolTipText(MESSAGES.text("themeSelection.theme.tooltip", tone, pack));
-          }
-          return l;
-        });
+    themeList.setCellRenderer((list, value, index, isSelected, cellHasFocus) -> {
+      JLabel l =
+          (JLabel)
+              new DefaultListCellRenderer()
+                  .getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+      if (value != null) {
+        String pack = packLabel(value.pack());
+        String tone = toneLabel(value.tone());
+        l.setText(
+            "<html>"
+                + esc(value.label())
+                + " <span style='color:gray'>&mdash; "
+                + esc(pack)
+                + "</span></html>");
+        l.setToolTipText(MESSAGES.text("themeSelection.theme.tooltip", tone, pack));
+      }
+      return l;
+    });
 
     selectThemeInList(committedThemeId);
 
@@ -196,11 +195,10 @@ public class ThemeSelectionDialog {
     //
     // Fix: debounce + defer the live preview until after the current event finishes.
     ensurePreviewTimer();
-    themeList.addListSelectionListener(
-        e -> {
-          if (e.getValueIsAdjusting()) return;
-          schedulePreview(ThemeIdUtils.normalizeThemeId(selectedThemeId()));
-        });
+    themeList.addListSelectionListener(e -> {
+      if (e.getValueIsAdjusting()) return;
+      schedulePreview(ThemeIdUtils.normalizeThemeId(selectedThemeId()));
+    });
 
     JPanel filterBar =
         PreferencesUiSupport.leftComponentRow(
@@ -247,11 +245,10 @@ public class ThemeSelectionDialog {
     apply.putClientProperty(FlatClientProperties.BUTTON_TYPE, "primary");
 
     apply.addActionListener(e -> commitSelectedTheme());
-    ok.addActionListener(
-        e -> {
-          commitSelectedTheme();
-          closeDialog();
-        });
+    ok.addActionListener(e -> {
+      commitSelectedTheme();
+      closeDialog();
+    });
     cancel.addActionListener(e -> closeDialog());
 
     JPanel buttons = PreferencesUiSupport.rightComponentRow(5, 5, apply, ok, cancel);
@@ -330,11 +327,8 @@ public class ThemeSelectionDialog {
         .filter(o -> o != null)
         .filter(o -> tone == null || o.tone() == tone)
         .filter(o -> pack == null || o.pack() == pack)
-        .filter(
-            o ->
-                q.isEmpty()
-                    || o.label().toLowerCase().contains(q)
-                    || o.id().toLowerCase().contains(q))
+        .filter(o ->
+            q.isEmpty() || o.label().toLowerCase().contains(q) || o.id().toLowerCase().contains(q))
         .forEach(model::addElement);
   }
 
@@ -449,17 +443,16 @@ public class ThemeSelectionDialog {
     if (ThemeIdUtils.sameTheme(previewThemeId, pending)) return;
 
     // Defer one more turn just to ensure we never apply LAF while Swing is mid-dispatch.
-    SwingUtilities.invokeLater(
-        () -> {
-          if (dialog == null || !dialog.isShowing() || themeList == null) return;
-          String stillSelected = ThemeIdUtils.normalizeThemeId(selectedThemeId());
-          if (!ThemeIdUtils.sameTheme(stillSelected, pending)) return;
-          if (ThemeIdUtils.sameTheme(previewThemeId, pending)) return;
+    SwingUtilities.invokeLater(() -> {
+      if (dialog == null || !dialog.isShowing() || themeList == null) return;
+      String stillSelected = ThemeIdUtils.normalizeThemeId(selectedThemeId());
+      if (!ThemeIdUtils.sameTheme(stillSelected, pending)) return;
+      if (ThemeIdUtils.sameTheme(previewThemeId, pending)) return;
 
-          themeManager.applyTheme(pending);
-          previewThemeId = pending;
-          refreshTranscriptPreview();
-        });
+      themeManager.applyTheme(pending);
+      previewThemeId = pending;
+      refreshTranscriptPreview();
+    });
   }
 
   private void refreshTranscriptPreview() {

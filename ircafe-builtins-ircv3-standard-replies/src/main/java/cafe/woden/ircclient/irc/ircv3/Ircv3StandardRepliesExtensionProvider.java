@@ -60,19 +60,18 @@ public final class Ircv3StandardRepliesExtensionProvider
       return List.of();
     }
     return Ircv3StandardReplyParser.parse(request.command(), request.parameters())
-        .map(
-            reply ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.StandardReplyObserved(
-                        switch (reply.kind()) {
-                          case FAIL -> Ircv3InboundCommandSignal.StandardReplyKind.FAIL;
-                          case WARN -> Ircv3InboundCommandSignal.StandardReplyKind.WARN;
-                          case NOTE -> Ircv3InboundCommandSignal.StandardReplyKind.NOTE;
-                        },
-                        reply.command(),
-                        reply.code(),
-                        reply.context(),
-                        reply.description())))
+        .map(reply ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.StandardReplyObserved(
+                    switch (reply.kind()) {
+                      case FAIL -> Ircv3InboundCommandSignal.StandardReplyKind.FAIL;
+                      case WARN -> Ircv3InboundCommandSignal.StandardReplyKind.WARN;
+                      case NOTE -> Ircv3InboundCommandSignal.StandardReplyKind.NOTE;
+                    },
+                    reply.command(),
+                    reply.code(),
+                    reply.context(),
+                    reply.description())))
         .orElseGet(List::of);
   }
 }

@@ -31,20 +31,18 @@ final class PreferencesDialogSizingSupport {
           packClampAndKeepCenter(dialog, owner);
           // Some tabs with nested panels/subtabs report final preferred sizes only after
           // the first layout pass on selection.
-          SwingUtilities.invokeLater(
-              () -> {
-                if (!dialog.isDisplayable()) return;
-                packClampAndKeepCenter(dialog, owner);
-              });
+          SwingUtilities.invokeLater(() -> {
+            if (!dialog.isDisplayable()) return;
+            packClampAndKeepCenter(dialog, owner);
+          });
         };
     tabs.addChangeListener(listener);
     packClampAndKeepCenter(dialog, owner);
     // Run one more pass after the dialog is realized so viewport measurements are final.
-    SwingUtilities.invokeLater(
-        () -> {
-          if (!dialog.isDisplayable()) return;
-          packClampAndKeepCenter(dialog, owner);
-        });
+    SwingUtilities.invokeLater(() -> {
+      if (!dialog.isDisplayable()) return;
+      packClampAndKeepCenter(dialog, owner);
+    });
   }
 
   /**

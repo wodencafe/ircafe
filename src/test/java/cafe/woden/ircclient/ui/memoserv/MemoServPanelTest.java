@@ -21,14 +21,13 @@ class MemoServPanelTest {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
     AtomicReference<String> emitted = new AtomicReference<>();
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.setOnEmitCommand(emitted::set);
-          JButton refresh = findByName(panel, JButton.class, "memoserv.refreshButton");
-          assertNotNull(refresh);
-          refresh.doClick();
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.setOnEmitCommand(emitted::set);
+      JButton refresh = findByName(panel, JButton.class, "memoserv.refreshButton");
+      assertNotNull(refresh);
+      refresh.doClick();
+    });
 
     assertEquals("LIST", emitted.get());
   }
@@ -37,17 +36,16 @@ class MemoServPanelTest {
   void observeMemoServNoticeParsesAndDedupesRowsByMemoId() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.observeMemoServNotice(
-              "libera", Instant.parse("2026-06-07T12:00:00Z"), "MemoServ", "1 from alice: hello");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T12:01:00Z"),
-              "MemoServ",
-              "Memo 1 from alice: updated");
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.observeMemoServNotice(
+          "libera", Instant.parse("2026-06-07T12:00:00Z"), "MemoServ", "1 from alice: hello");
+      panel.observeMemoServNotice(
+          "libera",
+          Instant.parse("2026-06-07T12:01:00Z"),
+          "MemoServ",
+          "Memo 1 from alice: updated");
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -61,30 +59,26 @@ class MemoServPanelTest {
   void observeMemoServNoticeParsesLiberaListRowsAndSkipsServiceStatusRows() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T19:58:54Z"),
-              "server",
-              "To read them, type /msg MemoServ READ NEW");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T19:58:54Z"),
-              "server",
-              "You have 15 memos (2 new).");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T19:58:54Z"),
-              "server",
-              "- 1 From: Gladwyn Sent: Jul 05 22:50:07 2021 +0000");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T19:58:55Z"),
-              "server",
-              "- 15 From: wodencafe Sent: Jun 07 16:01:25 2026 +0000 [unread]");
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.observeMemoServNotice(
+          "libera",
+          Instant.parse("2026-06-07T19:58:54Z"),
+          "server",
+          "To read them, type /msg MemoServ READ NEW");
+      panel.observeMemoServNotice(
+          "libera", Instant.parse("2026-06-07T19:58:54Z"), "server", "You have 15 memos (2 new).");
+      panel.observeMemoServNotice(
+          "libera",
+          Instant.parse("2026-06-07T19:58:54Z"),
+          "server",
+          "- 1 From: Gladwyn Sent: Jul 05 22:50:07 2021 +0000");
+      panel.observeMemoServNotice(
+          "libera",
+          Instant.parse("2026-06-07T19:58:55Z"),
+          "server",
+          "- 15 From: wodencafe Sent: Jun 07 16:01:25 2026 +0000 [unread]");
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -105,15 +99,14 @@ class MemoServPanelTest {
   void observeMemoServNoticeParsesLocalizedLiberaSentAndToDetails() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.observeMemoServNotice(
-              "libera",
-              Instant.parse("2026-06-07T19:58:54Z"),
-              "server",
-              "- 2 From: Gladwyn Sent: Jul 05 22:50:07 2021 +0000 To: wodencafe");
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.observeMemoServNotice(
+          "libera",
+          Instant.parse("2026-06-07T19:58:54Z"),
+          "server",
+          "- 2 From: Gladwyn Sent: Jul 05 22:50:07 2021 +0000 To: wodencafe");
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -125,14 +118,13 @@ class MemoServPanelTest {
   void rowsAreScopedByServer() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.observeMemoServNotice(
-              "libera", Instant.parse("2026-06-07T12:00:00Z"), "MemoServ", "1 from alice: one");
-          panel.observeMemoServNotice(
-              "oftc", Instant.parse("2026-06-07T12:00:01Z"), "MemoServ", "2 from bob: two");
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.observeMemoServNotice(
+          "libera", Instant.parse("2026-06-07T12:00:00Z"), "MemoServ", "1 from alice: one");
+      panel.observeMemoServNotice(
+          "oftc", Instant.parse("2026-06-07T12:00:01Z"), "MemoServ", "2 from bob: two");
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -148,11 +140,10 @@ class MemoServPanelTest {
   void appendOutboundMemoAddsSentRow() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          panel.appendOutboundMemo("libera", "alice", "hello from ircafe");
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      panel.appendOutboundMemo("libera", "alice", "hello from ircafe");
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -167,17 +158,16 @@ class MemoServPanelTest {
   void rowsAreBoundedPerServer() throws Exception {
     MemoServPanel panel = onEdtCall(MemoServPanel::new);
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          for (int i = 1; i <= 505; i++) {
-            panel.observeMemoServNotice(
-                "libera",
-                Instant.parse("2026-06-07T12:00:00Z"),
-                "MemoServ",
-                i + " from alice: memo " + i);
-          }
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      for (int i = 1; i <= 505; i++) {
+        panel.observeMemoServNotice(
+            "libera",
+            Instant.parse("2026-06-07T12:00:00Z"),
+            "MemoServ",
+            i + " from alice: memo " + i);
+      }
+    });
 
     JTable table = findByName(panel, JTable.class, "memoserv.table");
     assertNotNull(table);
@@ -197,14 +187,13 @@ class MemoServPanelTest {
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
     AtomicReference<T> result = new AtomicReference<>();
     AtomicReference<Throwable> failure = new AtomicReference<>();
-    onEdt(
-        () -> {
-          try {
-            result.set(supplier.get());
-          } catch (Throwable t) {
-            failure.set(t);
-          }
-        });
+    onEdt(() -> {
+      try {
+        result.set(supplier.get());
+      } catch (Throwable t) {
+        failure.set(t);
+      }
+    });
     if (failure.get() != null) {
       throw new AssertionError(failure.get());
     }

@@ -397,36 +397,35 @@ final class MessageInputNickCompletionSupport {
                 }
               }
 
-              SwingUtilities.invokeLater(
-                  () -> {
-                    // Refresh the completion popup UI only when needed (first creation or after a
-                    // theme change).
-                    // Doing this on every TAB causes visible flicker because it can touch the owner
-                    // window.
-                    if (autoCompletionUiDirty) {
-                      if (refreshAutoCompletionUiIfPresent(false)) {
-                        autoCompletionUiDirty = false;
-                      }
-                    }
+              SwingUtilities.invokeLater(() -> {
+                // Refresh the completion popup UI only when needed (first creation or after a
+                // theme change).
+                // Doing this on every TAB causes visible flicker because it can touch the owner
+                // window.
+                if (autoCompletionUiDirty) {
+                  if (refreshAutoCompletionUiIfPresent(false)) {
+                    autoCompletionUiDirty = false;
+                  }
+                }
 
-                    boolean appended = maybeAppendNickAddressSuffix(beforeText, beforeCaret);
-                    String afterText = input.getText();
-                    int afterCaret = input.getCaretPosition();
-                    if (!appended) {
-                      pendingNickAddressSuffix = false;
-                      if (shouldArmPendingNickAddressSuffix(
-                          beforeText, beforeCaret, afterText, afterCaret)) {
-                        pendingNickAddressSuffix = true;
-                        pendingNickAddressBeforeText = beforeText;
-                        pendingNickAddressBeforeCaret = beforeCaret;
-                        pendingNickAddressSetAtMs = System.currentTimeMillis();
-                      }
-                    } else {
-                      pendingNickAddressSuffix = false;
-                    }
-                    maybeScheduleAsyncWordCompletionPopup(
-                        beforeText, beforeCaret, afterText, afterCaret);
-                  });
+                boolean appended = maybeAppendNickAddressSuffix(beforeText, beforeCaret);
+                String afterText = input.getText();
+                int afterCaret = input.getCaretPosition();
+                if (!appended) {
+                  pendingNickAddressSuffix = false;
+                  if (shouldArmPendingNickAddressSuffix(
+                      beforeText, beforeCaret, afterText, afterCaret)) {
+                    pendingNickAddressSuffix = true;
+                    pendingNickAddressBeforeText = beforeText;
+                    pendingNickAddressBeforeCaret = beforeCaret;
+                    pendingNickAddressSetAtMs = System.currentTimeMillis();
+                  }
+                } else {
+                  pendingNickAddressSuffix = false;
+                }
+                maybeScheduleAsyncWordCompletionPopup(
+                    beforeText, beforeCaret, afterText, afterCaret);
+              });
             }
           });
 
@@ -530,10 +529,9 @@ final class MessageInputNickCompletionSupport {
       }
     }
     if (matches.size() < 2) return List.copyOf(matches);
-    matches.sort(
-        (left, right) ->
-            NickMatchRank.forCandidate(left, p, pLower)
-                .compareTo(NickMatchRank.forCandidate(right, p, pLower)));
+    matches.sort((left, right) ->
+        NickMatchRank.forCandidate(left, p, pLower)
+            .compareTo(NickMatchRank.forCandidate(right, p, pLower)));
     return List.copyOf(matches);
   }
 
@@ -580,18 +578,16 @@ final class MessageInputNickCompletionSupport {
       return;
     }
     if (future == null) return;
-    future.thenAccept(
-        suggestions -> {
-          if (suggestions == null || suggestions.isEmpty()) return;
-          SwingUtilities.invokeLater(
-              () -> {
-                if (!input.isEditable() || !input.isEnabled()) return;
-                if (!Objects.equals(input.getText(), beforeText)) return;
-                if (input.getCaretPosition() != beforeCaret) return;
-                if (autoCompletion.isPopupVisible()) return;
-                showCompletionPopupWithoutSingleChoiceInsertion();
-              });
-        });
+    future.thenAccept(suggestions -> {
+      if (suggestions == null || suggestions.isEmpty()) return;
+      SwingUtilities.invokeLater(() -> {
+        if (!input.isEditable() || !input.isEnabled()) return;
+        if (!Objects.equals(input.getText(), beforeText)) return;
+        if (input.getCaretPosition() != beforeCaret) return;
+        if (autoCompletion.isPopupVisible()) return;
+        showCompletionPopupWithoutSingleChoiceInsertion();
+      });
+    });
   }
 
   private void showCompletionPopupWithoutSingleChoiceInsertion() {
@@ -691,11 +687,10 @@ final class MessageInputNickCompletionSupport {
       return;
     }
 
-    SwingUtilities.invokeLater(
-        () -> {
-          if (!shouldShowSlashCommandCompletion()) return;
-          autoCompletion.doCompletion();
-        });
+    SwingUtilities.invokeLater(() -> {
+      if (!shouldShowSlashCommandCompletion()) return;
+      autoCompletion.doCompletion();
+    });
   }
 
   private boolean shouldShowSlashCommandCompletion() {
@@ -742,16 +737,14 @@ final class MessageInputNickCompletionSupport {
       return;
     }
 
-    SwingUtilities.invokeLater(
-        () -> {
-          if (!pendingNickAddressSuffix) return;
-          boolean appended =
-              maybeAppendNickAddressSuffix(
-                  pendingNickAddressBeforeText, pendingNickAddressBeforeCaret);
-          if (appended) {
-            pendingNickAddressSuffix = false;
-          }
-        });
+    SwingUtilities.invokeLater(() -> {
+      if (!pendingNickAddressSuffix) return;
+      boolean appended =
+          maybeAppendNickAddressSuffix(pendingNickAddressBeforeText, pendingNickAddressBeforeCaret);
+      if (appended) {
+        pendingNickAddressSuffix = false;
+      }
+    });
   }
 
   private boolean maybeAppendNickAddressSuffix(String beforeText, int beforeCaret) {
@@ -1297,31 +1290,29 @@ final class MessageInputNickCompletionSupport {
         }
       }
 
-      completions.sort(
-          (left, right) -> {
-            int relevance = Integer.compare(right.getRelevance(), left.getRelevance());
-            if (relevance != 0) return relevance;
+      completions.sort((left, right) -> {
+        int relevance = Integer.compare(right.getRelevance(), left.getRelevance());
+        if (relevance != 0) return relevance;
 
-            NickMatchRank leftRank = nickRanks.get(left);
-            NickMatchRank rightRank = nickRanks.get(right);
-            if (leftRank != null && rightRank != null) {
-              int rank = leftRank.compareTo(rightRank);
-              if (rank != 0) return rank;
-            }
+        NickMatchRank leftRank = nickRanks.get(left);
+        NickMatchRank rightRank = nickRanks.get(right);
+        if (leftRank != null && rightRank != null) {
+          int rank = leftRank.compareTo(rightRank);
+          if (rank != 0) return rank;
+        }
 
-            return RELEVANCE_SORT.compare(left, right);
-          });
+        return RELEVANCE_SORT.compare(left, right);
+      });
     }
 
     private static void filterNickCompletionsToPrefix(List<Completion> completions, String token) {
       String tokenLower = token.toLowerCase(Locale.ROOT);
-      completions.removeIf(
-          completion -> {
-            if (completion == null || completion.getRelevance() != RELEVANCE_NICK) return false;
-            String text = completion.getReplacementText();
-            if (text == null || text.isBlank()) return true;
-            return !text.toLowerCase(Locale.ROOT).startsWith(tokenLower);
-          });
+      completions.removeIf(completion -> {
+        if (completion == null || completion.getRelevance() != RELEVANCE_NICK) return false;
+        String text = completion.getReplacementText();
+        if (text == null || text.isBlank()) return true;
+        return !text.toLowerCase(Locale.ROOT).startsWith(tokenLower);
+      });
     }
 
     @Override

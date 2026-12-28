@@ -64,14 +64,13 @@ public final class EmojiImageSupport {
     Semaphore slots = loadSlots;
     if (!slots.tryAcquire()) return false;
     try {
-      loaderExecutor.execute(
-          () -> {
-            try {
-              task.run();
-            } finally {
-              slots.release();
-            }
-          });
+      loaderExecutor.execute(() -> {
+        try {
+          task.run();
+        } finally {
+          slots.release();
+        }
+      });
       return true;
     } catch (RejectedExecutionException ex) {
       slots.release();

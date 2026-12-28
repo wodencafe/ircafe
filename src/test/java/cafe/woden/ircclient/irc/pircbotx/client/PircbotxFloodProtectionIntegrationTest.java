@@ -73,14 +73,13 @@ class PircbotxFloodProtectionIntegrationTest {
               });
       AtomicReference<Throwable> failure = new AtomicReference<>();
       Thread runner =
-          Thread.startVirtualThread(
-              () -> {
-                try {
-                  bot.startBot();
-                } catch (Throwable e) {
-                  failure.set(e);
-                }
-              });
+          Thread.startVirtualThread(() -> {
+            try {
+              bot.startBot();
+            } catch (Throwable e) {
+              failure.set(e);
+            }
+          });
       try {
         assertTrue(server.restored.await(10, TimeUnit.SECONDS));
         assertTrue(
@@ -125,14 +124,13 @@ class PircbotxFloodProtectionIntegrationTest {
       NetFloodProtectionContext.configure(IrcProperties.FloodProtection.defaults());
       AtomicReference<Throwable> failure = new AtomicReference<>();
       Thread runner =
-          Thread.startVirtualThread(
-              () -> {
-                try {
-                  bot.startBot();
-                } catch (Throwable e) {
-                  failure.set(e);
-                }
-              });
+          Thread.startVirtualThread(() -> {
+            try {
+              bot.startBot();
+            } catch (Throwable e) {
+              failure.set(e);
+            }
+          });
       try {
         Sent first = server.joins.poll(10, TimeUnit.SECONDS);
         assertNotNull(first);
@@ -182,14 +180,13 @@ class PircbotxFloodProtectionIntegrationTest {
               "PircBotX must not auto-join synchronously inside its input parser");
           AtomicReference<Throwable> failure = new AtomicReference<>();
           Thread runner =
-              Thread.startVirtualThread(
-                  () -> {
-                    try {
-                      bot.startBot();
-                    } catch (Throwable e) {
-                      failure.set(e);
-                    }
-                  });
+              Thread.startVirtualThread(() -> {
+                try {
+                  bot.startBot();
+                } catch (Throwable e) {
+                  failure.set(e);
+                }
+              });
           try {
             Sent first = server.joins.poll(10, TimeUnit.SECONDS);
             assertNotNull(first);

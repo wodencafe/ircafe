@@ -105,56 +105,56 @@ class MessageTranslationBackendRegistryTest {
 
   private static String pluginBackendSource() {
     return """
-        package plugin.translation;
+    package plugin.translation;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
-        import java.util.concurrent.CompletableFuture;
-        import java.util.concurrent.CompletionStage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
+    import java.util.concurrent.CompletableFuture;
+    import java.util.concurrent.CompletionStage;
 
-        public final class PluginEchoBackend implements MessageTranslationBackendProvider {
-          @Override
-          public String backendId() {
-            return "plugin-echo";
-          }
+    public final class PluginEchoBackend implements MessageTranslationBackendProvider {
+      @Override
+      public String backendId() {
+        return "plugin-echo";
+      }
 
-          @Override
-          public CompletionStage<MessageTranslationResult> translate(
-              MessageTranslationRequest request) {
-            return CompletableFuture.completedFuture(
-                new MessageTranslationResult(
-                    "translated by plugin", "en", "fr", "plugin-echo"));
-          }
-        }
-        """;
+      @Override
+      public CompletionStage<MessageTranslationResult> translate(
+          MessageTranslationRequest request) {
+        return CompletableFuture.completedFuture(
+            new MessageTranslationResult(
+                "translated by plugin", "en", "fr", "plugin-echo"));
+      }
+    }
+    """;
   }
 
   private static String pluginBackendProviderSource() {
     return """
-        package plugin.translation;
+    package plugin.translation;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
-        import java.util.concurrent.CompletableFuture;
-        import java.util.concurrent.CompletionStage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
+    import java.util.concurrent.CompletableFuture;
+    import java.util.concurrent.CompletionStage;
 
-        public final class PluginSpiEchoBackend implements MessageTranslationBackendProvider {
-          @Override
-          public String backendId() {
-            return "plugin-spi-echo";
-          }
+    public final class PluginSpiEchoBackend implements MessageTranslationBackendProvider {
+      @Override
+      public String backendId() {
+        return "plugin-spi-echo";
+      }
 
-          @Override
-          public CompletionStage<MessageTranslationResult> translate(
-              MessageTranslationRequest request) {
-            return CompletableFuture.completedFuture(
-                new MessageTranslationResult(
-                    "translated by spi plugin", "en", "fr", "plugin-spi-echo"));
-          }
-        }
-        """;
+      @Override
+      public CompletionStage<MessageTranslationResult> translate(
+          MessageTranslationRequest request) {
+        return CompletableFuture.completedFuture(
+            new MessageTranslationResult(
+                "translated by spi plugin", "en", "fr", "plugin-spi-echo"));
+      }
+    }
+    """;
   }
 
   private static MessageTranslationBackendRegistry registryWithPlugins(

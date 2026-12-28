@@ -462,55 +462,50 @@ public final class UserLookupsPanelSupport {
           updateEnrichmentSummary.run();
         };
 
-    userhostEnabled.addActionListener(
-        e -> {
-          updateHostmaskState.run();
-          updateAllSummaries.run();
-          hostmaskPanel.revalidate();
-          hostmaskPanel.repaint();
-          userLookupsPanel.revalidate();
-          userLookupsPanel.repaint();
-        });
+    userhostEnabled.addActionListener(e -> {
+      updateHostmaskState.run();
+      updateAllSummaries.run();
+      hostmaskPanel.revalidate();
+      hostmaskPanel.repaint();
+      userLookupsPanel.revalidate();
+      userLookupsPanel.repaint();
+    });
 
-    enrichmentEnabled.addActionListener(
-        e -> {
-          updateEnrichmentState.run();
-          updateAllSummaries.run();
-          enrichmentPanel.revalidate();
-          enrichmentPanel.repaint();
-          userLookupsPanel.revalidate();
-          userLookupsPanel.repaint();
-        });
+    enrichmentEnabled.addActionListener(e -> {
+      updateEnrichmentState.run();
+      updateAllSummaries.run();
+      enrichmentPanel.revalidate();
+      enrichmentPanel.repaint();
+      userLookupsPanel.revalidate();
+      userLookupsPanel.repaint();
+    });
 
-    enrichmentWhoisFallbackEnabled.addActionListener(
-        e -> {
-          updateEnrichmentState.run();
-          updateAllSummaries.run();
-        });
-    enrichmentPeriodicRefreshEnabled.addActionListener(
-        e -> {
-          updateEnrichmentState.run();
-          updateAllSummaries.run();
-        });
+    enrichmentWhoisFallbackEnabled.addActionListener(e -> {
+      updateEnrichmentState.run();
+      updateAllSummaries.run();
+    });
+    enrichmentPeriodicRefreshEnabled.addActionListener(e -> {
+      updateEnrichmentState.run();
+      updateAllSummaries.run();
+    });
 
-    lookupPreset.addActionListener(
-        e -> {
-          LookupRatePreset preset =
-              PreferencesUiSupport.selectedComboItem(lookupPreset, LookupRatePreset.class, null);
-          if (preset != null && preset != LookupRatePreset.CUSTOM) {
-            applyLookupPreset.accept(preset);
-          }
-          updateLookupPresetHint.run();
-          updateHostmaskState.run();
-          updateEnrichmentState.run();
-          updateAllSummaries.run();
-          hostmaskPanel.revalidate();
-          hostmaskPanel.repaint();
-          enrichmentPanel.revalidate();
-          enrichmentPanel.repaint();
-          userLookupsPanel.revalidate();
-          userLookupsPanel.repaint();
-        });
+    lookupPreset.addActionListener(e -> {
+      LookupRatePreset preset =
+          PreferencesUiSupport.selectedComboItem(lookupPreset, LookupRatePreset.class, null);
+      if (preset != null && preset != LookupRatePreset.CUSTOM) {
+        applyLookupPreset.accept(preset);
+      }
+      updateLookupPresetHint.run();
+      updateHostmaskState.run();
+      updateEnrichmentState.run();
+      updateAllSummaries.run();
+      hostmaskPanel.revalidate();
+      hostmaskPanel.repaint();
+      enrichmentPanel.revalidate();
+      enrichmentPanel.repaint();
+      userLookupsPanel.revalidate();
+      userLookupsPanel.repaint();
+    });
 
     javax.swing.event.ChangeListener summaryChange = e -> updateAllSummaries.run();
     userhostMinIntervalSeconds.addChangeListener(summaryChange);

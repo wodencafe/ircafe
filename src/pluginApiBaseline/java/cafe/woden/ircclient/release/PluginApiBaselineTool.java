@@ -155,67 +155,64 @@ public final class PluginApiBaselineTool {
     Arrays.stream(type.getDeclaredFields())
         .filter(field -> isPublished(field.getModifiers()))
         .sorted(Comparator.comparing(Field::toGenericString))
-        .forEach(
-            field ->
-                entries.add(
-                    "FIELD|"
-                        + type.getName()
-                        + "|"
-                        + field.toGenericString()
-                        + "|constant="
-                        + constantValue(field)
-                        + "|synthetic="
-                        + field.isSynthetic()
-                        + "|annotations="
-                        + annotationNames(field.getDeclaredAnnotations())));
+        .forEach(field ->
+            entries.add(
+                "FIELD|"
+                    + type.getName()
+                    + "|"
+                    + field.toGenericString()
+                    + "|constant="
+                    + constantValue(field)
+                    + "|synthetic="
+                    + field.isSynthetic()
+                    + "|annotations="
+                    + annotationNames(field.getDeclaredAnnotations())));
   }
 
   private static void addConstructors(Set<String> entries, Class<?> type) {
     Arrays.stream(type.getDeclaredConstructors())
         .filter(constructor -> isPublished(constructor.getModifiers()))
         .sorted(Comparator.comparing(Constructor::toGenericString))
-        .forEach(
-            constructor ->
-                entries.add(
-                    "CONSTRUCTOR|"
-                        + type.getName()
-                        + "|"
-                        + constructor.toGenericString()
-                        + "|varargs="
-                        + constructor.isVarArgs()
-                        + "|synthetic="
-                        + constructor.isSynthetic()
-                        + "|annotations="
-                        + annotationNames(constructor.getDeclaredAnnotations())
-                        + "|parameterAnnotations="
-                        + parameterAnnotationNames(constructor.getParameterAnnotations())));
+        .forEach(constructor ->
+            entries.add(
+                "CONSTRUCTOR|"
+                    + type.getName()
+                    + "|"
+                    + constructor.toGenericString()
+                    + "|varargs="
+                    + constructor.isVarArgs()
+                    + "|synthetic="
+                    + constructor.isSynthetic()
+                    + "|annotations="
+                    + annotationNames(constructor.getDeclaredAnnotations())
+                    + "|parameterAnnotations="
+                    + parameterAnnotationNames(constructor.getParameterAnnotations())));
   }
 
   private static void addMethods(Set<String> entries, Class<?> type) {
     Arrays.stream(type.getDeclaredMethods())
         .filter(method -> isPublished(method.getModifiers()))
         .sorted(Comparator.comparing(Method::toGenericString))
-        .forEach(
-            method ->
-                entries.add(
-                    "METHOD|"
-                        + type.getName()
-                        + "|"
-                        + method.toGenericString()
-                        + "|default="
-                        + method.isDefault()
-                        + "|bridge="
-                        + method.isBridge()
-                        + "|varargs="
-                        + method.isVarArgs()
-                        + "|synthetic="
-                        + method.isSynthetic()
-                        + "|annotationDefault="
-                        + String.valueOf(method.getDefaultValue())
-                        + "|annotations="
-                        + annotationNames(method.getDeclaredAnnotations())
-                        + "|parameterAnnotations="
-                        + parameterAnnotationNames(method.getParameterAnnotations())));
+        .forEach(method ->
+            entries.add(
+                "METHOD|"
+                    + type.getName()
+                    + "|"
+                    + method.toGenericString()
+                    + "|default="
+                    + method.isDefault()
+                    + "|bridge="
+                    + method.isBridge()
+                    + "|varargs="
+                    + method.isVarArgs()
+                    + "|synthetic="
+                    + method.isSynthetic()
+                    + "|annotationDefault="
+                    + String.valueOf(method.getDefaultValue())
+                    + "|annotations="
+                    + annotationNames(method.getDeclaredAnnotations())
+                    + "|parameterAnnotations="
+                    + parameterAnnotationNames(method.getParameterAnnotations())));
   }
 
   private static void addRecordComponents(Set<String> entries, Class<?> type) {
@@ -224,17 +221,16 @@ public final class PluginApiBaselineTool {
     }
     Arrays.stream(type.getRecordComponents())
         .sorted(Comparator.comparing(RecordComponent::getName))
-        .forEach(
-            component ->
-                entries.add(
-                    "RECORD_COMPONENT|"
-                        + type.getName()
-                        + "|"
-                        + component.getGenericType().getTypeName()
-                        + " "
-                        + component.getName()
-                        + "|annotations="
-                        + annotationNames(component.getDeclaredAnnotations())));
+        .forEach(component ->
+            entries.add(
+                "RECORD_COMPONENT|"
+                    + type.getName()
+                    + "|"
+                    + component.getGenericType().getTypeName()
+                    + " "
+                    + component.getName()
+                    + "|annotations="
+                    + annotationNames(component.getDeclaredAnnotations())));
   }
 
   private static String constantValue(Field field) {

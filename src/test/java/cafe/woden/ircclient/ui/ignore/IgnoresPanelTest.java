@@ -34,12 +34,11 @@ class IgnoresPanelTest {
     IgnoresPanel panel = onEdtCall(IgnoresPanel::new);
     AtomicReference<String> openedFor = new AtomicReference<>("");
 
-    onEdt(
-        () -> {
-          panel.setOnOpenIgnoreDialog(
-              ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
-          panel.setServerId("  libera  ");
-        });
+    onEdt(() -> {
+      panel.setOnOpenIgnoreDialog(
+          ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
+      panel.setServerId("  libera  ");
+    });
 
     JButton openButton = findButtonByText(panel, "Open Ignore Lists...");
     assertNotNull(openButton);
@@ -53,12 +52,11 @@ class IgnoresPanelTest {
     IgnoresPanel panel = onEdtCall(IgnoresPanel::new);
     AtomicReference<String> openedFor = new AtomicReference<>("unset");
 
-    onEdt(
-        () -> {
-          panel.setOnOpenIgnoreDialog(
-              ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
-          panel.setServerId(" ");
-        });
+    onEdt(() -> {
+      panel.setOnOpenIgnoreDialog(
+          ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
+      panel.setServerId(" ");
+    });
 
     JButton openButton = findButtonByText(panel, "Open Ignore Lists...");
     assertNotNull(openButton);
@@ -88,12 +86,11 @@ class IgnoresPanelTest {
     IgnoresPanel panel = onEdtCall(IgnoresPanel::new);
     AtomicReference<String> openedFor = new AtomicReference<>("unset");
 
-    onEdt(
-        () -> {
-          panel.setOnOpenIgnoreDialog(
-              ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
-          panel.setServerId("bad id");
-        });
+    onEdt(() -> {
+      panel.setOnOpenIgnoreDialog(
+          ref -> openedFor.set(ref == null ? "" : Objects.toString(ref.serverId(), "")));
+      panel.setServerId("bad id");
+    });
 
     JButton openButton = findButtonByText(panel, "Open Ignore Lists...");
     assertNotNull(openButton);
@@ -161,14 +158,13 @@ class IgnoresPanelTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -181,14 +177,13 @@ class IgnoresPanelTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

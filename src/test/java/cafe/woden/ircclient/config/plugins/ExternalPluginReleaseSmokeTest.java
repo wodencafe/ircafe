@@ -428,519 +428,519 @@ class ExternalPluginReleaseSmokeTest {
 
   private static String handlerSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import java.util.Set;
 
-        public final class ReleaseSmokeBackendCommand implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("releaseping");
-          }
+    public final class ReleaseSmokeBackendCommand implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("releaseping");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            return new BackendNamedCommandParseResult(matchedCommandName, "external-smoke");
-          }
-        }
-        """;
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        return new BackendNamedCommandParseResult(matchedCommandName, "external-smoke");
+      }
+    }
+    """;
   }
 
   private static String executorSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutionContext;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandExecutor;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandRequest;
+    import java.util.Set;
 
-        public final class ReleaseSmokeBackendExecutor implements BackendNamedCommandExecutor {
-          @Override
-          public Set<String> handledCommandNames() {
-            return Set.of("releaseping");
-          }
+    public final class ReleaseSmokeBackendExecutor implements BackendNamedCommandExecutor {
+      @Override
+      public Set<String> handledCommandNames() {
+        return Set.of("releaseping");
+      }
 
-          @Override
-          public boolean handle(
-              BackendNamedCommandExecutionContext context,
-              BackendNamedCommandRequest command) {
-            return command != null && "releaseping".equals(command.command());
-          }
-        }
-        """;
+      @Override
+      public boolean handle(
+          BackendNamedCommandExecutionContext context,
+          BackendNamedCommandRequest command) {
+        return command != null && "releaseping".equals(command.command());
+      }
+    }
+    """;
   }
 
   private static String parserSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
 
-        public final class ReleaseSmokeSlashParser implements SlashCommandParseStrategy {
-          private static final String COMMAND = "/releasequote";
+    public final class ReleaseSmokeSlashParser implements SlashCommandParseStrategy {
+      private static final String COMMAND = "/releasequote";
 
-          @Override
-          public SlashCommandParseResult tryParse(String line) {
-            if (line == null) {
-              return null;
-            }
-            String trimmed = line.trim();
-            if (!trimmed.equals(COMMAND) && !trimmed.startsWith(COMMAND + " ")) {
-              return null;
-            }
-            String args = trimmed.substring(COMMAND.length()).trim();
-            if (args.isEmpty()) {
-              return SlashCommandParseResult.unknown(line);
-            }
-            return SlashCommandParseResult.quote("NOTICE * :" + args);
-          }
+      @Override
+      public SlashCommandParseResult tryParse(String line) {
+        if (line == null) {
+          return null;
         }
-        """;
+        String trimmed = line.trim();
+        if (!trimmed.equals(COMMAND) && !trimmed.startsWith(COMMAND + " ")) {
+          return null;
+        }
+        String args = trimmed.substring(COMMAND.length()).trim();
+        if (args.isEmpty()) {
+          return SlashCommandParseResult.unknown(line);
+        }
+        return SlashCommandParseResult.quote("NOTICE * :" + args);
+      }
+    }
+    """;
   }
 
   private static String presentationSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
-        import java.util.List;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
+    import java.util.List;
 
-        public final class ReleaseSmokePresentation
-            implements SlashCommandPresentationContributor {
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(new SlashCommandDescriptor("releasequote", "Release smoke command"));
-          }
-        }
-        """;
+    public final class ReleaseSmokePresentation
+        implements SlashCommandPresentationContributor {
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(new SlashCommandDescriptor("releasequote", "Release smoke command"));
+      }
+    }
+    """;
   }
 
   private static String bouncerMappingSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
-        import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
-        import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;
-        import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
-        import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
-        import cafe.woden.ircclient.bouncer.spi.ResolvedBouncerNetwork;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
+    import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
+    import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;
+    import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
+    import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
+    import cafe.woden.ircclient.bouncer.spi.ResolvedBouncerNetwork;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class ReleaseSmokeBouncerMappingStrategy
-            implements BouncerNetworkMappingStrategy {
-          @Override
-          public String backendId() {
-            return " Release-Bouncer ";
-          }
+    public final class ReleaseSmokeBouncerMappingStrategy
+        implements BouncerNetworkMappingStrategy {
+      @Override
+      public String backendId() {
+        return " Release-Bouncer ";
+      }
 
-          @Override
-          public String ephemeralIdPrefix() {
-            return "release:";
-          }
+      @Override
+      public String ephemeralIdPrefix() {
+        return "release:";
+      }
 
-          @Override
-          public String networksGroupLabel() {
-            return "Release Bouncer Networks";
-          }
+      @Override
+      public String networksGroupLabel() {
+        return "Release Bouncer Networks";
+      }
 
-          @Override
-          public Set<String> capabilityHints() {
-            return Set.of("release.example/networks");
-          }
+      @Override
+      public Set<String> capabilityHints() {
+        return Set.of("release.example/networks");
+      }
 
-          @Override
-          public ResolvedBouncerNetwork resolveNetwork(
-              BouncerServerProfile bouncer,
-              BouncerDiscoveredNetwork network,
-              BouncerNetworkMappingContext context) {
-            String base =
-                context.preferLoginHint() ? network.loginUserHint() : bouncer.preferredLoginUser();
-            if (base == null || base.isBlank()) {
-              base = "guest";
-            }
-            String login =
-                context
-                    .genericLoginTemplate()
-                    .replace("{base}", base)
-                    .replace("{network}", network.networkId());
-            return new ResolvedBouncerNetwork(
-                "release:" + network.originServerId() + ":" + network.networkId(),
-                login,
-                network.displayName(),
-                network.autoConnectName());
-          }
-
-          @Override
-          public BouncerEphemeralServerSpec buildEphemeralServer(
-              BouncerServerProfile bouncer,
-              ResolvedBouncerNetwork resolved,
-              List<String> autoJoinChannels) {
-            List<String> channels =
-                autoJoinChannels.stream()
-                    .filter(channel -> channel != null && !channel.isBlank())
-                    .toList();
-            return new BouncerEphemeralServerSpec(
-                resolved.serverId(), resolved.loginUser(), channels);
-          }
+      @Override
+      public ResolvedBouncerNetwork resolveNetwork(
+          BouncerServerProfile bouncer,
+          BouncerDiscoveredNetwork network,
+          BouncerNetworkMappingContext context) {
+        String base =
+            context.preferLoginHint() ? network.loginUserHint() : bouncer.preferredLoginUser();
+        if (base == null || base.isBlank()) {
+          base = "guest";
         }
-        """;
+        String login =
+            context
+                .genericLoginTemplate()
+                .replace("{base}", base)
+                .replace("{network}", network.networkId());
+        return new ResolvedBouncerNetwork(
+            "release:" + network.originServerId() + ":" + network.networkId(),
+            login,
+            network.displayName(),
+            network.autoConnectName());
+      }
+
+      @Override
+      public BouncerEphemeralServerSpec buildEphemeralServer(
+          BouncerServerProfile bouncer,
+          ResolvedBouncerNetwork resolved,
+          List<String> autoJoinChannels) {
+        List<String> channels =
+            autoJoinChannels.stream()
+                .filter(channel -> channel != null && !channel.isBlank())
+                .toList();
+        return new BouncerEphemeralServerSpec(
+            resolved.serverId(), resolved.loginUser(), channels);
+      }
+    }
+    """;
   }
 
   private static String bouncerHandlerSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
-        import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
+    import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
+    import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
 
-        public final class ReleaseSmokeBouncerDiscoveryHandler
-            implements BouncerBackendDiscoveryHandler {
-          @Override
-          public String backendId() {
-            return " RELEASE-BOUNCER ";
-          }
+    public final class ReleaseSmokeBouncerDiscoveryHandler
+        implements BouncerBackendDiscoveryHandler {
+      @Override
+      public String backendId() {
+        return " RELEASE-BOUNCER ";
+      }
 
-          @Override
-          public void onNetworkDiscovered(BouncerDiscoveredNetwork network) {
-            String marker = System.getProperty("ircafe.test.releaseBouncerDiscovered");
-            if (marker == null || marker.isBlank()) {
-              return;
-            }
-            try {
-              Files.writeString(
-                  Path.of(marker),
-                  network.originServerId()
-                      + "|"
-                      + network.networkId()
-                      + "|"
-                      + network.displayName()
-                      + "|"
-                      + network.loginUserHint()
-                      + "|"
-                      + network.hasCapability("networks")
-                      + "|"
-                      + network.attributes().get("source"));
-            } catch (Exception ignored) {
-            }
-          }
-
-          @Override
-          public void onOriginDisconnected(String originServerId) {
-            String marker = System.getProperty("ircafe.test.releaseBouncerDisconnected");
-            if (marker == null || marker.isBlank()) {
-              return;
-            }
-            try {
-              Files.writeString(Path.of(marker), originServerId);
-            } catch (Exception ignored) {
-            }
-          }
+      @Override
+      public void onNetworkDiscovered(BouncerDiscoveredNetwork network) {
+        String marker = System.getProperty("ircafe.test.releaseBouncerDiscovered");
+        if (marker == null || marker.isBlank()) {
+          return;
         }
-        """;
+        try {
+          Files.writeString(
+              Path.of(marker),
+              network.originServerId()
+                  + "|"
+                  + network.networkId()
+                  + "|"
+                  + network.displayName()
+                  + "|"
+                  + network.loginUserHint()
+                  + "|"
+                  + network.hasCapability("networks")
+                  + "|"
+                  + network.attributes().get("source"));
+        } catch (Exception ignored) {
+        }
+      }
+
+      @Override
+      public void onOriginDisconnected(String originServerId) {
+        String marker = System.getProperty("ircafe.test.releaseBouncerDisconnected");
+        if (marker == null || marker.isBlank()) {
+          return;
+        }
+        try {
+          Files.writeString(Path.of(marker), originServerId);
+        } catch (Exception ignored) {
+        }
+      }
+    }
+    """;
   }
 
   private static String soundExtensionSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.notify.spi.CustomSoundFileExtensionProvider;
+    import java.util.List;
 
-        public final class ReleaseSmokeCustomSoundExtensionProvider
-            implements CustomSoundFileExtensionProvider {
-          @Override
-          public List<String> soundFileExtensions() {
-            return List.of(".OPUS", " opus ", "bad extension");
-          }
-        }
-        """;
+    public final class ReleaseSmokeCustomSoundExtensionProvider
+        implements CustomSoundFileExtensionProvider {
+      @Override
+      public List<String> soundFileExtensions() {
+        return List.of(".OPUS", " opus ", "bad extension");
+      }
+    }
+    """;
   }
 
   private static String themeProviderSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
-        import java.util.List;
-        import java.util.Map;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
+    import java.util.List;
+    import java.util.Map;
 
-        public final class ReleaseSmokeThemeContributionProvider
-            implements ThemeContributionProvider {
-          @Override
-          public List<ThemeOption> themeOptions() {
-            return List.of(
-                new ThemeOption(
-                    "release-nebula",
-                    "Release Nebula",
-                    ThemeTone.DARK,
-                    ThemePack.PLUGIN,
-                    true));
-          }
+    public final class ReleaseSmokeThemeContributionProvider
+        implements ThemeContributionProvider {
+      @Override
+      public List<ThemeOption> themeOptions() {
+        return List.of(
+            new ThemeOption(
+                "release-nebula",
+                "Release Nebula",
+                ThemeTone.DARK,
+                ThemePack.PLUGIN,
+                true));
+      }
 
-          @Override
-          public List<ThemePresetContribution> themePresets() {
-            return List.of(
-                new ThemePresetContribution(
-                    "release-nebula",
-                    true,
-                    Map.of("@accentColor", "#6C63FF", "@background", "#171529")));
-          }
-        }
-        """;
+      @Override
+      public List<ThemePresetContribution> themePresets() {
+        return List.of(
+            new ThemePresetContribution(
+                "release-nebula",
+                true,
+                Map.of("@accentColor", "#6C63FF", "@background", "#171529")));
+      }
+    }
+    """;
   }
 
   private static String linkPreviewResolverSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.BuiltInLinkPreviewResolverOrders;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreview;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewHttp;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewResolver;
-        import java.net.URI;
+    import cafe.woden.ircclient.ui.chat.embed.spi.BuiltInLinkPreviewResolverOrders;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreview;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewHttp;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewResolver;
+    import java.net.URI;
 
-        public final class ReleaseSmokeLinkPreviewResolver implements LinkPreviewResolver {
-          @Override
-          public int sortOrder() {
-            return BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 25;
-          }
+    public final class ReleaseSmokeLinkPreviewResolver implements LinkPreviewResolver {
+      @Override
+      public int sortOrder() {
+        return BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 25;
+      }
 
-          @Override
-          public LinkPreview tryResolve(URI uri, String originalUrl, LinkPreviewHttp http) {
-            if (uri == null || !"release-preview.example".equals(uri.getHost())) {
-              return null;
-            }
-            return new LinkPreview(
-                originalUrl,
-                "Release preview",
-                "Resolved by the external release-smoke embed provider.",
-                "External Embed Smoke",
-                null,
-                0);
-          }
+      @Override
+      public LinkPreview tryResolve(URI uri, String originalUrl, LinkPreviewHttp http) {
+        if (uri == null || !"release-preview.example".equals(uri.getHost())) {
+          return null;
         }
-        """;
+        return new LinkPreview(
+            originalUrl,
+            "Release preview",
+            "Resolved by the external release-smoke embed provider.",
+            "External Embed Smoke",
+            null,
+            0);
+      }
+    }
+    """;
   }
 
   private static String oEmbedProviderSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedLinkPreviewProvider;
-        import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedResponseFields;
-        import java.net.URI;
-        import java.net.URLEncoder;
-        import java.nio.charset.StandardCharsets;
+    import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedLinkPreviewProvider;
+    import cafe.woden.ircclient.ui.chat.embed.spi.OEmbedResponseFields;
+    import java.net.URI;
+    import java.net.URLEncoder;
+    import java.nio.charset.StandardCharsets;
 
-        public final class ReleaseSmokeOEmbedProvider implements OEmbedLinkPreviewProvider {
-          @Override
-          public String id() {
-            return "release-oembed";
-          }
+    public final class ReleaseSmokeOEmbedProvider implements OEmbedLinkPreviewProvider {
+      @Override
+      public String id() {
+        return "release-oembed";
+      }
 
-          @Override
-          public boolean matches(URI uri) {
-            return uri != null && "release-oembed.example".equals(uri.getHost());
-          }
+      @Override
+      public boolean matches(URI uri) {
+        return uri != null && "release-oembed.example".equals(uri.getHost());
+      }
 
-          @Override
-          public URI endpointFor(URI uri, String originalUrl) {
-            return URI.create(
-                "https://api.release-oembed.example/oembed?url="
-                    + URLEncoder.encode(originalUrl, StandardCharsets.UTF_8));
-          }
+      @Override
+      public URI endpointFor(URI uri, String originalUrl) {
+        return URI.create(
+            "https://api.release-oembed.example/oembed?url="
+                + URLEncoder.encode(originalUrl, StandardCharsets.UTF_8));
+      }
 
-          @Override
-          public String defaultSiteName() {
-            return "Release oEmbed";
-          }
+      @Override
+      public String defaultSiteName() {
+        return "Release oEmbed";
+      }
 
-          @Override
-          public String titleFallback(OEmbedResponseFields fields) {
-            return "Release oEmbed preview";
-          }
-        }
-        """;
+      @Override
+      public String titleFallback(OEmbedResponseFields fields) {
+        return "Release oEmbed preview";
+      }
+    }
+    """;
   }
 
   private static String embedHttpHeaderProviderSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.EmbedHttpHeaderProvider;
-        import java.net.URI;
-        import java.util.Map;
+    import cafe.woden.ircclient.ui.chat.embed.spi.EmbedHttpHeaderProvider;
+    import java.net.URI;
+    import java.util.Map;
 
-        public final class ReleaseSmokeEmbedHttpHeaderProvider
-            implements EmbedHttpHeaderProvider {
-          @Override
-          public Map<String, String> embedHttpHeaders(URI uri) {
-            if (uri == null || !"cdn.release-embed.example".equals(uri.getHost())) {
-              return Map.of();
-            }
-            return Map.of(
-                "Referer", "https://cdn.release-embed.example/",
-                "X-Release-Embed", "plugin",
-                "Ignored-Blank", " ");
-          }
+    public final class ReleaseSmokeEmbedHttpHeaderProvider
+        implements EmbedHttpHeaderProvider {
+      @Override
+      public Map<String, String> embedHttpHeaders(URI uri) {
+        if (uri == null || !"cdn.release-embed.example".equals(uri.getHost())) {
+          return Map.of();
         }
-        """;
+        return Map.of(
+            "Referer", "https://cdn.release-embed.example/",
+            "X-Release-Embed", "plugin",
+            "Ignored-Blank", " ");
+      }
+    }
+    """;
   }
 
   private static String imageUrlExtensionProviderSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.ImageUrlExtensionProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.chat.embed.spi.ImageUrlExtensionProvider;
+    import java.util.List;
 
-        public final class ReleaseSmokeImageUrlExtensionProvider
-            implements ImageUrlExtensionProvider {
-          @Override
-          public List<String> imageFileExtensions() {
-            return List.of(" AVIF ", ".avif", "bad/path");
-          }
-        }
-        """;
+    public final class ReleaseSmokeImageUrlExtensionProvider
+        implements ImageUrlExtensionProvider {
+      @Override
+      public List<String> imageFileExtensions() {
+        return List.of(" AVIF ", ".avif", "bad/path");
+      }
+    }
+    """;
   }
 
   private static String newsPublisherProfileProviderSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfile;
-        import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfileProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfile;
+    import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfileProvider;
+    import java.util.List;
 
-        public final class ReleaseSmokeNewsPublisherProfileProvider
-            implements NewsPublisherProfileProvider {
-          @Override
-          public List<NewsPublisherProfile> publisherProfiles() {
-            return List.of(
-                new NewsPublisherProfile(
-                    " Release-Daily ",
-                    "Release Daily",
-                    new String[] {"www.release-news.example", " release-news.example "},
-                    new String[] {" article[data-release-story] p ",
-                        "article[data-release-story] p"},
-                    new String[] {"meta[name='release-byline']"},
-                    new String[] {"meta[property='og:image']"},
-                    new String[] {"release-author"},
-                    new String[] {"release-date"}));
-          }
-        }
-        """;
+    public final class ReleaseSmokeNewsPublisherProfileProvider
+        implements NewsPublisherProfileProvider {
+      @Override
+      public List<NewsPublisherProfile> publisherProfiles() {
+        return List.of(
+            new NewsPublisherProfile(
+                " Release-Daily ",
+                "Release Daily",
+                new String[] {"www.release-news.example", " release-news.example "},
+                new String[] {" article[data-release-story] p ",
+                    "article[data-release-story] p"},
+                new String[] {"meta[name='release-byline']"},
+                new String[] {"meta[property='og:image']"},
+                new String[] {"release-author"},
+                new String[] {"release-date"}));
+      }
+    }
+    """;
   }
 
   private static String translationBackendSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendContext;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
-        import java.util.concurrent.CompletableFuture;
-        import java.util.concurrent.CompletionStage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendContext;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
+    import java.util.concurrent.CompletableFuture;
+    import java.util.concurrent.CompletionStage;
 
-        public final class ReleaseSmokeTranslationBackendProvider
-            implements MessageTranslationBackendProvider {
-          @Override
-          public String backendId() {
-            return " Release-Translate ";
-          }
+    public final class ReleaseSmokeTranslationBackendProvider
+        implements MessageTranslationBackendProvider {
+      @Override
+      public String backendId() {
+        return " Release-Translate ";
+      }
 
-          @Override
-          public CompletionStage<MessageTranslationResult> translate(
-              MessageTranslationRequest request, MessageTranslationBackendContext context) {
-            String translated =
-                "["
-                    + request.target().serverId()
-                    + "/"
-                    + request.target().target()
-                    + "] "
-                    + request.sourceLanguage()
-                    + "->"
-                    + request.targetLanguage()
-                    + ": "
-                    + request.text();
-            String provider =
-                context.endpoint()
-                    + "|"
-                    + context.apiKey()
-                    + "|"
-                    + context.requestTimeoutMs();
-            return CompletableFuture.completedFuture(
-                new MessageTranslationResult(
-                    translated,
-                    request.sourceLanguage(),
-                    request.targetLanguage(),
-                    provider));
-          }
-        }
-        """;
+      @Override
+      public CompletionStage<MessageTranslationResult> translate(
+          MessageTranslationRequest request, MessageTranslationBackendContext context) {
+        String translated =
+            "["
+                + request.target().serverId()
+                + "/"
+                + request.target().target()
+                + "] "
+                + request.sourceLanguage()
+                + "->"
+                + request.targetLanguage()
+                + ": "
+                + request.text();
+        String provider =
+            context.endpoint()
+                + "|"
+                + context.apiKey()
+                + "|"
+                + context.requestTimeoutMs();
+        return CompletableFuture.completedFuture(
+            new MessageTranslationResult(
+                translated,
+                request.sourceLanguage(),
+                request.targetLanguage(),
+                provider));
+      }
+    }
+    """;
   }
 
   private static String translationLanguageSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
-        import java.util.Arrays;
-        import java.util.List;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
+    import java.util.Arrays;
+    import java.util.List;
 
-        public final class ReleaseSmokeTranslationLanguageProvider
-            implements MessageTranslationLanguageProvider {
-          @Override
-          public List<MessageTranslationLanguage> languages() {
-            return Arrays.asList(
-                new MessageTranslationLanguage(" TLH ", "Klingon"),
-                new MessageTranslationLanguage("TOK_PON", "Toki Pona"),
-                new MessageTranslationLanguage("tok-pon", "Later duplicate"),
-                new MessageTranslationLanguage(" ", "Ignored"),
-                null);
-          }
-        }
-        """;
+    public final class ReleaseSmokeTranslationLanguageProvider
+        implements MessageTranslationLanguageProvider {
+      @Override
+      public List<MessageTranslationLanguage> languages() {
+        return Arrays.asList(
+            new MessageTranslationLanguage(" TLH ", "Klingon"),
+            new MessageTranslationLanguage("TOK_PON", "Toki Pona"),
+            new MessageTranslationLanguage("tok-pon", "Later duplicate"),
+            new MessageTranslationLanguage(" ", "Ignored"),
+            null);
+      }
+    }
+    """;
   }
 
   private static String soundPlaybackSource() {
     return """
-        package plugin.release;
+    package plugin.release;
 
-        import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
+    import cafe.woden.ircclient.notify.spi.CustomSoundPlaybackProvider;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
 
-        public final class ReleaseSmokeCustomSoundPlaybackProvider
-            implements CustomSoundPlaybackProvider {
-          @Override
-          public boolean playCustomSound(Path path) throws Exception {
-            if (path == null || !path.toString().toLowerCase().endsWith(".opus")) {
-              return false;
-            }
-            String marker = System.getProperty("ircafe.test.releaseCustomSound");
-            if (marker == null || marker.isBlank()) {
-              return false;
-            }
-            Files.writeString(Path.of(marker), path.toString());
-            return true;
-          }
+    public final class ReleaseSmokeCustomSoundPlaybackProvider
+        implements CustomSoundPlaybackProvider {
+      @Override
+      public boolean playCustomSound(Path path) throws Exception {
+        if (path == null || !path.toString().toLowerCase().endsWith(".opus")) {
+          return false;
         }
-        """;
+        String marker = System.getProperty("ircafe.test.releaseCustomSound");
+        if (marker == null || marker.isBlank()) {
+          return false;
+        }
+        Files.writeString(Path.of(marker), path.toString());
+        return true;
+      }
+    }
+    """;
   }
 }

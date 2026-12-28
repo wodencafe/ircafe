@@ -57,53 +57,52 @@ public class ChatHistoryReplayAdapter implements ChatHistoryReplayPort {
       boolean hasMore,
       String dividerLabel,
       Runnable preparePagingControl) {
-    SwingUtilities.invokeLater(
-        () -> {
+    SwingUtilities.invokeLater(() -> {
+      try {
+        if (linesOldestFirst == null || linesOldestFirst.isEmpty()) return;
+
+        // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
+        // separate loads.
+        transcripts.beginHistoryInsertBatch(target);
+
+        // Now that we have something to show, enable the paging control (if available).
+        try {
+          preparePagingControl.run();
+        } catch (Exception ignored) {
+        }
+
+        int insertAt = 0;
+        try {
+          insertAt = transcripts.loadOlderInsertOffset(target);
+        } catch (Exception ignored) {
+          insertAt = 0;
+        }
+        int pos = insertAt;
+        int inserted = 0;
+        for (HistoryLine line : linesOldestFirst) {
+          pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
+          inserted++;
+        }
+
+        if (inserted > 0) {
           try {
-            if (linesOldestFirst == null || linesOldestFirst.isEmpty()) return;
-
-            // Explicit batch boundary so filtered placeholders/hints don't "bridge" across
-            // separate loads.
-            transcripts.beginHistoryInsertBatch(target);
-
-            // Now that we have something to show, enable the paging control (if available).
-            try {
-              preparePagingControl.run();
-            } catch (Exception ignored) {
-            }
-
-            int insertAt = 0;
-            try {
-              insertAt = transcripts.loadOlderInsertOffset(target);
-            } catch (Exception ignored) {
-              insertAt = 0;
-            }
-            int pos = insertAt;
-            int inserted = 0;
-            for (HistoryLine line : linesOldestFirst) {
-              pos = HistoryLineInserter.insertAt(transcripts, target, pos, line);
-              inserted++;
-            }
-
-            if (inserted > 0) {
-              try {
-                transcripts.ensureHistoryDivider(target, pos, dividerLabel);
-              } catch (Exception ignored) {
-              }
-            }
-
-            try {
-              transcripts.setLoadOlderMessagesControlState(
-                  target, hasMore ? LoadOlderControlState.READY : LoadOlderControlState.EXHAUSTED);
-            } catch (Exception ignored) {
-            }
-          } finally {
-            try {
-              transcripts.endHistoryInsertBatch(target);
-            } catch (Exception ignored) {
-            }
+            transcripts.ensureHistoryDivider(target, pos, dividerLabel);
+          } catch (Exception ignored) {
           }
-        });
+        }
+
+        try {
+          transcripts.setLoadOlderMessagesControlState(
+              target, hasMore ? LoadOlderControlState.READY : LoadOlderControlState.EXHAUSTED);
+        } catch (Exception ignored) {
+        }
+      } finally {
+        try {
+          transcripts.endHistoryInsertBatch(target);
+        } catch (Exception ignored) {
+        }
+      }
+    });
   }
 
   @Override

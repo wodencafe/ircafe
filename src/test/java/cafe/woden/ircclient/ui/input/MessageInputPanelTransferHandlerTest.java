@@ -19,48 +19,46 @@ class MessageInputPanelTransferHandlerTest {
 
   @Test
   void inputTransferHandlerCopiesSelectedTextThroughUploadWrapper() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            MessageInputPanel panel = newPanel();
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            assertNotNull(input, "message input should be present");
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        MessageInputPanel panel = newPanel();
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        assertNotNull(input, "message input should be present");
 
-            input.setText("alpha beta gamma");
-            input.select(6, 10);
-            Clipboard clipboard = new Clipboard("test");
+        input.setText("alpha beta gamma");
+        input.select(6, 10);
+        Clipboard clipboard = new Clipboard("test");
 
-            input.getTransferHandler().exportToClipboard(input, clipboard, TransferHandler.COPY);
+        input.getTransferHandler().exportToClipboard(input, clipboard, TransferHandler.COPY);
 
-            assertEquals("beta", clipboard.getData(DataFlavor.stringFlavor));
-            assertEquals("alpha beta gamma", input.getText());
-          } catch (Exception ex) {
-            throw new AssertionError(ex);
-          }
-        });
+        assertEquals("beta", clipboard.getData(DataFlavor.stringFlavor));
+        assertEquals("alpha beta gamma", input.getText());
+      } catch (Exception ex) {
+        throw new AssertionError(ex);
+      }
+    });
   }
 
   @Test
   void inputTransferHandlerCutsSelectedTextThroughUploadWrapper() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            MessageInputPanel panel = newPanel();
-            JTextComponent input = findFirst(panel, JTextComponent.class);
-            assertNotNull(input, "message input should be present");
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        MessageInputPanel panel = newPanel();
+        JTextComponent input = findFirst(panel, JTextComponent.class);
+        assertNotNull(input, "message input should be present");
 
-            input.setText("alpha beta gamma");
-            input.select(6, 10);
-            Clipboard clipboard = new Clipboard("test");
+        input.setText("alpha beta gamma");
+        input.select(6, 10);
+        Clipboard clipboard = new Clipboard("test");
 
-            input.getTransferHandler().exportToClipboard(input, clipboard, TransferHandler.MOVE);
+        input.getTransferHandler().exportToClipboard(input, clipboard, TransferHandler.MOVE);
 
-            assertEquals("beta", clipboard.getData(DataFlavor.stringFlavor));
-            assertEquals("alpha  gamma", input.getText());
-          } catch (Exception ex) {
-            throw new AssertionError(ex);
-          }
-        });
+        assertEquals("beta", clipboard.getData(DataFlavor.stringFlavor));
+        assertEquals("alpha  gamma", input.getText());
+      } catch (Exception ex) {
+        throw new AssertionError(ex);
+      }
+    });
   }
 
   private static MessageInputPanel newPanel() {

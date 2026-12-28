@@ -30,29 +30,27 @@ final class AppearanceColorFieldFactory {
 
     Runnable updateIcon = () -> updatePickIcon(hex, pick);
 
-    pick.addActionListener(
-        event -> {
-          Color initial = SettingsColorSupport.parseHexColorLenient(hex.getText());
-          if (initial == null) {
-            initial = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
-          }
-          Color chosen =
-              SettingsColorPickerDialogSupport.showColorPickerDialog(
-                  SwingUtilities.getWindowAncestor(pick),
-                  pickerTitle,
-                  initial,
-                  SettingsColorSupport.preferredPreviewBackground());
-          if (chosen != null) {
-            hex.setText(SettingsColorSupport.toHex(chosen));
-            updateIcon.run();
-          }
-        });
+    pick.addActionListener(event -> {
+      Color initial = SettingsColorSupport.parseHexColorLenient(hex.getText());
+      if (initial == null) {
+        initial = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
+      }
+      Color chosen =
+          SettingsColorPickerDialogSupport.showColorPickerDialog(
+              SwingUtilities.getWindowAncestor(pick),
+              pickerTitle,
+              initial,
+              SettingsColorSupport.preferredPreviewBackground());
+      if (chosen != null) {
+        hex.setText(SettingsColorSupport.toHex(chosen));
+        updateIcon.run();
+      }
+    });
 
-    clear.addActionListener(
-        event -> {
-          hex.setText("");
-          updateIcon.run();
-        });
+    clear.addActionListener(event -> {
+      hex.setText("");
+      updateIcon.run();
+    });
 
     hex.getDocument().addDocumentListener(new SettingsDocumentListener(updateIcon));
 

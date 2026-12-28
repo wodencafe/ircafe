@@ -55,22 +55,20 @@ class RuntimeConfigPersistenceFunctionalTest {
       SwingUtilities.invokeAndWait(() -> channels.rememberJoinedChannel("libera", "#first"));
       assertTrue(saving.await(5, TimeUnit.SECONDS));
       CompletableFuture<Void> responsive = new CompletableFuture<>();
-      SwingUtilities.invokeLater(
-          () -> {
-            try {
-              for (int i = 0; i < 100; i++)
-                channels.rememberJoinedChannel("libera", "#channel" + i);
-              channels.forgetJoinedChannel("libera", "#first");
-              channels.rememberServerTreeChannelAutoReattach("libera", "#channel0", false);
-              assertEquals(100, channels.readKnownChannels("libera").size());
-              assertEquals(99, channels.readJoinedChannels("libera").size());
-              assertFalse(channels.readJoinedChannels("libera").contains("#first"));
-              assertThrows(IllegalStateException.class, documents::flushPendingWrites);
-              responsive.complete(null);
-            } catch (Throwable e) {
-              responsive.completeExceptionally(e);
-            }
-          });
+      SwingUtilities.invokeLater(() -> {
+        try {
+          for (int i = 0; i < 100; i++) channels.rememberJoinedChannel("libera", "#channel" + i);
+          channels.forgetJoinedChannel("libera", "#first");
+          channels.rememberServerTreeChannelAutoReattach("libera", "#channel0", false);
+          assertEquals(100, channels.readKnownChannels("libera").size());
+          assertEquals(99, channels.readJoinedChannels("libera").size());
+          assertFalse(channels.readJoinedChannels("libera").contains("#first"));
+          assertThrows(IllegalStateException.class, documents::flushPendingWrites);
+          responsive.complete(null);
+        } catch (Throwable e) {
+          responsive.completeExceptionally(e);
+        }
+      });
       // The writer is still deliberately blocked. Completion proves reads/mutations do not wait
       // for its config lock, disk access, or YAML serialization.
       responsive.get(3, TimeUnit.SECONDS);
@@ -88,10 +86,9 @@ class RuntimeConfigPersistenceFunctionalTest {
         assertEquals("keep", reopened.load().get("future"));
       }
       int beforeRepeatedJoin = writes.get();
-      SwingUtilities.invokeAndWait(
-          () -> {
-            for (int i = 1; i < 100; i++) channels.rememberJoinedChannel("libera", "#channel" + i);
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        for (int i = 1; i < 100; i++) channels.rememberJoinedChannel("libera", "#channel" + i);
+      });
       documents.flushPendingWrites();
       assertEquals(beforeRepeatedJoin, writes.get(), "unchanged joins should not save again");
     } finally {

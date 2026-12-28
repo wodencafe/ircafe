@@ -652,48 +652,48 @@ class CommandParserTest {
 
   private static String pluginParseStrategySource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
 
-        public final class PluginQuoteSlashCommandParseStrategy
-            implements SlashCommandParseStrategy {
-          @Override
-          public SlashCommandParseResult tryParse(String line) {
-            if (line == null || !line.startsWith("/pluginquote")) {
-              return null;
-            }
-            String rest = line.length() > "/pluginquote".length()
-                ? line.substring("/pluginquote".length()).trim()
-                : "";
-            return SlashCommandParseResult.quote(rest);
-          }
+    public final class PluginQuoteSlashCommandParseStrategy
+        implements SlashCommandParseStrategy {
+      @Override
+      public SlashCommandParseResult tryParse(String line) {
+        if (line == null || !line.startsWith("/pluginquote")) {
+          return null;
         }
-        """;
+        String rest = line.length() > "/pluginquote".length()
+            ? line.substring("/pluginquote".length()).trim()
+            : "";
+        return SlashCommandParseResult.quote(rest);
+      }
+    }
+    """;
   }
 
   private static String pluginSpiParseStrategySource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
 
-        public final class PluginSpiQuoteSlashCommandParseStrategy
-            implements SlashCommandParseStrategy {
-          @Override
-          public SlashCommandParseResult tryParse(String line) {
-            if (line == null || !line.startsWith("/pluginquote")) {
-              return null;
-            }
-            String rest = line.length() > "/pluginquote".length()
-                ? line.substring("/pluginquote".length()).trim()
-                : "";
-            return SlashCommandParseResult.quote(rest);
-          }
+    public final class PluginSpiQuoteSlashCommandParseStrategy
+        implements SlashCommandParseStrategy {
+      @Override
+      public SlashCommandParseResult tryParse(String line) {
+        if (line == null || !line.startsWith("/pluginquote")) {
+          return null;
         }
-        """;
+        String rest = line.length() > "/pluginquote".length()
+            ? line.substring("/pluginquote".length()).trim()
+            : "";
+        return SlashCommandParseResult.quote(rest);
+      }
+    }
+    """;
   }
 
   private static final class RecordingInstalledPluginsPort implements InstalledPluginsPort {

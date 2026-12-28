@@ -451,37 +451,35 @@ public class JfrRuntimeEventsService implements JfrRuntimeEventsPort {
       stream.enable("jdk.CPULoad").withPeriod(CPU_SAMPLE_PERIOD);
       stream.onEvent("jdk.GarbageCollection", this::onGarbageCollection);
       stream.onEvent("jdk.CPULoad", this::onCpuLoad);
-      stream.onError(
-          err -> {
-            synchronized (JfrRuntimeEventsService.this) {
-              appendEventAtLocked(
-                  Instant.now(),
-                  "ERROR",
-                  "jdk.RecordingStream",
-                  "JFR recording stream error: " + summarizeThrowable(err),
-                  stackTrace(err),
-                  true);
-            }
-            fireStateChanged();
-          });
-      stream.onClose(
-          () -> {
-            synchronized (JfrRuntimeEventsService.this) {
-              if (recordingStream == stream) {
-                recordingStream = null;
-              }
-              if (enabled) {
-                appendEventAtLocked(
-                    Instant.now(),
-                    "WARN",
-                    "jdk.RecordingStream",
-                    "JFR recording stream closed.",
-                    "The stream is no longer receiving runtime JFR events.",
-                    true);
-              }
-            }
-            fireStateChanged();
-          });
+      stream.onError(err -> {
+        synchronized (JfrRuntimeEventsService.this) {
+          appendEventAtLocked(
+              Instant.now(),
+              "ERROR",
+              "jdk.RecordingStream",
+              "JFR recording stream error: " + summarizeThrowable(err),
+              stackTrace(err),
+              true);
+        }
+        fireStateChanged();
+      });
+      stream.onClose(() -> {
+        synchronized (JfrRuntimeEventsService.this) {
+          if (recordingStream == stream) {
+            recordingStream = null;
+          }
+          if (enabled) {
+            appendEventAtLocked(
+                Instant.now(),
+                "WARN",
+                "jdk.RecordingStream",
+                "JFR recording stream closed.",
+                "The stream is no longer receiving runtime JFR events.",
+                true);
+          }
+        }
+        fireStateChanged();
+      });
       stream.startAsync();
       recordingStream = stream;
       appendEventAtLocked(
@@ -807,17 +805,16 @@ public class JfrRuntimeEventsService implements JfrRuntimeEventsPort {
     entries.stream()
         .filter(e -> e.className().startsWith("cafe.woden.ircclient."))
         .limit(12)
-        .forEach(
-            e -> {
-              listed[0]++;
-              out.append(
-                  String.format(
-                      Locale.ROOT,
-                      "- %s | %s | %d instances%n",
-                      e.className(),
-                      formatBytes(e.bytes()),
-                      e.instances()));
-            });
+        .forEach(e -> {
+          listed[0]++;
+          out.append(
+              String.format(
+                  Locale.ROOT,
+                  "- %s | %s | %d instances%n",
+                  e.className(),
+                  formatBytes(e.bytes()),
+                  e.instances()));
+        });
     if (listed[0] == 0) {
       out.append("- No IRCafe classes were present in the top parsed histogram entries.\n");
     }
@@ -1011,13 +1008,12 @@ public class JfrRuntimeEventsService implements JfrRuntimeEventsPort {
     if (dir == null || !Files.exists(dir)) return;
     try (Stream<Path> walk = Files.walk(dir)) {
       walk.sorted(Comparator.reverseOrder())
-          .forEach(
-              path -> {
-                try {
-                  Files.deleteIfExists(path);
-                } catch (IOException ignored) {
-                }
-              });
+          .forEach(path -> {
+            try {
+              Files.deleteIfExists(path);
+            } catch (IOException ignored) {
+            }
+          });
     } catch (IOException ignored) {
     }
   }

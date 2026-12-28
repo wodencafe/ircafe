@@ -147,9 +147,8 @@ public class OlderHistoryPager {
       int insertedSoFar,
       int dividerInsertAt) {
     if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(
-          () ->
-              prependInChunks(page, nextIndexInclusive, insertAt, insertedSoFar, dividerInsertAt));
+      SwingUtilities.invokeLater(() ->
+          prependInChunks(page, nextIndexInclusive, insertAt, insertedSoFar, dividerInsertAt));
       return;
     }
 

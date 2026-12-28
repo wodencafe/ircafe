@@ -50,22 +50,21 @@ class MessageInputSpellcheckSupportTest {
     MessageInputSpellcheckSupport support =
         new MessageInputSpellcheckSupport(new JTextField(), SpellcheckSettings.defaults());
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            clearCheckerCacheForCurrentThread();
-            List<String> suggestions = support.suggestWords("teh", 1);
-            assertTrue(
-                suggestions.isEmpty(),
-                "EDT suggestion lookup should return immediately and prefetch asynchronously");
-            assertEquals(
-                0,
-                checkerCacheSizeForCurrentThread(),
-                "EDT path should not initialize LanguageTool checkers");
-          } catch (Exception ex) {
-            throw new AssertionError(ex);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        clearCheckerCacheForCurrentThread();
+        List<String> suggestions = support.suggestWords("teh", 1);
+        assertTrue(
+            suggestions.isEmpty(),
+            "EDT suggestion lookup should return immediately and prefetch asynchronously");
+        assertEquals(
+            0,
+            checkerCacheSizeForCurrentThread(),
+            "EDT path should not initialize LanguageTool checkers");
+      } catch (Exception ex) {
+        throw new AssertionError(ex);
+      }
+    });
   }
 
   @Test

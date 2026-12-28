@@ -43,11 +43,10 @@ class ChatTranscriptManualPreviewFlowSupportTest {
             (target, insertAt, delta) -> shiftCapture.set(target + ":" + insertAt + ":" + delta),
             lineCapSupport);
     when(manualPreviewSupport.insertManualPreviewAt(ref, doc, 3, "https://example.test"))
-        .thenAnswer(
-            invocation -> {
-              doc.insertString(3, "[preview]", null);
-              return true;
-            });
+        .thenAnswer(invocation -> {
+          doc.insertString(3, "[preview]", null);
+          return true;
+        });
 
     boolean inserted = support.insertManualPreviewAt(context, ref, 3, "https://example.test");
 

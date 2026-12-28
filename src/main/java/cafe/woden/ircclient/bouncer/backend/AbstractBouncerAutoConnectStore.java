@@ -51,11 +51,10 @@ public abstract class AbstractBouncerAutoConnectStore implements BouncerAutoConn
   public synchronized void setEnabled(String bouncerServerId, String networkName, boolean enable) {
     rulesState
         .setEnabled(bouncerServerId, networkName, enable, this::normalizeNetworkKey)
-        .ifPresent(
-            rule -> {
-              persistAutoConnectRule(rule.bouncerServerId(), rule.networkKey(), rule.enabled());
-              emit();
-            });
+        .ifPresent(rule -> {
+          persistAutoConnectRule(rule.bouncerServerId(), rule.networkKey(), rule.enabled());
+          emit();
+        });
   }
 
   public synchronized boolean isAutoConnectEnabled(String bouncerServerId, String networkName) {

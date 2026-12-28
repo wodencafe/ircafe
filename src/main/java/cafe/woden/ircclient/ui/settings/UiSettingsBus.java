@@ -147,21 +147,20 @@ public class UiSettingsBus extends ObservableSettings<UiSettings> {
             ? List.of()
             : props.notificationRules().stream()
                 .filter(Objects::nonNull)
-                .map(
-                    r -> {
-                      NotificationRule.Type t =
-                          r.type() != null
-                              ? NotificationRule.Type.valueOf(r.type().name())
-                              : NotificationRule.Type.WORD;
-                      return new NotificationRule(
-                          r.label(),
-                          t,
-                          r.pattern(),
-                          Boolean.TRUE.equals(r.enabled()),
-                          Boolean.TRUE.equals(r.caseSensitive()),
-                          Boolean.TRUE.equals(r.wholeWord()),
-                          r.highlightFg());
-                    })
+                .map(r -> {
+                  NotificationRule.Type t =
+                      r.type() != null
+                          ? NotificationRule.Type.valueOf(r.type().name())
+                          : NotificationRule.Type.WORD;
+                  return new NotificationRule(
+                      r.label(),
+                      t,
+                      r.pattern(),
+                      Boolean.TRUE.equals(r.enabled()),
+                      Boolean.TRUE.equals(r.caseSensitive()),
+                      Boolean.TRUE.equals(r.wholeWord()),
+                      r.highlightFg());
+                })
                 .toList();
 
     return new UiSettings(

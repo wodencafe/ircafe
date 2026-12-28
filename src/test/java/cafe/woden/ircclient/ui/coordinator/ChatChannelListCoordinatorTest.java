@@ -72,18 +72,17 @@ class ChatChannelListCoordinatorTest {
     verify(channelListPanel)
         .setManagedChannels(
             eq("libera"),
-            argThat(
-                rows -> {
-                  assertEquals(1, rows.size());
-                  ChannelListPanel.ManagedChannelRow row = rows.getFirst();
-                  assertEquals("#ircafe", row.channel());
-                  assertEquals(false, row.detached());
-                  assertEquals(true, row.autoReattach());
-                  assertEquals(2, row.users());
-                  assertEquals(3, row.notifications());
-                  assertEquals("(Unknown)", row.modes());
-                  return true;
-                }),
+            argThat(rows -> {
+              assertEquals(1, rows.size());
+              ChannelListPanel.ManagedChannelRow row = rows.getFirst();
+              assertEquals("#ircafe", row.channel());
+              assertEquals(false, row.detached());
+              assertEquals(true, row.autoReattach());
+              assertEquals(2, row.users());
+              assertEquals(3, row.notifications());
+              assertEquals("(Unknown)", row.modes());
+              return true;
+            }),
             eq(ChannelListPanel.ManagedSortMode.ALPHABETICAL));
   }
 

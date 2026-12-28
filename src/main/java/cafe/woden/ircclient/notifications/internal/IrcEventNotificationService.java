@@ -221,21 +221,20 @@ public class IrcEventNotificationService implements IrcEventNotifierPort {
       String ctcpValue) {
     if (scriptAction == null || !scriptAction.enabled()) return;
 
-    scriptExecutor.execute(
-        () ->
-            runScript(
-                scriptAction.scriptPath(),
-                scriptAction.scriptArgs(),
-                scriptAction.workingDirectory(),
-                eventType,
-                serverId,
-                channel,
-                sourceNick,
-                sourceIsSelf,
-                title,
-                body,
-                ctcpCommand,
-                ctcpValue));
+    scriptExecutor.execute(() ->
+        runScript(
+            scriptAction.scriptPath(),
+            scriptAction.scriptArgs(),
+            scriptAction.workingDirectory(),
+            eventType,
+            serverId,
+            channel,
+            sourceNick,
+            sourceIsSelf,
+            title,
+            body,
+            ctcpCommand,
+            ctcpValue));
   }
 
   private void runScript(

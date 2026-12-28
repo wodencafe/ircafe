@@ -174,17 +174,16 @@ public final class ChatChannelListCoordinator {
 
     List<ChannelListPanel.ManagedChannelRow> rows =
         serverTree.managedChannelsForServer(sid).stream()
-            .map(
-                entry -> {
-                  int users = userListStore.get(sid, entry.channel()).size();
-                  return new ChannelListPanel.ManagedChannelRow(
-                      entry.channel(),
-                      entry.detached(),
-                      entry.autoReattach(),
-                      users,
-                      entry.notifications(),
-                      modeSummaryForChannel(sid, entry.channel()));
-                })
+            .map(entry -> {
+              int users = userListStore.get(sid, entry.channel()).size();
+              return new ChannelListPanel.ManagedChannelRow(
+                  entry.channel(),
+                  entry.detached(),
+                  entry.autoReattach(),
+                  users,
+                  entry.notifications(),
+                  modeSummaryForChannel(sid, entry.channel()));
+            })
             .toList();
     ChannelListPanel.ManagedSortMode sortMode =
         toManagedSortMode(serverTree.channelSortModeForServer(sid));

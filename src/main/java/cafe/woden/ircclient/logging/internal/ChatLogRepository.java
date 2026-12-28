@@ -38,43 +38,43 @@ public class ChatLogRepository {
 
   private static final String SELECT_RECENT_SQL =
       """
-      SELECT server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
-             outgoing_local_echo, soft_ignored, meta
-        FROM chat_log
-       WHERE server_id = ?
-         AND LOWER(target) = LOWER(?)
-    ORDER BY ts_epoch_ms DESC, id DESC
-       LIMIT ?
+        SELECT server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
+               outgoing_local_echo, soft_ignored, meta
+          FROM chat_log
+         WHERE server_id = ?
+           AND LOWER(target) = LOWER(?)
+      ORDER BY ts_epoch_ms DESC, id DESC
+         LIMIT ?
       """;
 
   // Same as SELECT_RECENT_SQL, but includes the identity id so callers can maintain a deterministic
   // cursor.
   private static final String SELECT_RECENT_ROWS_WITH_ID_SQL =
       """
-      SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
-             outgoing_local_echo, soft_ignored, meta
-        FROM chat_log
-       WHERE server_id = ?
-         AND LOWER(target) = LOWER(?)
-    ORDER BY ts_epoch_ms DESC, id DESC
-       LIMIT ?
+        SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
+               outgoing_local_echo, soft_ignored, meta
+          FROM chat_log
+         WHERE server_id = ?
+           AND LOWER(target) = LOWER(?)
+      ORDER BY ts_epoch_ms DESC, id DESC
+         LIMIT ?
       """;
 
   // Fetch rows strictly older than (beforeTs, beforeId).
   // Order is newest-first within the fetched page.
   private static final String SELECT_OLDER_ROWS_WITH_ID_SQL =
       """
-      SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
-             outgoing_local_echo, soft_ignored, meta
-        FROM chat_log
-       WHERE server_id = ?
-         AND LOWER(target) = LOWER(?)
-         AND (
-              ts_epoch_ms < ?
-           OR (ts_epoch_ms = ? AND id < ?)
-         )
-    ORDER BY ts_epoch_ms DESC, id DESC
-       LIMIT ?
+        SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
+               outgoing_local_echo, soft_ignored, meta
+          FROM chat_log
+         WHERE server_id = ?
+           AND LOWER(target) = LOWER(?)
+           AND (
+                ts_epoch_ms < ?
+             OR (ts_epoch_ms = ? AND id < ?)
+           )
+      ORDER BY ts_epoch_ms DESC, id DESC
+         LIMIT ?
       """;
 
   // Existence check for older history (used to decide whether to show a "Load older..." control).
@@ -99,13 +99,13 @@ public class ChatLogRepository {
 
   private static final String SELECT_LEGACY_ROWS_WITHOUT_MESSAGE_ID_AFTER_SQL =
       """
-      SELECT id, server_id, target, direction, kind, meta
-        FROM chat_log
-       WHERE id > ?
-         AND message_id IS NULL
-         AND meta IS NOT NULL
-    ORDER BY id ASC
-       LIMIT ?
+        SELECT id, server_id, target, direction, kind, meta
+          FROM chat_log
+         WHERE id > ?
+           AND message_id IS NULL
+           AND meta IS NOT NULL
+      ORDER BY id ASC
+         LIMIT ?
       """;
 
   private static final String SELECT_MESSAGE_ID_CONFLICT_SQL =
@@ -177,11 +177,11 @@ public class ChatLogRepository {
 
   private static final String SELECT_DISTINCT_TARGETS_SQL =
       """
-      SELECT DISTINCT target
-        FROM chat_log
-       WHERE server_id = ?
-    ORDER BY target ASC
-       LIMIT ?
+        SELECT DISTINCT target
+          FROM chat_log
+         WHERE server_id = ?
+      ORDER BY target ASC
+         LIMIT ?
       """;
 
   // Exact-existence check used for remote history ingestion de-duplication.
@@ -202,14 +202,14 @@ public class ChatLogRepository {
 
   private static final String SELECT_LATEST_BY_MESSAGE_ID_SQL =
       """
-      SELECT server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
-             outgoing_local_echo, soft_ignored, meta
-        FROM chat_log
-       WHERE server_id = ?
-         AND LOWER(target) = LOWER(?)
-         AND message_id = ?
-    ORDER BY ts_epoch_ms DESC, id DESC
-       LIMIT 1
+        SELECT server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
+               outgoing_local_echo, soft_ignored, meta
+          FROM chat_log
+         WHERE server_id = ?
+           AND LOWER(target) = LOWER(?)
+           AND message_id = ?
+      ORDER BY ts_epoch_ms DESC, id DESC
+         LIMIT 1
       """;
 
   private static final String UPDATE_TEXT_BY_MESSAGE_ID_SQL =
@@ -462,11 +462,11 @@ public class ChatLogRepository {
     StringBuilder sql =
         new StringBuilder(
             """
-        SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
-               outgoing_local_echo, soft_ignored, meta
-          FROM chat_log
-         WHERE server_id = ?
-        """);
+            SELECT id, server_id, target, ts_epoch_ms, direction, kind, from_nick, text,
+                   outgoing_local_echo, soft_ignored, meta
+              FROM chat_log
+             WHERE server_id = ?
+            """);
     ArrayList<Object> args = new ArrayList<>();
     args.add(sid);
 

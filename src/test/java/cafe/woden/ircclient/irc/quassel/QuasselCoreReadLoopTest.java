@@ -97,12 +97,11 @@ class QuasselCoreReadLoopTest {
   void cancellationDuringReadSuppressesEofAndErrors(boolean eof) throws Exception {
     when(socket.getInputStream()).thenReturn(input);
     when(codec.readSignalProxyMessage(input))
-        .thenAnswer(
-            invocation -> {
-              stopped.set(true);
-              if (eof) throw new EOFException();
-              throw new IOException("socket closed");
-            });
+        .thenAnswer(invocation -> {
+          stopped.set(true);
+          if (eof) throw new EOFException();
+          throw new IOException("socket closed");
+        });
     loop.read("core", socket, stopped::get, received -> fail("must not handle"), failures::add);
     verify(input).close();
     assertTrue(failures.isEmpty());

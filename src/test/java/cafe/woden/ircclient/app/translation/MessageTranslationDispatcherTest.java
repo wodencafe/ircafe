@@ -51,12 +51,11 @@ class MessageTranslationDispatcherTest {
   @BeforeEach
   void setUp() {
     executor =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task);
-              thread.setName("translation-dispatcher-test");
-              return thread;
-            });
+        Executors.newSingleThreadExecutor(task -> {
+          Thread thread = new Thread(task);
+          thread.setName("translation-dispatcher-test");
+          return thread;
+        });
   }
 
   @AfterEach

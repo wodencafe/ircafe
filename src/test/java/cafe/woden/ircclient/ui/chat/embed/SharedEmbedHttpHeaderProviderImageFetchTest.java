@@ -53,24 +53,24 @@ class SharedEmbedHttpHeaderProviderImageFetchTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.net.URI;
-        import java.util.Map;
+    import %s;
+    import java.net.URI;
+    import java.util.Map;
 
-        public final class PluginSharedEmbedHeaders implements EmbedHttpHeaderProvider {
-          @Override
-          public Map<String, String> embedHttpHeaders(URI uri) {
-            if (uri == null || !\"cdn.example.test\".equals(uri.getHost())) {
-              return Map.of();
-            }
-            return Map.of(
-                \"Referer\", \"https://cdn.example.test/\",
-                \"X-Embed-Plugin\", \"IRCafe Shared Embed Plugin\");
-          }
+    public final class PluginSharedEmbedHeaders implements EmbedHttpHeaderProvider {
+      @Override
+      public Map<String, String> embedHttpHeaders(URI uri) {
+        if (uri == null || !\"cdn.example.test\".equals(uri.getHost())) {
+          return Map.of();
         }
-        """
+        return Map.of(
+            \"Referer\", \"https://cdn.example.test/\",
+            \"X-Embed-Plugin\", \"IRCafe Shared Embed Plugin\");
+      }
+    }
+    """
         .formatted(providerImport);
   }
 }

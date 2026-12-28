@@ -35,13 +35,12 @@ class Ircv3ExtensionCatalogTest {
 
   @Test
   void createsCatalogBeanThroughAutowiredInstalledPluginsConstructor() {
-    runner.run(
-        ctx -> {
-          Ircv3ExtensionCatalog catalog = ctx.getBean(Ircv3ExtensionCatalog.class);
+    runner.run(ctx -> {
+      Ircv3ExtensionCatalog catalog = ctx.getBean(Ircv3ExtensionCatalog.class);
 
-          assertNotNull(catalog);
-          assertFalse(catalog.providerIds().isEmpty());
-        });
+      assertNotNull(catalog);
+      assertFalse(catalog.providerIds().isEmpty());
+    });
   }
 
   @Test
@@ -168,57 +167,57 @@ class Ircv3ExtensionCatalogTest {
 
   private static String pluginProviderSource() {
     return """
-        package plugin.ircv3;
+    package plugin.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionContribution;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionKind;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3FeatureContribution;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3SpecStatus;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiGroup;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiMetadata;
-        import java.util.List;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionContribution;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionKind;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3FeatureContribution;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3SpecStatus;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiGroup;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiMetadata;
+    import java.util.List;
 
-        public final class RuntimeIrcv3ExtensionProvider
-            implements Ircv3ExtensionProvider {
-          @Override
-          public String providerId() {
-            return "plugin-example";
-          }
+    public final class RuntimeIrcv3ExtensionProvider
+        implements Ircv3ExtensionProvider {
+      @Override
+      public String providerId() {
+        return "plugin-example";
+      }
 
-          @Override
-          public int sortOrder() {
-            return 950;
-          }
+      @Override
+      public int sortOrder() {
+        return 950;
+      }
 
-          @Override
-          public List<Ircv3ExtensionContribution> extensions() {
-            return List.of(
-                new Ircv3ExtensionContribution(
-                    "example-cap",
-                    Ircv3ExtensionKind.CAPABILITY,
-                    Ircv3SpecStatus.DRAFT,
-                    List.of("draft/example-cap"),
-                    "draft/example-cap",
-                    "example-cap",
-                    new Ircv3UiMetadata(
-                        "Example capability (draft)",
-                        Ircv3UiGroup.OTHER,
-                        910,
-                        "Adds an example plugin-provided capability.")));
-          }
-
-          @Override
-          public List<Ircv3FeatureContribution> visibleFeatures() {
-            return List.of(
-                new Ircv3FeatureContribution(
+      @Override
+      public List<Ircv3ExtensionContribution> extensions() {
+        return List.of(
+            new Ircv3ExtensionContribution(
+                "example-cap",
+                Ircv3ExtensionKind.CAPABILITY,
+                Ircv3SpecStatus.DRAFT,
+                List.of("draft/example-cap"),
+                "draft/example-cap",
+                "example-cap",
+                new Ircv3UiMetadata(
+                    "Example capability (draft)",
+                    Ircv3UiGroup.OTHER,
                     910,
-                    "Example feature",
-                    List.of("message-tags"),
-                    List.of("example-cap", "draft/example-cap")));
-          }
-        }
-        """;
+                    "Adds an example plugin-provided capability.")));
+      }
+
+      @Override
+      public List<Ircv3FeatureContribution> visibleFeatures() {
+        return List.of(
+            new Ircv3FeatureContribution(
+                910,
+                "Example feature",
+                List.of("message-tags"),
+                List.of("example-cap", "draft/example-cap")));
+      }
+    }
+    """;
   }
 
   private static final class RecordingInstalledPluginsPort implements InstalledPluginsPort {

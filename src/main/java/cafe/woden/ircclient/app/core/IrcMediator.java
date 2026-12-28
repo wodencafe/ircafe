@@ -175,15 +175,13 @@ public class IrcMediator implements MediatorControlPort {
     Objects.requireNonNull(offloadScheduler, "offloadScheduler");
     Objects.requireNonNull(observeScheduler, "observeScheduler");
     return events
-        .concatMap(
-            event ->
-                shouldOffload.test(event)
-                    ? Single.fromCallable(
-                            () -> Objects.requireNonNull(mapper.apply(event), "mapped"))
-                        .subscribeOn(offloadScheduler)
-                        .toFlowable()
-                    : Flowable.fromCallable(
-                        () -> Objects.requireNonNull(mapper.apply(event), "mapped")))
+        .concatMap(event ->
+            shouldOffload.test(event)
+                ? Single.fromCallable(() -> Objects.requireNonNull(mapper.apply(event), "mapped"))
+                    .subscribeOn(offloadScheduler)
+                    .toFlowable()
+                : Flowable.fromCallable(
+                    () -> Objects.requireNonNull(mapper.apply(event), "mapped")))
         .observeOn(observeScheduler);
   }
 

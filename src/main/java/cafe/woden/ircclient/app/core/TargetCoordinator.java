@@ -188,14 +188,13 @@ public class TargetCoordinator implements ActiveTargetPort {
     targetChatHistoryPort.reset(target);
 
     // DB purge off the EDT.
-    maintenanceExec.submit(
-        () -> {
-          try {
-            targetLogMaintenancePort.clearTarget(target);
-          } catch (Throwable t) {
-            log.warn("[ircafe] Clear log failed for {}", target, t);
-          }
-        });
+    maintenanceExec.submit(() -> {
+      try {
+        targetLogMaintenancePort.clearTarget(target);
+      } catch (Throwable t) {
+        log.warn("[ircafe] Clear log failed for {}", target, t);
+      }
+    });
   }
 
   @Override

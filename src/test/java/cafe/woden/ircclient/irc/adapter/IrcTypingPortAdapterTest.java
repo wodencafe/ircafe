@@ -43,11 +43,10 @@ class IrcTypingPortAdapterTest {
     AtomicInteger subscriptions = new AtomicInteger();
     RuntimeException failure = new RuntimeException("send failed");
     Completable send =
-        Completable.defer(
-            () -> {
-              subscriptions.incrementAndGet();
-              return Completable.error(failure);
-            });
+        Completable.defer(() -> {
+          subscriptions.incrementAndGet();
+          return Completable.error(failure);
+        });
     when(irc.sendTyping(" libera ", "#ircafe", "active")).thenReturn(send);
     when(irc.typingAvailabilityReason(" libera ")).thenReturn("not negotiated");
     IrcTypingPort port = new IrcTypingPortAdapter(irc);

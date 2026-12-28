@@ -38,36 +38,34 @@ class ChatThemeSettingsBusIntegrationTest {
             "ircafe.ui.chatActionColor=#606060",
             "ircafe.ui.chatErrorColor=#707070",
             "ircafe.ui.chatPresenceColor=#808080")
-        .run(
-            ctx -> {
-              ChatThemeSettingsBus bus = ctx.getBean(ChatThemeSettingsBus.class);
-              ChatThemeSettings settings = bus.get();
+        .run(ctx -> {
+          ChatThemeSettingsBus bus = ctx.getBean(ChatThemeSettingsBus.class);
+          ChatThemeSettings settings = bus.get();
 
-              assertEquals(ChatThemeSettings.Preset.SOFT, settings.preset());
-              assertEquals("#101010", settings.timestampColor());
-              assertEquals("#202020", settings.systemColor());
-              assertEquals("#303030", settings.mentionBgColor());
-              assertEquals(47, settings.mentionStrength());
-              assertEquals("#404040", settings.messageColor());
-              assertEquals("#505050", settings.noticeColor());
-              assertEquals("#606060", settings.actionColor());
-              assertEquals("#707070", settings.errorColor());
-              assertEquals("#808080", settings.presenceColor());
-            });
+          assertEquals(ChatThemeSettings.Preset.SOFT, settings.preset());
+          assertEquals("#101010", settings.timestampColor());
+          assertEquals("#202020", settings.systemColor());
+          assertEquals("#303030", settings.mentionBgColor());
+          assertEquals(47, settings.mentionStrength());
+          assertEquals("#404040", settings.messageColor());
+          assertEquals("#505050", settings.noticeColor());
+          assertEquals("#606060", settings.actionColor());
+          assertEquals("#707070", settings.errorColor());
+          assertEquals("#808080", settings.presenceColor());
+        });
   }
 
   @Test
   void defaultsUseNullOptionalMessageColors() {
-    runner.run(
-        ctx -> {
-          ChatThemeSettings settings = ctx.getBean(ChatThemeSettingsBus.class).get();
-          assertEquals(ChatThemeSettings.Preset.DEFAULT, settings.preset());
-          assertNull(settings.messageColor());
-          assertNull(settings.noticeColor());
-          assertNull(settings.actionColor());
-          assertNull(settings.errorColor());
-          assertNull(settings.presenceColor());
-        });
+    runner.run(ctx -> {
+      ChatThemeSettings settings = ctx.getBean(ChatThemeSettingsBus.class).get();
+      assertEquals(ChatThemeSettings.Preset.DEFAULT, settings.preset());
+      assertNull(settings.messageColor());
+      assertNull(settings.noticeColor());
+      assertNull(settings.actionColor());
+      assertNull(settings.errorColor());
+      assertNull(settings.presenceColor());
+    });
   }
 
   @Test

@@ -238,13 +238,10 @@ class PircbotxConnectionSessionHandlerTest {
       handler.onDisconnect(event);
       assertTrue(
           logs.list.stream()
-              .anyMatch(
-                  entry ->
-                      entry.getFormattedMessage().contains("server=libera manual=false")
-                          && entry
-                              .getFormattedMessage()
-                              .contains("reason=SOCKS authentication failed")
-                          && entry.getThrowableProxy() != null));
+              .anyMatch(entry ->
+                  entry.getFormattedMessage().contains("server=libera manual=false")
+                      && entry.getFormattedMessage().contains("reason=SOCKS authentication failed")
+                      && entry.getThrowableProxy() != null));
     } finally {
       logger.detachAppender(logs);
       logs.stop();

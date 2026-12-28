@@ -34,13 +34,12 @@ class Ircv3CapabilityNameResolverAdapterTest {
 
   @Test
   void springContextCreatesResolverCatalogAndInstalledPluginsWithoutCycle() {
-    runner.run(
-        ctx -> {
-          assertNotNull(ctx.getBean(RuntimeConfigStore.class));
-          assertNotNull(ctx.getBean(InstalledPluginServices.class));
-          assertNotNull(ctx.getBean(Ircv3ExtensionCatalog.class));
-          assertNotNull(ctx.getBean(Ircv3CapabilityNameResolverAdapter.class));
-        });
+    runner.run(ctx -> {
+      assertNotNull(ctx.getBean(RuntimeConfigStore.class));
+      assertNotNull(ctx.getBean(InstalledPluginServices.class));
+      assertNotNull(ctx.getBean(Ircv3ExtensionCatalog.class));
+      assertNotNull(ctx.getBean(Ircv3CapabilityNameResolverAdapter.class));
+    });
   }
 
   @Test

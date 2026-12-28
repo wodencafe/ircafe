@@ -56,26 +56,25 @@ public final class Ircv3ExtendedJoinExtensionProvider
 
     return Ircv3ExtendedJoinSignalParser.parse(
             request.sourceNick(), request.command(), request.parameters())
-        .map(
-            observed -> {
-              ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
-              Ircv3InboundCommandSignal.AccountState state =
-                  observed.accountState() == Ircv3ExtendedJoinSignalParser.AccountState.LOGGED_IN
-                      ? Ircv3InboundCommandSignal.AccountState.LOGGED_IN
-                      : Ircv3InboundCommandSignal.AccountState.LOGGED_OUT;
-              signals.add(
-                  new Ircv3InboundCommandSignal.AccountObserved(
-                      observed.nick(), state, observed.accountName()));
-              if (observed.realName() != null) {
-                signals.add(
-                    new Ircv3InboundCommandSignal.SetNameObserved(
-                        observed.nick(),
-                        observed.channel(),
-                        observed.realName(),
-                        Ircv3InboundCommandSignal.SetNameSource.EXTENDED_JOIN));
-              }
-              return List.copyOf(signals);
-            })
+        .map(observed -> {
+          ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
+          Ircv3InboundCommandSignal.AccountState state =
+              observed.accountState() == Ircv3ExtendedJoinSignalParser.AccountState.LOGGED_IN
+                  ? Ircv3InboundCommandSignal.AccountState.LOGGED_IN
+                  : Ircv3InboundCommandSignal.AccountState.LOGGED_OUT;
+          signals.add(
+              new Ircv3InboundCommandSignal.AccountObserved(
+                  observed.nick(), state, observed.accountName()));
+          if (observed.realName() != null) {
+            signals.add(
+                new Ircv3InboundCommandSignal.SetNameObserved(
+                    observed.nick(),
+                    observed.channel(),
+                    observed.realName(),
+                    Ircv3InboundCommandSignal.SetNameSource.EXTENDED_JOIN));
+          }
+          return List.copyOf(signals);
+        })
         .orElseGet(List::of);
   }
 

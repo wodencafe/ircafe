@@ -186,12 +186,10 @@ public class ServersDialog extends JDialog {
         new ServerEditorDialog(
             this, MESSAGES.text("servers.editor.title.add"), null, true, backendProfiles);
     Optional<IrcProperties.Server> out = dlg.open();
-    out.ifPresent(
-        next -> {
-          serverRegistry.upsert(next);
-          runtimeConfig.rememberServerAutoConnectOnStart(
-              next.id(), dlg.autoConnectOnStartSelected());
-        });
+    out.ifPresent(next -> {
+      serverRegistry.upsert(next);
+      runtimeConfig.rememberServerAutoConnectOnStart(next.id(), dlg.autoConnectOnStartSelected());
+    });
   }
 
   private void onEdit() {

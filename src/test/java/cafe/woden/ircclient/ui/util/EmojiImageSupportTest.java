@@ -55,13 +55,12 @@ class EmojiImageSupportTest {
       accepted.incrementAndGet();
       assertTrue(started.await(2, TimeUnit.SECONDS));
       CompletableFuture<Void> burst = new CompletableFuture<>();
-      SwingUtilities.invokeLater(
-          () -> {
-            for (int i = 0; i < 1000; i++) {
-              if (EmojiImageSupport.executeLoad(load)) accepted.incrementAndGet();
-            }
-            burst.complete(null);
-          });
+      SwingUtilities.invokeLater(() -> {
+        for (int i = 0; i < 1000; i++) {
+          if (EmojiImageSupport.executeLoad(load)) accepted.incrementAndGet();
+        }
+        burst.complete(null);
+      });
       burst.get(2, TimeUnit.SECONDS);
       assertTrue(accepted.get() <= 128, "scroll bursts must not enqueue unlimited image loads");
       assertFalse(EmojiImageSupport.executeLoad(load), "a full loader defers further work");

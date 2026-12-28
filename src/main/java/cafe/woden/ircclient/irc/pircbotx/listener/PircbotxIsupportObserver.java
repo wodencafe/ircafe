@@ -59,11 +59,10 @@ final class PircbotxIsupportObserver {
 
     isupportRuntimeSupport
         .whoxSupport(rawLine)
-        .ifPresent(
-            supported ->
-                emit.accept(
-                    new ServerIrcEvent(
-                        serverId, new IrcEvent.WhoxSupportObserved(Instant.now(), supported))));
+        .ifPresent(supported ->
+            emit.accept(
+                new ServerIrcEvent(
+                    serverId, new IrcEvent.WhoxSupportObserved(Instant.now(), supported))));
 
     isupportRuntimeSupport.monitorSupport(rawLine).ifPresent(this::applyMonitorSupport);
     typingRuntimeSupport.clientTagPolicy(rawLine).ifPresent(this::applyTypingClientTagPolicy);

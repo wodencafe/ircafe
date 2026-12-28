@@ -228,12 +228,11 @@ class QuasselCoreIrcClientServiceTest {
     var closed = new CountDownLatch(1);
     when(catalog.require("quassel")).thenReturn(server);
     when(connector.connect(server))
-        .thenAnswer(
-            invocation -> {
-              opening.countDown();
-              assertTrue(release.await(5, TimeUnit.SECONDS));
-              return socket;
-            });
+        .thenAnswer(invocation -> {
+          opening.countDown();
+          assertTrue(release.await(5, TimeUnit.SECONDS));
+          return socket;
+        });
     org.mockito.Mockito.doAnswer(
             invocation -> {
               closed.countDown();
@@ -350,11 +349,10 @@ class QuasselCoreIrcClientServiceTest {
       var oldReadTask = old.readLoopTask.get();
       var cancelled = new java.util.concurrent.atomic.AtomicInteger();
       old.readiness.fallbackTask.set(
-          io.reactivex.rxjava3.disposables.Disposable.fromRunnable(
-              () -> {
-                cancelled.incrementAndGet();
-                throw new IllegalStateException("readiness cancellation failed");
-              }));
+          io.reactivex.rxjava3.disposables.Disposable.fromRunnable(() -> {
+            cancelled.incrementAndGet();
+            throw new IllegalStateException("readiness cancellation failed");
+          }));
       service
           .disconnect("quassel", "test close")
           .test()
@@ -433,14 +431,13 @@ class QuasselCoreIrcClientServiceTest {
             new QuasselCoreProtocolProbe.ProbeSelection(
                 0x00000002, QuasselCoreProtocolProbe.PROTOCOL_DATASTREAM, 0, 0));
     when(authHandshake.authenticate(socket, server))
-        .thenAnswer(
-            invocation -> {
-              authenticationStarted.countDown();
-              assertTrue(
-                  releaseAuthentication.await(5, TimeUnit.SECONDS),
-                  "test should release authentication");
-              return new QuasselCoreAuthHandshake.AuthResult("quassel", 5, List.of(5), Map.of());
-            });
+        .thenAnswer(invocation -> {
+          authenticationStarted.countDown();
+          assertTrue(
+              releaseAuthentication.await(5, TimeUnit.SECONDS),
+              "test should release authentication");
+          return new QuasselCoreAuthHandshake.AuthResult("quassel", 5, List.of(5), Map.of());
+        });
 
     QuasselCoreIrcClientService service =
         QuasselRuntimeTestFixtures.service(
@@ -457,10 +454,9 @@ class QuasselCoreIrcClientServiceTest {
           .quasselCoreConnectNetwork("quassel", "5")
           .test()
           .awaitDone(2, TimeUnit.SECONDS)
-          .assertError(
-              error ->
-                  error instanceof BackendNotAvailableException unavailable
-                      && unavailable.detail().contains("handshake is not complete"));
+          .assertError(error ->
+              error instanceof BackendNotAvailableException unavailable
+                  && unavailable.detail().contains("handshake is not complete"));
       org.mockito.Mockito.verifyNoInteractions(datastreamCodec);
     } finally {
       releaseAuthentication.countDown();
@@ -488,12 +484,11 @@ class QuasselCoreIrcClientServiceTest {
     var closed = new CountDownLatch(1);
     when(catalog.require("quassel")).thenReturn(server);
     when(connector.connect(server))
-        .thenAnswer(
-            invocation -> {
-              opening.countDown();
-              assertTrue(release.await(5, TimeUnit.SECONDS));
-              return socket;
-            });
+        .thenAnswer(invocation -> {
+          opening.countDown();
+          assertTrue(release.await(5, TimeUnit.SECONDS));
+          return socket;
+        });
     org.mockito.Mockito.doAnswer(
             invocation -> {
               closed.countDown();
@@ -601,13 +596,12 @@ class QuasselCoreIrcClientServiceTest {
         service
             .events()
             .filter(event -> event.event() instanceof IrcEvent.Error)
-            .doOnNext(
-                event -> {
-                  // Simulate a sync callback reaching readiness while the failure event is
-                  // delivered.
-                  failingSession.get().readiness.observeSync();
-                  failingSession.get().readiness.emitIfReady();
-                })
+            .doOnNext(event -> {
+              // Simulate a sync callback reaching readiness while the failure event is
+              // delivered.
+              failingSession.get().readiness.observeSync();
+              failingSession.get().readiness.emitIfReady();
+            })
             .test();
     try {
       connectAndAwaitEstablishedSession(service, events);
@@ -642,9 +636,8 @@ class QuasselCoreIrcClientServiceTest {
       List<IrcEvent> failures =
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.Error || event instanceof IrcEvent.Disconnected)
+              .filter(event ->
+                  event instanceof IrcEvent.Error || event instanceof IrcEvent.Disconnected)
               .toList();
       assertEquals(eof ? 1 : 2, failures.size());
       errorObserver.assertNoErrors().assertValueCount(eof ? 0 : 1);
@@ -1277,11 +1270,10 @@ class QuasselCoreIrcClientServiceTest {
     long historyObservedDeadline = System.currentTimeMillis() + 2_000L;
     while (events.values().stream()
             .map(ServerIrcEvent::event)
-            .noneMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelMessage msg
-                        && "100".equals(msg.messageId())
-                        && "#ircafe".equals(msg.channel()))
+            .noneMatch(ev ->
+                ev instanceof IrcEvent.ChannelMessage msg
+                    && "100".equals(msg.messageId())
+                    && "#ircafe".equals(msg.channel()))
         && System.currentTimeMillis() < historyObservedDeadline) {
       Thread.sleep(10L);
     }
@@ -1572,19 +1564,17 @@ class QuasselCoreIrcClientServiceTest {
       List<String> observationOrder =
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.JoinedChannel
-                          || event instanceof IrcEvent.Ircv3CapabilityChanged
-                          || event instanceof IrcEvent.NickChanged)
-              .map(
-                  event -> {
-                    if (event instanceof IrcEvent.JoinedChannel joined)
-                      return "join:" + joined.channel();
-                    if (event instanceof IrcEvent.Ircv3CapabilityChanged cap)
-                      return "cap:" + cap.capability();
-                    return "nick:" + ((IrcEvent.NickChanged) event).newNick();
-                  })
+              .filter(event ->
+                  event instanceof IrcEvent.JoinedChannel
+                      || event instanceof IrcEvent.Ircv3CapabilityChanged
+                      || event instanceof IrcEvent.NickChanged)
+              .map(event -> {
+                if (event instanceof IrcEvent.JoinedChannel joined)
+                  return "join:" + joined.channel();
+                if (event instanceof IrcEvent.Ircv3CapabilityChanged cap)
+                  return "cap:" + cap.capability();
+                return "nick:" + ((IrcEvent.NickChanged) event).newNick();
+              })
               .toList();
       assertEquals(List.of("join:#sync", "cap:message-tags", "nick:synced-nick"), observationOrder);
       assertTrue(service.isMessageTagsAvailable("quassel"));
@@ -1734,10 +1724,9 @@ class QuasselCoreIrcClientServiceTest {
                   "1",
                   "sync()",
                   Map.of("isConnected", false, "networkName", "local"))));
-      awaitCondition(
-          () ->
-              service.quasselCoreNetworks("quassel").stream()
-                  .anyMatch(n -> "local".equals(n.networkName())));
+      awaitCondition(() ->
+          service.quasselCoreNetworks("quassel").stream()
+              .anyMatch(n -> "local".equals(n.networkName())));
       socket.writeInbound(
           encodeSignalProxyFrame(
               List.of(
@@ -1755,15 +1744,14 @@ class QuasselCoreIrcClientServiceTest {
                   "1",
                   "setConnectionState",
                   3)));
-      awaitCondition(
-          () ->
-              Integer.valueOf(3)
-                  .equals(
-                      service
-                          .quasselCoreNetworks("quassel")
-                          .getFirst()
-                          .rawState()
-                          .get("connectionState")));
+      awaitCondition(() ->
+          Integer.valueOf(3)
+              .equals(
+                  service
+                      .quasselCoreNetworks("quassel")
+                      .getFirst()
+                      .rawState()
+                      .get("connectionState")));
       socket.writeInbound(
           encodeSignalProxyFrame(
               List.of(
@@ -2780,14 +2768,12 @@ class QuasselCoreIrcClientServiceTest {
             QuasselCoreDatastreamCodec.encodeSignalProxyPayload(legacyParams.getValue()));
       }
       if (!"unconfirmed".equals(confirmationStage)) {
-        awaitCondition(
-            () ->
-                service.quasselCoreNetworks("quassel").stream()
-                    .anyMatch(
-                        n ->
-                            n.networkId() == 9
-                                && (!"legacy".equals(confirmationStage)
-                                    || "libera".equals(n.networkName()))));
+        awaitCondition(() ->
+            service.quasselCoreNetworks("quassel").stream()
+                .anyMatch(n ->
+                    n.networkId() == 9
+                        && (!"legacy".equals(confirmationStage)
+                            || "libera".equals(n.networkName()))));
       }
       if ("legacy".equals(confirmationStage)) {
         socket.writeInbound(
@@ -2796,10 +2782,9 @@ class QuasselCoreIrcClientServiceTest {
                     QuasselCoreDatastreamCodec.SIGNAL_PROXY_RPC_CALL,
                     "2networkCreated(NetworkId)".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                     new QuasselCoreDatastreamCodec.UserTypeValue("NetworkId", 10))));
-        awaitCondition(
-            () ->
-                service.quasselCoreNetworks("quassel").stream()
-                    .anyMatch(n -> n.networkId() == 10 && "network-10".equals(n.networkName())));
+        awaitCondition(() ->
+            service.quasselCoreNetworks("quassel").stream()
+                .anyMatch(n -> n.networkId() == 10 && "network-10".equals(n.networkName())));
       }
       verify(codec, times(0))
           .writeSignalProxyRpcCall(
@@ -2856,10 +2841,9 @@ class QuasselCoreIrcClientServiceTest {
                 "2networkCreated(NetworkId)".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 new QuasselCoreDatastreamCodec.UserTypeValue("NetworkId", 9))));
 
-    awaitCondition(
-        () ->
-            service.quasselCoreNetworks("quassel").stream()
-                .anyMatch(n -> n.networkId() == 9 && "libera".equalsIgnoreCase(n.networkName())));
+    awaitCondition(() ->
+        service.quasselCoreNetworks("quassel").stream()
+            .anyMatch(n -> n.networkId() == 9 && "libera".equalsIgnoreCase(n.networkName())));
 
     assertTrue(
         service.quasselCoreNetworks("quassel").stream()
@@ -2939,9 +2923,8 @@ class QuasselCoreIrcClientServiceTest {
       assertEquals(25, service.negotiatedMonitorLimit("quassel"));
       var observed =
           snapshots.values().stream()
-              .filter(
-                  snapshot ->
-                      snapshot.networks().stream().anyMatch(network -> network.networkId() == 2))
+              .filter(snapshot ->
+                  snapshot.networks().stream().anyMatch(network -> network.networkId() == 2))
               .toList();
       assertEquals(
           List.of("observe-known-network", "observe-network-state"),
@@ -3002,11 +2985,10 @@ class QuasselCoreIrcClientServiceTest {
       assertTrue(
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .anyMatch(
-                  event ->
-                      event instanceof IrcEvent.Ircv3CapabilityChanged capability
-                          && "message-tags".equals(capability.capability())
-                          && !capability.enabled()));
+              .anyMatch(event ->
+                  event instanceof IrcEvent.Ircv3CapabilityChanged capability
+                      && "message-tags".equals(capability.capability())
+                      && !capability.enabled()));
 
       socket.writeInbound(
           encodeRpcCall(
@@ -3113,11 +3095,10 @@ class QuasselCoreIrcClientServiceTest {
       assertEquals(
           List.of(List.of(1, 8, 9), List.of(1, 9), List.of(1)),
           removals.stream()
-              .map(
-                  snapshot ->
-                      snapshot.networks().stream()
-                          .map(QuasselCoreControlPort.QuasselCoreNetworkSummary::networkId)
-                          .toList())
+              .map(snapshot ->
+                  snapshot.networks().stream()
+                      .map(QuasselCoreControlPort.QuasselCoreNetworkSummary::networkId)
+                      .toList())
               .toList());
 
       socket.writeInbound(
@@ -3306,13 +3287,11 @@ class QuasselCoreIrcClientServiceTest {
       @SuppressWarnings("unchecked")
       Map<String, Object> state = mock(Map.class);
       when(state.entrySet())
-          .thenAnswer(
-              invocation -> {
-                snapshotReadingState.countDown();
-                assertTrue(
-                    resumeSnapshot.await(5, TimeUnit.SECONDS), "snapshot should be released");
-                return Map.<String, Object>of("networkName", "Example").entrySet();
-              });
+          .thenAnswer(invocation -> {
+            snapshotReadingState.countDown();
+            assertTrue(resumeSnapshot.await(5, TimeUnit.SECONDS), "snapshot should be released");
+            return Map.<String, Object>of("networkName", "Example").entrySet();
+          });
       networkStates.put(9, state);
 
       try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -3345,9 +3324,8 @@ class QuasselCoreIrcClientServiceTest {
                     QuasselCoreDatastreamCodec.SIGNAL_PROXY_RPC_CALL,
                     "2networkCreated(NetworkId)".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                     new QuasselCoreDatastreamCodec.UserTypeValue("NetworkId", 9))));
-        awaitCondition(
-            () ->
-                service.quasselCoreNetworks("quassel").stream().anyMatch(n -> n.networkId() == 9));
+        awaitCondition(() ->
+            service.quasselCoreNetworks("quassel").stream().anyMatch(n -> n.networkId() == 9));
       }
     } finally {
       resumeSnapshot.countDown();
@@ -3421,12 +3399,11 @@ class QuasselCoreIrcClientServiceTest {
                   QuasselCoreDatastreamCodec.SIGNAL_PROXY_RPC_CALL,
                   "2networkRemoved(NetworkId)".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                   new QuasselCoreDatastreamCodec.UserTypeValue("NetworkId", 1))));
-      awaitCondition(
-          () ->
-              service.quasselCoreNetworks("quassel").isEmpty()
-                  && !service.isMessageTagsAvailable("quassel")
-                  && !service.isMonitorAvailable("quassel")
-                  && service.negotiatedMultilineMaxBytes("quassel") == 0L);
+      awaitCondition(() ->
+          service.quasselCoreNetworks("quassel").isEmpty()
+              && !service.isMessageTagsAvailable("quassel")
+              && !service.isMonitorAvailable("quassel")
+              && service.negotiatedMultilineMaxBytes("quassel") == 0L);
       assertFalse(service.isMultilineAvailable("quassel"));
       assertFalse(service.isTypingAvailable("quassel"));
       assertFalse(service.isReadMarkerAvailable("quassel"));
@@ -3650,26 +3627,23 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MonitorOnlineObserved online
-                        && online.nicks().contains("alice")
-                        && online.nicks().contains("bob")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MonitorOnlineObserved online
+                    && online.nicks().contains("alice")
+                    && online.nicks().contains("bob")));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MonitorOfflineObserved offline
-                        && offline.nicks().contains("carol")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MonitorOfflineObserved offline
+                    && offline.nicks().contains("carol")));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MonitorListObserved listed
-                        && listed.nicks().contains("alice")
-                        && listed.nicks().contains("bob")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MonitorListObserved listed
+                    && listed.nicks().contains("alice")
+                    && listed.nicks().contains("bob")));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
@@ -3677,20 +3651,18 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MonitorListFull full
-                        && full.limit() == 100
-                        && full.nicks().contains("dave")
-                        && full.nicks().contains("erin")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MonitorListFull full
+                    && full.limit() == 100
+                    && full.nicks().contains("dave")
+                    && full.nicks().contains("erin")));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserHostmaskObserved hostmask
-                        && "alice".equals(hostmask.nick())
-                        && "alice!u@h".equals(hostmask.hostmask())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserHostmaskObserved hostmask
+                    && "alice".equals(hostmask.nick())
+                    && "alice!u@h".equals(hostmask.hostmask())));
   }
 
   @Test
@@ -3836,14 +3808,13 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ReadMarkerObserved marker
-                        && "#ircafe".equals(marker.target())
-                        && java.time.Instant.ofEpochSecond(anchorSeconds)
-                            .equals(
-                                java.time.Instant.parse(
-                                    marker.marker().substring("timestamp=".length())))));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ReadMarkerObserved marker
+                    && "#ircafe".equals(marker.target())
+                    && java.time.Instant.ofEpochSecond(anchorSeconds)
+                        .equals(
+                            java.time.Instant.parse(
+                                marker.marker().substring("timestamp=".length())))));
   }
 
   private static List<List<Object>> bufferSyncerInitReadMarkerPayloads() {
@@ -4030,21 +4001,19 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelMessage msg
-                        && "#ircafe".equals(msg.channel())
-                        && "hello tagged".equals(msg.text())
-                        && "42".equals(msg.ircv3Tags().get("draft/reply"))));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ChannelMessage msg
+                    && "#ircafe".equals(msg.channel())
+                    && "hello tagged".equals(msg.text())
+                    && "42".equals(msg.ircv3Tags().get("draft/reply"))));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MessageReplyObserved reply
-                        && "alice".equals(reply.from())
-                        && "#ircafe".equals(reply.target())
-                        && "42".equals(reply.replyToMsgId())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MessageReplyObserved reply
+                    && "alice".equals(reply.from())
+                    && "#ircafe".equals(reply.target())
+                    && "42".equals(reply.replyToMsgId())));
   }
 
   @Test
@@ -4120,40 +4089,35 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MessageReactObserved react
-                        && "thumbsup".equals(react.reaction())
-                        && "42".equals(react.messageId())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MessageReactObserved react
+                    && "thumbsup".equals(react.reaction())
+                    && "42".equals(react.messageId())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MessageUnreactObserved unreact
-                        && "thumbsup".equals(unreact.reaction())
-                        && "42".equals(unreact.messageId())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MessageUnreactObserved unreact
+                    && "thumbsup".equals(unreact.reaction())
+                    && "42".equals(unreact.messageId())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MessageRedactionObserved redaction
-                        && "99".equals(redaction.messageId())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MessageRedactionObserved redaction
+                    && "99".equals(redaction.messageId())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ReadMarkerObserved marker
-                        && marker.marker().contains("timestamp=")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ReadMarkerObserved marker
+                    && marker.marker().contains("timestamp=")));
     assertFalse(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelMessage msg
-                        && ("502".equals(msg.messageId()) || "503".equals(msg.messageId()))));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ChannelMessage msg
+                    && ("502".equals(msg.messageId()) || "503".equals(msg.messageId()))));
   }
 
   @Test
@@ -4202,11 +4166,10 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.MessageRedactionObserved redaction
-                        && "#ircafe".equals(redaction.target())
-                        && "777".equals(redaction.messageId())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.MessageRedactionObserved redaction
+                    && "#ircafe".equals(redaction.target())
+                    && "777".equals(redaction.messageId())));
   }
 
   @Test
@@ -4726,12 +4689,11 @@ class QuasselCoreIrcClientServiceTest {
                     "receiveBacklog"));
         frame.addAll(payload);
         socket.writeInbound(encodeSignalProxyFrame(frame));
-        awaitCondition(
-            () ->
-                events.values().stream()
-                        .filter(event -> event.event() instanceof IrcEvent.ChatHistoryBatchReceived)
-                        .count()
-                    > before);
+        awaitCondition(() ->
+            events.values().stream()
+                    .filter(event -> event.event() instanceof IrcEvent.ChatHistoryBatchReceived)
+                    .count()
+                > before);
         IrcEvent.ChatHistoryBatchReceived batch =
             events.values().stream()
                 .map(ServerIrcEvent::event)
@@ -5223,10 +5185,9 @@ class QuasselCoreIrcClientServiceTest {
           1,
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.ConnectionFeaturesUpdated features
-                          && updated.source().equals(features.source()))
+              .filter(event ->
+                  event instanceof IrcEvent.ConnectionFeaturesUpdated features
+                      && updated.source().equals(features.source()))
               .count());
       assertTrue(fallback.isDisposed());
       assertNull(session.readiness.fallbackTask.get());
@@ -5339,10 +5300,9 @@ class QuasselCoreIrcClientServiceTest {
       List<IrcEvent> lifecycle =
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.ConnectionReady
-                          || event instanceof IrcEvent.Disconnected)
+              .filter(event ->
+                  event instanceof IrcEvent.ConnectionReady
+                      || event instanceof IrcEvent.Disconnected)
               .toList();
       assertEquals(2, lifecycle.size());
       assertInstanceOf(IrcEvent.ConnectionReady.class, lifecycle.getFirst());
@@ -5352,12 +5312,9 @@ class QuasselCoreIrcClientServiceTest {
       assertFalse(
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .anyMatch(
-                  event ->
-                      event instanceof IrcEvent.ConnectionFeaturesUpdated features
-                          && features
-                              .source()
-                              .equals("quassel-phase=sync-ready;detail=quassel-sync")));
+              .anyMatch(event ->
+                  event instanceof IrcEvent.ConnectionFeaturesUpdated features
+                      && features.source().equals("quassel-phase=sync-ready;detail=quassel-sync")));
       assertFalse(service.hasEstablishedQuasselCoreSession("quassel"));
       assertTrue(socket.isClosed());
     } finally {
@@ -5442,16 +5399,15 @@ class QuasselCoreIrcClientServiceTest {
       List<IrcEvent> lifecycle =
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.JoinedChannel
-                          || event instanceof IrcEvent.LeftChannel
-                          || event instanceof IrcEvent.UserNickChangedChannel
-                          || event instanceof IrcEvent.KickedFromChannel
-                          || event instanceof IrcEvent.NickChanged
-                          || event instanceof IrcEvent.UserHostmaskObserved
-                          || event instanceof IrcEvent.UserJoinedChannel
-                          || event instanceof IrcEvent.UserPartedChannel)
+              .filter(event ->
+                  event instanceof IrcEvent.JoinedChannel
+                      || event instanceof IrcEvent.LeftChannel
+                      || event instanceof IrcEvent.UserNickChangedChannel
+                      || event instanceof IrcEvent.KickedFromChannel
+                      || event instanceof IrcEvent.NickChanged
+                      || event instanceof IrcEvent.UserHostmaskObserved
+                      || event instanceof IrcEvent.UserJoinedChannel
+                      || event instanceof IrcEvent.UserPartedChannel)
               .toList();
       assertEquals(
           List.of(
@@ -5536,15 +5492,14 @@ class QuasselCoreIrcClientServiceTest {
       List<IrcEvent> observed =
           events.values().stream()
               .map(ServerIrcEvent::event)
-              .filter(
-                  event ->
-                      event instanceof IrcEvent.ReadMarkerObserved
-                          || event instanceof IrcEvent.MessageReplyObserved
-                          || event instanceof IrcEvent.Notice
-                          || event instanceof IrcEvent.ChannelMessage
-                          || event instanceof IrcEvent.ChannelAction
-                          || event instanceof IrcEvent.ChatHistoryBatchReceived
-                          || event instanceof IrcEvent.UserTypingObserved)
+              .filter(event ->
+                  event instanceof IrcEvent.ReadMarkerObserved
+                      || event instanceof IrcEvent.MessageReplyObserved
+                      || event instanceof IrcEvent.Notice
+                      || event instanceof IrcEvent.ChannelMessage
+                      || event instanceof IrcEvent.ChannelAction
+                      || event instanceof IrcEvent.ChatHistoryBatchReceived
+                      || event instanceof IrcEvent.UserTypingObserved)
               .toList();
       assertEquals(
           List.of(
@@ -5731,21 +5686,19 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserHostmaskObserved hostmask
-                        && "#ircafe".equals(hostmask.channel())
-                        && "alice".equals(hostmask.nick())
-                        && "alice!u@h".equals(hostmask.hostmask())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserHostmaskObserved hostmask
+                    && "#ircafe".equals(hostmask.channel())
+                    && "alice".equals(hostmask.nick())
+                    && "alice!u@h".equals(hostmask.hostmask())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserQuitChannel quit
-                        && "#ircafe".equals(quit.channel())
-                        && "alice".equals(quit.nick())
-                        && "Quit: Ping timeout".equals(quit.reason())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserQuitChannel quit
+                    && "#ircafe".equals(quit.channel())
+                    && "alice".equals(quit.nick())
+                    && "Quit: Ping timeout".equals(quit.reason())));
   }
 
   @Test
@@ -6100,44 +6053,39 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserHostChanged host
-                        && "alice".equals(host.nick())
-                        && "auser".equals(host.user())
-                        && "example.net".equals(host.host())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserHostChanged host
+                    && "alice".equals(host.nick())
+                    && "auser".equals(host.user())
+                    && "example.net".equals(host.host())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserSetNameObserved setName
-                        && "alice".equals(setName.nick())
-                        && "Alice Liddell".equals(setName.realName())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserSetNameObserved setName
+                    && "alice".equals(setName.nick())
+                    && "Alice Liddell".equals(setName.realName())));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserAccountStateObserved account
-                        && "alice".equals(account.nick())
-                        && IrcEvent.AccountState.LOGGED_IN == account.accountState()));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserAccountStateObserved account
+                    && "alice".equals(account.nick())
+                    && IrcEvent.AccountState.LOGGED_IN == account.accountState()));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.UserAwayStateObserved away
-                        && "alice".equals(away.nick())
-                        && IrcEvent.AwayState.AWAY == away.awayState()));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.UserAwayStateObserved away
+                    && "alice".equals(away.nick())
+                    && IrcEvent.AwayState.AWAY == away.awayState()));
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelTopicUpdated topic
-                        && "#ircafe".equals(topic.channel())
-                        && "Topic from sync".equals(topic.topic())));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ChannelTopicUpdated topic
+                    && "#ircafe".equals(topic.channel())
+                    && "Topic from sync".equals(topic.topic())));
   }
 
   @ParameterizedTest
@@ -6170,15 +6118,14 @@ class QuasselCoreIrcClientServiceTest {
     TestSubscriber<ServerIrcEvent> stateEvents =
         service
             .events()
-            .filter(
-                envelope -> {
-                  IrcEvent event = envelope.event();
-                  return event instanceof IrcEvent.UserHostChanged
-                      || event instanceof IrcEvent.UserSetNameObserved
-                      || event instanceof IrcEvent.UserAccountStateObserved
-                      || event instanceof IrcEvent.UserAwayStateObserved
-                      || event instanceof IrcEvent.ChannelTopicUpdated;
-                })
+            .filter(envelope -> {
+              IrcEvent event = envelope.event();
+              return event instanceof IrcEvent.UserHostChanged
+                  || event instanceof IrcEvent.UserSetNameObserved
+                  || event instanceof IrcEvent.UserAccountStateObserved
+                  || event instanceof IrcEvent.UserAwayStateObserved
+                  || event instanceof IrcEvent.ChannelTopicUpdated;
+            })
             .test();
     try {
       connectAndAwaitEstablishedSession(service, events);
@@ -6489,10 +6436,9 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ConnectionFeaturesUpdated updated
-                        && updated.source().startsWith("quassel-phase=setup-required")),
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ConnectionFeaturesUpdated updated
+                    && updated.source().startsWith("quassel-phase=setup-required")),
         "expected setup-required feature marker");
     assertTrue(
         events.values().stream()
@@ -6744,10 +6690,9 @@ class QuasselCoreIrcClientServiceTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.JoinedChannel joined
-                        && "#two{net:network-2}".equals(joined.channel())),
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.JoinedChannel joined
+                    && "#two{net:network-2}".equals(joined.channel())),
         "expected network-scoped self nick to map JOIN to JoinedChannel");
     assertEquals("quassel", service.currentNick("quassel").orElseThrow());
   }
@@ -6962,11 +6907,10 @@ class QuasselCoreIrcClientServiceTest {
 
         var readStarted = new CountDownLatch(1);
         var nextByte =
-            readers.submit(
-                () -> {
-                  readStarted.countDown();
-                  return socket.getInputStream().read();
-                });
+            readers.submit(() -> {
+              readStarted.countDown();
+              return socket.getInputStream().read();
+            });
         assertTrue(readStarted.await(2, TimeUnit.SECONDS));
         assertThrows(TimeoutException.class, () -> nextByte.get(100, TimeUnit.MILLISECONDS));
 
@@ -6981,11 +6925,10 @@ class QuasselCoreIrcClientServiceTest {
   private static void writeFromTerminatingThread(
       BlockingSocket socket, byte[] frame, boolean virtual) throws Exception {
     var write =
-        new FutureTask<Void>(
-            () -> {
-              socket.writeInbound(frame);
-              return null;
-            });
+        new FutureTask<Void>(() -> {
+          socket.writeInbound(frame);
+          return null;
+        });
     Thread writer = virtual ? Thread.ofVirtual().start(write) : Thread.ofPlatform().start(write);
     writer.join(2_000L);
     assertFalse(writer.isAlive());

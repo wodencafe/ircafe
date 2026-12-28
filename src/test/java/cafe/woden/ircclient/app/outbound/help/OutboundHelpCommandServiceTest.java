@@ -415,25 +415,25 @@ class OutboundHelpCommandServiceTest {
 
   private static String pluginHelpContributorSource() {
     return """
-        package plugin.help;
+    package plugin.help;
 
-        import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpContributor;
-        import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpSink;
-        import java.util.Map;
-        import java.util.function.Consumer;
+    import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpContributor;
+    import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpSink;
+    import java.util.Map;
+    import java.util.function.Consumer;
 
-        public final class PluginHelpContributor implements OutboundHelpContributor {
-          @Override
-          public void appendGeneralHelp(OutboundHelpSink help) {
-            help.appendLine("/pluginjar <arg> (provided by plugin jar)");
-          }
+    public final class PluginHelpContributor implements OutboundHelpContributor {
+      @Override
+      public void appendGeneralHelp(OutboundHelpSink help) {
+        help.appendLine("/pluginjar <arg> (provided by plugin jar)");
+      }
 
-          @Override
-          public Map<String, Consumer<OutboundHelpSink>> topicHelpHandlers() {
-            return Map.of("pluginjar", help -> help.appendLine("Plugin jar help topic"));
-          }
-        }
-        """;
+      @Override
+      public Map<String, Consumer<OutboundHelpSink>> topicHelpHandlers() {
+        return Map.of("pluginjar", help -> help.appendLine("Plugin jar help topic"));
+      }
+    }
+    """;
   }
 
   private static final class FakeInstalledPluginsPort implements InstalledPluginsPort {

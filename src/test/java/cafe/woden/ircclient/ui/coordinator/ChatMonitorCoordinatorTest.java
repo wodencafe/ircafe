@@ -35,11 +35,10 @@ class ChatMonitorCoordinatorTest {
         new ChatMonitorCoordinator(
             monitorPanel, monitorListService, () -> TargetRef.monitorGroup("libera"));
 
-    onEdt(
-        () -> {
-          monitorPanel.setServerId("libera");
-          coordinator.setPrivateMessageOnlineState("libera", "ALICE", true);
-        });
+    onEdt(() -> {
+      monitorPanel.setServerId("libera");
+      coordinator.setPrivateMessageOnlineState("libera", "ALICE", true);
+    });
 
     JTable table = findByName(monitorPanel, JTable.class, "monitor.table");
     assertNotNull(table);
@@ -87,12 +86,11 @@ class ChatMonitorCoordinatorTest {
         new ChatMonitorCoordinator(
             monitorPanel, monitorListService, () -> TargetRef.monitorGroup("libera"));
 
-    onEdt(
-        () -> {
-          monitorPanel.setServerId("libera");
-          coordinator.setPrivateMessageOnlineState("libera", "alice", true);
-          coordinator.clearPrivateMessageOnlineStates("libera");
-        });
+    onEdt(() -> {
+      monitorPanel.setServerId("libera");
+      coordinator.setPrivateMessageOnlineState("libera", "alice", true);
+      coordinator.clearPrivateMessageOnlineStates("libera");
+    });
 
     JTable table = findByName(monitorPanel, JTable.class, "monitor.table");
     assertNotNull(table);

@@ -100,17 +100,15 @@ class QuasselCoreIrcv3ReplayFixtureTest {
     assertTrue(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelMessage msg
-                        && "msg-1".equals(msg.ircv3Tags().get("draft/reply"))));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ChannelMessage msg
+                    && "msg-1".equals(msg.ircv3Tags().get("draft/reply"))));
     assertFalse(
         events.values().stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                ev ->
-                    ev instanceof IrcEvent.ChannelMessage msg
-                        && msg.text().contains("TAGMSG #ircafe")));
+            .anyMatch(ev ->
+                ev instanceof IrcEvent.ChannelMessage msg
+                    && msg.text().contains("TAGMSG #ircafe")));
   }
 
   private static List<ReplayMessage> loadReplayFixture(String resourcePath) throws IOException {
@@ -149,18 +147,17 @@ class QuasselCoreIrcv3ReplayFixtureTest {
 
   private static void awaitFixtureEvents(TestSubscriber<ServerIrcEvent> events)
       throws InterruptedException {
-    awaitCondition(
-        () ->
-            containsEvent(events, IrcEvent.MessageReplyObserved.class::isInstance)
-                && containsEvent(events, IrcEvent.MessageReactObserved.class::isInstance)
-                && containsEvent(events, IrcEvent.UserTypingObserved.class::isInstance)
-                && containsEvent(events, IrcEvent.ReadMarkerObserved.class::isInstance)
-                && containsEvent(events, IrcEvent.MessageRedactionObserved.class::isInstance)
-                && containsEvent(
-                    events,
-                    ev ->
-                        ev instanceof IrcEvent.ChannelMessage msg
-                            && "msg-1".equals(msg.ircv3Tags().get("draft/reply"))));
+    awaitCondition(() ->
+        containsEvent(events, IrcEvent.MessageReplyObserved.class::isInstance)
+            && containsEvent(events, IrcEvent.MessageReactObserved.class::isInstance)
+            && containsEvent(events, IrcEvent.UserTypingObserved.class::isInstance)
+            && containsEvent(events, IrcEvent.ReadMarkerObserved.class::isInstance)
+            && containsEvent(events, IrcEvent.MessageRedactionObserved.class::isInstance)
+            && containsEvent(
+                events,
+                ev ->
+                    ev instanceof IrcEvent.ChannelMessage msg
+                        && "msg-1".equals(msg.ircv3Tags().get("draft/reply"))));
   }
 
   private static boolean containsEvent(

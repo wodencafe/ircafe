@@ -73,19 +73,18 @@ public final class Ircv3AwayNotifyExtensionProvider
 
     return Ircv3AwayNotifySignalParser.parse(
             request.sourceNick(), request.command(), request.rawLine(), request.parameters())
-        .map(
-            observed -> {
-              ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
-              if (!observed.hostmask().isBlank()) {
-                signals.add(
-                    new Ircv3InboundCommandSignal.HostmaskObserved(
-                        observed.nick(), observed.hostmask()));
-              }
-              signals.add(
-                  new Ircv3InboundCommandSignal.UserAwayObserved(
-                      observed.nick(), observed.away(), observed.message()));
-              return List.copyOf(signals);
-            })
+        .map(observed -> {
+          ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
+          if (!observed.hostmask().isBlank()) {
+            signals.add(
+                new Ircv3InboundCommandSignal.HostmaskObserved(
+                    observed.nick(), observed.hostmask()));
+          }
+          signals.add(
+              new Ircv3InboundCommandSignal.UserAwayObserved(
+                  observed.nick(), observed.away(), observed.message()));
+          return List.copyOf(signals);
+        })
         .orElseGet(List::of);
   }
 

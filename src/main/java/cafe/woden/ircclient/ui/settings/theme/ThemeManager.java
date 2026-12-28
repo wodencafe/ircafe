@@ -99,27 +99,25 @@ public class ThemeManager {
   }
 
   public void installLookAndFeel(String themeId) {
-    runOnEdt(
-        () -> {
-          lookAndFeelInstaller.install(themeId);
-          applyAppearanceOverrides();
-          safeRun(chatStyles::reload);
-        });
+    runOnEdt(() -> {
+      lookAndFeelInstaller.install(themeId);
+      applyAppearanceOverrides();
+      safeRun(chatStyles::reload);
+    });
   }
 
   public void applyTheme(String themeId) {
-    runOnEdt(
-        () -> {
-          // Keep transitions smooth across all LAF families, not just FlatLaf variants.
-          runWithFlatAnimation(
-              true,
-              true,
-              () -> {
-                lookAndFeelInstaller.install(themeId);
-                applyAppearanceOverrides();
-                refreshUiAndStyles();
-              });
-        });
+    runOnEdt(() -> {
+      // Keep transitions smooth across all LAF families, not just FlatLaf variants.
+      runWithFlatAnimation(
+          true,
+          true,
+          () -> {
+            lookAndFeelInstaller.install(themeId);
+            applyAppearanceOverrides();
+            refreshUiAndStyles();
+          });
+    });
   }
 
   /**
@@ -127,16 +125,15 @@ public class ThemeManager {
    * (e.g. accent slider/color) to avoid the heavier LAF reset.
    */
   public void applyAppearance(boolean animate) {
-    runOnEdt(
-        () -> {
-          runWithFlatAnimation(
-              animate,
-              animate,
-              () -> {
-                applyAppearanceOverrides();
-                refreshUiAndStyles();
-              });
-        });
+    runOnEdt(() -> {
+      runWithFlatAnimation(
+          animate,
+          animate,
+          () -> {
+            applyAppearanceOverrides();
+            refreshUiAndStyles();
+          });
+    });
   }
 
   public void applyAppearance() {
@@ -160,23 +157,21 @@ public class ThemeManager {
     }
 
     for (Window w : Window.getWindows()) {
-      safeRun(
-          () -> {
-            appearanceService.applyNimbusDensityToComponentTree(
-                w, tweakSettingsBus != null ? tweakSettingsBus.get() : null);
-            NimbusTableSelectionColor.release(w);
-            SwingUtilities.updateComponentTreeUI(w);
-          });
+      safeRun(() -> {
+        appearanceService.applyNimbusDensityToComponentTree(
+            w, tweakSettingsBus != null ? tweakSettingsBus.get() : null);
+        NimbusTableSelectionColor.release(w);
+        SwingUtilities.updateComponentTreeUI(w);
+      });
     }
 
     safeRun(textComponentPaletteSyncService::syncAllWindows);
 
     for (Window w : Window.getWindows()) {
-      safeRun(
-          () -> {
-            w.invalidate();
-            w.repaint();
-          });
+      safeRun(() -> {
+        w.invalidate();
+        w.repaint();
+      });
     }
 
     refreshChatStylesInternal();

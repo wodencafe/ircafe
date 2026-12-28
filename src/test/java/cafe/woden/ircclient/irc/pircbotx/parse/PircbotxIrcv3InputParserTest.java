@@ -70,12 +70,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "echo-message".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "echo-message".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
   }
 
   @Test
@@ -95,12 +94,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "LS".equalsIgnoreCase(cap.subcommand())
-                        && "message-tags".equalsIgnoreCase(cap.capability())
-                        && !cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "LS".equalsIgnoreCase(cap.subcommand())
+                    && "message-tags".equalsIgnoreCase(cap.capability())
+                    && !cap.enabled()));
   }
 
   @Test
@@ -160,12 +158,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "NAK".equalsIgnoreCase(cap.subcommand())
-                        && "message-tags".equalsIgnoreCase(cap.capability())
-                        && !cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "NAK".equalsIgnoreCase(cap.subcommand())
+                    && "message-tags".equalsIgnoreCase(cap.capability())
+                    && !cap.enabled()));
   }
 
   @Test
@@ -187,12 +184,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "draft/typing".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "draft/typing".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
   }
 
   @Test
@@ -408,12 +404,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "chathistory".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "chathistory".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
   }
 
   @Test
@@ -452,12 +447,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "draft/read-marker".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "draft/read-marker".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
   }
 
   @Test
@@ -477,11 +471,10 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.Ircv3CapabilityChanged cap
-                        && "NEW".equalsIgnoreCase(cap.subcommand())
-                        && "draft/react".equalsIgnoreCase(cap.capability())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.Ircv3CapabilityChanged cap
+                    && "NEW".equalsIgnoreCase(cap.subcommand())
+                    && "draft/react".equalsIgnoreCase(cap.capability())));
   }
 
   @Test
@@ -505,21 +498,19 @@ class PircbotxIrcv3InputParserTest {
             .map(ServerIrcEvent::event)
             .filter(IrcEvent.Ircv3CapabilityChanged.class::isInstance)
             .map(IrcEvent.Ircv3CapabilityChanged.class::cast)
-            .anyMatch(
-                cap ->
-                    "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "draft/unreact".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(cap ->
+                "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "draft/unreact".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
             .filter(IrcEvent.Ircv3CapabilityChanged.class::isInstance)
             .map(IrcEvent.Ircv3CapabilityChanged.class::cast)
-            .anyMatch(
-                cap ->
-                    "ACK".equalsIgnoreCase(cap.subcommand())
-                        && "draft/channel-context".equalsIgnoreCase(cap.capability())
-                        && cap.enabled()));
+            .anyMatch(cap ->
+                "ACK".equalsIgnoreCase(cap.subcommand())
+                    && "draft/channel-context".equalsIgnoreCase(cap.capability())
+                    && cap.enabled()));
   }
 
   @Test
@@ -623,29 +614,26 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserSetNameObserved sn
-                        && "alice".equals(sn.nick())
-                        && "Alice Liddell".equals(sn.realName())
-                        && sn.source() == IrcEvent.UserSetNameObserved.Source.SETNAME));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserSetNameObserved sn
+                    && "alice".equals(sn.nick())
+                    && "Alice Liddell".equals(sn.realName())
+                    && sn.source() == IrcEvent.UserSetNameObserved.Source.SETNAME));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserHostChanged ch
-                        && "alice".equals(ch.nick())
-                        && "~alice".equals(ch.user())
-                        && "gateway/example".equals(ch.host())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserHostChanged ch
+                    && "alice".equals(ch.nick())
+                    && "~alice".equals(ch.user())
+                    && "gateway/example".equals(ch.host())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserHostmaskObserved hm
-                        && "alice".equals(hm.nick())
-                        && "alice!~alice@gateway/example".equals(hm.hostmask())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserHostmaskObserved hm
+                    && "alice".equals(hm.nick())
+                    && "alice!~alice@gateway/example".equals(hm.hostmask())));
   }
 
   @Test
@@ -667,21 +655,19 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserAccountStateObserved ac
-                        && "alice".equals(ac.nick())
-                        && IrcEvent.AccountState.LOGGED_IN == ac.accountState()
-                        && "alice-account".equals(ac.accountName())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserAccountStateObserved ac
+                    && "alice".equals(ac.nick())
+                    && IrcEvent.AccountState.LOGGED_IN == ac.accountState()
+                    && "alice-account".equals(ac.accountName())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserSetNameObserved sn
-                        && "alice".equals(sn.nick())
-                        && "Alice Liddell".equals(sn.realName())
-                        && sn.source() == IrcEvent.UserSetNameObserved.Source.EXTENDED_JOIN));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserSetNameObserved sn
+                    && "alice".equals(sn.nick())
+                    && "Alice Liddell".equals(sn.realName())
+                    && sn.source() == IrcEvent.UserSetNameObserved.Source.EXTENDED_JOIN));
   }
 
   @Test
@@ -706,40 +692,36 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserTypingObserved t
-                        && "bob".equals(t.from())
-                        && "#ircafe".equals(t.target())
-                        && "active".equals(t.state())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserTypingObserved t
+                    && "bob".equals(t.from())
+                    && "#ircafe".equals(t.target())
+                    && "active".equals(t.state())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageReplyObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && "abc123".equals(r.replyToMsgId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageReplyObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && "abc123".equals(r.replyToMsgId())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageReactObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && ":+1".equals(r.reaction())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageReactObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && ":+1".equals(r.reaction())
+                    && "abc123".equals(r.messageId())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageRedactionObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageRedactionObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && "abc123".equals(r.messageId())));
   }
 
   @Test
@@ -805,21 +787,19 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.LabeledResponseObserved labeled
-                        && "341".equals(labeled.command())
-                        && "invite-1".equals(labeled.label())
-                        && !labeled.failure()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.LabeledResponseObserved labeled
+                    && "341".equals(labeled.command())
+                    && "invite-1".equals(labeled.label())
+                    && !labeled.failure()));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.LabeledResponseObserved labeled
-                        && "482".equals(labeled.command())
-                        && "mode-1".equals(labeled.label())
-                        && labeled.failure()));
+            .anyMatch(e ->
+                e instanceof IrcEvent.LabeledResponseObserved labeled
+                    && "482".equals(labeled.command())
+                    && "mode-1".equals(labeled.label())
+                    && labeled.failure()));
   }
 
   @Test
@@ -842,13 +822,12 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageUnreactObserved r
-                        && "bob".equals(r.from())
-                        && "bob".equals(r.target())
-                        && ":+1:".equals(r.reaction())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageUnreactObserved r
+                    && "bob".equals(r.from())
+                    && "bob".equals(r.target())
+                    && ":+1:".equals(r.reaction())
+                    && "abc123".equals(r.messageId())));
   }
 
   @Test
@@ -942,12 +921,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageRedactionObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageRedactionObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && "abc123".equals(r.messageId())));
   }
 
   @Test
@@ -967,12 +945,11 @@ class PircbotxIrcv3InputParserTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.ReadMarkerObserved rm
-                        && "server".equals(rm.from())
-                        && "#ircafe".equals(rm.target())
-                        && "timestamp=2026-02-16T12:30:00.000Z".equals(rm.marker())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.ReadMarkerObserved rm
+                    && "server".equals(rm.from())
+                    && "#ircafe".equals(rm.target())
+                    && "timestamp=2026-02-16T12:30:00.000Z".equals(rm.marker())));
   }
 
   @Test
@@ -1026,16 +1003,14 @@ class PircbotxIrcv3InputParserTest {
     PircBotX bot = dummyBot();
     PircbotxIrcv3InputParser parser = parser(bot, "libera", conn, out::add, stsPolicies());
 
-    assertDoesNotThrow(
-        () ->
-            parser.processServerResponse(
-                353, ":server 353 me = #ircafe :alice", List.of("me", "=", "#ircafe", ":alice")));
-    assertDoesNotThrow(
-        () ->
-            parser.processServerResponse(
-                366,
-                ":server 366 me #ircafe :End of /NAMES list.",
-                List.of("me", "#ircafe", ":End of /NAMES list.")));
+    assertDoesNotThrow(() ->
+        parser.processServerResponse(
+            353, ":server 353 me = #ircafe :alice", List.of("me", "=", "#ircafe", ":alice")));
+    assertDoesNotThrow(() ->
+        parser.processServerResponse(
+            366,
+            ":server 366 me #ircafe :End of /NAMES list.",
+            List.of("me", "#ircafe", ":End of /NAMES list.")));
     assertTrue(out.isEmpty());
     assertFalse(bot.getUserChannelDao().containsUser("alice"));
   }
@@ -1049,12 +1024,11 @@ class PircbotxIrcv3InputParserTest {
     bot.getUserChannelDao().createUser(hostmask("alice", "~u", "example.test"));
     PircbotxIrcv3InputParser parser = parser(bot, "libera", conn, out::add, stsPolicies());
 
-    assertDoesNotThrow(
-        () ->
-            parser.processServerResponse(
-                353,
-                ":server 353 me = #ircafe :@alice!~u@example.test",
-                List.of("me", "=", "#ircafe", ":@alice!~u@example.test")));
+    assertDoesNotThrow(() ->
+        parser.processServerResponse(
+            353,
+            ":server 353 me = #ircafe :@alice!~u@example.test",
+            List.of("me", "=", "#ircafe", ":@alice!~u@example.test")));
     assertTrue(out.isEmpty());
     assertEquals(
         Set.of("alice"),
@@ -1118,10 +1092,9 @@ class PircbotxIrcv3InputParserTest {
     parser.handleLine(":server 353 ircafe-test = ##Llamas :alice bob");
     Set<User> before = channel.getUsers();
 
-    assertDoesNotThrow(
-        () ->
-            parser.handleLine(
-                "@time=2026-09-29T20:42:02.289Z :jedi!jedi@user/jedi QUIT :Quit: Back I'll be"));
+    assertDoesNotThrow(() ->
+        parser.handleLine(
+            "@time=2026-09-29T20:42:02.289Z :jedi!jedi@user/jedi QUIT :Quit: Back I'll be"));
     assertDoesNotThrow(() -> parser.handleLine(":jedi!jedi@user/jedi QUIT :Already gone"));
 
     assertEquals(before, channel.getUsers());

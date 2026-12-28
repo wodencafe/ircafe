@@ -45,50 +45,49 @@ class LoggingFallbackConfigTest {
 
   @Test
   void fallbackBeansAreAvailableAndNoOp() {
-    runner.run(
-        ctx -> {
-          ChatLogWriter writer = ctx.getBean(ChatLogWriter.class);
-          writer.log(null);
+    runner.run(ctx -> {
+      ChatLogWriter writer = ctx.getBean(ChatLogWriter.class);
+      writer.log(null);
 
-          ChatLogMaintenance maintenance = ctx.getBean(ChatLogMaintenance.class);
-          assertFalse(maintenance.enabled());
-          maintenance.clearTarget(new TargetRef("srv", "#chan"));
+      ChatLogMaintenance maintenance = ctx.getBean(ChatLogMaintenance.class);
+      assertFalse(maintenance.enabled());
+      maintenance.clearTarget(new TargetRef("srv", "#chan"));
 
-          ChatRedactionAuditService redactionAudit = ctx.getBean(ChatRedactionAuditService.class);
-          assertFalse(redactionAudit.enabled());
-          assertTrue(redactionAudit.findLatest(new TargetRef("srv", "#chan"), "m-1").isEmpty());
+      ChatRedactionAuditService redactionAudit = ctx.getBean(ChatRedactionAuditService.class);
+      assertFalse(redactionAudit.enabled());
+      assertTrue(redactionAudit.findLatest(new TargetRef("srv", "#chan"), "m-1").isEmpty());
 
-          ChatLogViewerService viewer = ctx.getBean(ChatLogViewerService.class);
-          assertFalse(viewer.enabled());
-          ChatLogViewerResult search = viewer.search(null);
-          assertNotNull(search);
-          assertTrue(search.rows().isEmpty());
-          assertEquals(0, search.scannedRows());
-          assertTrue(viewer.listUniqueChannels("srv", 20).isEmpty());
+      ChatLogViewerService viewer = ctx.getBean(ChatLogViewerService.class);
+      assertFalse(viewer.enabled());
+      ChatLogViewerResult search = viewer.search(null);
+      assertNotNull(search);
+      assertTrue(search.rows().isEmpty());
+      assertEquals(0, search.scannedRows());
+      assertTrue(viewer.listUniqueChannels("srv", 20).isEmpty());
 
-          ChatHistoryService history = ctx.getBean(ChatHistoryService.class);
-          assertFalse(history.isEnabled());
-          TargetRef target = new TargetRef("srv", "#chan");
-          assertFalse(history.canLoadOlder(target));
+      ChatHistoryService history = ctx.getBean(ChatHistoryService.class);
+      assertFalse(history.isEnabled());
+      TargetRef target = new TargetRef("srv", "#chan");
+      assertFalse(history.canLoadOlder(target));
 
-          LoadOlderResult older = history.loadOlder(target, 50).blockingGet();
-          assertNotNull(older);
-          assertTrue(older.linesOldestFirst().isEmpty());
-          assertEquals(new LogCursor(0, 0), older.newOldestCursor());
-          assertFalse(older.hasMore());
+      LoadOlderResult older = history.loadOlder(target, 50).blockingGet();
+      assertNotNull(older);
+      assertTrue(older.linesOldestFirst().isEmpty());
+      assertEquals(new LogCursor(0, 0), older.newOldestCursor());
+      assertFalse(older.hasMore());
 
-          ChatHistoryIngestor ingestor = ctx.getBean(ChatHistoryIngestor.class);
-          ChatHistoryIngestResult ingest =
-              ingestor.ingest("srv", "#chan", "batch-1", List.of()).blockingGet();
-          assertNotNull(ingest);
-          assertFalse(ingest.enabled());
-          assertEquals(0, ingest.total());
-          assertEquals(0, ingest.inserted());
-          assertEquals(0, ingest.skipped());
+      ChatHistoryIngestor ingestor = ctx.getBean(ChatHistoryIngestor.class);
+      ChatHistoryIngestResult ingest =
+          ingestor.ingest("srv", "#chan", "batch-1", List.of()).blockingGet();
+      assertNotNull(ingest);
+      assertFalse(ingest.enabled());
+      assertEquals(0, ingest.total());
+      assertEquals(0, ingest.inserted());
+      assertEquals(0, ingest.skipped());
 
-          PlaybackCursorProvider playback = ctx.getBean(PlaybackCursorProvider.class);
-          assertEquals(OptionalLong.empty(), playback.lastSeenEpochSeconds("srv"));
-        });
+      PlaybackCursorProvider playback = ctx.getBean(PlaybackCursorProvider.class);
+      assertEquals(OptionalLong.empty(), playback.lastSeenEpochSeconds("srv"));
+    });
   }
 
   @Test
@@ -103,30 +102,29 @@ class LoggingFallbackConfigTest {
             ChatHistoryServiceConfig.class,
             ChatHistoryIngestorConfig.class,
             PlaybackCursorProviderConfig.class)
-        .run(
-            ctx -> {
-              assertSame(
-                  CustomOverrideConfig.CHAT_LOG_WRITER,
-                  ctx.getBean("chatLogWriter", ChatLogWriter.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_LOG_MAINTENANCE,
-                  ctx.getBean("chatLogMaintenance", ChatLogMaintenance.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_REDACTION_AUDIT,
-                  ctx.getBean("chatRedactionAuditService", ChatRedactionAuditService.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_LOG_VIEWER,
-                  ctx.getBean("chatLogViewerService", ChatLogViewerService.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_HISTORY_SERVICE,
-                  ctx.getBean("chatHistoryService", ChatHistoryService.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_HISTORY_INGESTOR,
-                  ctx.getBean("chatHistoryIngestor", ChatHistoryIngestor.class));
-              assertSame(
-                  CustomOverrideConfig.PLAYBACK_CURSOR_PROVIDER,
-                  ctx.getBean("playbackCursorProvider", PlaybackCursorProvider.class));
-            });
+        .run(ctx -> {
+          assertSame(
+              CustomOverrideConfig.CHAT_LOG_WRITER,
+              ctx.getBean("chatLogWriter", ChatLogWriter.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_LOG_MAINTENANCE,
+              ctx.getBean("chatLogMaintenance", ChatLogMaintenance.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_REDACTION_AUDIT,
+              ctx.getBean("chatRedactionAuditService", ChatRedactionAuditService.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_LOG_VIEWER,
+              ctx.getBean("chatLogViewerService", ChatLogViewerService.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_HISTORY_SERVICE,
+              ctx.getBean("chatHistoryService", ChatHistoryService.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_HISTORY_INGESTOR,
+              ctx.getBean("chatHistoryIngestor", ChatHistoryIngestor.class));
+          assertSame(
+              CustomOverrideConfig.PLAYBACK_CURSOR_PROVIDER,
+              ctx.getBean("playbackCursorProvider", PlaybackCursorProvider.class));
+        });
   }
 
   @Test
@@ -134,19 +132,17 @@ class LoggingFallbackConfigTest {
     runner
         .withUserConfiguration(CustomOverrideConfig.class)
         .withPropertyValues(ConfigPropertyKeys.LOGGING_ENABLED_TRUE)
-        .run(
-            ctx -> {
-              assertSame(CustomOverrideConfig.CHAT_LOG_WRITER, ctx.getBean(ChatLogWriter.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_LOG_MAINTENANCE, ctx.getBean(ChatLogMaintenance.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_REDACTION_AUDIT,
-                  ctx.getBean(ChatRedactionAuditService.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_LOG_VIEWER, ctx.getBean(ChatLogViewerService.class));
-              assertSame(
-                  CustomOverrideConfig.CHAT_HISTORY_SERVICE, ctx.getBean(ChatHistoryService.class));
-            });
+        .run(ctx -> {
+          assertSame(CustomOverrideConfig.CHAT_LOG_WRITER, ctx.getBean(ChatLogWriter.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_LOG_MAINTENANCE, ctx.getBean(ChatLogMaintenance.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_REDACTION_AUDIT,
+              ctx.getBean(ChatRedactionAuditService.class));
+          assertSame(CustomOverrideConfig.CHAT_LOG_VIEWER, ctx.getBean(ChatLogViewerService.class));
+          assertSame(
+              CustomOverrideConfig.CHAT_HISTORY_SERVICE, ctx.getBean(ChatHistoryService.class));
+        });
   }
 
   @Configuration(proxyBeanMethods = false)

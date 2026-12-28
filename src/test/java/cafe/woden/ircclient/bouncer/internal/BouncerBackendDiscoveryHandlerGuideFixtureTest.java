@@ -78,56 +78,56 @@ class BouncerBackendDiscoveryHandlerGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.bouncer;
+    package example.bouncer;
 
-        import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
-        import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
+    import cafe.woden.ircclient.bouncer.spi.BouncerBackendDiscoveryHandler;
+    import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
 
-        public final class ExampleBouncerDiscoveryHandler
-            implements BouncerBackendDiscoveryHandler {
-          @Override
-          public String backendId() {
-            return " Guide-Bouncer ";
-          }
+    public final class ExampleBouncerDiscoveryHandler
+        implements BouncerBackendDiscoveryHandler {
+      @Override
+      public String backendId() {
+        return " Guide-Bouncer ";
+      }
 
-          @Override
-          public void onNetworkDiscovered(BouncerDiscoveredNetwork network) {
-            String marker = System.getProperty("ircafe.test.bouncerDiscoveryMarker");
-            if (marker == null || marker.isBlank()) {
-              return;
-            }
-            try {
-              Files.writeString(
-                  Path.of(marker),
-                  network.originServerId()
-                      + "|"
-                      + network.networkId()
-                      + "|"
-                      + network.displayName()
-                      + "|"
-                      + network.loginUserHint()
-                      + "|"
-                      + network.hasCapability("networks")
-                      + "|"
-                      + network.attributes().get("plan"));
-            } catch (Exception ignored) {
-            }
-          }
-
-          @Override
-          public void onOriginDisconnected(String originServerId) {
-            String marker = System.getProperty("ircafe.test.bouncerDisconnectMarker");
-            if (marker == null || marker.isBlank()) {
-              return;
-            }
-            try {
-              Files.writeString(Path.of(marker), originServerId);
-            } catch (Exception ignored) {
-            }
-          }
+      @Override
+      public void onNetworkDiscovered(BouncerDiscoveredNetwork network) {
+        String marker = System.getProperty("ircafe.test.bouncerDiscoveryMarker");
+        if (marker == null || marker.isBlank()) {
+          return;
         }
-        """;
+        try {
+          Files.writeString(
+              Path.of(marker),
+              network.originServerId()
+                  + "|"
+                  + network.networkId()
+                  + "|"
+                  + network.displayName()
+                  + "|"
+                  + network.loginUserHint()
+                  + "|"
+                  + network.hasCapability("networks")
+                  + "|"
+                  + network.attributes().get("plan"));
+        } catch (Exception ignored) {
+        }
+      }
+
+      @Override
+      public void onOriginDisconnected(String originServerId) {
+        String marker = System.getProperty("ircafe.test.bouncerDisconnectMarker");
+        if (marker == null || marker.isBlank()) {
+          return;
+        }
+        try {
+          Files.writeString(Path.of(marker), originServerId);
+        } catch (Exception ignored) {
+        }
+      }
+    }
+    """;
   }
 }

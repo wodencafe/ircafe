@@ -100,151 +100,151 @@ class BackendExtensionProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.backend;
+    package example.backend;
 
-        import cafe.woden.ircclient.app.outbound.backend.spi.BackendEditorProfile;
-        import cafe.woden.ircclient.app.outbound.backend.spi.BackendExtension;
-        import cafe.woden.ircclient.app.outbound.backend.spi.OutboundBackendFeatureAdapter;
-        import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationOutboundCommands;
-        import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationTargetView;
-        import cafe.woden.ircclient.app.outbound.upload.spi.UploadCommandTranslationHandler;
+    import cafe.woden.ircclient.app.outbound.backend.spi.BackendEditorProfile;
+    import cafe.woden.ircclient.app.outbound.backend.spi.BackendExtension;
+    import cafe.woden.ircclient.app.outbound.backend.spi.OutboundBackendFeatureAdapter;
+    import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationOutboundCommands;
+    import cafe.woden.ircclient.app.outbound.mutation.spi.MessageMutationTargetView;
+    import cafe.woden.ircclient.app.outbound.upload.spi.UploadCommandTranslationHandler;
 
-        public final class ExampleBackendExtension implements BackendExtension {
-          private static final String BACKEND_ID = "guide-backend";
+    public final class ExampleBackendExtension implements BackendExtension {
+      private static final String BACKEND_ID = "guide-backend";
 
+      @Override
+      public String backendId() {
+        return BACKEND_ID;
+      }
+
+      @Override
+      public OutboundBackendFeatureAdapter featureAdapter() {
+        return new OutboundBackendFeatureAdapter() {
           @Override
           public String backendId() {
             return BACKEND_ID;
           }
 
           @Override
-          public OutboundBackendFeatureAdapter featureAdapter() {
-            return new OutboundBackendFeatureAdapter() {
-              @Override
-              public String backendId() {
-                return BACKEND_ID;
-              }
-
-              @Override
-              public boolean supportsSemanticUpload() {
-                return true;
-              }
-
-              @Override
-              public boolean persistsJoinedChannelsLocally() {
-                return false;
-              }
-            };
+          public boolean supportsSemanticUpload() {
+            return true;
           }
 
           @Override
-          public MessageMutationOutboundCommands messageMutationOutboundCommands() {
-            return new MessageMutationOutboundCommands() {
-              @Override
-              public String backendId() {
-                return BACKEND_ID;
-              }
+          public boolean persistsJoinedChannelsLocally() {
+            return false;
+          }
+        };
+      }
 
-              @Override
-              public String buildReplyRawLine(
-                  MessageMutationTargetView target, String replyToMessageId, String message) {
-                return command("REPLY", target, replyToMessageId, message);
-              }
-
-              @Override
-              public String buildReactRawLine(
-                  MessageMutationTargetView target, String replyToMessageId, String reaction) {
-                return command("REACT", target, replyToMessageId, reaction);
-              }
-
-              @Override
-              public String buildUnreactRawLine(
-                  MessageMutationTargetView target, String replyToMessageId, String reaction) {
-                return command("UNREACT", target, replyToMessageId, reaction);
-              }
-
-              @Override
-              public String buildEditRawLine(
-                  MessageMutationTargetView target, String targetMessageId, String editedText) {
-                return command("EDIT", target, targetMessageId, editedText);
-              }
-
-              @Override
-              public String buildRedactRawLine(
-                  MessageMutationTargetView target, String targetMessageId, String reason) {
-                return command("REDACT", target, targetMessageId, reason);
-              }
-
-              private String command(
-                  String command,
-                  MessageMutationTargetView target,
-                  String messageId,
-                  String payload) {
-                return "GUIDE "
-                    + command
-                    + " "
-                    + target.serverId()
-                    + " "
-                    + target.target()
-                    + " "
-                    + messageId
-                    + " "
-                    + payload;
-              }
-            };
+      @Override
+      public MessageMutationOutboundCommands messageMutationOutboundCommands() {
+        return new MessageMutationOutboundCommands() {
+          @Override
+          public String backendId() {
+            return BACKEND_ID;
           }
 
           @Override
-          public UploadCommandTranslationHandler uploadCommandTranslationHandler() {
-            return new UploadCommandTranslationHandler() {
-              @Override
-              public String backendId() {
-                return BACKEND_ID;
-              }
-
-              @Override
-              public String translateUpload(
-                  String target, String msgType, String sourcePath, String displayBody) {
-                return "GUIDE UPLOAD "
-                    + target
-                    + " "
-                    + msgType
-                    + " "
-                    + sourcePath
-                    + " "
-                    + displayBody;
-              }
-            };
+          public String buildReplyRawLine(
+              MessageMutationTargetView target, String replyToMessageId, String message) {
+            return command("REPLY", target, replyToMessageId, message);
           }
 
           @Override
-          public BackendEditorProfile editorProfile() {
-            return new BackendEditorProfile(
-                BACKEND_ID,
-                "Guide Backend",
-                1667,
-                6697,
-                true,
-                false,
-                true,
-                false,
-                false,
-                "guide-user",
-                "Guide host",
-                "Guide password",
-                "Guide nick",
-                "Guide login",
-                "Guide real name",
-                "Use Guide TLS",
-                "Connects to a guide backend endpoint.",
-                "Guide backend auth is configured directly.",
-                "(optional)",
-                "guide.example.net",
-                "guide-user",
-                "GuideNick",
-                "Guide User");
+          public String buildReactRawLine(
+              MessageMutationTargetView target, String replyToMessageId, String reaction) {
+            return command("REACT", target, replyToMessageId, reaction);
           }
-        }
-        """;
+
+          @Override
+          public String buildUnreactRawLine(
+              MessageMutationTargetView target, String replyToMessageId, String reaction) {
+            return command("UNREACT", target, replyToMessageId, reaction);
+          }
+
+          @Override
+          public String buildEditRawLine(
+              MessageMutationTargetView target, String targetMessageId, String editedText) {
+            return command("EDIT", target, targetMessageId, editedText);
+          }
+
+          @Override
+          public String buildRedactRawLine(
+              MessageMutationTargetView target, String targetMessageId, String reason) {
+            return command("REDACT", target, targetMessageId, reason);
+          }
+
+          private String command(
+              String command,
+              MessageMutationTargetView target,
+              String messageId,
+              String payload) {
+            return "GUIDE "
+                + command
+                + " "
+                + target.serverId()
+                + " "
+                + target.target()
+                + " "
+                + messageId
+                + " "
+                + payload;
+          }
+        };
+      }
+
+      @Override
+      public UploadCommandTranslationHandler uploadCommandTranslationHandler() {
+        return new UploadCommandTranslationHandler() {
+          @Override
+          public String backendId() {
+            return BACKEND_ID;
+          }
+
+          @Override
+          public String translateUpload(
+              String target, String msgType, String sourcePath, String displayBody) {
+            return "GUIDE UPLOAD "
+                + target
+                + " "
+                + msgType
+                + " "
+                + sourcePath
+                + " "
+                + displayBody;
+          }
+        };
+      }
+
+      @Override
+      public BackendEditorProfile editorProfile() {
+        return new BackendEditorProfile(
+            BACKEND_ID,
+            "Guide Backend",
+            1667,
+            6697,
+            true,
+            false,
+            true,
+            false,
+            false,
+            "guide-user",
+            "Guide host",
+            "Guide password",
+            "Guide nick",
+            "Guide login",
+            "Guide real name",
+            "Use Guide TLS",
+            "Connects to a guide backend endpoint.",
+            "Guide backend auth is configured directly.",
+            "(optional)",
+            "guide.example.net",
+            "guide-user",
+            "GuideNick",
+            "Guide User");
+      }
+    }
+    """;
   }
 }

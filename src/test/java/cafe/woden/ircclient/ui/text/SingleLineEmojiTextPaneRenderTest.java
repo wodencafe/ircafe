@@ -18,50 +18,48 @@ class SingleLineEmojiTextPaneRenderTest {
 
   @Test
   void caretLayoutDoesNotWrapLongDraftAtCurrentComponentWidth() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            SingleLineEmojiTextPane pane = new SingleLineEmojiTextPane();
-            pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
-            pane.setText("hello");
-            pane.setSize(120, pane.getPreferredSize().height);
-            double firstLineY = pane.modelToView2D(0).getY();
-            int firstLineHeight = pane.getPreferredSize().height;
-            pane.setText("hello alice, this draft is wider than the input viewport");
-            var caretBounds = pane.modelToView2D(pane.getDocument().getLength());
-            assertEquals(
-                firstLineY, caretBounds.getY(), "completion caret must stay on the first line");
-            assertEquals(firstLineHeight, pane.getPreferredSize().height);
-          } catch (javax.swing.text.BadLocationException e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        SingleLineEmojiTextPane pane = new SingleLineEmojiTextPane();
+        pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        pane.setText("hello");
+        pane.setSize(120, pane.getPreferredSize().height);
+        double firstLineY = pane.modelToView2D(0).getY();
+        int firstLineHeight = pane.getPreferredSize().height;
+        pane.setText("hello alice, this draft is wider than the input viewport");
+        var caretBounds = pane.modelToView2D(pane.getDocument().getLength());
+        assertEquals(
+            firstLineY, caretBounds.getY(), "completion caret must stay on the first line");
+        assertEquals(firstLineHeight, pane.getPreferredSize().height);
+      } catch (javax.swing.text.BadLocationException e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void paintsEmojiRunsWithVisiblePixels() throws Exception {
     AtomicReference<BufferedImage> rendered = new AtomicReference<>();
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            SingleLineEmojiTextPane pane = new SingleLineEmojiTextPane();
-            pane.setOpaque(true);
-            pane.setBackground(Color.WHITE);
-            pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        SingleLineEmojiTextPane pane = new SingleLineEmojiTextPane();
+        pane.setOpaque(true);
+        pane.setBackground(Color.WHITE);
+        pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
 
-            StyledDocument doc = pane.getStyledDocument();
-            SimpleAttributeSet attrs = new SimpleAttributeSet();
-            EmojiFontSupport.applyEmojiRunFont(attrs);
-            doc.insertString(0, "😀", attrs);
+        StyledDocument doc = pane.getStyledDocument();
+        SimpleAttributeSet attrs = new SimpleAttributeSet();
+        EmojiFontSupport.applyEmojiRunFont(attrs);
+        doc.insertString(0, "😀", attrs);
 
-            pane.setSize(160, 32);
-            pane.doLayout();
-            rendered.set(paint(pane, 160, 32));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        pane.setSize(160, 32);
+        pane.doLayout();
+        rendered.set(paint(pane, 160, 32));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     assertTrue(nonWhitePixels(rendered.get()) > 30);
   }

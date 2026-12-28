@@ -26,39 +26,37 @@ final class SwingUiMemoServPort implements UiMemoServPort {
 
   @Override
   public void ensureMemoServAvailable(String serverId) {
-    edt.run(
-        () -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isEmpty()) {
-            log.info("[memoserv] Swing UI skipped ensure node because server id is blank");
-            return;
-          }
-          log.info("[memoserv] Swing UI ensuring MemoServ node serverId={}", sid);
-          serverTree.ensureNode(TargetRef.memoServ(sid));
-        });
+    edt.run(() -> {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isEmpty()) {
+        log.info("[memoserv] Swing UI skipped ensure node because server id is blank");
+        return;
+      }
+      log.info("[memoserv] Swing UI ensuring MemoServ node serverId={}", sid);
+      serverTree.ensureNode(TargetRef.memoServ(sid));
+    });
   }
 
   @Override
   public void observeMemoServNotice(String serverId, Instant at, String from, String text) {
-    edt.run(
-        () -> {
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isEmpty()) {
-            log.info(
-                "[memoserv] Swing UI dropped notice because server id is blank from={} textLength={}",
-                from,
-                Objects.toString(text, "").length());
-            return;
-          }
-          log.info(
-              "[memoserv] Swing UI forwarding notice serverId={} from={} textLength={}",
-              sid,
-              from,
-              Objects.toString(text, "").length());
-          log.debug("[memoserv] Swing UI notice text serverId={} preview={}", sid, preview(text));
-          serverTree.ensureNode(TargetRef.memoServ(sid));
-          chat.observeMemoServNotice(sid, at, from, text);
-        });
+    edt.run(() -> {
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isEmpty()) {
+        log.info(
+            "[memoserv] Swing UI dropped notice because server id is blank from={} textLength={}",
+            from,
+            Objects.toString(text, "").length());
+        return;
+      }
+      log.info(
+          "[memoserv] Swing UI forwarding notice serverId={} from={} textLength={}",
+          sid,
+          from,
+          Objects.toString(text, "").length());
+      log.debug("[memoserv] Swing UI notice text serverId={} preview={}", sid, preview(text));
+      serverTree.ensureNode(TargetRef.memoServ(sid));
+      chat.observeMemoServNotice(sid, at, from, text);
+    });
   }
 
   private static String preview(String value) {

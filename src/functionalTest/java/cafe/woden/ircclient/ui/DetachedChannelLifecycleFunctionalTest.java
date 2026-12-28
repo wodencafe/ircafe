@@ -96,15 +96,13 @@ class DetachedChannelLifecycleFunctionalTest {
       onEdt(() -> fixture.targetCoordinator.onTargetSelected(channel));
       flushEdt();
 
-      onEdt(
-          () -> {
-            JMenuItem detachItem =
-                findMenuItem(
-                    popupForTarget(fixture.serverTree, channel),
-                    "Disconnect \"#functional-detach\"");
-            assertNotNull(detachItem);
-            detachItem.doClick();
-          });
+      onEdt(() -> {
+        JMenuItem detachItem =
+            findMenuItem(
+                popupForTarget(fixture.serverTree, channel), "Disconnect \"#functional-detach\"");
+        assertNotNull(detachItem);
+        detachItem.doClick();
+      });
       flushEdt();
 
       assertTrue(hasLeaf(fixture.serverTree, channel), "detached channel should remain in tree");
@@ -128,22 +126,20 @@ class DetachedChannelLifecycleFunctionalTest {
       TargetRef channel = new TargetRef("libera", "#functional-join");
 
       fixture.markConnected();
-      onEdt(
-          () -> {
-            fixture.targetCoordinator.onTargetSelected(channel);
-            fixture.targetCoordinator.disconnectChannel(channel);
-          });
+      onEdt(() -> {
+        fixture.targetCoordinator.onTargetSelected(channel);
+        fixture.targetCoordinator.disconnectChannel(channel);
+      });
       flushEdt();
       fixture.inputEnabledStates.clear();
 
-      onEdt(
-          () -> {
-            JMenuItem joinItem =
-                findMenuItem(
-                    popupForTarget(fixture.serverTree, channel), "Reconnect \"#functional-join\"");
-            assertNotNull(joinItem);
-            joinItem.doClick();
-          });
+      onEdt(() -> {
+        JMenuItem joinItem =
+            findMenuItem(
+                popupForTarget(fixture.serverTree, channel), "Reconnect \"#functional-join\"");
+        assertNotNull(joinItem);
+        joinItem.doClick();
+      });
       flushEdt();
 
       verify(fixture.targetMembership).joinChannel("libera", "#functional-join");
@@ -160,12 +156,10 @@ class DetachedChannelLifecycleFunctionalTest {
       assertFalse(
           isRenderedItalic(fixture.serverTree, channel),
           "attached channel should not render detached");
-      onEdt(
-          () ->
-              assertNotNull(
-                  findMenuItem(
-                      popupForTarget(fixture.serverTree, channel),
-                      "Disconnect \"#functional-join\"")));
+      onEdt(() ->
+          assertNotNull(
+              findMenuItem(
+                  popupForTarget(fixture.serverTree, channel), "Disconnect \"#functional-join\"")));
       assertTrue(Boolean.TRUE.equals(fixture.lastInputEnabledState()), "input should be enabled");
     } finally {
       joinSub.dispose();
@@ -180,20 +174,17 @@ class DetachedChannelLifecycleFunctionalTest {
       TargetRef channel = new TargetRef("libera", "#functional-kick");
 
       fixture.markConnected();
-      onEdt(
-          () -> {
-            fixture.targetCoordinator.onTargetSelected(channel);
-            fixture.targetCoordinator.onChannelMembershipLost("libera", "#functional-kick", true);
-          });
+      onEdt(() -> {
+        fixture.targetCoordinator.onTargetSelected(channel);
+        fixture.targetCoordinator.onChannelMembershipLost("libera", "#functional-kick", true);
+      });
       flushEdt();
 
       assertTrue(fixture.serverTree.isChannelDisconnected(channel));
-      onEdt(
-          () ->
-              assertNotNull(
-                  findMenuItem(
-                      popupForTarget(fixture.serverTree, channel),
-                      "Reconnect \"#functional-kick\"")));
+      onEdt(() ->
+          assertNotNull(
+              findMenuItem(
+                  popupForTarget(fixture.serverTree, channel), "Reconnect \"#functional-kick\"")));
       assertFalse(
           Boolean.TRUE.equals(fixture.lastInputEnabledState()),
           "detached active channel should disable input");
@@ -224,11 +215,10 @@ class DetachedChannelLifecycleFunctionalTest {
           Boolean.TRUE.equals(fixture.lastInputEnabledState()),
           "input should stay disabled while detached");
 
-      onEdt(
-          () -> {
-            fixture.connectionCoordinator.noteJoinedChannel("libera", "#startup-restore");
-            fixture.targetCoordinator.onJoinedChannel("libera", "#startup-restore");
-          });
+      onEdt(() -> {
+        fixture.connectionCoordinator.noteJoinedChannel("libera", "#startup-restore");
+        fixture.targetCoordinator.onJoinedChannel("libera", "#startup-restore");
+      });
       flushEdt();
 
       assertFalse(
@@ -256,20 +246,19 @@ class DetachedChannelLifecycleFunctionalTest {
         new LogProperties(null, null, null, null, null, null, null, null, null, null);
 
     ServerTreeDockable serverTree =
-        onEdtCall(
-            () ->
-                FunctionalTestWiringSupport.newServerTreeDockable(
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+        onEdtCall(() ->
+            FunctionalTestWiringSupport.newServerTreeDockable(
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
 
     ChatDockable chat = mock(ChatDockable.class);
     CopyOnWriteArrayList<Boolean> inputEnabledStates = new CopyOnWriteArrayList<>();
@@ -437,14 +426,13 @@ class DetachedChannelLifecycleFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -458,14 +446,13 @@ class DetachedChannelLifecycleFunctionalTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

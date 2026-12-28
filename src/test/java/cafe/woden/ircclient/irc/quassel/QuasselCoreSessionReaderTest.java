@@ -156,12 +156,11 @@ class QuasselCoreSessionReaderTest {
   void startDefersReadingAndStoresTaskBeforeFallbackAndPipelineExecution() {
     session.socketRef.set(socket);
     when(factory.apply(session))
-        .thenAnswer(
-            invocation -> {
-              assertNotNull(session.readLoopTask.get());
-              assertNotNull(session.readiness.fallbackTask.get());
-              return handler;
-            });
+        .thenAnswer(invocation -> {
+          assertNotNull(session.readLoopTask.get());
+          assertNotNull(session.readiness.fallbackTask.get());
+          return handler;
+        });
     reader.start(session);
     var task = session.readLoopTask.get();
     assertNotNull(task);

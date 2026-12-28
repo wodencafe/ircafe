@@ -18,79 +18,74 @@ class ChatSmoothWheelScrollDecoratorTest {
 
   @Test
   void wheelJumpMovesOnlySingleUnitStep() throws Exception {
-    onEdt(
-        () -> {
-          JTextPane transcript = new JTextPane();
-          StubScrollPane scroll = new StubScrollPane(transcript);
-          JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
-          scroll.setStubVerticalBar(bar);
+    onEdt(() -> {
+      JTextPane transcript = new JTextPane();
+      StubScrollPane scroll = new StubScrollPane(transcript);
+      JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
+      scroll.setStubVerticalBar(bar);
 
-          ChatSmoothWheelScrollDecorator decorator =
-              ChatSmoothWheelScrollDecorator.decorate(scroll, () -> true);
-          try {
-            bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
-            bar.setUnitIncrement(24);
-            int initialValue = bar.getValue();
-            int step = Math.max(1, bar.getUnitIncrement(1));
-            invokeWheel(decorator, wheelEvent(scroll, 5, 1_000L));
-            assertEquals(
-                initialValue + step,
-                bar.getValue(),
-                "hardware jumps should still scroll by one unit");
-          } finally {
-            decorator.close();
-          }
-        });
+      ChatSmoothWheelScrollDecorator decorator =
+          ChatSmoothWheelScrollDecorator.decorate(scroll, () -> true);
+      try {
+        bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
+        bar.setUnitIncrement(24);
+        int initialValue = bar.getValue();
+        int step = Math.max(1, bar.getUnitIncrement(1));
+        invokeWheel(decorator, wheelEvent(scroll, 5, 1_000L));
+        assertEquals(
+            initialValue + step, bar.getValue(), "hardware jumps should still scroll by one unit");
+      } finally {
+        decorator.close();
+      }
+    });
   }
 
   @Test
   void microburstDebounceSuppressesImmediateSecondStep() throws Exception {
-    onEdt(
-        () -> {
-          JTextPane transcript = new JTextPane();
-          StubScrollPane scroll = new StubScrollPane(transcript);
-          JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
-          scroll.setStubVerticalBar(bar);
+    onEdt(() -> {
+      JTextPane transcript = new JTextPane();
+      StubScrollPane scroll = new StubScrollPane(transcript);
+      JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
+      scroll.setStubVerticalBar(bar);
 
-          ChatSmoothWheelScrollDecorator decorator =
-              ChatSmoothWheelScrollDecorator.decorate(scroll, () -> true);
-          try {
-            bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
-            bar.setUnitIncrement(20);
-            int initialValue = bar.getValue();
-            int step = Math.max(1, bar.getUnitIncrement(1));
-            invokeWheel(decorator, wheelEvent(scroll, 1, 1_000L));
-            invokeWheel(decorator, wheelEvent(scroll, 1, 1_005L));
-            assertEquals(
-                initialValue + step, bar.getValue(), "second microburst event should be dropped");
-          } finally {
-            decorator.close();
-          }
-        });
+      ChatSmoothWheelScrollDecorator decorator =
+          ChatSmoothWheelScrollDecorator.decorate(scroll, () -> true);
+      try {
+        bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
+        bar.setUnitIncrement(20);
+        int initialValue = bar.getValue();
+        int step = Math.max(1, bar.getUnitIncrement(1));
+        invokeWheel(decorator, wheelEvent(scroll, 1, 1_000L));
+        invokeWheel(decorator, wheelEvent(scroll, 1, 1_005L));
+        assertEquals(
+            initialValue + step, bar.getValue(), "second microburst event should be dropped");
+      } finally {
+        decorator.close();
+      }
+    });
   }
 
   @Test
   void disabledSupplierLeavesScrollbarUnchanged() throws Exception {
-    onEdt(
-        () -> {
-          JTextPane transcript = new JTextPane();
-          StubScrollPane scroll = new StubScrollPane(transcript);
-          JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
-          scroll.setStubVerticalBar(bar);
-          bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
-          bar.setUnitIncrement(20);
-          AtomicBoolean enabled = new AtomicBoolean(false);
+    onEdt(() -> {
+      JTextPane transcript = new JTextPane();
+      StubScrollPane scroll = new StubScrollPane(transcript);
+      JScrollBar bar = new JScrollBar(JScrollBar.VERTICAL);
+      scroll.setStubVerticalBar(bar);
+      bar.setModel(new DefaultBoundedRangeModel(100, 80, 0, 600));
+      bar.setUnitIncrement(20);
+      AtomicBoolean enabled = new AtomicBoolean(false);
 
-          ChatSmoothWheelScrollDecorator decorator =
-              ChatSmoothWheelScrollDecorator.decorate(scroll, enabled::get);
-          try {
-            int initialValue = bar.getValue();
-            invokeWheel(decorator, wheelEvent(scroll, 1, 1_000L));
-            assertEquals(initialValue, bar.getValue());
-          } finally {
-            decorator.close();
-          }
-        });
+      ChatSmoothWheelScrollDecorator decorator =
+          ChatSmoothWheelScrollDecorator.decorate(scroll, enabled::get);
+      try {
+        int initialValue = bar.getValue();
+        invokeWheel(decorator, wheelEvent(scroll, 1, 1_000L));
+        assertEquals(initialValue, bar.getValue());
+      } finally {
+        decorator.close();
+      }
+    });
   }
 
   private static MouseWheelEvent wheelEvent(JScrollPane scroll, int rotation, long when) {

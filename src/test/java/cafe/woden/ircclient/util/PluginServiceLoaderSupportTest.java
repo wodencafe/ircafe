@@ -374,10 +374,9 @@ class PluginServiceLoaderSupportTest {
                   service -> REAL_PLUGIN_PROVIDER_CLASS.equals(service.getClass().getName())));
       assertTrue(
           loadedServices.services().stream()
-              .noneMatch(
-                  service ->
-                      "plugin.installed.MissingBackendNamedCommandHandler"
-                          .equals(service.getClass().getName())));
+              .noneMatch(service ->
+                  "plugin.installed.MissingBackendNamedCommandHandler"
+                      .equals(service.getClass().getName())));
     } finally {
       PluginServiceLoaderSupport.closePluginClassLoaders(
           loadedServices.pluginClassLoaders(), null, "ignored");
@@ -413,9 +412,8 @@ class PluginServiceLoaderSupportTest {
       assertEquals(1, loadedServices.pluginClassLoaders().size());
       BackendNamedCommandHandler helperBackedProvider =
           loadedServices.services().stream()
-              .filter(
-                  service ->
-                      HELPER_BACKED_PLUGIN_PROVIDER_CLASS.equals(service.getClass().getName()))
+              .filter(service ->
+                  HELPER_BACKED_PLUGIN_PROVIDER_CLASS.equals(service.getClass().getName()))
               .findFirst()
               .orElseThrow();
 
@@ -484,39 +482,39 @@ class PluginServiceLoaderSupportTest {
     String packageName = providerClassName.substring(0, lastDot);
     String simpleName = providerClassName.substring(lastDot + 1);
     return """
-        package %s;
+    package %s;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import java.util.Set;
 
-        public final class %s implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("manifestping");
-          }
+    public final class %s implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("manifestping");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            return new BackendNamedCommandParseResult(matchedCommandName, "ok");
-          }
-        }
-        """
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        return new BackendNamedCommandParseResult(matchedCommandName, "ok");
+      }
+    }
+    """
         .formatted(packageName, simpleName);
   }
 
   private static String helperMessageSource() {
     return """
-        package plugin.helper;
+    package plugin.helper;
 
-        public final class HelperMessage {
-          private HelperMessage() {}
+    public final class HelperMessage {
+      private HelperMessage() {}
 
-          public static String text() {
-            return "helper-jar-ok";
-          }
-        }
-        """;
+      public static String text() {
+        return "helper-jar-ok";
+      }
+    }
+    """;
   }
 
   private static String helperBackedPluginProviderSource(String providerClassName) {
@@ -524,25 +522,25 @@ class PluginServiceLoaderSupportTest {
     String packageName = providerClassName.substring(0, lastDot);
     String simpleName = providerClassName.substring(lastDot + 1);
     return """
-        package %s;
+    package %s;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import java.util.Set;
-        import plugin.helper.HelperMessage;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import java.util.Set;
+    import plugin.helper.HelperMessage;
 
-        public final class %s implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("helper-backed");
-          }
+    public final class %s implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("helper-backed");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            return new BackendNamedCommandParseResult(matchedCommandName, HelperMessage.text());
-          }
-        }
-        """
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        return new BackendNamedCommandParseResult(matchedCommandName, HelperMessage.text());
+      }
+    }
+    """
         .formatted(packageName, simpleName);
   }
 

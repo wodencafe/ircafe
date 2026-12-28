@@ -245,25 +245,22 @@ public final class ServerTreeInteractionMediator {
   }
 
   public void install() {
-    tree.addHierarchyListener(
-        event -> {
-          if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
-          context.onTreeShowingChanged(tree.isShowing());
-        });
+    tree.addHierarchyListener(event -> {
+      if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+      context.onTreeShowingChanged(tree.isShowing());
+    });
 
-    tree.addTreeSelectionListener(
-        event -> {
-          DefaultMutableTreeNode node =
-              (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
-          if (!context.isSelectionBroadcastSuppressed() && node != null) {
-            if (shouldDelayChannelSelectionUntilMouseRelease(node)) {
-              pendingChannelSelectionOnPress = true;
-            } else {
-              emitSelectionForNode(node);
-            }
-          }
-          tree.repaint();
-        });
+    tree.addTreeSelectionListener(event -> {
+      DefaultMutableTreeNode node = (DefaultMutableTreeNode) tree.getLastSelectedPathComponent();
+      if (!context.isSelectionBroadcastSuppressed() && node != null) {
+        if (shouldDelayChannelSelectionUntilMouseRelease(node)) {
+          pendingChannelSelectionOnPress = true;
+        } else {
+          emitSelectionForNode(node);
+        }
+      }
+      tree.repaint();
+    });
 
     MouseAdapter hoverServerActionListener =
         new MouseAdapter() {

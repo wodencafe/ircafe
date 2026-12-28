@@ -265,22 +265,21 @@ class QuasselCoreIrcv3InboundTranslatorTest {
   void customMonitorProvidersObserveSupportBeforeEventsAndFilterUnusableHostmasks() {
     List<String> calls = new ArrayList<>();
     var custom =
-        monitorTranslator(
-            (operation, request) -> {
-              calls.add(operation.name());
-              assertEquals("custom response", request.rawLine());
-              if (operation == Ircv3InboundCommandOperation.ISUPPORT_MONITOR) {
-                return List.of(new Ircv3InboundCommandSignal.MonitorSupportObserved(true, 321));
-              }
-              return List.of(
-                  new Ircv3InboundCommandSignal.WhoisEndedObserved("ignored"),
-                  new Ircv3InboundCommandSignal.MonitorStatusObserved(
-                      true,
-                      List.of(
-                          new Ircv3InboundCommandSignal.MonitorStatusEntry(" ", "!u@h"),
-                          new Ircv3InboundCommandSignal.MonitorStatusEntry("alice", "alice!*@*"),
-                          new Ircv3InboundCommandSignal.MonitorStatusEntry("bob", "bob!x@y"))));
-            });
+        monitorTranslator((operation, request) -> {
+          calls.add(operation.name());
+          assertEquals("custom response", request.rawLine());
+          if (operation == Ircv3InboundCommandOperation.ISUPPORT_MONITOR) {
+            return List.of(new Ircv3InboundCommandSignal.MonitorSupportObserved(true, 321));
+          }
+          return List.of(
+              new Ircv3InboundCommandSignal.WhoisEndedObserved("ignored"),
+              new Ircv3InboundCommandSignal.MonitorStatusObserved(
+                  true,
+                  List.of(
+                      new Ircv3InboundCommandSignal.MonitorStatusEntry(" ", "!u@h"),
+                      new Ircv3InboundCommandSignal.MonitorStatusEntry("alice", "alice!*@*"),
+                      new Ircv3InboundCommandSignal.MonitorStatusEntry("bob", "bob!x@y"))));
+        });
     assertTrue(
         custom.handleMonitor(
             AT,
@@ -316,11 +315,10 @@ class QuasselCoreIrcv3InboundTranslatorTest {
             ? List.<Ircv3InboundCommandSignal.MonitorStatusEntry>of()
             : List.of(new Ircv3InboundCommandSignal.MonitorStatusEntry(" ", ""));
     var custom =
-        monitorTranslator(
-            (operation, request) ->
-                operation == Ircv3InboundCommandOperation.MONITOR
-                    ? List.of(new Ircv3InboundCommandSignal.MonitorStatusObserved(true, entries))
-                    : List.of());
+        monitorTranslator((operation, request) ->
+            operation == Ircv3InboundCommandOperation.MONITOR
+                ? List.of(new Ircv3InboundCommandSignal.MonitorStatusObserved(true, entries))
+                : List.of());
     assertTrue(
         custom.handleMonitor(
             AT, response, support -> fail("Unexpected support update"), events::add));
@@ -330,9 +328,8 @@ class QuasselCoreIrcv3InboundTranslatorTest {
   @Test
   void unrelatedProviderSignalsRemainAvailableToOtherHandlers() {
     var custom =
-        monitorTranslator(
-            (operation, request) ->
-                List.of(new Ircv3InboundCommandSignal.WhoisEndedObserved("alice")));
+        monitorTranslator((operation, request) ->
+            List.of(new Ircv3InboundCommandSignal.WhoisEndedObserved("alice")));
     assertFalse(
         custom.handleMonitor(
             AT, "unrelated response", support -> fail("Unexpected support update"), events::add));
@@ -344,11 +341,10 @@ class QuasselCoreIrcv3InboundTranslatorTest {
   @ValueSource(strings = {" "})
   void blankMonitorInputDoesNotInvokeProviders(String raw) {
     var custom =
-        monitorTranslator(
-            (operation, request) -> {
-              fail("Blank input must not invoke a provider");
-              return List.of();
-            });
+        monitorTranslator((operation, request) -> {
+          fail("Blank input must not invoke a provider");
+          return List.of();
+        });
     assertFalse(
         custom.handleMonitor(AT, raw, support -> fail("Unexpected support update"), events::add));
     assertTrue(events.isEmpty());

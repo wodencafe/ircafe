@@ -31,21 +31,21 @@ public final class ChatRedactionAuditRepository {
 
   private static final String SELECT_LATEST_SQL =
       """
-      SELECT server_id,
-             target,
-             message_id,
-             redacted_at_epoch_ms,
-             redacted_by,
-             original_kind,
-             original_from_nick,
-             original_text,
-             original_epoch_ms
-        FROM chat_redaction_audit
-       WHERE server_id = ?
-         AND LOWER(target) = LOWER(?)
-         AND message_id = ?
-    ORDER BY redacted_at_epoch_ms DESC, id DESC
-       LIMIT 1
+        SELECT server_id,
+               target,
+               message_id,
+               redacted_at_epoch_ms,
+               redacted_by,
+               original_kind,
+               original_from_nick,
+               original_text,
+               original_epoch_ms
+          FROM chat_redaction_audit
+         WHERE server_id = ?
+           AND LOWER(target) = LOWER(?)
+           AND message_id = ?
+      ORDER BY redacted_at_epoch_ms DESC, id DESC
+         LIMIT 1
       """;
 
   private static final String DELETE_OLDER_THAN_SQL =

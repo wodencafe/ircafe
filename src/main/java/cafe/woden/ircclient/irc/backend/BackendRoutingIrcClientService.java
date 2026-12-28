@@ -245,12 +245,11 @@ public class BackendRoutingIrcClientService
     String sid = normalizeServerId(serverId);
     return delegate
         .connect(serverId)
-        .doOnComplete(
-            () -> {
-              if (!sid.isEmpty()) {
-                activeBackendByServer.put(sid, backendIdOf(delegate));
-              }
-            });
+        .doOnComplete(() -> {
+          if (!sid.isEmpty()) {
+            activeBackendByServer.put(sid, backendIdOf(delegate));
+          }
+        });
   }
 
   @Override

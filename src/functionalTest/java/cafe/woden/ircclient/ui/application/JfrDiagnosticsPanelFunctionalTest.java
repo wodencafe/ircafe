@@ -40,22 +40,20 @@ class JfrDiagnosticsPanelFunctionalTest {
         .addStateListener(org.mockito.ArgumentMatchers.any(PropertyChangeListener.class));
     AtomicInteger snapshotCalls = new AtomicInteger();
     when(service.statusSnapshot())
-        .thenAnswer(
-            invocation -> {
-              snapshotCalls.incrementAndGet();
-              return snapshot(0.25d, 0.10d, 0.35d, 1_000_000_000L, 2_000_000_000L, 4_000_000_000L);
-            });
+        .thenAnswer(invocation -> {
+          snapshotCalls.incrementAndGet();
+          return snapshot(0.25d, 0.10d, 0.35d, 1_000_000_000L, 2_000_000_000L, 4_000_000_000L);
+        });
     when(service.recentEvents(800))
         .thenReturn(List.of(event("jdk.CPULoad", "cpu"), event("jdk.RecordingStream", "stream")));
 
     Holder holder = new Holder();
-    onEdt(
-        () -> {
-          holder.panel = new JfrDiagnosticsPanel(service);
-          holder.table = field(holder.panel, "table", JTable.class);
-          holder.table.setRowSelectionInterval(1, 1);
-          holder.initialSnapshotCalls = snapshotCalls.get();
-        });
+    onEdt(() -> {
+      holder.panel = new JfrDiagnosticsPanel(service);
+      holder.table = field(holder.panel, "table", JTable.class);
+      holder.table.setRowSelectionInterval(1, 1);
+      holder.initialSnapshotCalls = snapshotCalls.get();
+    });
 
     PropertyChangeListener listener = stateListenerRef.get();
     assertTrue(listener != null, "panel should subscribe to JFR runtime state updates");
@@ -84,21 +82,18 @@ class JfrDiagnosticsPanelFunctionalTest {
         .requestImmediateRefresh();
 
     Holder holder = new Holder();
-    onEdt(
-        () -> {
-          holder.panel = new JfrDiagnosticsPanel(service);
-          holder.refreshButton = field(holder.panel, "refreshButton", JButton.class);
-          holder.cpuMachine = field(holder.panel, "cpuMachineValue", JTextField.class);
-          holder.heapUsed = field(holder.panel, "heapUsedValue", JTextField.class);
-        });
+    onEdt(() -> {
+      holder.panel = new JfrDiagnosticsPanel(service);
+      holder.refreshButton = field(holder.panel, "refreshButton", JButton.class);
+      holder.cpuMachine = field(holder.panel, "cpuMachineValue", JTextField.class);
+      holder.heapUsed = field(holder.panel, "heapUsedValue", JTextField.class);
+    });
 
     onEdt(() -> holder.refreshButton.doClick());
-    onEdt(
-        () -> {
-          assertEquals("50.0%", holder.cpuMachine.getText());
-          assertTrue(
-              holder.heapUsed.getText().endsWith("GB"), "heap values should be rendered in GB");
-        });
+    onEdt(() -> {
+      assertEquals("50.0%", holder.cpuMachine.getText());
+      assertTrue(holder.heapUsed.getText().endsWith("GB"), "heap values should be rendered in GB");
+    });
     verify(service, times(1)).requestImmediateRefresh();
   }
 
@@ -162,14 +157,13 @@ class JfrDiagnosticsPanelFunctionalTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

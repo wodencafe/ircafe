@@ -133,20 +133,18 @@ public class IgnoreListDialog {
     JCheckBox hardCtcpToggle = new JCheckBox(message("ignoreLists.ctcp.hard"));
     hardCtcpToggle.setSelected(ignoreQueries != null && ignoreQueries.hardIgnoreIncludesCtcp());
     hardCtcpToggle.setToolTipText(message("ignoreLists.ctcp.hard.tooltip"));
-    hardCtcpToggle.addActionListener(
-        e -> {
-          if (ignoreCommands == null) return;
-          ignoreCommands.setHardIgnoreIncludesCtcp(hardCtcpToggle.isSelected());
-        });
+    hardCtcpToggle.addActionListener(e -> {
+      if (ignoreCommands == null) return;
+      ignoreCommands.setHardIgnoreIncludesCtcp(hardCtcpToggle.isSelected());
+    });
 
     JCheckBox softCtcpToggle = new JCheckBox(message("ignoreLists.ctcp.soft"));
     softCtcpToggle.setSelected(ignoreQueries != null && ignoreQueries.softIgnoreIncludesCtcp());
     softCtcpToggle.setToolTipText(message("ignoreLists.ctcp.soft.tooltip"));
-    softCtcpToggle.addActionListener(
-        e -> {
-          if (ignoreCommands == null) return;
-          ignoreCommands.setSoftIgnoreIncludesCtcp(softCtcpToggle.isSelected());
-        });
+    softCtcpToggle.addActionListener(e -> {
+      if (ignoreCommands == null) return;
+      ignoreCommands.setSoftIgnoreIncludesCtcp(softCtcpToggle.isSelected());
+    });
 
     JPanel toggles = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
     toggles.setOpaque(false);
@@ -224,124 +222,117 @@ public class IgnoreListDialog {
     remove.setEnabled(false);
     copy.setEnabled(false);
 
-    list.addListSelectionListener(
-        e -> {
-          if (e.getValueIsAdjusting()) return;
-          boolean hasSel = list.getSelectedIndices().length > 0;
-          if (allowEdit) {
-            edit.setEnabled(list.getSelectedIndices().length == 1);
-          }
-          remove.setEnabled(hasSel);
-          copy.setEnabled(list.getSelectedIndices().length == 1);
-        });
+    list.addListSelectionListener(e -> {
+      if (e.getValueIsAdjusting()) return;
+      boolean hasSel = list.getSelectedIndices().length > 0;
+      if (allowEdit) {
+        edit.setEnabled(list.getSelectedIndices().length == 1);
+      }
+      remove.setEnabled(hasSel);
+      copy.setEnabled(list.getSelectedIndices().length == 1);
+    });
 
-    add.addActionListener(
-        e -> {
-          if (allowEdit && hardIgnoreAdvancedMode) {
-            boolean changed = openHardIgnoreRuleEditor(serverId, "", HardIgnoreEditorMode.ADD);
-            if (changed) {
-              refresh(model, serverId, kind);
-            }
-            return;
-          }
-          String title =
-              kind == Kind.SOFT_IGNORE
-                  ? message("ignoreLists.add.soft.title")
-                  : message("ignoreLists.add.hard.title");
-          String prompt =
-              kind == Kind.SOFT_IGNORE
-                  ? message("ignoreLists.add.soft.prompt")
-                  : message("ignoreLists.add.hard.prompt");
-
-          String input =
-              (String)
-                  JOptionPane.showInputDialog(
-                      dialog, prompt, title, JOptionPane.PLAIN_MESSAGE, null, null, "");
-          if (input == null) return;
-          String trimmed = input.trim();
-          if (trimmed.isEmpty()) return;
-
-          boolean added;
-          if (kind == Kind.SOFT_IGNORE) {
-            added = ignoreCommands.addSoftMask(serverId, trimmed);
-          } else {
-            added = ignoreCommands.addMask(serverId, trimmed);
-          }
-
-          String stored = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(trimmed);
-          if (!added) {
-            JOptionPane.showMessageDialog(
-                dialog,
-                message("ignoreLists.add.alreadyInList", stored),
-                title,
-                JOptionPane.INFORMATION_MESSAGE);
-          }
-
+    add.addActionListener(e -> {
+      if (allowEdit && hardIgnoreAdvancedMode) {
+        boolean changed = openHardIgnoreRuleEditor(serverId, "", HardIgnoreEditorMode.ADD);
+        if (changed) {
           refresh(model, serverId, kind);
-        });
+        }
+        return;
+      }
+      String title =
+          kind == Kind.SOFT_IGNORE
+              ? message("ignoreLists.add.soft.title")
+              : message("ignoreLists.add.hard.title");
+      String prompt =
+          kind == Kind.SOFT_IGNORE
+              ? message("ignoreLists.add.soft.prompt")
+              : message("ignoreLists.add.hard.prompt");
 
-    edit.addActionListener(
-        e -> {
-          if (!allowEdit) return;
-          MaskRow row = list.getSelectedValue();
-          if (row == null || row.mask().isBlank()) return;
-          boolean changed =
-              openHardIgnoreRuleEditor(serverId, row.mask(), HardIgnoreEditorMode.EDIT);
-          if (changed) {
-            refresh(model, serverId, kind);
-          }
-        });
+      String input =
+          (String)
+              JOptionPane.showInputDialog(
+                  dialog, prompt, title, JOptionPane.PLAIN_MESSAGE, null, null, "");
+      if (input == null) return;
+      String trimmed = input.trim();
+      if (trimmed.isEmpty()) return;
+
+      boolean added;
+      if (kind == Kind.SOFT_IGNORE) {
+        added = ignoreCommands.addSoftMask(serverId, trimmed);
+      } else {
+        added = ignoreCommands.addMask(serverId, trimmed);
+      }
+
+      String stored = IgnoreMaskNormalizer.normalizeMaskOrNickToHostmask(trimmed);
+      if (!added) {
+        JOptionPane.showMessageDialog(
+            dialog,
+            message("ignoreLists.add.alreadyInList", stored),
+            title,
+            JOptionPane.INFORMATION_MESSAGE);
+      }
+
+      refresh(model, serverId, kind);
+    });
+
+    edit.addActionListener(e -> {
+      if (!allowEdit) return;
+      MaskRow row = list.getSelectedValue();
+      if (row == null || row.mask().isBlank()) return;
+      boolean changed = openHardIgnoreRuleEditor(serverId, row.mask(), HardIgnoreEditorMode.EDIT);
+      if (changed) {
+        refresh(model, serverId, kind);
+      }
+    });
 
     if (advancedModeToggle != null) {
       final JCheckBox advancedToggle = advancedModeToggle;
       final JLabel hint = modeHint;
-      advancedModeToggle.addActionListener(
-          e -> {
-            hardIgnoreAdvancedMode = advancedToggle.isSelected();
-            updateHardIgnoreModeHint(hint, hardIgnoreAdvancedMode);
-          });
+      advancedModeToggle.addActionListener(e -> {
+        hardIgnoreAdvancedMode = advancedToggle.isSelected();
+        updateHardIgnoreModeHint(hint, hardIgnoreAdvancedMode);
+      });
     }
 
-    remove.addActionListener(
-        e -> {
-          List<MaskRow> sel = list.getSelectedValuesList();
-          if (sel == null || sel.isEmpty()) return;
+    remove.addActionListener(e -> {
+      List<MaskRow> sel = list.getSelectedValuesList();
+      if (sel == null || sel.isEmpty()) return;
 
-          String title =
-              kind == Kind.SOFT_IGNORE
-                  ? message("ignoreLists.remove.soft.title")
-                  : message("ignoreLists.remove.hard.title");
-          int ok =
-              JOptionPane.showConfirmDialog(
-                  dialog,
-                  message("ignoreLists.remove.confirm.message"),
-                  title,
-                  JOptionPane.OK_CANCEL_OPTION,
-                  JOptionPane.WARNING_MESSAGE);
-          if (ok != JOptionPane.OK_OPTION) return;
+      String title =
+          kind == Kind.SOFT_IGNORE
+              ? message("ignoreLists.remove.soft.title")
+              : message("ignoreLists.remove.hard.title");
+      int ok =
+          JOptionPane.showConfirmDialog(
+              dialog,
+              message("ignoreLists.remove.confirm.message"),
+              title,
+              JOptionPane.OK_CANCEL_OPTION,
+              JOptionPane.WARNING_MESSAGE);
+      if (ok != JOptionPane.OK_OPTION) return;
 
-          for (MaskRow row : sel) {
-            if (row == null || row.mask().isBlank()) continue;
-            if (kind == Kind.SOFT_IGNORE) {
-              ignoreCommands.removeSoftMask(serverId, row.mask());
-            } else {
-              ignoreCommands.removeMask(serverId, row.mask());
-            }
-          }
-          refresh(model, serverId, kind);
-        });
+      for (MaskRow row : sel) {
+        if (row == null || row.mask().isBlank()) continue;
+        if (kind == Kind.SOFT_IGNORE) {
+          ignoreCommands.removeSoftMask(serverId, row.mask());
+        } else {
+          ignoreCommands.removeMask(serverId, row.mask());
+        }
+      }
+      refresh(model, serverId, kind);
+    });
 
-    copy.addActionListener(
-        e -> {
-          MaskRow row = list.getSelectedValue();
-          if (row == null || row.mask().isBlank()) return;
-          try {
-            Toolkit.getDefaultToolkit()
-                .getSystemClipboard()
-                .setContents(new StringSelection(row.mask()), null);
-          } catch (Exception ignored) {
-          }
-        });
+    copy.addActionListener(e -> {
+      MaskRow row = list.getSelectedValue();
+      if (row == null || row.mask().isBlank()) return;
+      try {
+        Toolkit.getDefaultToolkit()
+            .getSystemClipboard()
+            .setContents(new StringSelection(row.mask()), null);
+      } catch (Exception ignored) {
+      }
+    });
 
     JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT));
     left.add(add);

@@ -91,11 +91,10 @@ class MatrixRoomTargetResolverTest {
   void aliasLookupUsesCallerThreadAndRemembersBothDirectionsBeforeReturning() {
     Thread caller = Thread.currentThread();
     when(directory.resolveRoomAlias(SID, server, TOKEN, ALIAS))
-        .thenAnswer(
-            ignored -> {
-              assertSame(caller, Thread.currentThread());
-              return MatrixRoomDirectoryClient.ResolveResult.resolved(ENDPOINT, " " + ROOM + " ");
-            });
+        .thenAnswer(ignored -> {
+          assertSame(caller, Thread.currentThread());
+          return MatrixRoomDirectoryClient.ResolveResult.resolved(ENDPOINT, " " + ROOM + " ");
+        });
 
     assertEquals(ROOM, resolver.resolveAliasOrRoomId(SID, " #room ", server, session));
     assertEquals(ROOM, session.roomForAlias(ALIAS));

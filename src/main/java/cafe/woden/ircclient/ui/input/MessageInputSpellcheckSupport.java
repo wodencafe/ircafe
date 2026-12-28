@@ -130,9 +130,8 @@ final class MessageInputSpellcheckSupport implements MessageInputWordSuggestionP
             .maximumSize(512)
             .expireAfterWrite(Duration.ofMillis(SUGGESTION_CACHE_TTL_MS))
             .executor(ensureSpellcheckExecutor())
-            .buildAsync(
-                (key, executor) ->
-                    CompletableFuture.supplyAsync(() -> computeSuggestions(key), executor));
+            .buildAsync((key, executor) ->
+                CompletableFuture.supplyAsync(() -> computeSuggestions(key), executor));
 
     // Warm up dictionaries once to avoid first-use jank on the EDT.
     ensureSpellcheckExecutor()
@@ -340,18 +339,17 @@ final class MessageInputSpellcheckSupport implements MessageInputWordSuggestionP
     SuggestionCacheKey key = maybeKey.get();
     return suggestionCache
         .get(key)
-        .handle(
-            (suggestions, err) -> {
-              if (err != null) {
-                suggestionCache.synchronous().invalidate(key);
-                log.debug(
-                    "[MessageInputSpellcheckSupport] async suggestion lookup failed for '{}'",
-                    key.tokenLower(),
-                    err);
-                return List.of();
-              }
-              return filterAndLimit(suggestions, maxSuggestions);
-            });
+        .handle((suggestions, err) -> {
+          if (err != null) {
+            suggestionCache.synchronous().invalidate(key);
+            log.debug(
+                "[MessageInputSpellcheckSupport] async suggestion lookup failed for '{}'",
+                key.tokenLower(),
+                err);
+            return List.of();
+          }
+          return filterAndLimit(suggestions, maxSuggestions);
+        });
   }
 
   private Optional<SuggestionCacheKey> suggestionCacheKey(
@@ -464,18 +462,17 @@ final class MessageInputSpellcheckSupport implements MessageInputWordSuggestionP
       }
       if (ranked.isEmpty()) return List.of();
 
-      ranked.sort(
-          (a, b) -> {
-            int scoreCmp = Integer.compare(a.score(), b.score());
-            if (scoreCmp != 0) return scoreCmp;
-            int distanceCmp = Integer.compare(a.distance(), b.distance());
-            if (distanceCmp != 0) return distanceCmp;
-            int sourceCmp = Integer.compare(a.sourceRank(), b.sourceRank());
-            if (sourceCmp != 0) return sourceCmp;
-            int freqCmp = Integer.compare(b.frequency(), a.frequency());
-            if (freqCmp != 0) return freqCmp;
-            return String.CASE_INSENSITIVE_ORDER.compare(a.word(), b.word());
-          });
+      ranked.sort((a, b) -> {
+        int scoreCmp = Integer.compare(a.score(), b.score());
+        if (scoreCmp != 0) return scoreCmp;
+        int distanceCmp = Integer.compare(a.distance(), b.distance());
+        if (distanceCmp != 0) return distanceCmp;
+        int sourceCmp = Integer.compare(a.sourceRank(), b.sourceRank());
+        if (sourceCmp != 0) return sourceCmp;
+        int freqCmp = Integer.compare(b.frequency(), a.frequency());
+        if (freqCmp != 0) return freqCmp;
+        return String.CASE_INSENSITIVE_ORDER.compare(a.word(), b.word());
+      });
 
       ArrayList<String> ordered = new ArrayList<>(ranked.size());
       for (ScoredSuggestion suggestion : ranked) {

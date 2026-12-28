@@ -23,15 +23,14 @@ public final class EmbedsAndPreviewsPanelSupport {
       AtomicReference<EmbedLoadPolicySnapshot> pendingEmbedLoadPolicy) {
     JButton advanced = new JButton(MESSAGES.text("preferences.embeds.advancedPolicy.button"));
     advanced.setToolTipText(MESSAGES.text("preferences.embeds.advancedPolicy.tooltip"));
-    advanced.addActionListener(
-        e -> {
-          if (embedLoadPolicyDialog == null || pendingEmbedLoadPolicy == null) return;
-          EmbedLoadPolicySnapshot current =
-              pendingEmbedLoadPolicy.get() != null
-                  ? pendingEmbedLoadPolicy.get()
-                  : EmbedLoadPolicySnapshot.defaults();
-          embedLoadPolicyDialog.open(owner, current).ifPresent(pendingEmbedLoadPolicy::set);
-        });
+    advanced.addActionListener(e -> {
+      if (embedLoadPolicyDialog == null || pendingEmbedLoadPolicy == null) return;
+      EmbedLoadPolicySnapshot current =
+          pendingEmbedLoadPolicy.get() != null
+              ? pendingEmbedLoadPolicy.get()
+              : EmbedLoadPolicySnapshot.defaults();
+      embedLoadPolicyDialog.open(owner, current).ifPresent(pendingEmbedLoadPolicy::set);
+    });
     return advanced;
   }
 

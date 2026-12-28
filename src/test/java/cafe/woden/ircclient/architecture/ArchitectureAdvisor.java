@@ -156,25 +156,20 @@ final class ArchitectureAdvisor {
                     .reversed()
                     .thenComparing(JavaConstructor::getFullName))
             .findFirst()
-            .ifPresent(
-                c ->
-                    add(
-                        "LARGE_COMPONENT_CONSTRUCTOR",
-                        "candidate",
-                        "P3",
-                        type.getName(),
-                        location(type),
-                        "Largest constructor has "
-                            + c.getRawParameterTypes().size()
-                            + " parameters. Review whether this component coordinates too many responsibilities; prefer a cohesive collaborator over a parameter-holder bean.",
-                        IntStream.range(0, c.getRawParameterTypes().size())
-                            .mapToObj(
-                                i ->
-                                    "Parameter "
-                                        + (i + 1)
-                                        + ": "
-                                        + c.getParameterTypes().get(i).getName())
-                            .toList()));
+            .ifPresent(c ->
+                add(
+                    "LARGE_COMPONENT_CONSTRUCTOR",
+                    "candidate",
+                    "P3",
+                    type.getName(),
+                    location(type),
+                    "Largest constructor has "
+                        + c.getRawParameterTypes().size()
+                        + " parameters. Review whether this component coordinates too many responsibilities; prefer a cohesive collaborator over a parameter-holder bean.",
+                    IntStream.range(0, c.getRawParameterTypes().size())
+                        .mapToObj(i ->
+                            "Parameter " + (i + 1) + ": " + c.getParameterTypes().get(i).getName())
+                        .toList()));
       }
       if (type.isInterface()
           && (type.getSimpleName().endsWith("Port")
@@ -205,16 +200,15 @@ final class ArchitectureAdvisor {
               .add(dependency.getDescription());
         }
       }
-      concreteTargets.forEach(
-          (target, evidence) ->
-              add(
-                  "CROSS_MODULE_CONCRETE_COMPONENT",
-                  "candidate",
-                  "P2",
-                  type.getName() + " -> " + target,
-                  location(type),
-                  "Consider depending on an existing port or a narrow named interface. Exported concrete services can be intentional; review before introducing an abstraction.",
-                  evidence));
+      concreteTargets.forEach((target, evidence) ->
+          add(
+              "CROSS_MODULE_CONCRETE_COMPONENT",
+              "candidate",
+              "P2",
+              type.getName() + " -> " + target,
+              location(type),
+              "Consider depending on an existing port or a narrow named interface. Exported concrete services can be intentional; review before introducing an abstraction.",
+              evidence));
     }
   }
 
@@ -272,17 +266,16 @@ final class ArchitectureAdvisor {
             .computeIfAbsent(target, ignored -> new ArrayList<>())
             .add(dependency.getDescription());
       }
-      leakedProviders.forEach(
-          (target, evidence) ->
-              add(
-                  "SPI_IMPLEMENTATION_COUPLING",
-                  "candidate",
-                  "P2",
-                  type.getName() + " -> " + target,
-                  location(type),
-                  "Depend on the service contract instead of another artifact's provider implementation. Contracts: "
-                      + new TreeSet<>(providerContracts.get(target)),
-                  evidence));
+      leakedProviders.forEach((target, evidence) ->
+          add(
+              "SPI_IMPLEMENTATION_COUPLING",
+              "candidate",
+              "P2",
+              type.getName() + " -> " + target,
+              location(type),
+              "Depend on the service contract instead of another artifact's provider implementation. Contracts: "
+                  + new TreeSet<>(providerContracts.get(target)),
+              evidence));
     }
   }
 

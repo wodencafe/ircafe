@@ -90,12 +90,11 @@ public final class DockingHeaderContextMenuInstaller {
     JPopupMenu menu = new JPopupMenu();
     JMenuItem close = new JMenuItem(MESSAGES.text("common.button.close"));
     close.setEnabled(safeDockable.isClosable());
-    close.addActionListener(
-        e -> {
-          if (!safeDockable.isClosable()) return;
-          if (!safeDockable.requestClose()) return;
-          safeCloseAction.run();
-        });
+    close.addActionListener(e -> {
+      if (!safeDockable.isClosable()) return;
+      if (!safeDockable.requestClose()) return;
+      safeCloseAction.run();
+    });
     menu.add(close);
     return menu;
   }

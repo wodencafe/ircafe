@@ -209,16 +209,15 @@ public class UserListDockable extends JPanel implements Dockable, Scrollable {
             matrixUserListNameDisplayMode);
     list.setCellRenderer(cellRenderer);
     typingIndicatorTimer.setRepeats(true);
-    list.addHierarchyListener(
-        e -> {
-          if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
-          if (list.isShowing()) {
-            startTypingIndicatorTimerIfNeeded();
-            list.repaint();
-            return;
-          }
-          typingIndicatorTimer.stop();
-        });
+    list.addHierarchyListener(e -> {
+      if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) == 0) return;
+      if (list.isShowing()) {
+        startTypingIndicatorTimerIfNeeded();
+        list.repaint();
+        return;
+      }
+      typingIndicatorTimer.stop();
+    });
     typingIndicatorTimer.setCoalesce(true);
     scroll =
         new JScrollPane(

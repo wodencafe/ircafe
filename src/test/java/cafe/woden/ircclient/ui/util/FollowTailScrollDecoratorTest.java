@@ -19,12 +19,11 @@ class FollowTailScrollDecoratorTest {
   void shrinkingViewportKeepsFollowingTail() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-            assertTrue(fixture.follow.get(), "resizing must not look like user scrolling");
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+        assertTrue(fixture.follow.get(), "resizing must not look like user scrolling");
+      });
       onEdt(() -> assertEquals(800, fixture.scroll.getVerticalScrollBar().getValue()));
     } finally {
       onEdt(fixture::close);
@@ -35,19 +34,17 @@ class FollowTailScrollDecoratorTest {
   void resizingWhileReadingHistoryPreservesPosition() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.scroll.getVerticalScrollBar().setValue(250);
-            assertFalse(fixture.follow.get());
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-          });
-      onEdt(
-          () -> {
-            assertEquals(250, fixture.scroll.getVerticalScrollBar().getValue());
-            assertEquals(250, fixture.saved.get());
-            assertFalse(fixture.follow.get());
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.scroll.getVerticalScrollBar().setValue(250);
+        assertFalse(fixture.follow.get());
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+      });
+      onEdt(() -> {
+        assertEquals(250, fixture.scroll.getVerticalScrollBar().getValue());
+        assertEquals(250, fixture.saved.get());
+        assertFalse(fixture.follow.get());
+      });
     } finally {
       onEdt(fixture::close);
     }
@@ -57,20 +54,18 @@ class FollowTailScrollDecoratorTest {
   void repeatedLayoutChangesKeepTailPinned() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(150);
-            fixture.scroll.getVerticalScrollBar().setMaximum(1200);
-            fixture.decorator.updateScrollStateFromBar();
-            assertTrue(fixture.follow.get());
-          });
-      onEdt(
-          () -> {
-            assertEquals(1050, fixture.scroll.getVerticalScrollBar().getValue());
-            assertEquals(1050, fixture.saved.get());
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(150);
+        fixture.scroll.getVerticalScrollBar().setMaximum(1200);
+        fixture.decorator.updateScrollStateFromBar();
+        assertTrue(fixture.follow.get());
+      });
+      onEdt(() -> {
+        assertEquals(1050, fixture.scroll.getVerticalScrollBar().getValue());
+        assertEquals(1050, fixture.saved.get());
+      });
     } finally {
       onEdt(fixture::close);
     }
@@ -80,17 +75,15 @@ class FollowTailScrollDecoratorTest {
   void manualScrollCancelsQueuedResizePin() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-            fixture.scroll.getVerticalScrollBar().setValue(250);
-          });
-      onEdt(
-          () -> {
-            assertEquals(250, fixture.scroll.getVerticalScrollBar().getValue());
-            assertFalse(fixture.follow.get());
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+        fixture.scroll.getVerticalScrollBar().setValue(250);
+      });
+      onEdt(() -> {
+        assertEquals(250, fixture.scroll.getVerticalScrollBar().getValue());
+        assertFalse(fixture.follow.get());
+      });
     } finally {
       onEdt(fixture::close);
     }
@@ -100,15 +93,14 @@ class FollowTailScrollDecoratorTest {
   void reachingBottomReenablesTailFollowingForNextResize() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.scroll.getVerticalScrollBar().setValue(250);
-            assertFalse(fixture.follow.get());
-            fixture.scroll.getVerticalScrollBar().setValue(700);
-            assertTrue(fixture.follow.get());
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.scroll.getVerticalScrollBar().setValue(250);
+        assertFalse(fixture.follow.get());
+        fixture.scroll.getVerticalScrollBar().setValue(700);
+        assertTrue(fixture.follow.get());
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+      });
       onEdt(() -> assertEquals(800, fixture.scroll.getVerticalScrollBar().getValue()));
     } finally {
       onEdt(fixture::close);
@@ -119,17 +111,15 @@ class FollowTailScrollDecoratorTest {
   void armedTailPinSurvivesLayoutChange() throws Exception {
     Fixture fixture = new Fixture();
     try {
-      onEdt(
-          () -> {
-            fixture.install();
-            fixture.decorator.armTailPinIfAtBottomNow();
-            fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-          });
-      onEdt(
-          () -> {
-            assertEquals(800, fixture.scroll.getVerticalScrollBar().getValue());
-            assertTrue(fixture.follow.get());
-          });
+      onEdt(() -> {
+        fixture.install();
+        fixture.decorator.armTailPinIfAtBottomNow();
+        fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+      });
+      onEdt(() -> {
+        assertEquals(800, fixture.scroll.getVerticalScrollBar().getValue());
+        assertTrue(fixture.follow.get());
+      });
     } finally {
       onEdt(fixture::close);
     }
@@ -138,37 +128,34 @@ class FollowTailScrollDecoratorTest {
   @Test
   void closedDecoratorDoesNotApplyQueuedResizePin() throws Exception {
     Fixture fixture = new Fixture();
-    onEdt(
-        () -> {
-          fixture.install();
-          fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
-          fixture.close();
-        });
+    onEdt(() -> {
+      fixture.install();
+      fixture.scroll.getVerticalScrollBar().getModel().setExtent(200);
+      fixture.close();
+    });
     onEdt(() -> assertEquals(700, fixture.scroll.getVerticalScrollBar().getValue()));
   }
 
   @Test
   void closeRestoresOriginalViewportLayout() throws Exception {
     Fixture fixture = new Fixture();
-    onEdt(
-        () -> {
-          fixture.install();
-          fixture.close();
-          assertSame(fixture.originalLayout, fixture.scroll.getViewport().getLayout());
-        });
+    onEdt(() -> {
+      fixture.install();
+      fixture.close();
+      assertSame(fixture.originalLayout, fixture.scroll.getViewport().getLayout());
+    });
   }
 
   @Test
   void closePreservesReplacementViewportLayout() throws Exception {
     Fixture fixture = new Fixture();
-    onEdt(
-        () -> {
-          fixture.install();
-          LayoutManager replacement = new ViewportLayout();
-          fixture.scroll.getViewport().setLayout(replacement);
-          fixture.close();
-          assertSame(replacement, fixture.scroll.getViewport().getLayout());
-        });
+    onEdt(() -> {
+      fixture.install();
+      LayoutManager replacement = new ViewportLayout();
+      fixture.scroll.getViewport().setLayout(replacement);
+      fixture.close();
+      assertSame(replacement, fixture.scroll.getViewport().getLayout());
+    });
   }
 
   private static void onEdt(Runnable task) throws Exception {

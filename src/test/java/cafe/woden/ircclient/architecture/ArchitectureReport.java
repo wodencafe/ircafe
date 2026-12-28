@@ -93,15 +93,14 @@ public final class ArchitectureReport {
         System.getProperties().stringPropertyNames().stream()
             .filter(key -> key.startsWith(prefix))
             .sorted()
-            .map(
-                key -> {
-                  String name = key.substring(prefix.length());
-                  return new Project(
-                      name,
-                      paths(key),
-                      paths("ircafe.advisor.sources." + name),
-                      paths("ircafe.advisor.resources." + name));
-                })
+            .map(key -> {
+              String name = key.substring(prefix.length());
+              return new Project(
+                  name,
+                  paths(key),
+                  paths("ircafe.advisor.sources." + name),
+                  paths("ircafe.advisor.resources." + name));
+            })
             .toList();
     if (projects.isEmpty()) throw new IllegalStateException("Run ./gradlew architectureReport");
     return projects;
@@ -207,9 +206,8 @@ public final class ArchitectureReport {
       text.append("| Rule | Findings |\n| --- | ---: |\n");
       report.findings().stream()
           .collect(Collectors.groupingBy(Finding::rule, TreeMap::new, Collectors.counting()))
-          .forEach(
-              (rule, count) ->
-                  text.append("| ").append(rule).append(" | ").append(count).append(" |\n"));
+          .forEach((rule, count) ->
+              text.append("| ").append(rule).append(" | ").append(count).append(" |\n"));
       text.append('\n');
     }
     for (Finding finding : report.findings()) {

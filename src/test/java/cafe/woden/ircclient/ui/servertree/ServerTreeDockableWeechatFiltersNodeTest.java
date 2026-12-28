@@ -20,35 +20,34 @@ class ServerTreeDockableWeechatFiltersNodeTest {
 
   @Test
   void weechatFiltersLeafIsPlacedUnderOtherGroup() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        invokeAddServerRoot(dockable, "libera");
 
-            TargetRef channelListRef = TargetRef.channelList("libera");
-            TargetRef filtersRef = TargetRef.weechatFilters("libera");
+        TargetRef channelListRef = TargetRef.channelList("libera");
+        TargetRef filtersRef = TargetRef.weechatFilters("libera");
 
-            DefaultMutableTreeNode channelListNode = findLeafNode(dockable, channelListRef);
-            DefaultMutableTreeNode filtersNode = findLeafNode(dockable, filtersRef);
+        DefaultMutableTreeNode channelListNode = findLeafNode(dockable, channelListRef);
+        DefaultMutableTreeNode filtersNode = findLeafNode(dockable, filtersRef);
 
-            assertNotNull(channelListNode);
-            assertNotNull(filtersNode);
+        assertNotNull(channelListNode);
+        assertNotNull(filtersNode);
 
-            DefaultMutableTreeNode parent = (DefaultMutableTreeNode) filtersNode.getParent();
-            assertTrue(isOtherGroup(parent));
-            assertEquals(channelListNode.getParent(), parent.getParent());
+        DefaultMutableTreeNode parent = (DefaultMutableTreeNode) filtersNode.getParent();
+        assertTrue(isOtherGroup(parent));
+        assertEquals(channelListNode.getParent(), parent.getParent());
 
-            TargetRef ignoresRef = TargetRef.ignores("libera");
-            DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
-            assertNotNull(ignoresNode);
-            int filtersIdx = parent.getIndex(filtersNode);
-            int ignoresIdx = parent.getIndex(ignoresNode);
-            assertEquals(filtersIdx + 1, ignoresIdx);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        TargetRef ignoresRef = TargetRef.ignores("libera");
+        DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
+        assertNotNull(ignoresNode);
+        int filtersIdx = parent.getIndex(filtersNode);
+        int ignoresIdx = parent.getIndex(ignoresNode);
+        assertEquals(filtersIdx + 1, ignoresIdx);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static boolean isOtherGroup(DefaultMutableTreeNode node) {

@@ -30,61 +30,59 @@ public class TranscriptContentWatcher {
   private final ConcurrentHashMap<TargetRef, DocumentListener> waiting = new ConcurrentHashMap<>();
 
   void whenTranscriptHasContent(TargetRef target, Runnable action) {
-    SwingUtilities.invokeLater(
-        () -> {
-          StyledDocument doc = transcripts.document(target);
-          if (doc == null) return;
+    SwingUtilities.invokeLater(() -> {
+      StyledDocument doc = transcripts.document(target);
+      if (doc == null) return;
 
-          if (doc.getLength() > 0) {
-            action.run();
-            return;
-          }
+      if (doc.getLength() > 0) {
+        action.run();
+        return;
+      }
 
-          waiting.computeIfAbsent(
-              target,
-              t -> {
-                DocumentListener l =
-                    new DocumentListener() {
-                      @Override
-                      public void insertUpdate(DocumentEvent e) {
-                        fireOnceContentIsVisible();
+      waiting.computeIfAbsent(
+          target,
+          t -> {
+            DocumentListener l =
+                new DocumentListener() {
+                  @Override
+                  public void insertUpdate(DocumentEvent e) {
+                    fireOnceContentIsVisible();
+                  }
+
+                  @Override
+                  public void removeUpdate(DocumentEvent e) {
+                    // ignore
+                  }
+
+                  @Override
+                  public void changedUpdate(DocumentEvent e) {
+                    // ignore
+                  }
+
+                  private void fireOnceContentIsVisible() {
+                    SwingUtilities.invokeLater(() -> {
+                      StyledDocument d = transcripts.document(target);
+                      if (d == null || d.getLength() == 0) return;
+
+                      action.run();
+
+                      DocumentListener existing = waiting.remove(target);
+                      if (existing != null) {
+                        try {
+                          d.removeDocumentListener(existing);
+                        } catch (Exception ignored) {
+                        }
                       }
-
-                      @Override
-                      public void removeUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      @Override
-                      public void changedUpdate(DocumentEvent e) {
-                        // ignore
-                      }
-
-                      private void fireOnceContentIsVisible() {
-                        SwingUtilities.invokeLater(
-                            () -> {
-                              StyledDocument d = transcripts.document(target);
-                              if (d == null || d.getLength() == 0) return;
-
-                              action.run();
-
-                              DocumentListener existing = waiting.remove(target);
-                              if (existing != null) {
-                                try {
-                                  d.removeDocumentListener(existing);
-                                } catch (Exception ignored) {
-                                }
-                              }
-                            });
-                      }
-                    };
-                try {
-                  doc.addDocumentListener(l);
-                } catch (Exception ignored) {
-                }
-                return l;
-              });
-        });
+                    });
+                  }
+                };
+            try {
+              doc.addDocumentListener(l);
+            } catch (Exception ignored) {
+            }
+            return l;
+          });
+    });
   }
 
   void cancel(TargetRef target) {

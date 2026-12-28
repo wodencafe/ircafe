@@ -72,24 +72,24 @@ class IrcConsumerBoundaryContractTest {
             Map.of(
                 "cafe/woden/ircclient/irc/client/IrcClientService.java",
                 """
-            package cafe.woden.ircclient.irc.client;
-            public interface IrcClientService {}
-            """,
+                package cafe.woden.ircclient.irc.client;
+                public interface IrcClientService {}
+                """,
                 "cafe/woden/ircclient/irc/backend/BackendClient.java",
                 """
-            package cafe.woden.ircclient.irc.backend;
-            public interface BackendClient extends cafe.woden.ircclient.irc.client.IrcClientService {}
-            """,
+                package cafe.woden.ircclient.irc.backend;
+                public interface BackendClient extends cafe.woden.ircclient.irc.client.IrcClientService {}
+                """,
                 "cafe/woden/ircclient/irc/port/IrcChatHistoryPort.java",
                 """
-            package cafe.woden.ircclient.irc.port;
-            public interface IrcChatHistoryPort {}
-            """,
+                package cafe.woden.ircclient.irc.port;
+                public interface IrcChatHistoryPort {}
+                """,
                 "cafe/woden/ircclient/" + consumerPackage.replace('.', '/') + "/Command.java",
                 """
-            package cafe.woden.ircclient.%s;
-            public class Command { public java.util.List<cafe.woden.ircclient.%s> clients; }
-            """
+                package cafe.woden.ircclient.%s;
+                public class Command { public java.util.List<cafe.woden.ircclient.%s> clients; }
+                """
                     .formatted(consumerPackage, dependency)));
     return new ClassFileImporter().importPath(output);
   }

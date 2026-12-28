@@ -65,9 +65,8 @@ public class JfrSnapshotSummarizer {
                 .reversed()
                 .thenComparing(Map.Entry::getKey))
         .limit(12)
-        .forEach(
-            e ->
-                out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
+        .forEach(e ->
+            out.append("  ").append(e.getValue()).append("  ").append(e.getKey()).append('\n'));
 
     return out.toString();
   }

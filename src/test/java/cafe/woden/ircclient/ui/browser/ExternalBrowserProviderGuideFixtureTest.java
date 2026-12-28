@@ -56,37 +56,37 @@ class ExternalBrowserProviderGuideFixtureTest {
 
   private static String guideSchemeProviderSource() {
     return """
-        package example.browser;
+    package example.browser;
 
-        import cafe.woden.ircclient.ui.spi.ExternalBrowserSchemeProvider;
-        import java.util.Set;
+    import cafe.woden.ircclient.ui.spi.ExternalBrowserSchemeProvider;
+    import java.util.Set;
 
-        public final class ExampleBrowserSchemeProvider implements ExternalBrowserSchemeProvider {
-          @Override
-          public Set<String> allowedSchemes() {
-            return Set.of("gemini");
-          }
-        }
-        """;
+    public final class ExampleBrowserSchemeProvider implements ExternalBrowserSchemeProvider {
+      @Override
+      public Set<String> allowedSchemes() {
+        return Set.of("gemini");
+      }
+    }
+    """;
   }
 
   private static String guideCommandProviderSource() {
     return """
-        package example.browser;
+    package example.browser;
 
-        import cafe.woden.ircclient.ui.spi.ExternalBrowserCommandProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.spi.ExternalBrowserCommandProvider;
+    import java.util.List;
 
-        public final class ExampleBrowserCommandProvider implements ExternalBrowserCommandProvider {
-          @Override
-          public List<List<String>> browserCommands(String normalizedUrl, String osName) {
-            if (!"linux".equals(osName)) {
-              return List.of();
-            }
-            return List.of(List.of("plugin-browser", normalizedUrl, osName));
-          }
+    public final class ExampleBrowserCommandProvider implements ExternalBrowserCommandProvider {
+      @Override
+      public List<List<String>> browserCommands(String normalizedUrl, String osName) {
+        if (!"linux".equals(osName)) {
+          return List.of();
         }
-        """;
+        return List.of(List.of("plugin-browser", normalizedUrl, osName));
+      }
+    }
+    """;
   }
 
   private static final class TestableLauncher extends ExternalBrowserLauncher {

@@ -39,263 +39,254 @@ class ServerTreeDockableServerAutoConnectMenuTest {
 
   @Test
   void persistedServerPopupShowsStartupAutoConnectToggleAndPersistsSelection() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("libera"))
-                .thenReturn(Optional.of(ServerEntry.persistent(server("libera"))));
-            when(runtimeConfig.readServerAutoConnectOnStart("libera", true)).thenReturn(true);
+    onEdt(() -> {
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("libera"))
+            .thenReturn(Optional.of(ServerEntry.persistent(server("libera"))));
+        when(runtimeConfig.readServerAutoConnectOnStart("libera", true)).thenReturn(true);
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "libera");
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "libera");
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
-            assertNotNull(menu);
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
+        assertNotNull(menu);
 
-            JCheckBoxMenuItem autoConnect =
-                findCheckBoxMenuItem(menu, "Auto-connect \"libera\" on startup");
-            assertNotNull(autoConnect);
-            assertTrue(autoConnect.isSelected());
+        JCheckBoxMenuItem autoConnect =
+            findCheckBoxMenuItem(menu, "Auto-connect \"libera\" on startup");
+        assertNotNull(autoConnect);
+        assertTrue(autoConnect.isSelected());
 
-            autoConnect.doClick();
-            verify(runtimeConfig).rememberServerAutoConnectOnStart("libera", false);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        autoConnect.doClick();
+        verify(runtimeConfig).rememberServerAutoConnectOnStart("libera", false);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void ephemeralServerPopupDoesNotShowStartupAutoConnectToggle() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("libera"))
-                .thenReturn(Optional.of(ServerEntry.ephemeral(server("libera"), "soju-root")));
+    onEdt(() -> {
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("libera"))
+            .thenReturn(Optional.of(ServerEntry.ephemeral(server("libera"), "soju-root")));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "libera");
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "libera");
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
-            assertNotNull(menu);
-            assertNull(findCheckBoxMenuItem(menu, "Auto-connect \"libera\" on startup"));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
+        assertNotNull(menu);
+        assertNull(findCheckBoxMenuItem(menu, "Auto-connect \"libera\" on startup"));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void serverPopupAllowsDisconnectWhileConnecting() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(null, null);
-            invokeAddServerRoot(dockable, "libera");
-            dockable.setServerConnectionState("libera", ConnectionState.CONNECTING);
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(null, null);
+        invokeAddServerRoot(dockable, "libera");
+        dockable.setServerConnectionState("libera", ConnectionState.CONNECTING);
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
-            assertNotNull(menu);
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
+        assertNotNull(menu);
 
-            JMenuItem disconnect = findMenuItem(menu, "Disconnect \"libera\"");
-            assertNotNull(disconnect);
-            assertTrue(disconnect.isEnabled());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JMenuItem disconnect = findMenuItem(menu, "Disconnect \"libera\"");
+        assertNotNull(disconnect);
+        assertTrue(disconnect.isEnabled());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void serverPopupAllowsConnectWhileDisconnecting() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable(null, null);
-            invokeAddServerRoot(dockable, "libera");
-            dockable.setServerConnectionState("libera", ConnectionState.DISCONNECTING);
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable(null, null);
+        invokeAddServerRoot(dockable, "libera");
+        dockable.setServerConnectionState("libera", ConnectionState.DISCONNECTING);
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
-            assertNotNull(menu);
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
+        assertNotNull(menu);
 
-            JMenuItem connect = findMenuItem(menu, "Connect \"libera\"");
-            JMenuItem disconnect = findMenuItem(menu, "Disconnect \"libera\"");
-            assertNotNull(connect);
-            assertNotNull(disconnect);
-            assertTrue(connect.isEnabled());
-            assertTrue(!disconnect.isEnabled());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JMenuItem connect = findMenuItem(menu, "Connect \"libera\"");
+        JMenuItem disconnect = findMenuItem(menu, "Disconnect \"libera\"");
+        assertNotNull(connect);
+        assertNotNull(disconnect);
+        assertTrue(connect.isEnabled());
+        assertTrue(!disconnect.isEnabled());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void quasselServerPopupShowsManageNetworksAction() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("quassel"))
-                .thenReturn(
-                    Optional.of(
-                        ServerEntry.persistent(
-                            server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
+    onEdt(() -> {
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("quassel"))
+            .thenReturn(
+                Optional.of(
+                    ServerEntry.persistent(
+                        server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "quassel");
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "quassel");
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
-            assertNotNull(menu);
-            assertNull(findMenuItem(menu, "Run Quassel Setup..."));
-            assertNull(findMenuItem(menu, "Complete Quassel Setup..."));
-            assertNotNull(findMenuItem(menu, "Manage Quassel Networks..."));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
+        assertNotNull(menu);
+        assertNull(findMenuItem(menu, "Run Quassel Setup..."));
+        assertNull(findMenuItem(menu, "Complete Quassel Setup..."));
+        assertNotNull(findMenuItem(menu, "Manage Quassel Networks..."));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void regularIrcServerPopupDoesNotShowManageQuasselNetworksAction() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("libera"))
-                .thenReturn(Optional.of(ServerEntry.persistent(server("libera"))));
+    onEdt(() -> {
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("libera"))
+            .thenReturn(Optional.of(ServerEntry.persistent(server("libera"))));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "libera");
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "libera");
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
-            assertNotNull(menu);
-            assertNull(findMenuItem(menu, "Run Quassel Setup..."));
-            assertNull(findMenuItem(menu, "Manage Quassel Networks..."));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "libera");
+        assertNotNull(menu);
+        assertNull(findMenuItem(menu, "Run Quassel Setup..."));
+        assertNull(findMenuItem(menu, "Manage Quassel Networks..."));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void quasselSetupPendingPopupShowsCompleteSetupActionLabel() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("quassel"))
-                .thenReturn(
-                    Optional.of(
-                        ServerEntry.persistent(
-                            server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
+    onEdt(() -> {
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("quassel"))
+            .thenReturn(
+                Optional.of(
+                    ServerEntry.persistent(
+                        server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "quassel");
-            dockable.setServerConnectionDiagnostics(
-                "quassel", "Quassel Core setup is required before login", null);
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "quassel");
+        dockable.setServerConnectionDiagnostics(
+            "quassel", "Quassel Core setup is required before login", null);
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
-            assertNotNull(menu);
-            assertNotNull(findMenuItem(menu, "Complete Quassel Setup..."));
-            assertNull(findMenuItem(menu, "Run Quassel Setup..."));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
+        assertNotNull(menu);
+        assertNotNull(findMenuItem(menu, "Complete Quassel Setup..."));
+        assertNull(findMenuItem(menu, "Run Quassel Setup..."));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void quasselManageNetworksMenuItemEmitsRequest() throws Exception {
-    onEdt(
-        () -> {
-          Disposable requestSub = null;
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("quassel"))
-                .thenReturn(
-                    Optional.of(
-                        ServerEntry.persistent(
-                            server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
+    onEdt(() -> {
+      Disposable requestSub = null;
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("quassel"))
+            .thenReturn(
+                Optional.of(
+                    ServerEntry.persistent(
+                        server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "quassel");
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "quassel");
 
-            AtomicReference<String> requestedServer = new AtomicReference<>();
-            requestSub = dockable.quasselNetworkManagerRequests().subscribe(requestedServer::set);
+        AtomicReference<String> requestedServer = new AtomicReference<>();
+        requestSub = dockable.quasselNetworkManagerRequests().subscribe(requestedServer::set);
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
-            assertNotNull(menu);
-            JMenuItem manage = findMenuItem(menu, "Manage Quassel Networks...");
-            assertNotNull(manage);
-            manage.doClick();
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
+        assertNotNull(menu);
+        JMenuItem manage = findMenuItem(menu, "Manage Quassel Networks...");
+        assertNotNull(manage);
+        manage.doClick();
 
-            assertTrue("quassel".equals(requestedServer.get()));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          } finally {
-            if (requestSub != null) requestSub.dispose();
-          }
-        });
+        assertTrue("quassel".equals(requestedServer.get()));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      } finally {
+        if (requestSub != null) requestSub.dispose();
+      }
+    });
   }
 
   @Test
   void quasselSetupPendingMenuItemEmitsRequest() throws Exception {
-    onEdt(
-        () -> {
-          Disposable requestSub = null;
-          try {
-            ServerCatalog serverCatalog = mock(ServerCatalog.class);
-            RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
-            when(serverCatalog.entries()).thenReturn(List.of());
-            when(serverCatalog.updates()).thenReturn(Flowable.never());
-            when(serverCatalog.findEntry("quassel"))
-                .thenReturn(
-                    Optional.of(
-                        ServerEntry.persistent(
-                            server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
+    onEdt(() -> {
+      Disposable requestSub = null;
+      try {
+        ServerCatalog serverCatalog = mock(ServerCatalog.class);
+        RuntimeConfigStore runtimeConfig = mock(RuntimeConfigStore.class);
+        when(serverCatalog.entries()).thenReturn(List.of());
+        when(serverCatalog.updates()).thenReturn(Flowable.never());
+        when(serverCatalog.findEntry("quassel"))
+            .thenReturn(
+                Optional.of(
+                    ServerEntry.persistent(
+                        server("quassel", IrcProperties.Server.Backend.QUASSEL_CORE))));
 
-            ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
-            invokeAddServerRoot(dockable, "quassel");
-            dockable.setServerConnectionDiagnostics(
-                "quassel", "Quassel Core setup is required before login", null);
+        ServerTreeDockable dockable = newDockable(serverCatalog, runtimeConfig);
+        invokeAddServerRoot(dockable, "quassel");
+        dockable.setServerConnectionDiagnostics(
+            "quassel", "Quassel Core setup is required before login", null);
 
-            AtomicReference<String> requestedServer = new AtomicReference<>();
-            requestSub = dockable.quasselSetupRequests().subscribe(requestedServer::set);
+        AtomicReference<String> requestedServer = new AtomicReference<>();
+        requestSub = dockable.quasselSetupRequests().subscribe(requestedServer::set);
 
-            JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
-            assertNotNull(menu);
-            JMenuItem setup = findMenuItem(menu, "Complete Quassel Setup...");
-            assertNotNull(setup);
-            setup.doClick();
+        JPopupMenu menu = buildPopupMenuForServerRoot(dockable, "quassel");
+        assertNotNull(menu);
+        JMenuItem setup = findMenuItem(menu, "Complete Quassel Setup...");
+        assertNotNull(setup);
+        setup.doClick();
 
-            assertTrue("quassel".equals(requestedServer.get()));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          } finally {
-            if (requestSub != null) requestSub.dispose();
-          }
-        });
+        assertTrue("quassel".equals(requestedServer.get()));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      } finally {
+        if (requestSub != null) requestSub.dispose();
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable(

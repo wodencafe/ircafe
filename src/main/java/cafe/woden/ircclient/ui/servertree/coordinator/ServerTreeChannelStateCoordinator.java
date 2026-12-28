@@ -378,31 +378,28 @@ public final class ServerTreeChannelStateCoordinator {
       unpinned.sort((a, b) -> compareChannelLabels(channelLabelForNode(a), channelLabelForNode(b)));
     } else if (sortMode == ServerTreeDockable.ChannelSortMode.MOST_RECENT_ACTIVITY) {
       Map<String, Long> byKey = channelActivityRankByServer.getOrDefault(sid, Map.of());
-      unpinned.sort(
-          (a, b) -> {
-            String ac = channelLabelForNode(a);
-            String bc = channelLabelForNode(b);
-            long ai = byKey.getOrDefault(foldChannelKey(ac), 0L);
-            long bi = byKey.getOrDefault(foldChannelKey(bc), 0L);
-            if (ai != bi) return Long.compare(bi, ai);
-            return compareChannelLabels(ac, bc);
-          });
+      unpinned.sort((a, b) -> {
+        String ac = channelLabelForNode(a);
+        String bc = channelLabelForNode(b);
+        long ai = byKey.getOrDefault(foldChannelKey(ac), 0L);
+        long bi = byKey.getOrDefault(foldChannelKey(bc), 0L);
+        if (ai != bi) return Long.compare(bi, ai);
+        return compareChannelLabels(ac, bc);
+      });
     } else if (sortMode == ServerTreeDockable.ChannelSortMode.MOST_UNREAD_MESSAGES) {
-      unpinned.sort(
-          (a, b) -> {
-            int au = unreadCountForNode(a);
-            int bu = unreadCountForNode(b);
-            if (au != bu) return Integer.compare(bu, au);
-            return compareChannelLabels(channelLabelForNode(a), channelLabelForNode(b));
-          });
+      unpinned.sort((a, b) -> {
+        int au = unreadCountForNode(a);
+        int bu = unreadCountForNode(b);
+        if (au != bu) return Integer.compare(bu, au);
+        return compareChannelLabels(channelLabelForNode(a), channelLabelForNode(b));
+      });
     } else if (sortMode == ServerTreeDockable.ChannelSortMode.MOST_UNREAD_NOTIFICATIONS) {
-      unpinned.sort(
-          (a, b) -> {
-            int ah = highlightCountForNode(a);
-            int bh = highlightCountForNode(b);
-            if (ah != bh) return Integer.compare(bh, ah);
-            return compareChannelLabels(channelLabelForNode(a), channelLabelForNode(b));
-          });
+      unpinned.sort((a, b) -> {
+        int ah = highlightCountForNode(a);
+        int bh = highlightCountForNode(b);
+        if (ah != bh) return Integer.compare(bh, ah);
+        return compareChannelLabels(channelLabelForNode(a), channelLabelForNode(b));
+      });
     } else {
       unpinned.sort(customComparator);
     }

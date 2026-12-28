@@ -57,13 +57,12 @@ public final class NickColorControlsSupport {
     enabled.addActionListener(e -> updatePreview.run());
     minContrast.addChangeListener(e -> updatePreview.run());
 
-    overrides.addActionListener(
-        e -> {
-          if (nickColorOverridesDialog != null) {
-            nickColorOverridesDialog.open(owner);
-          }
-          updatePreview.run();
-        });
+    overrides.addActionListener(e -> {
+      if (nickColorOverridesDialog != null) {
+        nickColorOverridesDialog.open(owner);
+      }
+      updatePreview.run();
+    });
 
     JPanel panel =
         new JPanel(MigLayouts.fillXWrap(0, 2, "[grow,fill]8[nogrid]", MigLayouts.rows(4, 6)));

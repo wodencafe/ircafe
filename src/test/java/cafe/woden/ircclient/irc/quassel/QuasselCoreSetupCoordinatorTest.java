@@ -53,16 +53,15 @@ class QuasselCoreSetupCoordinatorTest {
   private final AtomicReference<Consumer<ServerIrcEvent>> eventObserver =
       new AtomicReference<>(ignored -> {});
   private final QuasselCoreSessionEventPublisher sessionEvents =
-      new QuasselCoreSessionEventPublisher(
-          event -> {
-            String kind =
-                event.event() instanceof IrcEvent.ConnectionFeaturesUpdated
-                    ? "phase"
-                    : event.event() instanceof IrcEvent.Error ? "error" : "disconnected";
-            trace.add(kind);
-            events.add(event);
-            eventObserver.get().accept(event);
-          });
+      new QuasselCoreSessionEventPublisher(event -> {
+        String kind =
+            event.event() instanceof IrcEvent.ConnectionFeaturesUpdated
+                ? "phase"
+                : event.event() instanceof IrcEvent.Error ? "error" : "disconnected";
+        trace.add(kind);
+        events.add(event);
+        eventObserver.get().accept(event);
+      });
   private final Map<String, String> reasons = new ConcurrentHashMap<>();
   private final AtomicReference<Thread> worker = new AtomicReference<>();
   private final AtomicReference<Runnable> preparation = new AtomicReference<>(() -> {});
@@ -113,10 +112,9 @@ class QuasselCoreSetupCoordinatorTest {
     submission
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "server id is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "server id is blank".equals(error.getMessage()));
     assertTrue(trace.isEmpty());
     verifyNoInteractions(catalog, handshakes);
     assertTrue(coordinator.isPending("core"));
@@ -128,10 +126,9 @@ class QuasselCoreSetupCoordinatorTest {
         .submit(" core ", request)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalStateException
-                    && "Quassel Core setup is not pending for core".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalStateException
+                && "Quassel Core setup is not pending for core".equals(error.getMessage()));
     assertTrue(trace.isEmpty());
     verifyNoInteractions(catalog, handshakes);
   }
@@ -141,11 +138,10 @@ class QuasselCoreSetupCoordinatorTest {
       throws Exception {
     pending();
     when(catalog.require("core"))
-        .thenAnswer(
-            invocation -> {
-              trace.add("catalog");
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          trace.add("catalog");
+          return server;
+        });
     doAnswer(
             invocation -> {
               assertTrue(coordinator.isPending("core"));
@@ -193,11 +189,10 @@ class QuasselCoreSetupCoordinatorTest {
         .submit("core", supplied)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                "null".equals(invalid)
-                    ? error instanceof NullPointerException && "request".equals(error.getMessage())
-                    : error instanceof IllegalArgumentException);
+        .assertError(error ->
+            "null".equals(invalid)
+                ? error instanceof NullPointerException && "request".equals(error.getMessage())
+                : error instanceof IllegalArgumentException);
     verify(catalog).require("core");
     verifyNoInteractions(handshakes);
     assertTrue(trace.isEmpty());
@@ -221,10 +216,9 @@ class QuasselCoreSetupCoordinatorTest {
     pending();
     when(catalog.require("core")).thenReturn(server);
     var failure = new IllegalStateException("session preparation failed");
-    preparation.set(
-        () -> {
-          throw failure;
-        });
+    preparation.set(() -> {
+      throw failure;
+    });
     coordinator.submit("core", request).test().awaitDone(5, TimeUnit.SECONDS).assertError(failure);
     assertEquals(List.of("prepare:core"), trace);
     assertTrue(coordinator.isPending("core"));
@@ -298,20 +292,19 @@ class QuasselCoreSetupCoordinatorTest {
             "StorageBackends", List.of("PostgreSQL"), "Authenticators", List.of("LDAP"));
     var failure =
         new QuasselCoreAuthHandshake.CoreSetupRequiredException(" setup required ", fields);
-    eventObserver.set(
-        event -> {
-          assertEquals("core", event.serverId());
-          assertEquals("setup required", reasons.get("core"));
-          var prompt = coordinator.prompt("core").orElseThrow();
-          assertEquals(List.of("PostgreSQL"), prompt.storageBackends());
-          assertEquals(List.of("LDAP"), prompt.authenticators());
-          if (event.event() instanceof IrcEvent.Disconnected) {
-            assertTrue(fallback.isDisposed());
-            assertNull(session.readiness.fallbackTask.get());
-          } else {
-            assertFalse(fallback.isDisposed());
-          }
-        });
+    eventObserver.set(event -> {
+      assertEquals("core", event.serverId());
+      assertEquals("setup required", reasons.get("core"));
+      var prompt = coordinator.prompt("core").orElseThrow();
+      assertEquals(List.of("PostgreSQL"), prompt.storageBackends());
+      assertEquals(List.of("LDAP"), prompt.authenticators());
+      if (event.event() instanceof IrcEvent.Disconnected) {
+        assertTrue(fallback.isDisposed());
+        assertNull(session.readiness.fallbackTask.get());
+      } else {
+        assertFalse(fallback.isDisposed());
+      }
+    });
     coordinator.reportRequired(session, failure);
     assertEquals(List.of("reason:core", "phase", "error", "readiness", "disconnected"), trace);
     assertEquals(
@@ -380,14 +373,12 @@ class QuasselCoreSetupCoordinatorTest {
     var fallback = Disposable.empty();
     session.readiness.fallbackTask.set(fallback);
     var observerFailure = new IllegalStateException("observer failed");
-    eventObserver.set(
-        event -> {
-          if (("phase".equals(rejected)
-                  && event.event() instanceof IrcEvent.ConnectionFeaturesUpdated)
-              || ("error".equals(rejected) && event.event() instanceof IrcEvent.Error)) {
-            throw observerFailure;
-          }
-        });
+    eventObserver.set(event -> {
+      if (("phase".equals(rejected) && event.event() instanceof IrcEvent.ConnectionFeaturesUpdated)
+          || ("error".equals(rejected) && event.event() instanceof IrcEvent.Error)) {
+        throw observerFailure;
+      }
+    });
     assertSame(
         observerFailure,
         assertThrows(

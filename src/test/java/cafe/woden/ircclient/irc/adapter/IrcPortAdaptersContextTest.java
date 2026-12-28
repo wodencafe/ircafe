@@ -44,24 +44,21 @@ class IrcPortAdaptersContextTest {
 
   @Test
   void createsAllNamedIrcPortAdapterBeans() {
-    runner.run(
-        ctx -> {
-          assertNotNull(ctx.getBean("ircMonitorPort", IrcMonitorPort.class));
-          assertNotNull(ctx.getBean("ircChatHistoryPort", IrcChatHistoryPort.class));
-          assertNotNull(ctx.getBean("ircMessagingPort", IrcMessagingPort.class));
-          assertNotNull(ctx.getBean("ircIdentityPort", IrcIdentityPort.class));
-          assertNotNull(
-              ctx.getBean("ircConnectionLifecyclePort", IrcConnectionLifecyclePort.class));
-          assertNotNull(ctx.getBean("ircCurrentNickPort", IrcCurrentNickPort.class));
-          assertNotNull(ctx.getBean("ircEchoCapabilityPort", IrcEchoCapabilityPort.class));
-          assertNotNull(ctx.getBean("ircLagProbePort", IrcLagProbePort.class));
-          assertNotNull(
-              ctx.getBean("ircMediatorInteractionPort", IrcMediatorInteractionPort.class));
-          assertNotNull(ctx.getBean("ircNegotiatedFeaturePort", IrcNegotiatedFeaturePort.class));
-          assertNotNull(ctx.getBean("ircReadMarkerPort", IrcReadMarkerPort.class));
-          assertNotNull(ctx.getBean("ircShutdownPort", IrcShutdownPort.class));
-          assertNotNull(ctx.getBean("ircTargetMembershipPort", IrcTargetMembershipPort.class));
-          assertNotNull(ctx.getBean("ircTypingPort", IrcTypingPort.class));
-        });
+    runner.run(ctx -> {
+      assertNotNull(ctx.getBean("ircMonitorPort", IrcMonitorPort.class));
+      assertNotNull(ctx.getBean("ircChatHistoryPort", IrcChatHistoryPort.class));
+      assertNotNull(ctx.getBean("ircMessagingPort", IrcMessagingPort.class));
+      assertNotNull(ctx.getBean("ircIdentityPort", IrcIdentityPort.class));
+      assertNotNull(ctx.getBean("ircConnectionLifecyclePort", IrcConnectionLifecyclePort.class));
+      assertNotNull(ctx.getBean("ircCurrentNickPort", IrcCurrentNickPort.class));
+      assertNotNull(ctx.getBean("ircEchoCapabilityPort", IrcEchoCapabilityPort.class));
+      assertNotNull(ctx.getBean("ircLagProbePort", IrcLagProbePort.class));
+      assertNotNull(ctx.getBean("ircMediatorInteractionPort", IrcMediatorInteractionPort.class));
+      assertNotNull(ctx.getBean("ircNegotiatedFeaturePort", IrcNegotiatedFeaturePort.class));
+      assertNotNull(ctx.getBean("ircReadMarkerPort", IrcReadMarkerPort.class));
+      assertNotNull(ctx.getBean("ircShutdownPort", IrcShutdownPort.class));
+      assertNotNull(ctx.getBean("ircTargetMembershipPort", IrcTargetMembershipPort.class));
+      assertNotNull(ctx.getBean("ircTypingPort", IrcTypingPort.class));
+    });
   }
 }

@@ -306,10 +306,9 @@ public class ChatLogDatabaseConfig {
         } catch (Exception ignored) {
         }
 
-        tx.executeWithoutResult(
-            status -> {
-              repo.deleteTarget(target.serverId(), target.target());
-            });
+        tx.executeWithoutResult(status -> {
+          repo.deleteTarget(target.serverId(), target.target());
+        });
       }
     };
   }

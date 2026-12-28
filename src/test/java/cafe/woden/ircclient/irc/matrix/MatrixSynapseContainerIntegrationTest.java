@@ -215,10 +215,9 @@ class MatrixSynapseContainerIntegrationTest {
             mediaHistory.success(), "media history fetch should succeed: " + mediaHistory.detail());
         assertTrue(
             mediaHistory.events().stream()
-                .anyMatch(
-                    event ->
-                        "m.file".equals(normalize(event.msgType()))
-                            && mediaUrl.equals(normalize(event.mediaUrl()))),
+                .anyMatch(event ->
+                    "m.file".equals(normalize(event.msgType()))
+                        && mediaUrl.equals(normalize(event.mediaUrl()))),
             "history should contain uploaded media event");
       }
     } finally {
@@ -990,13 +989,12 @@ class MatrixSynapseContainerIntegrationTest {
     if (root == null || !Files.exists(root)) return;
     try (var walk = Files.walk(root)) {
       walk.sorted(Comparator.reverseOrder())
-          .forEach(
-              path -> {
-                try {
-                  Files.deleteIfExists(path);
-                } catch (IOException ignored) {
-                }
-              });
+          .forEach(path -> {
+            try {
+              Files.deleteIfExists(path);
+            } catch (IOException ignored) {
+            }
+          });
     } catch (IOException ignored) {
       // Best-effort cleanup. Container-created files may be unreadable by the test user.
     }

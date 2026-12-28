@@ -47,28 +47,27 @@ class ModeSnapshotSuppressionFunctionalTest {
     Fixture fixture = createFixture();
     TargetRef chan = new TargetRef("libera", "#functional-mode");
 
-    onEdt(
-        () -> {
-          fixture.handler.handleChannelModeObserved(
-              "libera",
-              new IrcEvent.ChannelModeObserved(
-                  Instant.now(),
-                  chan.target(),
-                  "FurBot",
-                  "+o Arca",
-                  IrcEvent.ChannelModeKind.DELTA,
-                  IrcEvent.ChannelModeProvenance.LIVE_MODE_EVENT));
+    onEdt(() -> {
+      fixture.handler.handleChannelModeObserved(
+          "libera",
+          new IrcEvent.ChannelModeObserved(
+              Instant.now(),
+              chan.target(),
+              "FurBot",
+              "+o Arca",
+              IrcEvent.ChannelModeKind.DELTA,
+              IrcEvent.ChannelModeProvenance.LIVE_MODE_EVENT));
 
-          fixture.handler.handleChannelModeObserved(
-              "libera",
-              new IrcEvent.ChannelModeObserved(
-                  Instant.now(),
-                  chan.target(),
-                  "",
-                  "+nrf [10j#R10]:5",
-                  IrcEvent.ChannelModeKind.SNAPSHOT,
-                  IrcEvent.ChannelModeProvenance.LIVE_MODE_EVENT));
-        });
+      fixture.handler.handleChannelModeObserved(
+          "libera",
+          new IrcEvent.ChannelModeObserved(
+              Instant.now(),
+              chan.target(),
+              "",
+              "+nrf [10j#R10]:5",
+              IrcEvent.ChannelModeKind.SNAPSHOT,
+              IrcEvent.ChannelModeProvenance.LIVE_MODE_EVENT));
+    });
     flushEdt();
 
     String text = transcriptText(fixture.transcripts.document(chan));
@@ -145,14 +144,13 @@ class ModeSnapshotSuppressionFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static void flushEdt() throws InvocationTargetException, InterruptedException {

@@ -22,41 +22,40 @@ class ServerTreeDockableIgnoresTooltipRegressionTest {
 
   @Test
   void ignoresLeafTooltipExplainsIgnoreManagementScope() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        invokeAddServerRoot(dockable, "libera");
 
-            TargetRef ignoresRef = TargetRef.ignores("libera");
-            DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
-            assertNotNull(ignoresNode);
+        TargetRef ignoresRef = TargetRef.ignores("libera");
+        DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
+        assertNotNull(ignoresNode);
 
-            JTree tree = getTree(dockable);
-            TreePath path = new TreePath(ignoresNode.getPath());
-            tree.expandPath(path);
-            tree.scrollPathToVisible(path);
-            Rectangle bounds = tree.getPathBounds(path);
-            assertNotNull(bounds);
+        JTree tree = getTree(dockable);
+        TreePath path = new TreePath(ignoresNode.getPath());
+        tree.expandPath(path);
+        tree.scrollPathToVisible(path);
+        Rectangle bounds = tree.getPathBounds(path);
+        assertNotNull(bounds);
 
-            MouseEvent event =
-                new MouseEvent(
-                    tree,
-                    MouseEvent.MOUSE_MOVED,
-                    System.currentTimeMillis(),
-                    0,
-                    bounds.x + Math.max(2, Math.min(bounds.width - 2, bounds.width / 3)),
-                    bounds.y + Math.max(1, bounds.height / 2),
-                    1,
-                    false);
+        MouseEvent event =
+            new MouseEvent(
+                tree,
+                MouseEvent.MOUSE_MOVED,
+                System.currentTimeMillis(),
+                0,
+                bounds.x + Math.max(2, Math.min(bounds.width - 2, bounds.width / 3)),
+                bounds.y + Math.max(1, bounds.height / 2),
+                1,
+                false);
 
-            String text = tree.getToolTipText(event);
-            assertNotNull(text);
-            assertTrue(text.contains("hard and soft ignore rules"));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        String text = tree.getToolTipText(event);
+        assertNotNull(text);
+        assertTrue(text.contains("hard and soft ignore rules"));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable() {

@@ -868,23 +868,22 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
       Function<String, String> currentNickLookup) {
     if (panel == null) return;
-    panel.setQuickReactionCommandResolver(
-        (ircTarget, messageId, reactionToken) -> {
-          TargetRef target = targetSupplier == null ? null : targetSupplier.get();
-          if (target == null) return "";
-          String expectedTarget = Objects.toString(ircTarget, "").trim();
-          if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
-            return "";
-          }
-          return MessageReactionToggleSupport.resolveCommand(
-              target,
-              messageId,
-              reactionToken,
-              false,
-              transcripts,
-              messageActionCapabilityPolicy,
-              currentNickLookup);
-        });
+    panel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
+      TargetRef target = targetSupplier == null ? null : targetSupplier.get();
+      if (target == null) return "";
+      String expectedTarget = Objects.toString(ircTarget, "").trim();
+      if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
+        return "";
+      }
+      return MessageReactionToggleSupport.resolveCommand(
+          target,
+          messageId,
+          reactionToken,
+          false,
+          transcripts,
+          messageActionCapabilityPolicy,
+          currentNickLookup);
+    });
   }
 
   private ChatTranscriptInteractionCoordinator createTranscriptInteractionCoordinator(
@@ -968,14 +967,13 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     NotificationsPanel panel =
         new NotificationsPanel(
             java.util.Objects.requireNonNull(notificationStore, "notificationStore"));
-    panel.setOnSelectTarget(
-        ref -> {
-          // Clickable channel names in the notifications list should navigate like a tree
-          // selection.
-          if (ChatDockable.this.serverTree != null) {
-            ChatDockable.this.serverTree.selectTarget(ref);
-          }
-        });
+    panel.setOnSelectTarget(ref -> {
+      // Clickable channel names in the notifications list should navigate like a tree
+      // selection.
+      if (ChatDockable.this.serverTree != null) {
+        ChatDockable.this.serverTree.selectTarget(ref);
+      }
+    });
     panel.setOnJumpToMessage(
         (target, messageId) -> navigateToInterceptorHitMessage(target, messageId));
     return panel;
@@ -1036,93 +1034,90 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     DccTransfersPanel panel =
         new DccTransfersPanel(
             java.util.Objects.requireNonNull(dccTransferStore, "dccTransferStore"));
-    panel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty() || t == null || !t.isDccTransfers()) return;
-          activationBus.activate(t);
-          armTailPinOnNextAppendIfAtBottom();
-          outboundBus.emit(cmd);
-        });
+    panel.setOnEmitCommand(line -> {
+      String cmd = Objects.toString(line, "").trim();
+      TargetRef t = activeTarget;
+      if (cmd.isEmpty() || t == null || !t.isDccTransfers()) return;
+      activationBus.activate(t);
+      armTailPinOnNextAppendIfAtBottom();
+      outboundBus.emit(cmd);
+    });
     return panel;
   }
 
   private void configureMonitorPanelCommandEmission(
       TargetActivationBus activationBus, OutboundLineBus outboundBus) {
-    monitorPanel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty() || t == null || !t.isMonitorGroup()) return;
-          activationBus.activate(t);
-          // Ensure activation has a chance to propagate before command handling.
-          SwingUtilities.invokeLater(() -> outboundBus.emit(cmd));
-        });
+    monitorPanel.setOnEmitCommand(line -> {
+      String cmd = Objects.toString(line, "").trim();
+      TargetRef t = activeTarget;
+      if (cmd.isEmpty() || t == null || !t.isMonitorGroup()) return;
+      activationBus.activate(t);
+      // Ensure activation has a chance to propagate before command handling.
+      SwingUtilities.invokeLater(() -> outboundBus.emit(cmd));
+    });
   }
 
   private void configureMemoServPanelCommandEmission(
       TargetActivationBus activationBus, IrcMediatorInteractionPort irc) {
-    memoServPanel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty()) {
-            log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
-            return;
-          }
-          log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
-          if (t == null || !t.isMemoServ()) {
-            log.info(
-                "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
-                t,
-                memoServCommandVerb(cmd));
-            return;
-          }
-          if (irc == null) {
-            log.info(
-                "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
-                t.serverId(),
-                memoServCommandVerb(cmd));
-            return;
-          }
-          if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
-            log.info(
-                "[memoserv] chat dock dropped command containing newline serverId={} verb={}",
-                t.serverId(),
-                memoServCommandVerb(cmd));
-            return;
-          }
-          activationBus.activate(t);
-          String sid = Objects.toString(t.serverId(), "").trim();
-          if (sid.isEmpty()) {
-            log.info(
-                "[memoserv] chat dock dropped command because server id is blank target={} verb={}",
-                t,
-                memoServCommandVerb(cmd));
-            return;
-          }
-          log.info(
-              "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
-              sid,
-              memoServCommandVerb(cmd),
-              cmd.length());
-          disposables.add(
-              irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
-                  .subscribe(
-                      () ->
-                          log.info(
-                              "[memoserv] chat dock raw command sent serverId={} verb={}",
-                              sid,
-                              memoServCommandVerb(cmd)),
-                      err ->
-                          log.warn(
-                              "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
-                              sid,
-                              memoServCommandVerb(cmd),
-                              cmd.length(),
-                              err)));
-        });
+    memoServPanel.setOnEmitCommand(line -> {
+      String cmd = Objects.toString(line, "").trim();
+      TargetRef t = activeTarget;
+      if (cmd.isEmpty()) {
+        log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
+        return;
+      }
+      log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
+      if (t == null || !t.isMemoServ()) {
+        log.info(
+            "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
+            t,
+            memoServCommandVerb(cmd));
+        return;
+      }
+      if (irc == null) {
+        log.info(
+            "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
+            t.serverId(),
+            memoServCommandVerb(cmd));
+        return;
+      }
+      if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
+        log.info(
+            "[memoserv] chat dock dropped command containing newline serverId={} verb={}",
+            t.serverId(),
+            memoServCommandVerb(cmd));
+        return;
+      }
+      activationBus.activate(t);
+      String sid = Objects.toString(t.serverId(), "").trim();
+      if (sid.isEmpty()) {
+        log.info(
+            "[memoserv] chat dock dropped command because server id is blank target={} verb={}",
+            t,
+            memoServCommandVerb(cmd));
+        return;
+      }
+      log.info(
+          "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
+          sid,
+          memoServCommandVerb(cmd),
+          cmd.length());
+      disposables.add(
+          irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
+              .subscribe(
+                  () ->
+                      log.info(
+                          "[memoserv] chat dock raw command sent serverId={} verb={}",
+                          sid,
+                          memoServCommandVerb(cmd)),
+                  err ->
+                      log.warn(
+                          "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
+                          sid,
+                          memoServCommandVerb(cmd),
+                          cmd.length(),
+                          err)));
+    });
   }
 
   private LogViewerPanel createLogViewerPanel(
@@ -1138,14 +1133,13 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   private IgnoresPanel createIgnoresPanel(IgnoreListDialog ignoreListDialog) {
     IgnoresPanel panel = new IgnoresPanel();
-    panel.setOnOpenIgnoreDialog(
-        targetRef -> {
-          if (ignoreListDialog == null) return;
-          String sid = ignoreScopeServerId(targetRef);
-          if (sid.isEmpty()) return;
-          Window owner = SwingUtilities.getWindowAncestor(this);
-          ignoreListDialog.open(owner, sid);
-        });
+    panel.setOnOpenIgnoreDialog(targetRef -> {
+      if (ignoreListDialog == null) return;
+      String sid = ignoreScopeServerId(targetRef);
+      if (sid.isEmpty()) return;
+      Window owner = SwingUtilities.getWindowAncestor(this);
+      ignoreListDialog.open(owner, sid);
+    });
     return panel;
   }
 
@@ -1214,10 +1208,9 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private List<ChatTranscriptContextMenuDecorator.TranslationLanguageChoice>
       translationLanguageChoices() {
     return outboundTranslationTargetLanguages().stream()
-        .map(
-            language ->
-                new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
-                    language.code(), language.label() + " (" + language.code() + ")"))
+        .map(language ->
+            new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
+                language.code(), language.label() + " (" + language.code() + ")"))
         .toList();
   }
 
@@ -1351,13 +1344,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
     // Default active typing surface is the main chat input.
     this.activeInputRouter.activate(inputPanel);
-    inputPanel.setOnActivated(
-        () -> {
-          this.activeInputRouter.activate(inputPanel);
-          if (activeTarget != null) {
-            activationBus.activate(activeTarget);
-          }
-        });
+    inputPanel.setOnActivated(() -> {
+      this.activeInputRouter.activate(inputPanel);
+      if (activeTarget != null) {
+        activationBus.activate(activeTarget);
+      }
+    });
   }
 
   private void bindInputOutboundMessages(OutboundLineBus outboundBus) {

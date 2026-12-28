@@ -30,16 +30,15 @@ class PircbotxPacedOutputTest {
     CountDownLatch started = new CountDownLatch(1);
     CountDownLatch cancelled = new CountDownLatch(1);
     Thread pending =
-        Thread.startVirtualThread(
-            () -> {
-              started.countDown();
-              try {
-                assertThrows(
-                    IllegalStateException.class, () -> output.rawLine("@label=manual who #two"));
-              } finally {
-                cancelled.countDown();
-              }
-            });
+        Thread.startVirtualThread(() -> {
+          started.countDown();
+          try {
+            assertThrows(
+                IllegalStateException.class, () -> output.rawLine("@label=manual who #two"));
+          } finally {
+            cancelled.countDown();
+          }
+        });
     try {
       assertTrue(started.await(1, TimeUnit.SECONDS));
       assertTimeoutPreemptively(
@@ -167,12 +166,11 @@ class PircbotxPacedOutputTest {
       for (int i = 0; i < 8; i++) {
         String line = "PRIVMSG #one :message " + i;
         sends.add(
-            executor.submit(
-                () -> {
-                  start.await();
-                  output.rawLine(line);
-                  return null;
-                }));
+            executor.submit(() -> {
+              start.await();
+              output.rawLine(line);
+              return null;
+            }));
       }
       start.countDown();
       for (Future<?> send : sends) send.get(2, TimeUnit.SECONDS);
@@ -230,11 +228,10 @@ class PircbotxPacedOutputTest {
     output.rawLine("JOIN #two");
     CountDownLatch started = new CountDownLatch(1);
     Thread pending =
-        Thread.startVirtualThread(
-            () -> {
-              started.countDown();
-              assertThrows(IllegalStateException.class, () -> output.rawLine("JOIN #three"));
-            });
+        Thread.startVirtualThread(() -> {
+          started.countDown();
+          assertThrows(IllegalStateException.class, () -> output.rawLine("JOIN #three"));
+        });
     try {
       assertTrue(started.await(1, TimeUnit.SECONDS));
       output.rawLine("PONG probe");

@@ -67,11 +67,10 @@ public final class Ircv3MessageEditExtensionProvider
       return List.of();
     }
     return Ircv3MessageEditTagSignal.fromTags(request.tags())
-        .map(
-            signal ->
-                List.of(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.MESSAGE_EDIT, signal.targetMessageId())))
+        .map(signal ->
+            List.of(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.MESSAGE_EDIT, signal.targetMessageId())))
         .orElseGet(List::of);
   }
 

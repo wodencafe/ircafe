@@ -171,38 +171,38 @@ class BackendNamedCommandCatalogTest {
 
   private static String pluginSpiHandlerSource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class PluginSpiBackendNamedCommandHandler
-            implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("backendping");
-          }
+    public final class PluginSpiBackendNamedCommandHandler
+        implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("backendping");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            String commandToken = "/" + matchedCommandName;
-            String args = line != null && line.length() > commandToken.length()
-                ? line.substring(commandToken.length()).trim()
-                : "";
-            return new BackendNamedCommandParseResult(
-                matchedCommandName,
-                args);
-          }
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        String commandToken = "/" + matchedCommandName;
+        String args = line != null && line.length() > commandToken.length()
+            ? line.substring(commandToken.length()).trim()
+            : "";
+        return new BackendNamedCommandParseResult(
+            matchedCommandName,
+            args);
+      }
 
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(new SlashCommandDescriptor("/backendping", "Plugin test command"));
-          }
-        }
-        """;
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(new SlashCommandDescriptor("/backendping", "Plugin test command"));
+      }
+    }
+    """;
   }
 
   private static final class FakeInstalledPluginsPort implements InstalledPluginsPort {

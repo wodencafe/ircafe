@@ -252,12 +252,11 @@ final class ChatLinkPreviewComponent extends JPanel {
     collapseBtn.setOpaque(false);
     collapseBtn.setMargin(new Insets(0, 0, 0, 0));
     collapseBtn.setToolTipText(collapseTooltip());
-    collapseBtn.addActionListener(
-        e -> {
-          collapsed = !collapsed;
-          applyCollapsedState();
-          layoutForCurrentWidth();
-        });
+    collapseBtn.addActionListener(e -> {
+      collapsed = !collapsed;
+      applyCollapsedState();
+      layoutForCurrentWidth();
+    });
 
     JPanel headerText = new JPanel();
     headerText.setOpaque(false);
@@ -732,13 +731,12 @@ final class ChatLinkPreviewComponent extends JPanel {
             .fetch(serverId, imageUrl)
             .observeOn(SwingEdt.scheduler())
             // Snapshot layout on the EDT, then decode and resize on the shared background pool.
-            .flatMap(
-                bytes ->
-                    decodeThumbnail(
-                        imageUrl,
-                        bytes,
-                        thumbnailMaxWidth(),
-                        effectiveThumbnailMaxHeight(mediaMaxHeightPx)))
+            .flatMap(bytes ->
+                decodeThumbnail(
+                    imageUrl,
+                    bytes,
+                    thumbnailMaxWidth(),
+                    effectiveThumbnailMaxHeight(mediaMaxHeightPx)))
             .observeOn(SwingEdt.scheduler())
             .subscribe(
                 scaled -> {
@@ -806,20 +804,19 @@ final class ChatLinkPreviewComponent extends JPanel {
       if (thumb != null && thumb.getIcon() != null) return;
       if (thumbHost.getParent() != body) return;
 
-      SwingUtilities.invokeLater(
-          () -> {
-            try {
-              if (thumb != null && thumb.getIcon() != null) return;
-              if (body == null || thumbHost == null) return;
-              if (thumbHost.getParent() != body) return;
-              body.remove(thumbHost);
-              body.revalidate();
-              body.repaint();
-              lastMaxW = -1; // bust cached layout
-              layoutForCurrentWidth();
-            } catch (Exception ignored) {
-            }
-          });
+      SwingUtilities.invokeLater(() -> {
+        try {
+          if (thumb != null && thumb.getIcon() != null) return;
+          if (body == null || thumbHost == null) return;
+          if (thumbHost.getParent() != body) return;
+          body.remove(thumbHost);
+          body.revalidate();
+          body.repaint();
+          lastMaxW = -1; // bust cached layout
+          layoutForCurrentWidth();
+        } catch (Exception ignored) {
+        }
+      });
     } catch (Exception ignored) {
     }
   }
@@ -1404,18 +1401,17 @@ final class ChatLinkPreviewComponent extends JPanel {
     StringBuilder out = new StringBuilder(value.length());
     value
         .codePoints()
-        .forEach(
-            cp -> {
-              if (cp == '\n' || cp == '\t') {
-                out.appendCodePoint(cp);
-                return;
-              }
-              if (Character.isISOControl(cp)) return;
-              int type = Character.getType(cp);
-              if (type == Character.PRIVATE_USE || type == Character.UNASSIGNED) return;
-              if (isVariationSelector(cp)) return;
-              out.appendCodePoint(cp);
-            });
+        .forEach(cp -> {
+          if (cp == '\n' || cp == '\t') {
+            out.appendCodePoint(cp);
+            return;
+          }
+          if (Character.isISOControl(cp)) return;
+          int type = Character.getType(cp);
+          if (type == Character.PRIVATE_USE || type == Character.UNASSIGNED) return;
+          if (isVariationSelector(cp)) return;
+          out.appendCodePoint(cp);
+        });
     return out.toString();
   }
 
@@ -1459,15 +1455,14 @@ final class ChatLinkPreviewComponent extends JPanel {
     open.addActionListener(e -> openUrl(targetUrl));
 
     JMenuItem copy = new JMenuItem(message("chat.linkPreview.popup.copyLink"));
-    copy.addActionListener(
-        e -> {
-          try {
-            java.awt.Toolkit.getDefaultToolkit()
-                .getSystemClipboard()
-                .setContents(new StringSelection(targetUrl), null);
-          } catch (Exception ignored) {
-          }
-        });
+    copy.addActionListener(e -> {
+      try {
+        java.awt.Toolkit.getDefaultToolkit()
+            .getSystemClipboard()
+            .setContents(new StringSelection(targetUrl), null);
+      } catch (Exception ignored) {
+      }
+    });
 
     menu.add(open);
     menu.add(copy);

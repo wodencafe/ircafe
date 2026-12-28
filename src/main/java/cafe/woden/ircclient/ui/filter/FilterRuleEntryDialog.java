@@ -341,56 +341,54 @@ public final class FilterRuleEntryDialog {
     reM.addActionListener(e -> validate.run());
     reS.addActionListener(e -> validate.run());
 
-    cancel.addActionListener(
-        e -> {
-          result[0] = Optional.empty();
-          dlg.dispose();
-        });
+    cancel.addActionListener(e -> {
+      result[0] = Optional.empty();
+      dlg.dispose();
+    });
 
-    ok.addActionListener(
-        e -> {
-          validate.run();
-          if (!ok.isEnabled()) return;
+    ok.addActionListener(e -> {
+      validate.run();
+      if (!ok.isEnabled()) return;
 
-          String n = normalizeName(name.getText());
-          String sc = normalizeScope(scope.getText());
+      String n = normalizeName(name.getText());
+      String sc = normalizeScope(scope.getText());
 
-          EnumSet<LogKind> kindsSet = EnumSet.noneOf(LogKind.class);
-          if (kindChat.isSelected()) kindsSet.add(LogKind.CHAT);
-          if (kindAction.isSelected()) kindsSet.add(LogKind.ACTION);
-          if (kindNotice.isSelected()) kindsSet.add(LogKind.NOTICE);
-          if (kindStatus.isSelected()) kindsSet.add(LogKind.STATUS);
-          if (kindError.isSelected()) kindsSet.add(LogKind.ERROR);
-          if (kindPresence.isSelected()) kindsSet.add(LogKind.PRESENCE);
-          if (kindSpoiler.isSelected()) kindsSet.add(LogKind.SPOILER);
+      EnumSet<LogKind> kindsSet = EnumSet.noneOf(LogKind.class);
+      if (kindChat.isSelected()) kindsSet.add(LogKind.CHAT);
+      if (kindAction.isSelected()) kindsSet.add(LogKind.ACTION);
+      if (kindNotice.isSelected()) kindsSet.add(LogKind.NOTICE);
+      if (kindStatus.isSelected()) kindsSet.add(LogKind.STATUS);
+      if (kindError.isSelected()) kindsSet.add(LogKind.ERROR);
+      if (kindPresence.isSelected()) kindsSet.add(LogKind.PRESENCE);
+      if (kindSpoiler.isSelected()) kindsSet.add(LogKind.SPOILER);
 
-          List<String> from = splitTokens(fromGlobs.getText());
+      List<String> from = splitTokens(fromGlobs.getText());
 
-          String re = Objects.toString(regex.getText(), "").trim();
-          EnumSet<RegexFlag> regexFlags = EnumSet.noneOf(RegexFlag.class);
-          if (reI.isSelected()) regexFlags.add(RegexFlag.I);
-          if (reM.isSelected()) regexFlags.add(RegexFlag.M);
-          if (reS.isSelected()) regexFlags.add(RegexFlag.S);
-          RegexSpec rs = new RegexSpec(re, regexFlags);
+      String re = Objects.toString(regex.getText(), "").trim();
+      EnumSet<RegexFlag> regexFlags = EnumSet.noneOf(RegexFlag.class);
+      if (reI.isSelected()) regexFlags.add(RegexFlag.I);
+      if (reM.isSelected()) regexFlags.add(RegexFlag.M);
+      if (reS.isSelected()) regexFlags.add(RegexFlag.S);
+      RegexSpec rs = new RegexSpec(re, regexFlags);
 
-          TagSpec tagSpec = TagSpec.parse(Objects.toString(tags.getText(), "").trim());
+      TagSpec tagSpec = TagSpec.parse(Objects.toString(tags.getText(), "").trim());
 
-          FilterRule base =
-              new FilterRule(
-                  seed != null ? seed.id() : null,
-                  n,
-                  enabled.isSelected(),
-                  sc,
-                  (FilterAction) action.getSelectedItem(),
-                  (FilterDirection) direction.getSelectedItem(),
-                  kindsSet,
-                  from,
-                  rs,
-                  tagSpec);
+      FilterRule base =
+          new FilterRule(
+              seed != null ? seed.id() : null,
+              n,
+              enabled.isSelected(),
+              sc,
+              (FilterAction) action.getSelectedItem(),
+              (FilterDirection) direction.getSelectedItem(),
+              kindsSet,
+              from,
+              rs,
+              tagSpec);
 
-          result[0] = Optional.of(base);
-          dlg.dispose();
-        });
+      result[0] = Optional.of(base);
+      dlg.dispose();
+    });
 
     validate.run();
 

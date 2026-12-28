@@ -54,15 +54,14 @@ class InitialHistoryPrefillerTest {
   void recordInsertions() {
     when(transcripts.insertChatFromHistoryAt(
             eq(TARGET), anyInt(), anyString(), anyString(), anyBoolean(), anyLong(), any(), any()))
-        .thenAnswer(
-            inv -> {
-              int insertAt = inv.getArgument(1);
-              String text = inv.getArgument(3);
-              insertions.add(text + "@" + insertAt);
-              insertedOnEdt.add(SwingUtilities.isEventDispatchThread());
-              // Each inserted line occupies ten document positions.
-              return insertAt + 10;
-            });
+        .thenAnswer(inv -> {
+          int insertAt = inv.getArgument(1);
+          String text = inv.getArgument(3);
+          insertions.add(text + "@" + insertAt);
+          insertedOnEdt.add(SwingUtilities.isEventDispatchThread());
+          // Each inserted line occupies ten document positions.
+          return insertAt + 10;
+        });
   }
 
   @Test

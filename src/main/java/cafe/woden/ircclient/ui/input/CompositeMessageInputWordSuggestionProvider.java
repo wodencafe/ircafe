@@ -89,17 +89,16 @@ final class CompositeMessageInputWordSuggestionProvider
     }
 
     return CompletableFuture.allOf(futures.toArray(CompletableFuture[]::new))
-        .thenApply(
-            ignored -> {
-              LinkedHashSet<String> suggestions = new LinkedHashSet<>();
-              for (CompletableFuture<List<String>> future : futures) {
-                if (suggestions.size() >= max) {
-                  break;
-                }
-                addSuggestions(suggestions, future.join(), max);
-              }
-              return List.copyOf(suggestions);
-            });
+        .thenApply(ignored -> {
+          LinkedHashSet<String> suggestions = new LinkedHashSet<>();
+          for (CompletableFuture<List<String>> future : futures) {
+            if (suggestions.size() >= max) {
+              break;
+            }
+            addSuggestions(suggestions, future.join(), max);
+          }
+          return List.copyOf(suggestions);
+        });
   }
 
   private static void addSuggestions(

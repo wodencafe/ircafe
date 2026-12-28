@@ -32,12 +32,11 @@ class JfrDiagnosticsPanelTest {
     when(service.recentEvents(800)).thenReturn(List.of(event("jdk.CPULoad", "cpu sample")));
 
     Holder holder = new Holder();
-    onEdt(
-        () -> {
-          holder.panel = new JfrDiagnosticsPanel(service);
-          JButton refresh = field(holder.panel, "refreshButton", JButton.class);
-          refresh.doClick();
-        });
+    onEdt(() -> {
+      holder.panel = new JfrDiagnosticsPanel(service);
+      JButton refresh = field(holder.panel, "refreshButton", JButton.class);
+      refresh.doClick();
+    });
 
     verify(service, times(1)).requestImmediateRefresh();
   }
@@ -49,14 +48,13 @@ class JfrDiagnosticsPanelTest {
     when(service.recentEvents(800))
         .thenReturn(List.of(event("jdk.CPULoad", "cpu"), event("jdk.RecordingStream", "stream")));
 
-    onEdt(
-        () -> {
-          JfrDiagnosticsPanel panel = new JfrDiagnosticsPanel(service);
-          JTable table = field(panel, "table", JTable.class);
-          table.setRowSelectionInterval(1, 1);
-          panel.refreshNow();
-          assertEquals(1, table.getSelectedRow());
-        });
+    onEdt(() -> {
+      JfrDiagnosticsPanel panel = new JfrDiagnosticsPanel(service);
+      JTable table = field(panel, "table", JTable.class);
+      table.setRowSelectionInterval(1, 1);
+      panel.refreshNow();
+      assertEquals(1, table.getSelectedRow());
+    });
   }
 
   @Test
@@ -70,18 +68,17 @@ class JfrDiagnosticsPanelTest {
                 event("jdk.GarbageCollection", "gc"),
                 event("jdk.RecordingStream", "stream")));
 
-    onEdt(
-        () -> {
-          JfrDiagnosticsPanel panel = new JfrDiagnosticsPanel(service);
-          panel.refreshNow();
+    onEdt(() -> {
+      JfrDiagnosticsPanel panel = new JfrDiagnosticsPanel(service);
+      panel.refreshNow();
 
-          JTable table = field(panel, "table", JTable.class);
-          assertEquals(2, table.getRowCount());
-          for (int row = 0; row < table.getRowCount(); row++) {
-            String type = String.valueOf(table.getValueAt(row, 2));
-            assertNotEquals("jdk.GarbageCollection", type);
-          }
-        });
+      JTable table = field(panel, "table", JTable.class);
+      assertEquals(2, table.getRowCount());
+      for (int row = 0; row < table.getRowCount(); row++) {
+        String type = String.valueOf(table.getValueAt(row, 2));
+        assertNotEquals("jdk.GarbageCollection", type);
+      }
+    });
   }
 
   @Test
@@ -102,16 +99,15 @@ class JfrDiagnosticsPanelTest {
     verify(service, times(1)).addStateListener(listenerCaptor.capture());
     PropertyChangeListener listener = listenerCaptor.getValue();
 
-    onEdt(
-        () -> {
-          JTable table = field(holder.panel, "table", JTable.class);
-          assertEquals(1, table.getRowCount());
+    onEdt(() -> {
+      JTable table = field(holder.panel, "table", JTable.class);
+      assertEquals(1, table.getRowCount());
 
-          rows.add(second);
-          listener.propertyChange(
-              new PropertyChangeEvent(this, JfrRuntimeEventsService.PROP_STATE, null, 1L));
-          assertEquals(2, table.getRowCount());
-        });
+      rows.add(second);
+      listener.propertyChange(
+          new PropertyChangeEvent(this, JfrRuntimeEventsService.PROP_STATE, null, 1L));
+      assertEquals(2, table.getRowCount());
+    });
 
     onEdt(() -> holder.panel.removeNotify());
     verify(service, times(1)).removeStateListener(listener);
@@ -161,14 +157,13 @@ class JfrDiagnosticsPanelTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

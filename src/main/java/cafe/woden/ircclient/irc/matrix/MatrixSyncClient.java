@@ -101,67 +101,66 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (roomId.isEmpty()) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (roomId.isEmpty()) return;
 
-              JsonNode timelineEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_TIMELINE)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!timelineEvents.isArray()) return;
+          JsonNode timelineEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_TIMELINE)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!timelineEvents.isArray()) return;
 
-              for (JsonNode event : timelineEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (MatrixProtocol.EVENT_ROOM_ENCRYPTED.equals(type)) {
-                  String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
-                  String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                  long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
-                  if (sender.isEmpty()) continue;
-                  events.add(
-                      new RoomTimelineEvent(
-                          roomId,
-                          sender,
-                          eventId,
-                          MatrixProtocol.EVENT_ROOM_ENCRYPTED,
-                          ENCRYPTED_PLACEHOLDER_BODY,
-                          "",
-                          originServerTs,
-                          ""));
-                  continue;
-                }
-                if (!MatrixProtocol.EVENT_ROOM_MESSAGE.equals(type)) continue;
+          for (JsonNode event : timelineEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (MatrixProtocol.EVENT_ROOM_ENCRYPTED.equals(type)) {
+              String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
+              String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+              long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
+              if (sender.isEmpty()) continue;
+              events.add(
+                  new RoomTimelineEvent(
+                      roomId,
+                      sender,
+                      eventId,
+                      MatrixProtocol.EVENT_ROOM_ENCRYPTED,
+                      ENCRYPTED_PLACEHOLDER_BODY,
+                      "",
+                      originServerTs,
+                      ""));
+              continue;
+            }
+            if (!MatrixProtocol.EVENT_ROOM_MESSAGE.equals(type)) continue;
 
-                JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
-                if (isMessageEditEvent(content)) continue;
-                String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
-                String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                String msgType = normalize(content.path(MatrixProtocol.JSON_MSGTYPE).asText(""));
-                if (msgType.isEmpty()) msgType = MatrixProtocol.MSGTYPE_TEXT;
-                String mediaUrl = parseMediaUrl(content, msgType);
-                String body = resolveMessageBody(content, msgType, mediaUrl);
-                String replyToEventId = parseReplyToEventId(content);
-                long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
+            JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
+            if (isMessageEditEvent(content)) continue;
+            String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
+            String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            String msgType = normalize(content.path(MatrixProtocol.JSON_MSGTYPE).asText(""));
+            if (msgType.isEmpty()) msgType = MatrixProtocol.MSGTYPE_TEXT;
+            String mediaUrl = parseMediaUrl(content, msgType);
+            String body = resolveMessageBody(content, msgType, mediaUrl);
+            String replyToEventId = parseReplyToEventId(content);
+            long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
 
-                if (sender.isEmpty()) continue;
-                if (body.trim().isEmpty()) continue;
+            if (sender.isEmpty()) continue;
+            if (body.trim().isEmpty()) continue;
 
-                events.add(
-                    new RoomTimelineEvent(
-                        roomId,
-                        sender,
-                        eventId,
-                        msgType,
-                        body,
-                        replyToEventId,
-                        originServerTs,
-                        mediaUrl));
-              }
-            });
+            events.add(
+                new RoomTimelineEvent(
+                    roomId,
+                    sender,
+                    eventId,
+                    msgType,
+                    body,
+                    replyToEventId,
+                    originServerTs,
+                    mediaUrl));
+          }
+        });
 
     return List.copyOf(events);
   }
@@ -176,26 +175,25 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (roomId.isEmpty()) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (roomId.isEmpty()) return;
 
-              JsonNode roomNode = roomEntry.getValue();
-              collectRoomMembershipEvents(
-                  roomId,
-                  roomNode.path(MatrixProtocol.JSON_TIMELINE).path(MatrixProtocol.JSON_EVENTS),
-                  false,
-                  seenEventKeys,
-                  events);
-              collectRoomMembershipEvents(
-                  roomId,
-                  roomNode.path(MatrixProtocol.JSON_STATE).path(MatrixProtocol.JSON_EVENTS),
-                  true,
-                  seenEventKeys,
-                  events);
-            });
+          JsonNode roomNode = roomEntry.getValue();
+          collectRoomMembershipEvents(
+              roomId,
+              roomNode.path(MatrixProtocol.JSON_TIMELINE).path(MatrixProtocol.JSON_EVENTS),
+              false,
+              seenEventKeys,
+              events);
+          collectRoomMembershipEvents(
+              roomId,
+              roomNode.path(MatrixProtocol.JSON_STATE).path(MatrixProtocol.JSON_EVENTS),
+              true,
+              seenEventKeys,
+              events);
+        });
 
     return events.isEmpty() ? List.of() : List.copyOf(events);
   }
@@ -292,52 +290,50 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
 
-              JsonNode timelineEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_TIMELINE)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!timelineEvents.isArray()) return;
+          JsonNode timelineEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_TIMELINE)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!timelineEvents.isArray()) return;
 
-              for (JsonNode event : timelineEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (!MatrixProtocol.EVENT_ROOM_MESSAGE.equals(type)) continue;
+          for (JsonNode event : timelineEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (!MatrixProtocol.EVENT_ROOM_MESSAGE.equals(type)) continue;
 
-                JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
-                if (!isMessageEditEvent(content)) continue;
+            JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
+            if (!isMessageEditEvent(content)) continue;
 
-                JsonNode relatesTo = content.path(MatrixProtocol.JSON_RELATES_TO);
-                String targetEventId =
-                    normalize(relatesTo.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                if (targetEventId.isEmpty()) continue;
+            JsonNode relatesTo = content.path(MatrixProtocol.JSON_RELATES_TO);
+            String targetEventId =
+                normalize(relatesTo.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            if (targetEventId.isEmpty()) continue;
 
-                JsonNode newContent = content.path(MatrixProtocol.JSON_NEW_CONTENT);
-                JsonNode effectiveContent = newContent.isObject() ? newContent : content;
-                String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
-                String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                String msgType =
-                    normalize(effectiveContent.path(MatrixProtocol.JSON_MSGTYPE).asText(""));
-                String body =
-                    Objects.toString(
-                        effectiveContent.path(MatrixProtocol.JSON_BODY).asText(""), "");
-                long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
+            JsonNode newContent = content.path(MatrixProtocol.JSON_NEW_CONTENT);
+            JsonNode effectiveContent = newContent.isObject() ? newContent : content;
+            String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
+            String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            String msgType =
+                normalize(effectiveContent.path(MatrixProtocol.JSON_MSGTYPE).asText(""));
+            String body =
+                Objects.toString(effectiveContent.path(MatrixProtocol.JSON_BODY).asText(""), "");
+            long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
 
-                if (sender.isEmpty()) continue;
-                if (body.trim().isEmpty()) continue;
-                if (msgType.isEmpty()) msgType = MatrixProtocol.MSGTYPE_TEXT;
+            if (sender.isEmpty()) continue;
+            if (body.trim().isEmpty()) continue;
+            if (msgType.isEmpty()) msgType = MatrixProtocol.MSGTYPE_TEXT;
 
-                events.add(
-                    new RoomMessageEditEvent(
-                        roomId, sender, eventId, targetEventId, msgType, body, originServerTs));
-              }
-            });
+            events.add(
+                new RoomMessageEditEvent(
+                    roomId, sender, eventId, targetEventId, msgType, body, originServerTs));
+          }
+        });
 
     return events.isEmpty() ? List.of() : List.copyOf(events);
   }
@@ -351,43 +347,42 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
 
-              JsonNode timelineEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_TIMELINE)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!timelineEvents.isArray()) return;
+          JsonNode timelineEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_TIMELINE)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!timelineEvents.isArray()) return;
 
-              for (JsonNode event : timelineEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (!MatrixProtocol.EVENT_REACTION.equals(type)) continue;
+          for (JsonNode event : timelineEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (!MatrixProtocol.EVENT_REACTION.equals(type)) continue;
 
-                JsonNode relatesTo =
-                    event.path(MatrixProtocol.JSON_CONTENT).path(MatrixProtocol.JSON_RELATES_TO);
-                String relType =
-                    normalize(relatesTo.path(MatrixProtocol.JSON_RELATION_TYPE).asText(""));
-                String targetEventId =
-                    normalize(relatesTo.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                String reaction = normalize(relatesTo.path(MatrixProtocol.JSON_KEY).asText(""));
-                String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
-                String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
+            JsonNode relatesTo =
+                event.path(MatrixProtocol.JSON_CONTENT).path(MatrixProtocol.JSON_RELATES_TO);
+            String relType =
+                normalize(relatesTo.path(MatrixProtocol.JSON_RELATION_TYPE).asText(""));
+            String targetEventId =
+                normalize(relatesTo.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            String reaction = normalize(relatesTo.path(MatrixProtocol.JSON_KEY).asText(""));
+            String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
+            String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
 
-                if (!MatrixProtocol.RELATION_ANNOTATION.equals(relType)) continue;
-                if (sender.isEmpty() || targetEventId.isEmpty() || reaction.isEmpty()) continue;
+            if (!MatrixProtocol.RELATION_ANNOTATION.equals(relType)) continue;
+            if (sender.isEmpty() || targetEventId.isEmpty() || reaction.isEmpty()) continue;
 
-                events.add(
-                    new RoomReactionEvent(
-                        roomId, sender, eventId, targetEventId, reaction, originServerTs));
-              }
-            });
+            events.add(
+                new RoomReactionEvent(
+                    roomId, sender, eventId, targetEventId, reaction, originServerTs));
+          }
+        });
 
     return events.isEmpty() ? List.of() : List.copyOf(events);
   }
@@ -401,42 +396,41 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
 
-              JsonNode timelineEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_TIMELINE)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!timelineEvents.isArray()) return;
+          JsonNode timelineEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_TIMELINE)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!timelineEvents.isArray()) return;
 
-              for (JsonNode event : timelineEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (!MatrixProtocol.EVENT_ROOM_REDACTION.equals(type)) continue;
+          for (JsonNode event : timelineEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (!MatrixProtocol.EVENT_ROOM_REDACTION.equals(type)) continue;
 
-                String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
-                String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
-                String redactsEventId = normalize(event.path("redacts").asText(""));
-                String reason =
-                    normalize(
-                        event
-                            .path(MatrixProtocol.JSON_CONTENT)
-                            .path(MatrixProtocol.JSON_REASON)
-                            .asText(""));
-                long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
+            String sender = normalize(event.path(MatrixProtocol.JSON_SENDER).asText(""));
+            String eventId = normalize(event.path(MatrixProtocol.JSON_EVENT_ID).asText(""));
+            String redactsEventId = normalize(event.path("redacts").asText(""));
+            String reason =
+                normalize(
+                    event
+                        .path(MatrixProtocol.JSON_CONTENT)
+                        .path(MatrixProtocol.JSON_REASON)
+                        .asText(""));
+            long originServerTs = event.path(MatrixProtocol.JSON_ORIGIN_SERVER_TS).asLong(0L);
 
-                if (redactsEventId.isEmpty()) continue;
+            if (redactsEventId.isEmpty()) continue;
 
-                events.add(
-                    new RoomRedactionEvent(
-                        roomId, sender, eventId, redactsEventId, reason, originServerTs));
-              }
-            });
+            events.add(
+                new RoomRedactionEvent(
+                    roomId, sender, eventId, redactsEventId, reason, originServerTs));
+          }
+        });
 
     return events.isEmpty() ? List.of() : List.copyOf(events);
   }
@@ -532,21 +526,20 @@ final class MatrixSyncClient {
 
       content
           .fields()
-          .forEachRemaining(
-              peerEntry -> {
-                if (peerEntry == null) return;
-                String peerUserId = normalize(peerEntry.getKey());
-                if (!looksLikeMatrixUserId(peerUserId)) return;
+          .forEachRemaining(peerEntry -> {
+            if (peerEntry == null) return;
+            String peerUserId = normalize(peerEntry.getKey());
+            if (!looksLikeMatrixUserId(peerUserId)) return;
 
-                JsonNode roomIds = peerEntry.getValue();
-                if (!roomIds.isArray()) return;
-                for (JsonNode roomIdNode : roomIds) {
-                  if (roomIdNode == null || roomIdNode.isNull()) continue;
-                  String roomId = normalize(roomIdNode.asText(""));
-                  if (!looksLikeMatrixRoomId(roomId)) continue;
-                  directPeerByRoom.put(roomId, peerUserId);
-                }
-              });
+            JsonNode roomIds = peerEntry.getValue();
+            if (!roomIds.isArray()) return;
+            for (JsonNode roomIdNode : roomIds) {
+              if (roomIdNode == null || roomIdNode.isNull()) continue;
+              String roomId = normalize(roomIdNode.asText(""));
+              if (!looksLikeMatrixRoomId(roomId)) continue;
+              directPeerByRoom.put(roomId, peerUserId);
+            }
+          });
     }
 
     return directPeerByRoom.isEmpty() ? Map.of() : Map.copyOf(directPeerByRoom);
@@ -561,38 +554,37 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
 
-              JsonNode ephemeralEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_EPHEMERAL)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!ephemeralEvents.isArray()) return;
+          JsonNode ephemeralEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_EPHEMERAL)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!ephemeralEvents.isArray()) return;
 
-              for (JsonNode event : ephemeralEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (!"m.typing".equals(type)) continue;
+          for (JsonNode event : ephemeralEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (!"m.typing".equals(type)) continue;
 
-                JsonNode userIdsNode = event.path(MatrixProtocol.JSON_CONTENT).path("user_ids");
-                LinkedHashSet<String> userIds = new LinkedHashSet<>();
-                if (userIdsNode.isArray()) {
-                  for (JsonNode userIdNode : userIdsNode) {
-                    if (userIdNode == null || userIdNode.isNull()) continue;
-                    String userId = normalize(userIdNode.asText(""));
-                    if (!looksLikeMatrixUserId(userId)) continue;
-                    userIds.add(userId);
-                  }
-                }
-
-                typingEvents.add(new TypingEvent(roomId, List.copyOf(userIds)));
+            JsonNode userIdsNode = event.path(MatrixProtocol.JSON_CONTENT).path("user_ids");
+            LinkedHashSet<String> userIds = new LinkedHashSet<>();
+            if (userIdsNode.isArray()) {
+              for (JsonNode userIdNode : userIdsNode) {
+                if (userIdNode == null || userIdNode.isNull()) continue;
+                String userId = normalize(userIdNode.asText(""));
+                if (!looksLikeMatrixUserId(userId)) continue;
+                userIds.add(userId);
               }
-            });
+            }
+
+            typingEvents.add(new TypingEvent(roomId, List.copyOf(userIds)));
+          }
+        });
 
     return typingEvents.isEmpty() ? List.of() : List.copyOf(typingEvents);
   }
@@ -606,64 +598,58 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
 
-              JsonNode ephemeralEvents =
-                  roomEntry
-                      .getValue()
-                      .path(MatrixProtocol.JSON_EPHEMERAL)
-                      .path(MatrixProtocol.JSON_EVENTS);
-              if (!ephemeralEvents.isArray()) return;
+          JsonNode ephemeralEvents =
+              roomEntry
+                  .getValue()
+                  .path(MatrixProtocol.JSON_EPHEMERAL)
+                  .path(MatrixProtocol.JSON_EVENTS);
+          if (!ephemeralEvents.isArray()) return;
 
-              for (JsonNode event : ephemeralEvents) {
-                if (event == null || event.isNull()) continue;
-                String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
-                if (!"m.receipt".equals(type)) continue;
+          for (JsonNode event : ephemeralEvents) {
+            if (event == null || event.isNull()) continue;
+            String type = normalize(event.path(MatrixProtocol.JSON_TYPE).asText(""));
+            if (!"m.receipt".equals(type)) continue;
 
-                JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
-                if (!content.isObject()) continue;
-                content
-                    .fields()
-                    .forEachRemaining(
-                        eventEntry -> {
-                          if (eventEntry == null) return;
-                          String eventId = normalize(eventEntry.getKey());
-                          if (eventId.isEmpty()) return;
-                          JsonNode byReceiptType = eventEntry.getValue();
-                          if (!byReceiptType.isObject()) return;
+            JsonNode content = event.path(MatrixProtocol.JSON_CONTENT);
+            if (!content.isObject()) continue;
+            content
+                .fields()
+                .forEachRemaining(eventEntry -> {
+                  if (eventEntry == null) return;
+                  String eventId = normalize(eventEntry.getKey());
+                  if (eventId.isEmpty()) return;
+                  JsonNode byReceiptType = eventEntry.getValue();
+                  if (!byReceiptType.isObject()) return;
 
-                          byReceiptType
-                              .fields()
-                              .forEachRemaining(
-                                  typeEntry -> {
-                                    if (typeEntry == null) return;
-                                    String receiptType = normalize(typeEntry.getKey());
-                                    if (!isReadReceiptType(receiptType)) return;
-                                    JsonNode byUser = typeEntry.getValue();
-                                    if (!byUser.isObject()) return;
+                  byReceiptType
+                      .fields()
+                      .forEachRemaining(typeEntry -> {
+                        if (typeEntry == null) return;
+                        String receiptType = normalize(typeEntry.getKey());
+                        if (!isReadReceiptType(receiptType)) return;
+                        JsonNode byUser = typeEntry.getValue();
+                        if (!byUser.isObject()) return;
 
-                                    byUser
-                                        .fields()
-                                        .forEachRemaining(
-                                            userEntry -> {
-                                              if (userEntry == null) return;
-                                              String userId = normalize(userEntry.getKey());
-                                              if (!looksLikeMatrixUserId(userId)) return;
-                                              JsonNode userData = userEntry.getValue();
-                                              long ts = userData.path("ts").asLong(0L);
-                                              if (ts <= 0L) return;
-                                              receipts.add(
-                                                  new ReadReceiptEvent(
-                                                      roomId, eventId, userId, ts));
-                                            });
-                                  });
-                        });
-              }
-            });
+                        byUser
+                            .fields()
+                            .forEachRemaining(userEntry -> {
+                              if (userEntry == null) return;
+                              String userId = normalize(userEntry.getKey());
+                              if (!looksLikeMatrixUserId(userId)) return;
+                              JsonNode userData = userEntry.getValue();
+                              long ts = userData.path("ts").asLong(0L);
+                              if (ts <= 0L) return;
+                              receipts.add(new ReadReceiptEvent(roomId, eventId, userId, ts));
+                            });
+                      });
+                });
+          }
+        });
 
     return receipts.isEmpty() ? List.of() : List.copyOf(receipts);
   }
@@ -677,17 +663,16 @@ final class MatrixSyncClient {
 
     joinedRooms
         .fields()
-        .forEachRemaining(
-            roomEntry -> {
-              if (roomEntry == null) return;
-              String roomId = normalize(roomEntry.getKey());
-              if (!looksLikeMatrixRoomId(roomId)) return;
-              JsonNode roomNode = roomEntry.getValue();
-              String alias = joinedRoomAlias(roomNode);
-              if (looksLikeMatrixRoomAlias(alias)) {
-                aliasByRoom.put(roomId, alias);
-              }
-            });
+        .forEachRemaining(roomEntry -> {
+          if (roomEntry == null) return;
+          String roomId = normalize(roomEntry.getKey());
+          if (!looksLikeMatrixRoomId(roomId)) return;
+          JsonNode roomNode = roomEntry.getValue();
+          String alias = joinedRoomAlias(roomNode);
+          if (looksLikeMatrixRoomAlias(alias)) {
+            aliasByRoom.put(roomId, alias);
+          }
+        });
 
     return aliasByRoom.isEmpty() ? Map.of() : Map.copyOf(aliasByRoom);
   }

@@ -1171,13 +1171,12 @@ class IrcMediatorMockVerifyTest {
     when(targetCoordinator.getActiveTarget()).thenReturn(status);
     when(irc.currentNick("libera")).thenReturn(Optional.of("me"));
 
-    assertDoesNotThrow(
-        () ->
-            invokeOnServerIrcEvent(
-                new ServerIrcEvent(
-                    "libera",
-                    new IrcEvent.Notice(
-                        Instant.now(), "me", "", "NOTICE → alice: heads up", "", Map.of()))));
+    assertDoesNotThrow(() ->
+        invokeOnServerIrcEvent(
+            new ServerIrcEvent(
+                "libera",
+                new IrcEvent.Notice(
+                    Instant.now(), "me", "", "NOTICE → alice: heads up", "", Map.of()))));
   }
 
   @Test

@@ -161,35 +161,34 @@ final class PircbotxWhoRequestCoordinator implements AutoCloseable {
         synchronized (this) {
           if (closed || pending.isEmpty() || !connected.getAsBoolean()) return;
         }
-        send(
-            () -> {
-              String key;
-              String line;
-              synchronized (this) {
-                if (closed || pending.isEmpty() || !connected.getAsBoolean()) return false;
-                var entry = pending.entrySet().iterator().next();
-                key = entry.getKey();
-                line = entry.getValue();
-                pending.remove(key);
-                activeKey = key;
-                activeLine = line;
+        send(() -> {
+          String key;
+          String line;
+          synchronized (this) {
+            if (closed || pending.isEmpty() || !connected.getAsBoolean()) return false;
+            var entry = pending.entrySet().iterator().next();
+            key = entry.getKey();
+            line = entry.getValue();
+            pending.remove(key);
+            activeKey = key;
+            activeLine = line;
+          }
+          try {
+            transmit.accept(line);
+            synchronized (this) {
+              if (!closed) {
+                recent.put(key, new RecentScan(line, nanoTime.getAsLong()));
+                if (recent.size() > CAPACITY) recent.remove(recent.keySet().iterator().next());
               }
-              try {
-                transmit.accept(line);
-                synchronized (this) {
-                  if (!closed) {
-                    recent.put(key, new RecentScan(line, nanoTime.getAsLong()));
-                    if (recent.size() > CAPACITY) recent.remove(recent.keySet().iterator().next());
-                  }
-                }
-              } finally {
-                synchronized (this) {
-                  activeKey = null;
-                  activeLine = null;
-                }
-              }
-              return true;
-            });
+            }
+          } finally {
+            synchronized (this) {
+              activeKey = null;
+              activeLine = null;
+            }
+          }
+          return true;
+        });
       }
     } catch (RuntimeException e) {
       if (!Thread.currentThread().isInterrupted() && connected.getAsBoolean()) {

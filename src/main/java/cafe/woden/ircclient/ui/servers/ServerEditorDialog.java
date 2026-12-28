@@ -250,11 +250,10 @@ public class ServerEditorDialog extends JDialog {
     actions.add(saveBtn);
     add(actions, BorderLayout.SOUTH);
 
-    cancelBtn.addActionListener(
-        e -> {
-          result = Optional.empty();
-          dispose();
-        });
+    cancelBtn.addActionListener(e -> {
+      result = Optional.empty();
+      dispose();
+    });
     saveBtn.addActionListener(e -> onSave());
 
     if (seed != null) {
@@ -377,22 +376,20 @@ public class ServerEditorDialog extends JDialog {
   }
 
   private void installInteractionHandlers() {
-    tlsBox.addActionListener(
-        e -> {
-          maybeAdjustPortForBackendAndTls();
-          updateCertificateUi();
-        });
+    tlsBox.addActionListener(e -> {
+      maybeAdjustPortForBackendAndTls();
+      updateCertificateUi();
+    });
     portField.getDocument().addDocumentListener(new PortTrackingListener());
 
     authModeCombo.addActionListener(e -> refreshAuthPanelUiAndValidation());
     matrixAuthModeCombo.addActionListener(e -> refreshAuthPanelUiAndValidation());
     saslMechanism.addActionListener(e -> refreshAuthPanelUiAndValidation());
     nickservDelayJoinBox.addActionListener(e -> updateValidation());
-    backendCombo.addActionListener(
-        e -> {
-          maybeAdjustPortForBackendAndTls();
-          refreshBackendAndAuthUi();
-        });
+    backendCombo.addActionListener(e -> {
+      maybeAdjustPortForBackendAndTls();
+      refreshBackendAndAuthUi();
+    });
 
     proxyOverrideBox.addActionListener(e -> updateProxyEnabled());
     proxyEnabledBox.addActionListener(e -> updateProxyEnabled());

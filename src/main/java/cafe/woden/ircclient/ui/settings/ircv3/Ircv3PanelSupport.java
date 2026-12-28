@@ -61,13 +61,12 @@ public final class Ircv3PanelSupport {
       if (caps == null || caps.isEmpty()) continue;
 
       List<Ircv3ExtensionRegistry.ExtensionDefinition> orderedCaps = new ArrayList<>(caps);
-      orderedCaps.sort(
-          (left, right) -> {
-            int leftOrder = left.uiMetadata().sortOrder();
-            int rightOrder = right.uiMetadata().sortOrder();
-            if (leftOrder != rightOrder) return Integer.compare(leftOrder, rightOrder);
-            return left.uiMetadata().label().compareToIgnoreCase(right.uiMetadata().label());
-          });
+      orderedCaps.sort((left, right) -> {
+        int leftOrder = left.uiMetadata().sortOrder();
+        int rightOrder = right.uiMetadata().sortOrder();
+        if (leftOrder != rightOrder) return Integer.compare(leftOrder, rightOrder);
+        return left.uiMetadata().label().compareToIgnoreCase(right.uiMetadata().label());
+      });
 
       JPanel groupPanel =
           new JPanel(
@@ -259,21 +258,19 @@ public final class Ircv3PanelSupport {
           form.repaint();
         };
 
-    typingHeader.addActionListener(
-        event -> {
-          if (typingExpanded[0]) return;
-          typingExpanded[0] = true;
-          capabilitiesExpanded[0] = false;
-          refreshAccordion.run();
-        });
+    typingHeader.addActionListener(event -> {
+      if (typingExpanded[0]) return;
+      typingExpanded[0] = true;
+      capabilitiesExpanded[0] = false;
+      refreshAccordion.run();
+    });
 
-    capabilitiesHeader.addActionListener(
-        event -> {
-          if (capabilitiesExpanded[0]) return;
-          capabilitiesExpanded[0] = true;
-          typingExpanded[0] = false;
-          refreshAccordion.run();
-        });
+    capabilitiesHeader.addActionListener(event -> {
+      if (capabilitiesExpanded[0]) return;
+      capabilitiesExpanded[0] = true;
+      typingExpanded[0] = false;
+      refreshAccordion.run();
+    });
 
     form.add(typingHeader, MigConstraints.growXMinWidth0Wrap());
     form.add(typingTab, MigConstraints.growXMinWidthHideModeWrap(0, 3));

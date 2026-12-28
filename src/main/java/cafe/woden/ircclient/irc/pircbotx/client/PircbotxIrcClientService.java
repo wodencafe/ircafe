@@ -201,10 +201,8 @@ public class PircbotxIrcClientService
                       this::scheduleReconnect,
                       prepared.disconnectOnSaslFailure());
               RxVirtualSchedulers.io()
-                  .scheduleDirect(
-                      () ->
-                          connectSessionSupport.runBotLoop(
-                              serverId, c, bot, this::scheduleReconnect));
+                  .scheduleDirect(() ->
+                      connectSessionSupport.runBotLoop(serverId, c, bot, this::scheduleReconnect));
             })
         .subscribeOn(RxVirtualSchedulers.io());
   }
@@ -346,9 +344,8 @@ public class PircbotxIrcClientService
 
   @Override
   public Completable sendReadMarker(String serverId, String target, Instant markerAt) {
-    return Completable.fromAction(
-            () ->
-                capabilityCommandSupport.sendReadMarker(serverId, conn(serverId), target, markerAt))
+    return Completable.fromAction(() ->
+            capabilityCommandSupport.sendReadMarker(serverId, conn(serverId), target, markerAt))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
@@ -356,50 +353,45 @@ public class PircbotxIrcClientService
   public Completable requestChatHistoryBefore(
       String serverId, String target, java.time.Instant beforeExclusive, int limit) {
     java.time.Instant before = beforeExclusive == null ? java.time.Instant.now() : beforeExclusive;
-    return io.reactivex.rxjava3.core.Completable.fromAction(
-            () ->
-                capabilityCommandSupport.requestChatHistoryBefore(
-                    serverId, conn(serverId), target, before, limit))
+    return io.reactivex.rxjava3.core.Completable.fromAction(() ->
+            capabilityCommandSupport.requestChatHistoryBefore(
+                serverId, conn(serverId), target, before, limit))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
   @Override
   public Completable requestChatHistoryBefore(
       String serverId, String target, String selector, int limit) {
-    return io.reactivex.rxjava3.core.Completable.fromAction(
-            () ->
-                capabilityCommandSupport.requestChatHistoryBefore(
-                    serverId, conn(serverId), target, selector, limit))
+    return io.reactivex.rxjava3.core.Completable.fromAction(() ->
+            capabilityCommandSupport.requestChatHistoryBefore(
+                serverId, conn(serverId), target, selector, limit))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
   @Override
   public Completable requestChatHistoryLatest(
       String serverId, String target, String selector, int limit) {
-    return io.reactivex.rxjava3.core.Completable.fromAction(
-            () ->
-                capabilityCommandSupport.requestChatHistoryLatest(
-                    serverId, conn(serverId), target, selector, limit))
+    return io.reactivex.rxjava3.core.Completable.fromAction(() ->
+            capabilityCommandSupport.requestChatHistoryLatest(
+                serverId, conn(serverId), target, selector, limit))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
   @Override
   public Completable requestChatHistoryBetween(
       String serverId, String target, String startSelector, String endSelector, int limit) {
-    return io.reactivex.rxjava3.core.Completable.fromAction(
-            () ->
-                capabilityCommandSupport.requestChatHistoryBetween(
-                    serverId, conn(serverId), target, startSelector, endSelector, limit))
+    return io.reactivex.rxjava3.core.Completable.fromAction(() ->
+            capabilityCommandSupport.requestChatHistoryBetween(
+                serverId, conn(serverId), target, startSelector, endSelector, limit))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
   @Override
   public Completable requestChatHistoryAround(
       String serverId, String target, String selector, int limit) {
-    return io.reactivex.rxjava3.core.Completable.fromAction(
-            () ->
-                capabilityCommandSupport.requestChatHistoryAround(
-                    serverId, conn(serverId), target, selector, limit))
+    return io.reactivex.rxjava3.core.Completable.fromAction(() ->
+            capabilityCommandSupport.requestChatHistoryAround(
+                serverId, conn(serverId), target, selector, limit))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 
@@ -635,10 +627,9 @@ public class PircbotxIrcClientService
   @Override
   public Completable requestZncPlaybackRange(
       String serverId, String target, Instant fromInclusive, Instant toInclusive) {
-    return Completable.fromAction(
-            () ->
-                zncPlaybackRequestSupport.requestPlaybackRange(
-                    serverId, conn(serverId), target, fromInclusive, toInclusive))
+    return Completable.fromAction(() ->
+            zncPlaybackRequestSupport.requestPlaybackRange(
+                serverId, conn(serverId), target, fromInclusive, toInclusive))
         .subscribeOn(RxVirtualSchedulers.io());
   }
 

@@ -52,14 +52,13 @@ class OlderHistoryPagerTest {
   void recordInsertionsAndBatchEnd() {
     when(transcripts.insertChatFromHistoryAt(
             eq(TARGET), anyInt(), anyString(), anyString(), anyBoolean(), anyLong(), any(), any()))
-        .thenAnswer(
-            inv -> {
-              int insertAt = inv.getArgument(1);
-              String text = inv.getArgument(3);
-              insertions.add(text + "@" + insertAt);
-              // Each inserted line occupies ten document positions.
-              return insertAt + 10;
-            });
+        .thenAnswer(inv -> {
+          int insertAt = inv.getArgument(1);
+          String text = inv.getArgument(3);
+          insertions.add(text + "@" + insertAt);
+          // Each inserted line occupies ten document positions.
+          return insertAt + 10;
+        });
     doAnswer(
             inv -> {
               batchEnded.complete(null);
@@ -160,11 +159,10 @@ class OlderHistoryPagerTest {
     AtomicBoolean insertedOnEdt = new AtomicBoolean();
     when(transcripts.insertChatFromHistoryAt(
             eq(TARGET), anyInt(), anyString(), anyString(), anyBoolean(), anyLong(), any(), any()))
-        .thenAnswer(
-            inv -> {
-              insertedOnEdt.set(SwingUtilities.isEventDispatchThread());
-              return 0;
-            });
+        .thenAnswer(inv -> {
+          insertedOnEdt.set(SwingUtilities.isEventDispatchThread());
+          return 0;
+        });
     FakeHistory history = new FakeHistory(true, page(true, "a"));
 
     assertTrue(click(history, null));
@@ -240,20 +238,18 @@ class OlderHistoryPagerTest {
 
     @Override
     public Single<LoadOlderResult> loadOlder(TargetRef target, int limit) {
-      return Single.<LoadOlderResult>create(
-          emitter -> {
-            loads.incrementAndGet();
-            requestedLimit = limit;
-            Thread.ofPlatform()
-                .start(
-                    () -> {
-                      if (page == null) {
-                        emitter.onError(new IllegalStateException("executor shut down"));
-                      } else {
-                        emitter.onSuccess(page);
-                      }
-                    });
-          });
+      return Single.<LoadOlderResult>create(emitter -> {
+        loads.incrementAndGet();
+        requestedLimit = limit;
+        Thread.ofPlatform()
+            .start(() -> {
+              if (page == null) {
+                emitter.onError(new IllegalStateException("executor shut down"));
+              } else {
+                emitter.onSuccess(page);
+              }
+            });
+      });
     }
 
     @Override

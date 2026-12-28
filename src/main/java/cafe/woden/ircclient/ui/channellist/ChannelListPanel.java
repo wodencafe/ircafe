@@ -357,10 +357,9 @@ public final class ChannelListPanel extends JPanel {
 
     listTable
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateListButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateListButtons();
+        });
 
     filterField.setToolTipText(message("channelList.filter.tooltip"));
     filterField
@@ -505,13 +504,12 @@ public final class ChannelListPanel extends JPanel {
     managedTable.getColumnModel().getColumn(MANAGED_COL_AUTO_REATTACH).setPreferredWidth(120);
     managedTable
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) {
-                updateManagedButtons();
-                notifyManagedChannelSelectionChanged();
-              }
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) {
+            updateManagedButtons();
+            notifyManagedChannelSelectionChanged();
+          }
+        });
     managedTable.addMouseListener(
         new MouseAdapter() {
           @Override
@@ -521,11 +519,10 @@ public final class ChannelListPanel extends JPanel {
           }
         });
 
-    managedModel.setOnAutoReattachChanged(
-        (channel, enabled) -> {
-          ChannelListActions owner = actions;
-          if (owner != null) owner.setAutoReattach(channel, enabled);
-        });
+    managedModel.setOnAutoReattachChanged((channel, enabled) -> {
+      ChannelListActions owner = actions;
+      if (owner != null) owner.setAutoReattach(channel, enabled);
+    });
 
     installManagedTableRowReorderDnD();
 
@@ -624,14 +621,13 @@ public final class ChannelListPanel extends JPanel {
         if (newRow < 0) return false;
 
         notifyManagedCustomOrderChanged();
-        SwingUtilities.invokeLater(
-            () -> {
-              if (newRow >= 0 && newRow < managedModel.getRowCount()) {
-                managedTable.getSelectionModel().setSelectionInterval(newRow, newRow);
-                managedTable.scrollRectToVisible(managedTable.getCellRect(newRow, 0, true));
-              }
-              updateManagedButtons();
-            });
+        SwingUtilities.invokeLater(() -> {
+          if (newRow >= 0 && newRow < managedModel.getRowCount()) {
+            managedTable.getSelectionModel().setSelectionInterval(newRow, newRow);
+            managedTable.scrollRectToVisible(managedTable.getCellRect(newRow, 0, true));
+          }
+          updateManagedButtons();
+        });
         return true;
       }
     }
@@ -1740,34 +1736,29 @@ public final class ChannelListPanel extends JPanel {
 
     JButton refreshModesButton = new JButton(message("channelList.details.button.refreshModes"));
     refreshModesButton.setFocusable(false);
-    refreshModesButton.addActionListener(
-        e -> {
-          requestModeSnapshotRefresh(sid, channel);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.requestedMode", channel));
-        });
+    refreshModesButton.addActionListener(e -> {
+      requestModeSnapshotRefresh(sid, channel);
+      setAreaText(modeSummaryArea, message("channelList.details.status.requestedMode", channel));
+    });
 
     JButton setModesButton = new JButton(message("channelList.details.button.setModes"));
     setModesButton.setFocusable(false);
-    setModesButton.addActionListener(
-        e -> {
-          String existingModes = Objects.toString(modesField.getText(), "").trim();
-          String initial =
-              message("channelList.value.unknown").equalsIgnoreCase(existingModes)
-                  ? ""
-                  : existingModes;
-          Window owner = SwingUtilities.getWindowAncestor(this);
-          String modeSpec =
-              Objects.toString(
-                      JOptionPane.showInputDialog(
-                          owner, message("channelList.details.prompt.setModes"), initial),
-                      "")
-                  .trim();
-          if (modeSpec.isEmpty()) return;
-          requestModeSet(sid, channel, modeSpec);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.sentMode", channel, modeSpec));
-        });
+    setModesButton.addActionListener(e -> {
+      String existingModes = Objects.toString(modesField.getText(), "").trim();
+      String initial =
+          message("channelList.value.unknown").equalsIgnoreCase(existingModes) ? "" : existingModes;
+      Window owner = SwingUtilities.getWindowAncestor(this);
+      String modeSpec =
+          Objects.toString(
+                  JOptionPane.showInputDialog(
+                      owner, message("channelList.details.prompt.setModes"), initial),
+                  "")
+              .trim();
+      if (modeSpec.isEmpty()) return;
+      requestModeSet(sid, channel, modeSpec);
+      setAreaText(
+          modeSummaryArea, message("channelList.details.status.sentMode", channel, modeSpec));
+    });
 
     boolean canEditModes = canEditChannelModes(sid, channel);
     setModesButton.setEnabled(canEditModes);
@@ -1813,12 +1804,11 @@ public final class ChannelListPanel extends JPanel {
 
     banListTable
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (e.getValueIsAdjusting()) return;
-              updateBanManagementButtons(
-                  sid, channel, banListTable, addBanButton, editBanButton, deleteBanButton);
-            });
+        .addListSelectionListener(e -> {
+          if (e.getValueIsAdjusting()) return;
+          updateBanManagementButtons(
+              sid, channel, banListTable, addBanButton, editBanButton, deleteBanButton);
+        });
 
     JPanel detailsTab =
         new JPanel(

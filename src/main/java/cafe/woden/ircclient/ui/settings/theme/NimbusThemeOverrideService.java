@@ -766,10 +766,9 @@ class NimbusThemeOverrideService {
 
   private static Set<String> nimbusVariantIds(boolean darkVariants) {
     Set<String> out = new HashSet<>();
-    NIMBUS_VARIANTS.forEach(
-        (id, spec) -> {
-          if (spec.darkVariant() == darkVariants) out.add(id);
-        });
+    NIMBUS_VARIANTS.forEach((id, spec) -> {
+      if (spec.darkVariant() == darkVariants) out.add(id);
+    });
     return Set.copyOf(out);
   }
 

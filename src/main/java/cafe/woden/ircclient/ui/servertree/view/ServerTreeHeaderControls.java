@@ -67,12 +67,11 @@ public final class ServerTreeHeaderControls {
     addServerBtn.setFocusable(false);
     addServerBtn.setPreferredSize(new Dimension(HEADER_BUTTON_SIZE, HEADER_BUTTON_SIZE));
     addServerBtn.setEnabled(serverDialogs != null);
-    addServerBtn.addActionListener(
-        ev -> {
-          if (serverDialogs == null) return;
-          Window window = SwingUtilities.getWindowAncestor(owner);
-          serverDialogs.openAddServer(window);
-        });
+    addServerBtn.addActionListener(ev -> {
+      if (serverDialogs == null) return;
+      Window window = SwingUtilities.getWindowAncestor(owner);
+      serverDialogs.openAddServer(window);
+    });
 
     connectBtn.setText("");
     connectBtn.setIcon(SvgIcons.action("check", 16));

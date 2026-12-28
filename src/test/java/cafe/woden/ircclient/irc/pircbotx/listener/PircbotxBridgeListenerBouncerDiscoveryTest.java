@@ -43,11 +43,10 @@ class PircbotxBridgeListenerBouncerDiscoveryTest {
 
     verify(bouncerEvents)
         .onNetworkDiscovered(
-            argThat(
-                network ->
-                    "soju".equals(network.backendId())
-                        && "123".equals(network.networkId())
-                        && "Libera".equals(network.displayName())));
+            argThat(network ->
+                "soju".equals(network.backendId())
+                    && "123".equals(network.networkId())
+                    && "Libera".equals(network.displayName())));
     assertTrue(conn.hasSojuDiscoveredNetwork("123"));
     assertFalse(conn.hasAnyGenericBouncerDiscoveredNetworks());
   }
@@ -66,12 +65,11 @@ class PircbotxBridgeListenerBouncerDiscoveryTest {
 
     verify(bouncerEvents)
         .onNetworkDiscovered(
-            argThat(
-                network ->
-                    "generic".equals(network.backendId())
-                        && "NetA".equals(network.networkId())
-                        && "alice/lib".equals(network.loginUserHint())
-                        && network.hasCapability("message-tags")));
+            argThat(network ->
+                "generic".equals(network.backendId())
+                    && "NetA".equals(network.networkId())
+                    && "alice/lib".equals(network.loginUserHint())
+                    && network.hasCapability("message-tags")));
     assertFalse(conn.hasAnySojuDiscoveredNetworks());
     assertTrue(conn.hasGenericBouncerDiscoveredNetwork("neta"));
   }

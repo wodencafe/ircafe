@@ -49,18 +49,18 @@ class SharedCustomSoundFileExtensionProviderNotificationTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.util.List;
+    import %s;
+    import java.util.List;
 
-        public final class PluginSoundFileExtensions implements CustomSoundFileExtensionProvider {
-          @Override
-          public List<String> soundFileExtensions() {
-            return List.of("ogg", ".flac", "bad/value");
-          }
-        }
-        """
+    public final class PluginSoundFileExtensions implements CustomSoundFileExtensionProvider {
+      @Override
+      public List<String> soundFileExtensions() {
+        return List.of("ogg", ".flac", "bad/value");
+      }
+    }
+    """
         .formatted(providerImport);
   }
 }

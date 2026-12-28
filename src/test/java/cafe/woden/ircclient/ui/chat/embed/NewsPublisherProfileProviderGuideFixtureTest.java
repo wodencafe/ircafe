@@ -86,28 +86,28 @@ class NewsPublisherProfileProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.embed;
+    package example.embed;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfile;
-        import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfileProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfile;
+    import cafe.woden.ircclient.ui.chat.embed.spi.NewsPublisherProfileProvider;
+    import java.util.List;
 
-        public final class ExampleNewsPublisherProfileProvider
-            implements NewsPublisherProfileProvider {
-          @Override
-          public List<NewsPublisherProfile> publisherProfiles() {
-            return List.of(
-                new NewsPublisherProfile(
-                    "guide-daily",
-                    "Guide Daily",
-                    new String[] {"www.guide-news.example", "guide-news.example"},
-                    new String[] {"article[data-guide-story] p"},
-                    new String[] {"meta[name='guide-author']"},
-                    new String[] {"meta[property='og:image']"},
-                    new String[] {"guide-author"},
-                    new String[] {"guide-date"}));
-          }
-        }
-        """;
+    public final class ExampleNewsPublisherProfileProvider
+        implements NewsPublisherProfileProvider {
+      @Override
+      public List<NewsPublisherProfile> publisherProfiles() {
+        return List.of(
+            new NewsPublisherProfile(
+                "guide-daily",
+                "Guide Daily",
+                new String[] {"www.guide-news.example", "guide-news.example"},
+                new String[] {"article[data-guide-story] p"},
+                new String[] {"meta[name='guide-author']"},
+                new String[] {"meta[property='og:image']"},
+                new String[] {"guide-author"},
+                new String[] {"guide-date"}));
+      }
+    }
+    """;
   }
 }

@@ -957,11 +957,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     events.awaitCount(3);
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendToChannel("matrix", "!room:matrix.example.org", "hello matrix")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendToChannel("matrix", "!room:matrix.example.org", "hello matrix")
+            .blockingAwait());
     events.awaitCount(4);
 
     verify(roomMessageSender)
@@ -1012,11 +1011,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     events.awaitCount(3);
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendToChannel("matrix", "!room:matrix.example.org", "\u0001ACTION waves\u0001")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendToChannel("matrix", "!room:matrix.example.org", "\u0001ACTION waves\u0001")
+            .blockingAwait());
     events.awaitCount(4);
 
     IrcEvent.ChannelAction echoed =
@@ -2321,11 +2319,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     service.sendToChannel("matrix", "!room:matrix.example.org", "seed").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .requestChatHistoryBefore("matrix", "!room:matrix.example.org", "msgid=$h1", 10)
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .requestChatHistoryBefore("matrix", "!room:matrix.example.org", "msgid=$h1", 10)
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -2429,11 +2426,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     events.awaitCount(3);
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .requestChatHistoryBefore("matrix", "!room:matrix.example.org", "msgid=$h-scan", 5)
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .requestChatHistoryBefore("matrix", "!room:matrix.example.org", "msgid=$h-scan", 5)
+            .blockingAwait());
     events.awaitCount(4);
 
     verify(roomHistoryClient, times(1))
@@ -2497,11 +2493,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     service.sendToChannel("matrix", "!room:matrix.example.org", "seed").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .requestChatHistoryLatest("matrix", "!room:matrix.example.org", "msgid=$h1", 3)
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .requestChatHistoryLatest("matrix", "!room:matrix.example.org", "msgid=$h1", 3)
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -2589,12 +2584,11 @@ class MatrixIrcClientServiceTest {
                 List.of()));
     service.connect("matrix").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .requestChatHistoryLatest(
-                    "matrix", "!room:matrix.example.org", "timestamp=2024-03-09T16:00:03Z", 10)
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .requestChatHistoryLatest(
+                "matrix", "!room:matrix.example.org", "timestamp=2024-03-09T16:00:03Z", 10)
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -2668,12 +2662,11 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     events.awaitCount(3);
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .requestChatHistoryAround(
-                    "matrix", "!room:matrix.example.org", "timestamp=2024-03-09T16:00:03Z", 10)
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .requestChatHistoryAround(
+                "matrix", "!room:matrix.example.org", "timestamp=2024-03-09T16:00:03Z", 10)
+            .blockingAwait());
     events.awaitCount(4);
 
     IrcEvent.ChatHistoryBatchReceived batch =
@@ -3554,9 +3547,8 @@ class MatrixIrcClientServiceTest {
                 true));
     service.connect("matrix").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service.sendTyping("matrix", "!room:matrix.example.org", "composing").blockingAwait());
+    assertDoesNotThrow(() ->
+        service.sendTyping("matrix", "!room:matrix.example.org", "composing").blockingAwait());
 
     verify(roomTypingClient, times(1))
         .setTyping(
@@ -3623,11 +3615,10 @@ class MatrixIrcClientServiceTest {
                 "DEV1"));
     service.connect("matrix").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendReadMarker("matrix", "!room:matrix.example.org", Instant.now())
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendReadMarker("matrix", "!room:matrix.example.org", Instant.now())
+            .blockingAwait());
 
     verifyNoInteractions(readMarkerClient);
   }
@@ -3670,11 +3661,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     service.sendToChannel("matrix", "!room:matrix.example.org", "hello").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendReadMarker("matrix", "!room:matrix.example.org", Instant.now())
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendReadMarker("matrix", "!room:matrix.example.org", Instant.now())
+            .blockingAwait());
 
     verify(readMarkerClient, times(1))
         .updateReadMarker(
@@ -4177,14 +4167,13 @@ class MatrixIrcClientServiceTest {
             eq(server),
             eq("secret-token"),
             eq("!room:matrix.example.org"),
-            argThat(
-                map -> {
-                  if (map == null) return false;
-                  Object usersObj = map.get("users");
-                  if (!(usersObj instanceof Map<?, ?> usersMap)) return false;
-                  return Long.valueOf(50L).equals(usersMap.get("@bob:matrix.example.org"))
-                      || Integer.valueOf(50).equals(usersMap.get("@bob:matrix.example.org"));
-                })))
+            argThat(map -> {
+              if (map == null) return false;
+              Object usersObj = map.get("users");
+              if (!(usersObj instanceof Map<?, ?> usersMap)) return false;
+              return Long.valueOf(50L).equals(usersMap.get("@bob:matrix.example.org"))
+                  || Integer.valueOf(50).equals(usersMap.get("@bob:matrix.example.org"));
+            })))
         .thenReturn(
             MatrixRoomStateClient.UpdateResult.updated(
                 URI.create(
@@ -4231,14 +4220,13 @@ class MatrixIrcClientServiceTest {
             eq(server),
             eq("secret-token"),
             eq("!room:matrix.example.org"),
-            argThat(
-                map -> {
-                  if (map == null) return false;
-                  Object usersObj = map.get("users");
-                  if (!(usersObj instanceof Map<?, ?> usersMap)) return false;
-                  return Long.valueOf(100L).equals(usersMap.get("@bob:matrix.example.org"))
-                      || Integer.valueOf(100).equals(usersMap.get("@bob:matrix.example.org"));
-                })))
+            argThat(map -> {
+              if (map == null) return false;
+              Object usersObj = map.get("users");
+              if (!(usersObj instanceof Map<?, ?> usersMap)) return false;
+              return Long.valueOf(100L).equals(usersMap.get("@bob:matrix.example.org"))
+                  || Integer.valueOf(100).equals(usersMap.get("@bob:matrix.example.org"));
+            })))
         .thenReturn(
             MatrixRoomStateClient.UpdateResult.updated(
                 URI.create(
@@ -5478,11 +5466,10 @@ class MatrixIrcClientServiceTest {
     service.connect("matrix").blockingAwait();
     service.sendToChannel("matrix", "!room:matrix.example.org", "seed").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendRaw("matrix", "CHATHISTORY BEFORE !room:matrix.example.org msgid=$h1 2")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendRaw("matrix", "CHATHISTORY BEFORE !room:matrix.example.org msgid=$h1 2")
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -5569,14 +5556,13 @@ class MatrixIrcClientServiceTest {
                 List.of()));
     service.connect("matrix").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendRaw(
-                    "matrix",
-                    "CHATHISTORY BETWEEN !room:matrix.example.org "
-                        + "timestamp=2024-03-09T16:00:03Z timestamp=2024-03-09T16:05:03Z 10")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendRaw(
+                "matrix",
+                "CHATHISTORY BETWEEN !room:matrix.example.org "
+                    + "timestamp=2024-03-09T16:00:03Z timestamp=2024-03-09T16:05:03Z 10")
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -5654,13 +5640,12 @@ class MatrixIrcClientServiceTest {
                         Instant.parse("2024-03-09T16:01:03Z").toEpochMilli()))));
     service.connect("matrix").blockingAwait();
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendRaw(
-                    "matrix",
-                    "CHATHISTORY AROUND !room:matrix.example.org timestamp=2024-03-09T16:00:03Z 10")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendRaw(
+                "matrix",
+                "CHATHISTORY AROUND !room:matrix.example.org timestamp=2024-03-09T16:00:03Z 10")
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(
@@ -5772,13 +5757,12 @@ class MatrixIrcClientServiceTest {
             .map(IrcEvent.ChannelMessage::messageId)
             .anyMatch("$h-end"::equals));
 
-    assertDoesNotThrow(
-        () ->
-            service
-                .sendRaw(
-                    "matrix",
-                    "CHATHISTORY BETWEEN !room:matrix.example.org msgid=$h-start msgid=$h-end 10")
-                .blockingAwait());
+    assertDoesNotThrow(() ->
+        service
+            .sendRaw(
+                "matrix",
+                "CHATHISTORY BETWEEN !room:matrix.example.org msgid=$h-start msgid=$h-end 10")
+            .blockingAwait());
 
     verify(roomHistoryClient, times(1))
         .fetchMessagesBefore(

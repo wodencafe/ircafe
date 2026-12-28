@@ -44,20 +44,19 @@ class QuasselCoreSignalProxySenderTest {
       for (int worker = 0; worker < 4; worker++) {
         int base = worker * 100;
         writes.add(
-            workers.submit(
-                () -> {
-                  start.await();
-                  for (int index = 0; index < 100; index++) {
-                    int id = base + index;
-                    sender.send(
-                        socket,
-                        (writer, out) -> {
-                          writer.writeSignalProxySync(out, "Test", "global", "first", List.of(id));
-                          writer.writeSignalProxySync(out, "Test", "global", "second", List.of(id));
-                        });
-                  }
-                  return null;
-                }));
+            workers.submit(() -> {
+              start.await();
+              for (int index = 0; index < 100; index++) {
+                int id = base + index;
+                sender.send(
+                    socket,
+                    (writer, out) -> {
+                      writer.writeSignalProxySync(out, "Test", "global", "first", List.of(id));
+                      writer.writeSignalProxySync(out, "Test", "global", "second", List.of(id));
+                    });
+              }
+              return null;
+            }));
       }
       start.countDown();
       for (Future<?> write : writes) write.get(10, TimeUnit.SECONDS);

@@ -319,11 +319,10 @@ public final class ChatFindBarDecorator implements AutoCloseable {
         }
       }
 
-      SwingUtilities.invokeLater(
-          () -> {
-            field.requestFocusInWindow();
-            field.selectAll();
-          });
+      SwingUtilities.invokeLater(() -> {
+        field.requestFocusInWindow();
+        field.selectAll();
+      });
     }
 
     void onDocumentSwapped() {

@@ -49,15 +49,9 @@ public final class OutboundMessageTranslationDialog {
       Function<String, CompletionStage<MessageTranslationResult>> translator,
       Consumer<String> onAccepted) {
     if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(
-          () ->
-              showDialog(
-                  owner,
-                  originalText,
-                  targetLanguages,
-                  initialTargetLanguage,
-                  translator,
-                  onAccepted));
+      SwingUtilities.invokeLater(() ->
+          showDialog(
+              owner, originalText, targetLanguages, initialTargetLanguage, translator, onAccepted));
       return;
     }
 
@@ -123,64 +117,58 @@ public final class OutboundMessageTranslationDialog {
               }
             });
 
-    translate.addActionListener(
-        e -> {
-          TranslationLanguageChoice selected =
-              targetLanguage.getSelectedItem() instanceof TranslationLanguageChoice choice
-                  ? choice
-                  : null;
-          String language = selected == null ? "" : selected.code();
-          if (language.isBlank()) {
-            status.setText(
-                MESSAGES.text("messageInput.translation.validation.chooseTargetLanguage"));
-            return;
-          }
+    translate.addActionListener(e -> {
+      TranslationLanguageChoice selected =
+          targetLanguage.getSelectedItem() instanceof TranslationLanguageChoice choice
+              ? choice
+              : null;
+      String language = selected == null ? "" : selected.code();
+      if (language.isBlank()) {
+        status.setText(MESSAGES.text("messageInput.translation.validation.chooseTargetLanguage"));
+        return;
+      }
 
-          setBusy(true, targetLanguage, translate, ok, cancel);
-          status.setText(MESSAGES.text("messageInput.translation.status.translating"));
-          CompletionStage<MessageTranslationResult> stage;
-          try {
-            stage = translator == null ? null : translator.apply(language);
-          } catch (Exception ex) {
-            showFailure(status, targetLanguage, translate, ok, cancel, ex);
-            return;
-          }
-          if (stage == null) {
-            showFailure(
-                status,
-                targetLanguage,
-                translate,
-                ok,
-                cancel,
-                new IllegalStateException(
-                    MESSAGES.text("messageInput.translation.error.noResult")));
-            return;
-          }
+      setBusy(true, targetLanguage, translate, ok, cancel);
+      status.setText(MESSAGES.text("messageInput.translation.status.translating"));
+      CompletionStage<MessageTranslationResult> stage;
+      try {
+        stage = translator == null ? null : translator.apply(language);
+      } catch (Exception ex) {
+        showFailure(status, targetLanguage, translate, ok, cancel, ex);
+        return;
+      }
+      if (stage == null) {
+        showFailure(
+            status,
+            targetLanguage,
+            translate,
+            ok,
+            cancel,
+            new IllegalStateException(MESSAGES.text("messageInput.translation.error.noResult")));
+        return;
+      }
 
-          stage.whenComplete(
-              (result, error) ->
-                  SwingUtilities.invokeLater(
-                      () -> {
-                        if (error != null) {
-                          showFailure(status, targetLanguage, translate, ok, cancel, error);
-                          return;
-                        }
-                        translated.setText(result == null ? "" : result.translatedText());
-                        translated.setCaretPosition(0);
-                        status.setText(" ");
-                        setBusy(false, targetLanguage, translate, ok, cancel);
-                      }));
-        });
+      stage.whenComplete((result, error) ->
+          SwingUtilities.invokeLater(() -> {
+            if (error != null) {
+              showFailure(status, targetLanguage, translate, ok, cancel, error);
+              return;
+            }
+            translated.setText(result == null ? "" : result.translatedText());
+            translated.setCaretPosition(0);
+            status.setText(" ");
+            setBusy(false, targetLanguage, translate, ok, cancel);
+          }));
+    });
 
-    ok.addActionListener(
-        e -> {
-          String replacement = translated.getText();
-          if (replacement.isBlank()) return;
-          if (onAccepted != null) {
-            onAccepted.accept(replacement);
-          }
-          dialog.dispose();
-        });
+    ok.addActionListener(e -> {
+      String replacement = translated.getText();
+      if (replacement.isBlank()) return;
+      if (onAccepted != null) {
+        onAccepted.accept(replacement);
+      }
+      dialog.dispose();
+    });
     cancel.addActionListener(e -> dialog.dispose());
 
     JPanel languageRow = new JPanel(new BorderLayout(8, 0));

@@ -39,10 +39,9 @@ class MessageInputSpellcheckHoverPopupSupportFunctionalTest {
           new MessageInputSpellcheckSupport.MisspelledWord(
               0, 3, "teh", List.of("the", "ten", "tech"));
 
-      onEdt(
-          () ->
-              popupSupport.showSuggestionsAtScreen(
-                  misspelled, List.of("the", "ten", "tech"), new Point(20, 20)));
+      onEdt(() ->
+          popupSupport.showSuggestionsAtScreen(
+              misspelled, List.of("the", "ten", "tech"), new Point(20, 20)));
 
       assertTrue(onEdtCall(popupSupport::isPopupVisible));
       assertEquals(1, popupDisplay.showCount.get());
@@ -77,9 +76,8 @@ class MessageInputSpellcheckHoverPopupSupportFunctionalTest {
       MessageInputSpellcheckSupport.MisspelledWord misspelled =
           new MessageInputSpellcheckSupport.MisspelledWord(0, 3, "teh", List.of("the"));
 
-      onEdt(
-          () ->
-              popupSupport.showSuggestionsAtScreen(misspelled, List.of("the"), new Point(20, 20)));
+      onEdt(() ->
+          popupSupport.showSuggestionsAtScreen(misspelled, List.of("the"), new Point(20, 20)));
 
       assertFalse(onEdtCall(popupSupport::isPopupVisible));
       assertEquals(0, popupDisplay.showCount.get());
@@ -104,17 +102,15 @@ class MessageInputSpellcheckHoverPopupSupportFunctionalTest {
       MessageInputSpellcheckSupport.MisspelledWord misspelled =
           new MessageInputSpellcheckSupport.MisspelledWord(0, 3, "teh", List.of("the", "ten"));
 
-      onEdt(
-          () ->
-              popupSupport.showSuggestionsAtScreen(
-                  misspelled, List.of("the", "ten"), new Point(20, 20)));
+      onEdt(() ->
+          popupSupport.showSuggestionsAtScreen(
+              misspelled, List.of("the", "ten"), new Point(20, 20)));
       int firstX = onEdtCall(() -> popupX(popupSupport));
       int firstY = onEdtCall(() -> popupY(popupSupport));
       assertEquals(1, popupDisplay.showCount.get(), "popup should be shown once initially");
 
-      onEdt(
-          () ->
-              invokeShowPopup(popupSupport, misspelled, List.of("the", "ten"), new Point(240, 20)));
+      onEdt(() ->
+          invokeShowPopup(popupSupport, misspelled, List.of("the", "ten"), new Point(240, 20)));
 
       assertEquals(1, popupDisplay.showCount.get(), "popup should not be recreated for same word");
       assertEquals(firstX, onEdtCall(() -> popupX(popupSupport)));
@@ -176,14 +172,13 @@ class MessageInputSpellcheckHoverPopupSupportFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -191,14 +186,13 @@ class MessageInputSpellcheckHoverPopupSupportFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

@@ -43,97 +43,90 @@ class AppMenuBarMemoryWidgetTest {
 
   @Test
   void longModeShowsGibUnits() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          setMode(menuBar, MemoryUsageDisplayMode.LONG);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      setMode(menuBar, MemoryUsageDisplayMode.LONG);
 
-          JButton memoryButton = (JButton) getField(menuBar, "memoryButton");
-          String text = memoryButton.getText();
-          assertTrue(text.contains("GiB"), "long mode should show memory in GiB");
-        });
+      JButton memoryButton = (JButton) getField(menuBar, "memoryButton");
+      String text = memoryButton.getText();
+      assertTrue(text.contains("GiB"), "long mode should show memory in GiB");
+    });
   }
 
   @Test
   void shortModeUsesPercentBadgeWithoutEllipsis() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          setMode(menuBar, MemoryUsageDisplayMode.SHORT);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      setMode(menuBar, MemoryUsageDisplayMode.SHORT);
 
-          JButton memoryButton = (JButton) getField(menuBar, "memoryButton");
-          assertTrue(memoryButton.isVisible());
-          assertTrue(
-              memoryButton.getText().matches("\\d+%|n/a"),
-              "short mode should render as a compact percent badge");
-          assertNotEquals("...", memoryButton.getText());
+      JButton memoryButton = (JButton) getField(menuBar, "memoryButton");
+      assertTrue(memoryButton.isVisible());
+      assertTrue(
+          memoryButton.getText().matches("\\d+%|n/a"),
+          "short mode should render as a compact percent badge");
+      assertNotEquals("...", memoryButton.getText());
 
-          Dimension pref = memoryButton.getPreferredSize();
-          assertTrue(pref.height >= 20, "short mode badge should keep menu-bar height");
-          assertTrue(pref.width >= 56, "short mode badge should remain legible");
-        });
+      Dimension pref = memoryButton.getPreferredSize();
+      assertTrue(pref.height >= 20, "short mode badge should keep menu-bar height");
+      assertTrue(pref.width >= 56, "short mode badge should remain legible");
+    });
   }
 
   @Test
   void indicatorModeKeepsProgressBarHeightReadable() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          setMode(menuBar, MemoryUsageDisplayMode.INDICATOR);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      setMode(menuBar, MemoryUsageDisplayMode.INDICATOR);
 
-          JProgressBar indicator = (JProgressBar) getField(menuBar, "memoryIndicator");
-          assertTrue(indicator.isVisible());
-          Dimension pref = indicator.getPreferredSize();
-          assertTrue(pref.height >= 18, "indicator mode should not collapse vertically");
-          assertTrue(pref.width >= 86, "indicator mode should keep percentage text readable");
-        });
+      JProgressBar indicator = (JProgressBar) getField(menuBar, "memoryIndicator");
+      assertTrue(indicator.isVisible());
+      Dimension pref = indicator.getPreferredSize();
+      assertTrue(pref.height >= 18, "indicator mode should not collapse vertically");
+      assertTrue(pref.width >= 86, "indicator mode should keep percentage text readable");
+    });
   }
 
   @Test
   void memoryDialogIncludesDialGaugeComponent() throws Exception {
     Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "dialog UI needs a display");
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          invokeNoArgs(menuBar, "createMemoryDialog");
-          JComponent dial = (JComponent) getField(menuBar, "memoryDialogDialGauge");
-          assertNotNull(dial, "memory dialog should include a dial-style gauge");
-        });
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      invokeNoArgs(menuBar, "createMemoryDialog");
+      JComponent dial = (JComponent) getField(menuBar, "memoryDialogDialGauge");
+      assertNotNull(dial, "memory dialog should include a dial-style gauge");
+    });
   }
 
   @Test
   void memoryTimerDoesNotRunWhileMenuBarIsNotShowing() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          Timer timer = (Timer) getField(menuBar, "memoryTimer");
-          assertFalse(timer.isRunning());
-        });
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      Timer timer = (Timer) getField(menuBar, "memoryTimer");
+      assertFalse(timer.isRunning());
+    });
   }
 
   @Test
   void memoryRefreshIntervalSettingUpdatesTimerDelay() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          setRefreshInterval(menuBar, 2000);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      setRefreshInterval(menuBar, 2000);
 
-          Timer timer = (Timer) getField(menuBar, "memoryTimer");
-          assertEquals(2000, timer.getDelay());
-          assertEquals(2000, timer.getInitialDelay());
-        });
+      Timer timer = (Timer) getField(menuBar, "memoryTimer");
+      assertEquals(2000, timer.getDelay());
+      assertEquals(2000, timer.getInitialDelay());
+    });
   }
 
   @Test
   void memoryRefreshIntervalSettingIsClampedToSafeRange() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar();
-          setRefreshInterval(menuBar, 50);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar();
+      setRefreshInterval(menuBar, 50);
 
-          Timer timer = (Timer) getField(menuBar, "memoryTimer");
-          assertEquals(250, timer.getDelay());
-        });
+      Timer timer = (Timer) getField(menuBar, "memoryTimer");
+      assertEquals(250, timer.getDelay());
+    });
   }
 
   private static AppMenuBar newMenuBar() {
@@ -223,14 +216,13 @@ class AppMenuBarMemoryWidgetTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

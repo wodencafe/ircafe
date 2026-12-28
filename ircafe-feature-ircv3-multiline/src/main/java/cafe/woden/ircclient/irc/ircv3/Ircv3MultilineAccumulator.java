@@ -125,12 +125,11 @@ public final class Ircv3MultilineAccumulator {
     if (buffers.isEmpty()) return;
     buffers
         .entrySet()
-        .removeIf(
-            e -> {
-              Buffer b = e.getValue();
-              long touched = (b == null) ? 0L : b.lastTouchedAtMs;
-              return touched <= 0L || touched + BUFFER_TTL_MS < nowMs;
-            });
+        .removeIf(e -> {
+          Buffer b = e.getValue();
+          long touched = (b == null) ? 0L : b.lastTouchedAtMs;
+          return touched <= 0L || touched + BUFFER_TTL_MS < nowMs;
+        });
   }
 
   private static String firstTagValue(Map<String, String> tags, String rawKey) {

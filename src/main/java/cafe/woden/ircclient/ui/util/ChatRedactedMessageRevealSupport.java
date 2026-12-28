@@ -52,17 +52,16 @@ public final class ChatRedactedMessageRevealSupport {
         "ircafe-reveal-redacted-message",
         () -> {
           Optional<ChatRedactionAuditRecord> audit = auditService.findLatest(target, msgId);
-          SwingUtilities.invokeLater(
-              () -> {
-                if (audit.isPresent()) {
-                  ChatLineInspectorDialog.showReadOnlyTextDialog(
-                      owner,
-                      MESSAGES.text("chatTranscript.redactedReveal.title"),
-                      formatAuditRevealText(audit.get()));
-                } else {
-                  showUnavailable(owner);
-                }
-              });
+          SwingUtilities.invokeLater(() -> {
+            if (audit.isPresent()) {
+              ChatLineInspectorDialog.showReadOnlyTextDialog(
+                  owner,
+                  MESSAGES.text("chatTranscript.redactedReveal.title"),
+                  formatAuditRevealText(audit.get()));
+            } else {
+              showUnavailable(owner);
+            }
+          });
         });
   }
 

@@ -42,11 +42,10 @@ class LocalFilterCommandServiceTest {
 
     verify(filterSettingsBus)
         .set(
-            argThat(
-                next ->
-                    next != null
-                        && next.rules().size() == 1
-                        && "noise".equals(next.rules().getFirst().name())));
+            argThat(next ->
+                next != null
+                    && next.rules().size() == 1
+                    && "noise".equals(next.rules().getFirst().name())));
     verify(runtimeConfig).rememberFilterRules(anyList());
     verify(rebuildService).rebuild(ACTIVE);
     verify(ui).appendStatus(ACTIVE, "(filter)", "Added filter rule: noise");

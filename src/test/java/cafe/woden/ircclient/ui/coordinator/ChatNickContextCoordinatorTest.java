@@ -53,14 +53,13 @@ class ChatNickContextCoordinatorTest {
             () -> active,
             new JPanel());
 
-    javax.swing.SwingUtilities.invokeAndWait(
-        () -> {
-          JPopupMenu popup = coordinator.nickContextMenuFor(pinned, " alice ");
-          assertNotNull(popup);
-          assertTrue(findMenuItem(popup, "Unignore...").isEnabled());
-          findMenuItem(popup, "Whois").doClick(0);
-          findMenuItem(popup, "Open Query").doClick(0);
-        });
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      JPopupMenu popup = coordinator.nickContextMenuFor(pinned, " alice ");
+      assertNotNull(popup);
+      assertTrue(findMenuItem(popup, "Unignore...").isEnabled());
+      findMenuItem(popup, "Whois").doClick(0);
+      findMenuItem(popup, "Open Query").doClick(0);
+    });
 
     verify(callbacks).emitUserAction(pinned, "alice", UserActionRequest.Action.WHOIS);
     verify(callbacks).openQuery(pinned, "alice");

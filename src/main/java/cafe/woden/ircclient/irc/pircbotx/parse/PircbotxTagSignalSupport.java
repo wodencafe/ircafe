@@ -67,26 +67,22 @@ public final class PircbotxTagSignalSupport {
         at, nick, conversationTarget, messageMutationRuntimeSupport.conversationSignals(request));
     typingRuntimeSupport
         .fromTags(request)
-        .ifPresent(
-            observed -> {
-              if (log.isDebugEnabled()) {
-                log.debug(
-                    "[{}] IRCv3 +typing tag: from={} target={} state={} cmd={}",
-                    serverId,
-                    nick,
-                    conversationTarget,
-                    observed.state(),
-                    Objects.toString(command, ""));
-              }
-              emit(new IrcEvent.UserTypingObserved(at, nick, conversationTarget, observed.state()));
-            });
+        .ifPresent(observed -> {
+          if (log.isDebugEnabled()) {
+            log.debug(
+                "[{}] IRCv3 +typing tag: from={} target={} state={} cmd={}",
+                serverId,
+                nick,
+                conversationTarget,
+                observed.state(),
+                Objects.toString(command, ""));
+          }
+          emit(new IrcEvent.UserTypingObserved(at, nick, conversationTarget, observed.state()));
+        });
     readMarkerRuntimeSupport
         .fromTags(request)
-        .ifPresent(
-            observed ->
-                emit(
-                    new IrcEvent.ReadMarkerObserved(
-                        at, nick, conversationTarget, observed.marker())));
+        .ifPresent(observed ->
+            emit(new IrcEvent.ReadMarkerObserved(at, nick, conversationTarget, observed.marker())));
   }
 
   public static String firstTag(ImmutableMap<String, String> tags, String... keys) {

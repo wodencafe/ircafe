@@ -43,11 +43,10 @@ class FirstRunSetupDialogFunctionalTest {
   @AfterEach
   void dispose() throws Exception {
     if (dialog != null)
-      onEdt(
-          () -> {
-            dialog.dispose();
-            return null;
-          });
+      onEdt(() -> {
+        dialog.dispose();
+        return null;
+      });
   }
 
   @ParameterizedTest
@@ -107,17 +106,16 @@ class FirstRunSetupDialogFunctionalTest {
   @ValueSource(booleans = {false, true})
   void escapeAndWindowCloseSkipAllSetup(boolean escape) throws Exception {
     open();
-    onEdt(
-        () -> {
-          if (escape)
-            dialog
-                .getRootPane()
-                .getActionMap()
-                .get("skipSetup")
-                .actionPerformed(new ActionEvent(dialog, ActionEvent.ACTION_PERFORMED, "escape"));
-          else dialog.dispatchEvent(new WindowEvent(dialog, WindowEvent.WINDOW_CLOSING));
-          return null;
-        });
+    onEdt(() -> {
+      if (escape)
+        dialog
+            .getRootPane()
+            .getActionMap()
+            .get("skipSetup")
+            .actionPerformed(new ActionEvent(dialog, ActionEvent.ACTION_PERFORMED, "escape"));
+      else dialog.dispatchEvent(new WindowEvent(dialog, WindowEvent.WINDOW_CLOSING));
+      return null;
+    });
     awaitClosed();
     verify(config).finishSetup(null);
   }
@@ -157,13 +155,9 @@ class FirstRunSetupDialogFunctionalTest {
     click("setup.next");
     click("setup.next");
     click("setup.next");
-    await(
-        () ->
-            onEdt(
-                () ->
-                    ((JLabel) component(dialog, "setup.status"))
-                        .getText()
-                        .startsWith("Could not save")));
+    await(() ->
+        onEdt(() ->
+            ((JLabel) component(dialog, "setup.status")).getText().startsWith("Could not save")));
     assertTrue(onEdt(dialog::isShowing));
     click("setup.skipAll");
     awaitClosed();
@@ -178,19 +172,17 @@ class FirstRunSetupDialogFunctionalTest {
   }
 
   private void click(String name) throws Exception {
-    onEdt(
-        () -> {
-          ((JButton) component(dialog, name)).doClick();
-          return null;
-        });
+    onEdt(() -> {
+      ((JButton) component(dialog, name)).doClick();
+      return null;
+    });
   }
 
   private void text(String name, String value) throws Exception {
-    onEdt(
-        () -> {
-          ((JTextComponent) component(dialog, name)).setText(value);
-          return null;
-        });
+    onEdt(() -> {
+      ((JTextComponent) component(dialog, name)).setText(value);
+      return null;
+    });
   }
 
   private IrcProperties.Server savedServer() {

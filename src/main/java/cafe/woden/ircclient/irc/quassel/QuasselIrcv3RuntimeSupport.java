@@ -142,17 +142,15 @@ public final class QuasselIrcv3RuntimeSupport {
         new ArrayList<>(messageMutationRuntimeSupport.conversationSignals(request));
     typingRuntimeSupport
         .fromTags(request)
-        .ifPresent(
-            observed ->
-                signals.add(
-                    Ircv3InboundTagSignal.of(Ircv3InboundTagSignalType.TYPING, observed.state())));
+        .ifPresent(observed ->
+            signals.add(
+                Ircv3InboundTagSignal.of(Ircv3InboundTagSignalType.TYPING, observed.state())));
     readMarkerRuntimeSupport
         .fromTags(request)
-        .ifPresent(
-            observed ->
-                signals.add(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.READ_MARKER, observed.marker())));
+        .ifPresent(observed ->
+            signals.add(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.READ_MARKER, observed.marker())));
     return List.copyOf(signals);
   }
 

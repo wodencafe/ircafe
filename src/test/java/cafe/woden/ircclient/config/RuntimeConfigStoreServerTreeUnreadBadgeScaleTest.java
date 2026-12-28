@@ -38,11 +38,10 @@ class RuntimeConfigStoreServerTreeUnreadBadgeScaleTest {
     Path cfg = tempDir.resolve("ircafe.yml");
     RuntimeConfigStore store = RuntimeConfigStoreTestFixtures.store(cfg);
 
-    store.runMutationBatch(
-        () -> {
-          store.rememberTypingIndicatorsEnabled(false);
-          store.rememberServerTreeUnreadBadgeScalePercent(70);
-        });
+    store.runMutationBatch(() -> {
+      store.rememberTypingIndicatorsEnabled(false);
+      store.rememberServerTreeUnreadBadgeScalePercent(70);
+    });
 
     assertEquals(70, store.readServerTreeUnreadBadgeScalePercent(100));
     String yaml = Files.readString(cfg);

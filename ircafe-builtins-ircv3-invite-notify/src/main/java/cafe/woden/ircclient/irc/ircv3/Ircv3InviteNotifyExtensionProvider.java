@@ -55,14 +55,13 @@ public final class Ircv3InviteNotifyExtensionProvider
 
     return Ircv3InviteNotifyParser.parse(
             request.sourceNick(), request.command(), request.rawLine(), request.parameters())
-        .map(
-            observed ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.InviteObserved(
-                        observed.fromNick(),
-                        observed.inviteeNick(),
-                        observed.channel(),
-                        observed.reason())))
+        .map(observed ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.InviteObserved(
+                    observed.fromNick(),
+                    observed.inviteeNick(),
+                    observed.channel(),
+                    observed.reason())))
         .orElseGet(List::of);
   }
 

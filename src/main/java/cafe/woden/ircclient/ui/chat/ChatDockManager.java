@@ -460,13 +460,12 @@ public class ChatDockManager {
     created.setDraftText(initialDraft);
     applyPinnedInputEnabled(target, created);
     created.setTopicPanelHeightPx(mainChat.topicPanelHeightPxFor(target));
-    created.setOnTopicPanelHeightChanged(
-        heightPx -> {
-          try {
-            mainChat.setTopicPanelHeightPxFor(target, heightPx);
-          } catch (Exception ignored) {
-          }
-        });
+    created.setOnTopicPanelHeightChanged(heightPx -> {
+      try {
+        mainChat.setTopicPanelHeightPxFor(target, heightPx);
+      } catch (Exception ignored) {
+      }
+    });
     openPinned.put(target, created);
 
     Docking.registerDockable(created);

@@ -71,11 +71,10 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void ensureTargetExists(TargetRef target) {
-    edt.run(
-        () -> {
-          transcripts.ensureTargetExists(target);
-          serverTree.ensureNode(target);
-        });
+    edt.run(() -> {
+      transcripts.ensureTargetExists(target);
+      serverTree.ensureNode(target);
+    });
   }
 
   @Override
@@ -90,37 +89,34 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void closeTarget(TargetRef target) {
-    edt.run(
-        () -> {
-          serverTree.removeTarget(target);
-          chat.clearTopic(target);
-          transcripts.closeTarget(target);
-          chat.onTargetClosed(target);
-        });
+    edt.run(() -> {
+      serverTree.removeTarget(target);
+      chat.clearTopic(target);
+      transcripts.closeTarget(target);
+      chat.onTargetClosed(target);
+    });
   }
 
   @Override
   public void setChannelDisconnected(TargetRef target, boolean detached) {
-    edt.run(
-        () -> {
-          serverTree.setChannelDisconnected(target, detached);
-          chat.refreshDisplayedTargetInputEnabled();
-          if (chatDockManager != null) {
-            chatDockManager.refreshPinnedInputEnabled(target);
-          }
-        });
+    edt.run(() -> {
+      serverTree.setChannelDisconnected(target, detached);
+      chat.refreshDisplayedTargetInputEnabled();
+      if (chatDockManager != null) {
+        chatDockManager.refreshPinnedInputEnabled(target);
+      }
+    });
   }
 
   @Override
   public void setChannelDisconnected(TargetRef target, boolean detached, String warningReason) {
-    edt.run(
-        () -> {
-          serverTree.setChannelDisconnected(target, detached, warningReason);
-          chat.refreshDisplayedTargetInputEnabled();
-          if (chatDockManager != null) {
-            chatDockManager.refreshPinnedInputEnabled(target);
-          }
-        });
+    edt.run(() -> {
+      serverTree.setChannelDisconnected(target, detached, warningReason);
+      chat.refreshDisplayedTargetInputEnabled();
+      if (chatDockManager != null) {
+        chatDockManager.refreshPinnedInputEnabled(target);
+      }
+    });
   }
 
   @Override
@@ -181,22 +177,21 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void setChatCurrentNick(String serverId, String nick) {
-    edt.run(
-        () -> {
-          String sid = normalizeServerId(serverId);
-          String normalizedNick = Objects.toString(nick, "").trim();
-          mentions.setCurrentNick(serverId, normalizedNick);
-          if (!sid.isEmpty() && normalizedNick.isEmpty()) {
-            statusNickByServer.remove(sid);
-            statusUserModesByServer.remove(sid);
-            refreshStatusBarIdentityIfActive(sid);
-            return;
-          }
-          if (!sid.isEmpty() && !normalizedNick.isEmpty()) {
-            statusNickByServer.put(sid, normalizedNick);
-            refreshStatusBarIdentityIfActive(sid);
-          }
-        });
+    edt.run(() -> {
+      String sid = normalizeServerId(serverId);
+      String normalizedNick = Objects.toString(nick, "").trim();
+      mentions.setCurrentNick(serverId, normalizedNick);
+      if (!sid.isEmpty() && normalizedNick.isEmpty()) {
+        statusNickByServer.remove(sid);
+        statusUserModesByServer.remove(sid);
+        refreshStatusBarIdentityIfActive(sid);
+        return;
+      }
+      if (!sid.isEmpty() && !normalizedNick.isEmpty()) {
+        statusNickByServer.put(sid, normalizedNick);
+        refreshStatusBarIdentityIfActive(sid);
+      }
+    });
   }
 
   @Override
@@ -211,58 +206,56 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void setUsersNicks(List<NickInfo> nicks) {
-    edt.run(
-        () -> {
-          users.setNicks(nicks);
+    edt.run(() -> {
+      users.setNicks(nicks);
 
-          List<String> names;
-          int hash = 1;
-          int size = 0;
-          boolean refreshMatrixTranscriptNames = false;
-          if (nicks == null || nicks.isEmpty()) {
-            names = List.of();
-          } else {
-            java.util.ArrayList<String> tmp = new java.util.ArrayList<>(nicks.size());
-            for (NickInfo ni : nicks) {
-              if (ni == null) continue;
-              String nick = ni.nick();
-              if (nick == null) continue;
-              tmp.add(nick);
-              String lower = nick.toLowerCase(Locale.ROOT);
-              hash = 31 * hash + lower.hashCode();
-              size++;
+      List<String> names;
+      int hash = 1;
+      int size = 0;
+      boolean refreshMatrixTranscriptNames = false;
+      if (nicks == null || nicks.isEmpty()) {
+        names = List.of();
+      } else {
+        java.util.ArrayList<String> tmp = new java.util.ArrayList<>(nicks.size());
+        for (NickInfo ni : nicks) {
+          if (ni == null) continue;
+          String nick = ni.nick();
+          if (nick == null) continue;
+          tmp.add(nick);
+          String lower = nick.toLowerCase(Locale.ROOT);
+          hash = 31 * hash + lower.hashCode();
+          size++;
 
-              if (!refreshMatrixTranscriptNames && looksLikeMatrixUserId(nick)) {
-                String realName = Objects.toString(ni.realName(), "").trim();
-                if (!realName.isEmpty() && !realName.equalsIgnoreCase(nick)) {
-                  refreshMatrixTranscriptNames = true;
-                }
-              }
-            }
-            names = List.copyOf(tmp);
-          }
-
-          TargetRef usersTarget = users.activeTarget();
-          boolean emptyUserList = nicks == null || nicks.isEmpty();
-          if ((refreshMatrixTranscriptNames || emptyUserList)
-              && usersTarget != null
-              && usersTarget.isChannel()) {
-            transcripts.refreshMatrixDisplayNames(usersTarget);
-          }
-
-          boolean sameNickSet =
-              (size == lastNickCompletionSize) && (hash == lastNickCompletionHash);
-          if (!sameNickSet) {
-            lastNickCompletionSize = size;
-            lastNickCompletionHash = hash;
-
-            if (activeInputRouter != null && activeInputRouter.active() != null) {
-              activeInputRouter.setNickCompletionsForActive(names);
-            } else {
-              chat.setNickCompletions(names);
+          if (!refreshMatrixTranscriptNames && looksLikeMatrixUserId(nick)) {
+            String realName = Objects.toString(ni.realName(), "").trim();
+            if (!realName.isEmpty() && !realName.equalsIgnoreCase(nick)) {
+              refreshMatrixTranscriptNames = true;
             }
           }
-        });
+        }
+        names = List.copyOf(tmp);
+      }
+
+      TargetRef usersTarget = users.activeTarget();
+      boolean emptyUserList = nicks == null || nicks.isEmpty();
+      if ((refreshMatrixTranscriptNames || emptyUserList)
+          && usersTarget != null
+          && usersTarget.isChannel()) {
+        transcripts.refreshMatrixDisplayNames(usersTarget);
+      }
+
+      boolean sameNickSet = (size == lastNickCompletionSize) && (hash == lastNickCompletionHash);
+      if (!sameNickSet) {
+        lastNickCompletionSize = size;
+        lastNickCompletionHash = hash;
+
+        if (activeInputRouter != null && activeInputRouter.active() != null) {
+          activeInputRouter.setNickCompletionsForActive(names);
+        } else {
+          chat.setNickCompletions(names);
+        }
+      }
+    });
   }
 
   @Override
@@ -273,10 +266,9 @@ final class SwingUiViewStatePort implements UiViewStatePort {
     List<QuasselCoreControlPort.QuasselCoreNetworkSummary> safeNetworks =
         networks == null ? List.of() : List.copyOf(networks);
     cacheQuasselNetworkSummaries(sid, safeNetworks);
-    edt.run(
-        () ->
-            serverTree.syncQuasselNetworks(
-                sid, SwingQuasselNetworkSupport.toNetworkPresentations(safeNetworks)));
+    edt.run(() ->
+        serverTree.syncQuasselNetworks(
+            sid, SwingQuasselNetworkSupport.toNetworkPresentations(safeNetworks)));
   }
 
   @Override
@@ -296,59 +288,56 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void setStatusBarIdentity(String serverId, String nick, String userModes) {
-    edt.run(
-        () -> {
-          String sid = normalizeServerId(serverId);
-          activeStatusServerId = sid;
-          if (sid.isEmpty()) {
-            statusBar.setIdentity("", "");
-            return;
-          }
-          String normalizedNick = Objects.toString(nick, "").trim();
-          if (!normalizedNick.isEmpty()) {
-            statusNickByServer.put(sid, normalizedNick);
-          } else {
-            statusNickByServer.remove(sid);
-          }
-          String normalizedModes = Objects.toString(userModes, "").trim();
-          if (!normalizedModes.isEmpty()) {
-            statusUserModesByServer.put(sid, normalizedModes);
-          }
-          refreshStatusBarIdentityIfActive(sid);
-        });
+    edt.run(() -> {
+      String sid = normalizeServerId(serverId);
+      activeStatusServerId = sid;
+      if (sid.isEmpty()) {
+        statusBar.setIdentity("", "");
+        return;
+      }
+      String normalizedNick = Objects.toString(nick, "").trim();
+      if (!normalizedNick.isEmpty()) {
+        statusNickByServer.put(sid, normalizedNick);
+      } else {
+        statusNickByServer.remove(sid);
+      }
+      String normalizedModes = Objects.toString(userModes, "").trim();
+      if (!normalizedModes.isEmpty()) {
+        statusUserModesByServer.put(sid, normalizedModes);
+      }
+      refreshStatusBarIdentityIfActive(sid);
+    });
   }
 
   @Override
   public void setServerUserModes(String serverId, String userModes) {
-    edt.run(
-        () -> {
-          String sid = normalizeServerId(serverId);
-          if (sid.isEmpty()) return;
-          String normalizedModes = Objects.toString(userModes, "").trim();
-          if (normalizedModes.isEmpty() || "0".equals(normalizedModes)) {
-            statusUserModesByServer.remove(sid);
-          } else {
-            statusUserModesByServer.put(sid, normalizedModes);
-          }
-          refreshStatusBarIdentityIfActive(sid);
-        });
+    edt.run(() -> {
+      String sid = normalizeServerId(serverId);
+      if (sid.isEmpty()) return;
+      String normalizedModes = Objects.toString(userModes, "").trim();
+      if (normalizedModes.isEmpty() || "0".equals(normalizedModes)) {
+        statusUserModesByServer.remove(sid);
+      } else {
+        statusUserModesByServer.put(sid, normalizedModes);
+      }
+      refreshStatusBarIdentityIfActive(sid);
+    });
   }
 
   @Override
   public void enqueueStatusNotice(String text, TargetRef clickTarget) {
-    edt.run(
-        () -> {
-          Runnable onClick = null;
-          if (clickTarget != null) {
-            onClick =
-                () -> {
-                  transcripts.ensureTargetExists(clickTarget);
-                  serverTree.ensureNode(clickTarget);
-                  serverTree.selectTarget(clickTarget);
-                };
-          }
-          statusBar.enqueueNotification(text, onClick);
-        });
+    edt.run(() -> {
+      Runnable onClick = null;
+      if (clickTarget != null) {
+        onClick =
+            () -> {
+              transcripts.ensureTargetExists(clickTarget);
+              serverTree.ensureNode(clickTarget);
+              serverTree.selectTarget(clickTarget);
+            };
+      }
+      statusBar.enqueueNotification(text, onClick);
+    });
   }
 
   @Override
@@ -363,20 +352,19 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void setServerConnectionState(String serverId, ConnectionState state) {
-    edt.run(
-        () -> {
-          serverTree.setServerConnectionState(serverId, state);
-          if (state == ConnectionState.CONNECTED) {
-            String sid = normalizeServerId(serverId);
-            if (!sid.isEmpty()) {
-              serverTree.ensureNode(TargetRef.memoServ(sid));
-            }
-          }
-          chat.refreshDisplayedTargetInputEnabled();
-          if (chatDockManager != null) {
-            chatDockManager.refreshPinnedInputEnabledForServer(serverId);
-          }
-        });
+    edt.run(() -> {
+      serverTree.setServerConnectionState(serverId, state);
+      if (state == ConnectionState.CONNECTED) {
+        String sid = normalizeServerId(serverId);
+        if (!sid.isEmpty()) {
+          serverTree.ensureNode(TargetRef.memoServ(sid));
+        }
+      }
+      chat.refreshDisplayedTargetInputEnabled();
+      if (chatDockManager != null) {
+        chatDockManager.refreshPinnedInputEnabledForServer(serverId);
+      }
+    });
   }
 
   @Override
@@ -392,29 +380,25 @@ final class SwingUiViewStatePort implements UiViewStatePort {
 
   @Override
   public void setPrivateMessageOnlineState(String serverId, String nick, boolean online) {
-    edt.run(
-        () -> {
-          serverTree.setPrivateMessageOnlineState(serverId, nick, online);
-          chat.setPrivateMessageOnlineState(serverId, nick, online);
-        });
+    edt.run(() -> {
+      serverTree.setPrivateMessageOnlineState(serverId, nick, online);
+      chat.setPrivateMessageOnlineState(serverId, nick, online);
+    });
   }
 
   @Override
   public void clearPrivateMessageOnlineStates(String serverId) {
-    edt.run(
-        () -> {
-          serverTree.clearPrivateMessageOnlineStates(serverId);
-          chat.clearPrivateMessageOnlineStates(serverId);
-        });
+    edt.run(() -> {
+      serverTree.clearPrivateMessageOnlineStates(serverId);
+      chat.clearPrivateMessageOnlineStates(serverId);
+    });
   }
 
   @Override
   public void setServerConnectedIdentity(
       String serverId, String connectedHost, int connectedPort, String nick, Instant at) {
-    edt.run(
-        () ->
-            serverTree.setServerConnectedIdentity(
-                serverId, connectedHost, connectedPort, nick, at));
+    edt.run(() ->
+        serverTree.setServerConnectedIdentity(serverId, connectedHost, connectedPort, nick, at));
   }
 
   @Override
@@ -435,19 +419,17 @@ final class SwingUiViewStatePort implements UiViewStatePort {
       String serverVersion,
       String userModes,
       String channelModes) {
-    edt.run(
-        () ->
-            serverTree.setServerVersionDetails(
-                serverId, serverName, serverVersion, userModes, channelModes));
+    edt.run(() ->
+        serverTree.setServerVersionDetails(
+            serverId, serverName, serverVersion, userModes, channelModes));
   }
 
   @Override
   public void setInputEnabled(boolean enabled) {
-    edt.run(
-        () -> {
-          chat.setInputEnabled(enabled);
-          chat.refreshDisplayedTargetInputEnabled();
-        });
+    edt.run(() -> {
+      chat.setInputEnabled(enabled);
+      chat.refreshDisplayedTargetInputEnabled();
+    });
   }
 
   private static boolean looksLikeMatrixUserId(String token) {

@@ -297,18 +297,17 @@ public class AppMenuBar extends JMenuBar {
     JMenuItem exit = new JMenuItem(message("app.menu.file.exit"));
     exit.setIcon(SvgIcons.action("exit", 16));
     exit.setDisabledIcon(SvgIcons.actionDisabled("exit", 16));
-    exit.addActionListener(
-        e -> {
-          try {
-            Window window = SwingUtilities.getWindowAncestor(this);
-            if (window != null) {
-              window.setVisible(false);
-              window.dispose();
-            }
-          } catch (Exception ignored) {
-          }
-          shutdownCoordinator.shutdown();
-        });
+    exit.addActionListener(e -> {
+      try {
+        Window window = SwingUtilities.getWindowAncestor(this);
+        if (window != null) {
+          window.setVisible(false);
+          window.dispose();
+        }
+      } catch (Exception ignored) {
+      }
+      shutdownCoordinator.shutdown();
+    });
     file.add(exit);
 
     int menuMask = menuShortcutMask();
@@ -317,76 +316,68 @@ public class AppMenuBar extends JMenuBar {
     JMenu edit = new JMenu(message("app.menu.edit"));
     JMenuItem undo = new JMenuItem(message("app.menu.edit.undo"));
     undo.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_Z, menuMask));
-    undo.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::undo)) {
-            beep();
-          }
-        });
+    undo.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::undo)) {
+        beep();
+      }
+    });
 
     JMenuItem redo = new JMenuItem(message("app.menu.edit.redo"));
     redo.setAccelerator(
         KeyStroke.getKeyStroke(KeyEvent.VK_Z, menuMask | InputEvent.SHIFT_DOWN_MASK));
-    redo.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::redo)) {
-            beep();
-          }
-        });
+    redo.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::redo)) {
+        beep();
+      }
+    });
 
     JMenuItem cut = new JMenuItem(message("app.menu.edit.cut"));
     cut.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_X, menuMask));
-    cut.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::cutSelection)) {
-            beep();
-          }
-        });
+    cut.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::cutSelection)) {
+        beep();
+      }
+    });
 
     JMenuItem copy = new JMenuItem(message("app.menu.edit.copy"));
     copy.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_C, menuMask));
-    copy.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::copySelection)) {
-            beep();
-          }
-        });
+    copy.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::copySelection)) {
+        beep();
+      }
+    });
 
     JMenuItem paste = new JMenuItem(message("app.menu.edit.paste"));
     paste.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_V, menuMask));
-    paste.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::pasteFromClipboard)) {
-            beep();
-          }
-        });
+    paste.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::pasteFromClipboard)) {
+        beep();
+      }
+    });
 
     JMenuItem delete = new JMenuItem(message("app.menu.edit.delete"));
     delete.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_DELETE, 0));
-    delete.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::deleteForward)) {
-            beep();
-          }
-        });
+    delete.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::deleteForward)) {
+        beep();
+      }
+    });
 
     JMenuItem selectAll = new JMenuItem(message("app.menu.edit.selectAll"));
     selectAll.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_A, menuMask));
-    selectAll.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::selectAllInput)) {
-            beep();
-          }
-        });
+    selectAll.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::selectAllInput)) {
+        beep();
+      }
+    });
 
     JMenuItem clearInput = new JMenuItem(message("app.menu.edit.clearInput"));
     clearInput.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_L, KeyEvent.CTRL_DOWN_MASK));
-    clearInput.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::clearInput)) {
-            beep();
-          }
-        });
+    clearInput.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::clearInput)) {
+        beep();
+      }
+    });
 
     JMenuItem findInCurrentBuffer = new JMenuItem(message("app.menu.edit.findInCurrentBuffer"));
     findInCurrentBuffer.setAccelerator(
@@ -404,29 +395,26 @@ public class AppMenuBar extends JMenuBar {
     JMenu commandHistory = new JMenu(message("app.menu.edit.commandHistory"));
     JMenuItem commandHistoryPrev = new JMenuItem(message("app.menu.edit.commandHistory.previous"));
     commandHistoryPrev.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_UP, 0));
-    commandHistoryPrev.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::historyPrev)) {
-            beep();
-          }
-        });
+    commandHistoryPrev.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::historyPrev)) {
+        beep();
+      }
+    });
 
     JMenuItem commandHistoryNext = new JMenuItem(message("app.menu.edit.commandHistory.next"));
     commandHistoryNext.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, 0));
-    commandHistoryNext.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::historyNext)) {
-            beep();
-          }
-        });
+    commandHistoryNext.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::historyNext)) {
+        beep();
+      }
+    });
 
     JMenuItem commandHistoryClear = new JMenuItem(message("app.menu.edit.commandHistory.clear"));
-    commandHistoryClear.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::clearCommandHistory)) {
-            beep();
-          }
-        });
+    commandHistoryClear.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, MessageInputPanel::clearCommandHistory)) {
+        beep();
+      }
+    });
 
     commandHistory.add(commandHistoryPrev);
     commandHistory.add(commandHistoryNext);
@@ -488,67 +476,59 @@ public class AppMenuBar extends JMenuBar {
     JMenu nickTarget = new JMenu(message("app.menu.insert.nickTarget"));
 
     JMenuItem insertBold = new JMenuItem(message("app.menu.insert.bold"));
-    insertBold.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(
-              activeInputRouter, panel -> panel.insertPrefixOrWrapSelection(IRC_BOLD, IRC_BOLD))) {
-            beep();
-          }
-        });
+    insertBold.addActionListener(e -> {
+      if (!insertIntoActiveInput(
+          activeInputRouter, panel -> panel.insertPrefixOrWrapSelection(IRC_BOLD, IRC_BOLD))) {
+        beep();
+      }
+    });
     JMenuItem insertItalic = new JMenuItem(message("app.menu.insert.italic"));
-    insertItalic.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(
-              activeInputRouter,
-              panel -> panel.insertPrefixOrWrapSelection(IRC_ITALIC, IRC_ITALIC))) {
-            beep();
-          }
-        });
+    insertItalic.addActionListener(e -> {
+      if (!insertIntoActiveInput(
+          activeInputRouter, panel -> panel.insertPrefixOrWrapSelection(IRC_ITALIC, IRC_ITALIC))) {
+        beep();
+      }
+    });
     JMenuItem insertUnderline = new JMenuItem(message("app.menu.insert.underline"));
-    insertUnderline.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(
-              activeInputRouter,
-              panel -> panel.insertPrefixOrWrapSelection(IRC_UNDERLINE, IRC_UNDERLINE))) {
-            beep();
-          }
-        });
+    insertUnderline.addActionListener(e -> {
+      if (!insertIntoActiveInput(
+          activeInputRouter,
+          panel -> panel.insertPrefixOrWrapSelection(IRC_UNDERLINE, IRC_UNDERLINE))) {
+        beep();
+      }
+    });
     JMenuItem insertReverse = new JMenuItem(message("app.menu.insert.reverse"));
-    insertReverse.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(
-              activeInputRouter,
-              panel -> panel.insertPrefixOrWrapSelection(IRC_REVERSE, IRC_REVERSE))) {
-            beep();
-          }
-        });
+    insertReverse.addActionListener(e -> {
+      if (!insertIntoActiveInput(
+          activeInputRouter,
+          panel -> panel.insertPrefixOrWrapSelection(IRC_REVERSE, IRC_REVERSE))) {
+        beep();
+      }
+    });
     JMenuItem insertColor = new JMenuItem(message("app.menu.insert.color"));
-    insertColor.addActionListener(
-        e -> {
-          MessageInputPanel panel = activeInputPanel(activeInputRouter);
-          if (panel == null || !panel.isInputEditable()) {
-            beep();
-            return;
-          }
-          IrcColorSelection color = promptIrcColorSelection();
-          if (color == null) return;
+    insertColor.addActionListener(e -> {
+      MessageInputPanel panel = activeInputPanel(activeInputRouter);
+      if (panel == null || !panel.isInputEditable()) {
+        beep();
+        return;
+      }
+      IrcColorSelection color = promptIrcColorSelection();
+      if (color == null) return;
 
-          boolean ok;
-          if (color.foreground() == null) {
-            ok = panel.insertTextAtCaret(IRC_COLOR);
-          } else {
-            ok = panel.insertPrefixOrWrapSelection(buildIrcColorPrefix(color), IRC_COLOR);
-          }
-          if (!ok) beep();
-        });
+      boolean ok;
+      if (color.foreground() == null) {
+        ok = panel.insertTextAtCaret(IRC_COLOR);
+      } else {
+        ok = panel.insertPrefixOrWrapSelection(buildIrcColorPrefix(color), IRC_COLOR);
+      }
+      if (!ok) beep();
+    });
     JMenuItem insertResetFormatting = new JMenuItem(message("app.menu.insert.resetFormatting"));
-    insertResetFormatting.addActionListener(
-        e -> {
-          if (!insertIntoActiveInput(
-              activeInputRouter, panel -> panel.insertTextAtCaret(IRC_RESET))) {
-            beep();
-          }
-        });
+    insertResetFormatting.addActionListener(e -> {
+      if (!insertIntoActiveInput(activeInputRouter, panel -> panel.insertTextAtCaret(IRC_RESET))) {
+        beep();
+      }
+    });
 
     formatting.add(insertBold);
     formatting.add(insertItalic);
@@ -559,34 +539,29 @@ public class AppMenuBar extends JMenuBar {
     formatting.add(insertResetFormatting);
 
     JMenuItem insertSelectedNick = new JMenuItem(message("app.menu.insert.selectedNick"));
-    insertSelectedNick.addActionListener(
-        e -> {
-          String nick = resolveSelectedNick(users, targetCoordinator);
-          if (nick.isEmpty()
-              || !insertIntoActiveInput(
-                  activeInputRouter, panel -> panel.insertTextAtCaret(nick))) {
-            beep();
-          }
-        });
+    insertSelectedNick.addActionListener(e -> {
+      String nick = resolveSelectedNick(users, targetCoordinator);
+      if (nick.isEmpty()
+          || !insertIntoActiveInput(activeInputRouter, panel -> panel.insertTextAtCaret(nick))) {
+        beep();
+      }
+    });
     JMenuItem insertCurrentChannel = new JMenuItem(message("app.menu.insert.currentChannel"));
-    insertCurrentChannel.addActionListener(
-        e -> {
-          String channel = resolveCurrentChannel(targetCoordinator);
-          if (channel.isEmpty()
-              || !insertIntoActiveInput(
-                  activeInputRouter, panel -> panel.insertTextAtCaret(channel))) {
-            beep();
-          }
-        });
+    insertCurrentChannel.addActionListener(e -> {
+      String channel = resolveCurrentChannel(targetCoordinator);
+      if (channel.isEmpty()
+          || !insertIntoActiveInput(activeInputRouter, panel -> panel.insertTextAtCaret(channel))) {
+        beep();
+      }
+    });
     JMenuItem insertCurrentServer = new JMenuItem(message("app.menu.insert.currentServer"));
-    insertCurrentServer.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isEmpty()
-              || !insertIntoActiveInput(activeInputRouter, panel -> panel.insertTextAtCaret(sid))) {
-            beep();
-          }
-        });
+    insertCurrentServer.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isEmpty()
+          || !insertIntoActiveInput(activeInputRouter, panel -> panel.insertTextAtCaret(sid))) {
+        beep();
+      }
+    });
 
     nickTarget.add(insertSelectedNick);
     nickTarget.add(insertCurrentChannel);
@@ -638,11 +613,10 @@ public class AppMenuBar extends JMenuBar {
     JMenuItem themeSelector = new JMenuItem(message("app.menu.settings.moreThemes"));
     themeSelector.setIcon(SvgIcons.action("theme", 16));
     themeSelector.setDisabledIcon(SvgIcons.actionDisabled("theme", 16));
-    themeSelector.addActionListener(
-        e -> {
-          Window w = SwingUtilities.getWindowAncestor(this);
-          themeSelectionDialog.open(w);
-        });
+    themeSelector.addActionListener(e -> {
+      Window w = SwingUtilities.getWindowAncestor(this);
+      themeSelectionDialog.open(w);
+    });
     themeMenu.add(themeSelector);
 
     Runnable syncThemeChecks =
@@ -671,37 +645,34 @@ public class AppMenuBar extends JMenuBar {
     JMenuItem nickColors = new JMenuItem(message("app.menu.settings.nickColors"));
     nickColors.setIcon(SvgIcons.action("palette", 16));
     nickColors.setDisabledIcon(SvgIcons.actionDisabled("palette", 16));
-    nickColors.addActionListener(
-        e -> {
-          Window w = SwingUtilities.getWindowAncestor(this);
-          nickColorOverridesDialog.open(w);
-        });
+    nickColors.addActionListener(e -> {
+      Window w = SwingUtilities.getWindowAncestor(this);
+      nickColorOverridesDialog.open(w);
+    });
 
     JMenuItem prefs = new JMenuItem(message("app.menu.settings.preferences"));
     prefs.setIcon(SvgIcons.action("settings", 16));
     prefs.setDisabledIcon(SvgIcons.actionDisabled("settings", 16));
-    prefs.addActionListener(
-        e -> {
-          Window w = SwingUtilities.getWindowAncestor(this);
-          preferencesDialog.open(w);
-        });
+    prefs.addActionListener(e -> {
+      Window w = SwingUtilities.getWindowAncestor(this);
+      preferencesDialog.open(w);
+    });
 
     JMenuItem ignoreLists = new JMenuItem(message("app.menu.settings.ignoreLists"));
     ignoreLists.setIcon(SvgIcons.action("ban", 16));
     ignoreLists.setDisabledIcon(SvgIcons.actionDisabled("ban", 16));
-    ignoreLists.addActionListener(
-        e -> {
-          if (ignoreListDialog == null) return;
-          Window w = SwingUtilities.getWindowAncestor(this);
-          TargetRef t = (targetCoordinator == null) ? null : targetCoordinator.getActiveTarget();
-          String sid =
-              (t != null && t.serverId() != null && !t.serverId().isBlank())
-                  ? t.serverId()
-                  : (targetCoordinator == null
-                      ? "default"
-                      : targetCoordinator.safeStatusTarget().serverId());
-          ignoreListDialog.open(w, sid);
-        });
+    ignoreLists.addActionListener(e -> {
+      if (ignoreListDialog == null) return;
+      Window w = SwingUtilities.getWindowAncestor(this);
+      TargetRef t = (targetCoordinator == null) ? null : targetCoordinator.getActiveTarget();
+      String sid =
+          (t != null && t.serverId() != null && !t.serverId().isBlank())
+              ? t.serverId()
+              : (targetCoordinator == null
+                  ? "default"
+                  : targetCoordinator.safeStatusTarget().serverId());
+      ignoreListDialog.open(w, sid);
+    });
     settings.addSeparator();
     settings.add(nickColors);
     settings.add(prefs);
@@ -792,40 +763,35 @@ public class AppMenuBar extends JMenuBar {
           showInterceptorsNodes.setSelected(serverTree.isInterceptorsNodeVisibleForServer(sid));
         };
 
-    showServerNode.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isBlank()) return;
-          serverTree.setServerNodeVisibleForServer(sid, showServerNode.isSelected());
-        });
+    showServerNode.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isBlank()) return;
+      serverTree.setServerNodeVisibleForServer(sid, showServerNode.isSelected());
+    });
 
-    showNotificationsNodes.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isBlank()) return;
-          serverTree.setNotificationsNodeVisibleForServer(sid, showNotificationsNodes.isSelected());
-        });
+    showNotificationsNodes.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isBlank()) return;
+      serverTree.setNotificationsNodeVisibleForServer(sid, showNotificationsNodes.isSelected());
+    });
 
-    showLogViewerNodes.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isBlank()) return;
-          serverTree.setLogViewerNodeVisibleForServer(sid, showLogViewerNodes.isSelected());
-        });
+    showLogViewerNodes.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isBlank()) return;
+      serverTree.setLogViewerNodeVisibleForServer(sid, showLogViewerNodes.isSelected());
+    });
 
-    showMonitorNodes.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isBlank()) return;
-          serverTree.setMonitorNodeVisibleForServer(sid, showMonitorNodes.isSelected());
-        });
+    showMonitorNodes.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isBlank()) return;
+      serverTree.setMonitorNodeVisibleForServer(sid, showMonitorNodes.isSelected());
+    });
 
-    showInterceptorsNodes.addActionListener(
-        e -> {
-          String sid = resolveCurrentServerId(targetCoordinator);
-          if (sid.isBlank()) return;
-          serverTree.setInterceptorsNodeVisibleForServer(sid, showInterceptorsNodes.isSelected());
-        });
+    showInterceptorsNodes.addActionListener(e -> {
+      String sid = resolveCurrentServerId(targetCoordinator);
+      if (sid.isBlank()) return;
+      serverTree.setInterceptorsNodeVisibleForServer(sid, showInterceptorsNodes.isSelected());
+    });
 
     currentServerNodes.add(showServerNode);
     currentServerNodes.add(showNotificationsNodes);
@@ -904,19 +870,17 @@ public class AppMenuBar extends JMenuBar {
     JMenuItem addServer = new JMenuItem(message("app.menu.servers.add"));
     addServer.setIcon(SvgIcons.action("plus", 16));
     addServer.setDisabledIcon(SvgIcons.actionDisabled("plus", 16));
-    addServer.addActionListener(
-        e -> {
-          Window w = SwingUtilities.getWindowAncestor(this);
-          serverDialogs.openAddServer(w);
-        });
+    addServer.addActionListener(e -> {
+      Window w = SwingUtilities.getWindowAncestor(this);
+      serverDialogs.openAddServer(w);
+    });
     JMenuItem editServers = new JMenuItem(message("app.menu.servers.edit"));
     editServers.setIcon(SvgIcons.action("edit", 16));
     editServers.setDisabledIcon(SvgIcons.actionDisabled("edit", 16));
-    editServers.addActionListener(
-        e -> {
-          Window w = SwingUtilities.getWindowAncestor(this);
-          serverDialogs.openManageServers(w);
-        });
+    editServers.addActionListener(e -> {
+      Window w = SwingUtilities.getWindowAncestor(this);
+      serverDialogs.openManageServers(w);
+    });
     servers.add(addServer);
     servers.add(editServers);
 
@@ -925,14 +889,13 @@ public class AppMenuBar extends JMenuBar {
     JMenuItem about = new JMenuItem(message("app.menu.help.about"));
     about.setIcon(SvgIcons.action("info", 16));
     about.setDisabledIcon(SvgIcons.actionDisabled("info", 16));
-    about.addActionListener(
-        e ->
-            javax.swing.JOptionPane.showMessageDialog(
-                SwingUtilities.getWindowAncestor(this),
-                message("app.menu.help.about.message"),
-                message("app.menu.help.about.title"),
-                javax.swing.JOptionPane.INFORMATION_MESSAGE,
-                AppIcons.aboutIcon()));
+    about.addActionListener(e ->
+        javax.swing.JOptionPane.showMessageDialog(
+            SwingUtilities.getWindowAncestor(this),
+            message("app.menu.help.about.message"),
+            message("app.menu.help.about.title"),
+            javax.swing.JOptionPane.INFORMATION_MESSAGE,
+            AppIcons.aboutIcon()));
     help.add(about);
 
     add(file);
@@ -1191,11 +1154,10 @@ public class AppMenuBar extends JMenuBar {
     memoryDialogDetails = new JLabel();
 
     JButton gcButton = new JButton(message("app.menu.memory.dialog.runGc"));
-    gcButton.addActionListener(
-        e -> {
-          System.gc();
-          refreshMemoryUsage();
-        });
+    gcButton.addActionListener(e -> {
+      System.gc();
+      refreshMemoryUsage();
+    });
     JButton closeButton = new JButton(message("common.button.close"));
     closeButton.addActionListener(e -> memoryDialog.setVisible(false));
 
@@ -1703,17 +1665,15 @@ public class AppMenuBar extends JMenuBar {
     }
     Window owner = memoryDialog != null ? memoryDialog : SwingUtilities.getWindowAncestor(this);
     setJfrSnapshotBusy(owner, true);
-    captureJfrSnapshotAsync(
-        report ->
-            SwingUtilities.invokeLater(
-                () -> {
-                  try {
-                    showMultilineInfoDialog(message("app.menu.memory.dialog.jfrSnapshot"), report);
-                  } finally {
-                    setJfrSnapshotBusy(owner, false);
-                    jfrSnapshotInProgress.set(false);
-                  }
-                }));
+    captureJfrSnapshotAsync(report ->
+        SwingUtilities.invokeLater(() -> {
+          try {
+            showMultilineInfoDialog(message("app.menu.memory.dialog.jfrSnapshot"), report);
+          } finally {
+            setJfrSnapshotBusy(owner, false);
+            jfrSnapshotInProgress.set(false);
+          }
+        }));
   }
 
   private void showMultilineInfoDialog(String title, String body) {
@@ -1742,11 +1702,10 @@ public class AppMenuBar extends JMenuBar {
 
   private void captureJfrSnapshotAsync(Consumer<String> onComplete) {
     if (onComplete == null) return;
-    Thread.startVirtualThread(
-        () -> {
-          String report = captureJfrSnapshotReport();
-          onComplete.accept(report);
-        });
+    Thread.startVirtualThread(() -> {
+      String report = captureJfrSnapshotReport();
+      onComplete.accept(report);
+    });
   }
 
   private String captureJfrSnapshotReport() {
@@ -1880,11 +1839,10 @@ public class AppMenuBar extends JMenuBar {
     // Re-apply split-pane sizing/locks (px-based) after re-docking.
     // Run a short stabilization loop because ModernDocking may rebuild split panes over several EDT
     // ticks.
-    SwingUtilities.invokeLater(
-        () -> {
-          applySideDockLocksWithStabilization(root);
-          syncDockAppearanceAfterLayoutReset(root);
-        });
+    SwingUtilities.invokeLater(() -> {
+      applySideDockLocksWithStabilization(root);
+      syncDockAppearanceAfterLayoutReset(root);
+    });
     bringToFront(chat);
   }
 
@@ -2042,14 +2000,13 @@ public class AppMenuBar extends JMenuBar {
 
     final int[] passes = new int[] {0};
     javax.swing.Timer settle = new javax.swing.Timer(110, null);
-    settle.addActionListener(
-        e -> {
-          passes[0]++;
-          boolean stable = applySideDockLocks(root, serverPx, usersPx);
-          if (stable || passes[0] >= 10) {
-            settle.stop();
-          }
-        });
+    settle.addActionListener(e -> {
+      passes[0]++;
+      boolean stable = applySideDockLocks(root, serverPx, usersPx);
+      if (stable || passes[0] >= 10) {
+        settle.stop();
+      }
+    });
     settle.start();
   }
 
@@ -2098,15 +2055,14 @@ public class AppMenuBar extends JMenuBar {
 
     final int[] passes = new int[] {0};
     Timer settle = new Timer(120, null);
-    settle.addActionListener(
-        e -> {
-          passes[0]++;
-          applyOnce.run();
-          int usersNow = currentDockWidthPx(users, targetUsersPx);
-          if (Math.abs(usersNow - targetUsersPx) <= 8 || passes[0] >= 6) {
-            settle.stop();
-          }
-        });
+    settle.addActionListener(e -> {
+      passes[0]++;
+      applyOnce.run();
+      int usersNow = currentDockWidthPx(users, targetUsersPx);
+      if (Math.abs(usersNow - targetUsersPx) <= 8 || passes[0] >= 6) {
+        settle.stop();
+      }
+    });
     settle.setRepeats(true);
     settle.start();
   }

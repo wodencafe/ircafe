@@ -71,39 +71,39 @@ class EmbedSupportProviderGuideFixtureTest {
 
   private static String guideImageExtensionProviderSource() {
     return """
-        package example.embed;
+    package example.embed;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.ImageUrlExtensionProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.chat.embed.spi.ImageUrlExtensionProvider;
+    import java.util.List;
 
-        public final class ExampleImageUrlExtensionProvider implements ImageUrlExtensionProvider {
-          @Override
-          public List<String> imageFileExtensions() {
-            return List.of(".jxl");
-          }
-        }
-        """;
+    public final class ExampleImageUrlExtensionProvider implements ImageUrlExtensionProvider {
+      @Override
+      public List<String> imageFileExtensions() {
+        return List.of(".jxl");
+      }
+    }
+    """;
   }
 
   private static String guideHeaderProviderSource() {
     return """
-        package example.embed;
+    package example.embed;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.EmbedHttpHeaderProvider;
-        import java.net.URI;
-        import java.util.Map;
+    import cafe.woden.ircclient.ui.chat.embed.spi.EmbedHttpHeaderProvider;
+    import java.net.URI;
+    import java.util.Map;
 
-        public final class ExampleEmbedHttpHeaderProvider implements EmbedHttpHeaderProvider {
-          @Override
-          public Map<String, String> embedHttpHeaders(URI uri) {
-            if (uri == null || !"cdn.example.test".equals(uri.getHost())) {
-              return Map.of();
-            }
-            return Map.of(
-                "Referer", "https://cdn.example.test/",
-                "X-Embed-Plugin", "IRCafe Embed Guide");
-          }
+    public final class ExampleEmbedHttpHeaderProvider implements EmbedHttpHeaderProvider {
+      @Override
+      public Map<String, String> embedHttpHeaders(URI uri) {
+        if (uri == null || !"cdn.example.test".equals(uri.getHost())) {
+          return Map.of();
         }
-        """;
+        return Map.of(
+            "Referer", "https://cdn.example.test/",
+            "X-Embed-Plugin", "IRCafe Embed Guide");
+      }
+    }
+    """;
   }
 }

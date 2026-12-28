@@ -19,28 +19,27 @@ class WrapTextPaneEmojiRenderTest {
   void paintsEmojiRunsWithVisiblePixels() throws Exception {
     AtomicReference<BufferedImage> rendered = new AtomicReference<>();
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            WrapTextPane pane = new WrapTextPane();
-            pane.setOpaque(true);
-            pane.setBackground(Color.WHITE);
-            pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        WrapTextPane pane = new WrapTextPane();
+        pane.setOpaque(true);
+        pane.setBackground(Color.WHITE);
+        pane.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
 
-            DefaultStyledDocument doc = new DefaultStyledDocument();
-            pane.setDocument(doc);
+        DefaultStyledDocument doc = new DefaultStyledDocument();
+        pane.setDocument(doc);
 
-            SimpleAttributeSet attrs = new SimpleAttributeSet();
-            EmojiFontSupport.applyEmojiRunFont(attrs);
-            doc.insertString(0, "😀", attrs);
+        SimpleAttributeSet attrs = new SimpleAttributeSet();
+        EmojiFontSupport.applyEmojiRunFont(attrs);
+        doc.insertString(0, "😀", attrs);
 
-            pane.setSize(48, 32);
-            pane.doLayout();
-            rendered.set(paint(pane, 48, 32));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        pane.setSize(48, 32);
+        pane.doLayout();
+        rendered.set(paint(pane, 48, 32));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     assertTrue(nonWhitePixels(rendered.get()) > 30);
   }

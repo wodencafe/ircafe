@@ -88,30 +88,29 @@ class MessageInputNickCompletionSupportFunctionalTest {
   private static CompletionFixture completionFixture(
       String text, List<String> nicks, boolean automatic, boolean spelling) throws Exception {
     CompletionFixture fixture =
-        onEdtCall(
-            () -> {
-              JTextField input = new JTextField();
-              input.setFocusTraversalKeysEnabled(false);
-              JPanel owner = new JPanel(new java.awt.BorderLayout());
-              owner.add(input);
-              JFrame frame = new JFrame("Nick completion test");
-              frame.setContentPane(owner);
-              frame.setSize(500, 120);
-              MessageInputNickCompletionSupport support =
-                  new MessageInputNickCompletionSupport(
-                      owner,
-                      input,
-                      new MessageInputUndoSupport(input, () -> false),
-                      spelling ? (token, maxSuggestions) -> List.of("hello") : null);
-              support.setNickCompletions(nicks);
-              support.setCompletionPreferences(automatic, true);
-              support.install();
-              frame.setVisible(true);
-              input.setText(text);
-              input.setCaretPosition(text.length());
-              input.requestFocusInWindow();
-              return new CompletionFixture(frame, input, support);
-            });
+        onEdtCall(() -> {
+          JTextField input = new JTextField();
+          input.setFocusTraversalKeysEnabled(false);
+          JPanel owner = new JPanel(new java.awt.BorderLayout());
+          owner.add(input);
+          JFrame frame = new JFrame("Nick completion test");
+          frame.setContentPane(owner);
+          frame.setSize(500, 120);
+          MessageInputNickCompletionSupport support =
+              new MessageInputNickCompletionSupport(
+                  owner,
+                  input,
+                  new MessageInputUndoSupport(input, () -> false),
+                  spelling ? (token, maxSuggestions) -> List.of("hello") : null);
+          support.setNickCompletions(nicks);
+          support.setCompletionPreferences(automatic, true);
+          support.install();
+          frame.setVisible(true);
+          input.setText(text);
+          input.setCaretPosition(text.length());
+          input.requestFocusInWindow();
+          return new CompletionFixture(frame, input, support);
+        });
     waitFor(() -> onEdtBoolean(() -> fixture.input().hasFocus()), Duration.ofSeconds(2));
     return fixture;
   }
@@ -121,12 +120,11 @@ class MessageInputNickCompletionSupportFunctionalTest {
       implements AutoCloseable {
     @Override
     public void close() throws Exception {
-      onEdt(
-          () -> {
-            support.getAutoCompletion().uninstall();
-            support.shutdown();
-            frame.dispose();
-          });
+      onEdt(() -> {
+        support.getAutoCompletion().uninstall();
+        support.shutdown();
+        frame.dispose();
+      });
     }
   }
 
@@ -139,24 +137,22 @@ class MessageInputNickCompletionSupportFunctionalTest {
     support.setNickCompletions(List.of("alice", "alina"));
 
     AtomicInteger tabInvocations = new AtomicInteger();
-    onEdt(
-        () -> {
-          installFakeTabCompletionAction(input, tabInvocations);
-          installNickAddressSuffixWrapping(support);
-          input.setText("a");
-          input.setCaretPosition(1);
-          triggerTab(input);
-        });
+    onEdt(() -> {
+      installFakeTabCompletionAction(input, tabInvocations);
+      installNickAddressSuffixWrapping(support);
+      input.setText("a");
+      input.setCaretPosition(1);
+      triggerTab(input);
+    });
 
     waitFor(() -> onEdtBoolean(() -> "ali".equals(input.getText())), Duration.ofSeconds(2));
     assertEquals(1, tabInvocations.get(), "expected one TAB completion trigger");
 
     // Simulate selecting one nick from a completion popup after TAB expanded to a shared prefix.
-    onEdt(
-        () -> {
-          input.setCaretPosition(input.getText().length());
-          input.replaceSelection("ce");
-        });
+    onEdt(() -> {
+      input.setCaretPosition(input.getText().length());
+      input.replaceSelection("ce");
+    });
 
     waitFor(() -> onEdtBoolean(() -> "alice: ".equals(input.getText())), Duration.ofSeconds(2));
   }
@@ -231,14 +227,13 @@ class MessageInputNickCompletionSupportFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 
@@ -252,14 +247,13 @@ class MessageInputNickCompletionSupportFunctionalTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

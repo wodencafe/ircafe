@@ -65,13 +65,12 @@ class ChatTranscriptPresenceFlowSupportTest {
     final LineMeta[] capturedMeta = new LineMeta[1];
 
     ChatTranscriptPresenceFlowSupport.Context context =
-        fixture.context(
-            (target, insertAt, from, text, fromStyle, msgStyle, meta) -> {
-              capturedFromStyle[0] = fromStyle;
-              capturedMessageStyle[0] = msgStyle;
-              capturedMeta[0] = meta;
-              return 77;
-            });
+        fixture.context((target, insertAt, from, text, fromStyle, msgStyle, meta) -> {
+          capturedFromStyle[0] = fromStyle;
+          capturedMessageStyle[0] = msgStyle;
+          capturedMeta[0] = meta;
+          return 77;
+        });
 
     int result = support.insertPresenceFromHistoryAt(context, ref, 12, "alice joined", 1_234L);
 

@@ -60,20 +60,18 @@ public final class ChatTranscriptOutgoingFollowUpSupport {
         return;
       }
 
-      runPendingMaterialization(
-          () ->
-              reactionSummarySupport.materializePendingReactionsForMessage(
-                  ref, doc, reactionSummaryState, normalizedMessageId, tsEpochMs));
-      runReplyReaction(
-          () ->
-              reactionSummarySupport.applyMessageReaction(
-                  ref,
-                  doc,
-                  reactionSummaryState,
-                  replyToMessageId,
-                  reactionToken,
-                  fromNick,
-                  tsEpochMs));
+      runPendingMaterialization(() ->
+          reactionSummarySupport.materializePendingReactionsForMessage(
+              ref, doc, reactionSummaryState, normalizedMessageId, tsEpochMs));
+      runReplyReaction(() ->
+          reactionSummarySupport.applyMessageReaction(
+              ref,
+              doc,
+              reactionSummaryState,
+              replyToMessageId,
+              reactionToken,
+              fromNick,
+              tsEpochMs));
     }
   }
 

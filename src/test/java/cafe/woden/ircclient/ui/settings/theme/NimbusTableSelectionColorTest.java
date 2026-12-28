@@ -26,24 +26,23 @@ class NimbusTableSelectionColorTest {
 
   @Test
   void releaseHandsBackThemeOwnedColoursAndKeepsCustomOnes() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          JTable themed = new JTable(2, 2);
-          themed.setSelectionBackground(NimbusTableSelectionColor.of(Color.ORANGE));
-          themed.setSelectionForeground(NimbusTableSelectionColor.of(Color.WHITE));
-          JTable custom = new JTable(2, 2);
-          custom.setSelectionBackground(Color.MAGENTA);
-          custom.setSelectionForeground(Color.CYAN);
-          JPanel root = new JPanel();
-          root.add(new JScrollPane(themed));
-          root.add(new JScrollPane(custom));
+    SwingUtilities.invokeAndWait(() -> {
+      JTable themed = new JTable(2, 2);
+      themed.setSelectionBackground(NimbusTableSelectionColor.of(Color.ORANGE));
+      themed.setSelectionForeground(NimbusTableSelectionColor.of(Color.WHITE));
+      JTable custom = new JTable(2, 2);
+      custom.setSelectionBackground(Color.MAGENTA);
+      custom.setSelectionForeground(Color.CYAN);
+      JPanel root = new JPanel();
+      root.add(new JScrollPane(themed));
+      root.add(new JScrollPane(custom));
 
-          NimbusTableSelectionColor.release(root);
+      NimbusTableSelectionColor.release(root);
 
-          assertNull(themed.getSelectionBackground());
-          assertNull(themed.getSelectionForeground());
-          assertEquals(Color.MAGENTA, custom.getSelectionBackground());
-          assertEquals(Color.CYAN, custom.getSelectionForeground());
-        });
+      assertNull(themed.getSelectionBackground());
+      assertNull(themed.getSelectionForeground());
+      assertEquals(Color.MAGENTA, custom.getSelectionBackground());
+      assertEquals(Color.CYAN, custom.getSelectionForeground());
+    });
   }
 }

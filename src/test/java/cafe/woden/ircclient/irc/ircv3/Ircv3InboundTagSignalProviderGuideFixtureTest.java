@@ -59,50 +59,50 @@ class Ircv3InboundTagSignalProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.ircv3;
+    package example.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagOperation;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignal;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalType;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagOperation;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignal;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalType;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class ExampleReplyTagRuntimeProvider
-            implements Ircv3InboundTagSignalProvider {
+    public final class ExampleReplyTagRuntimeProvider
+        implements Ircv3InboundTagSignalProvider {
 
-          @Override
-          public String providerId() {
-            return "example-reply-tag-runtime";
-          }
+      @Override
+      public String providerId() {
+        return "example-reply-tag-runtime";
+      }
 
-          @Override
-          public int inboundTagPriority() {
-            return 100;
-          }
+      @Override
+      public int inboundTagPriority() {
+        return 100;
+      }
 
-          @Override
-          public Set<Ircv3InboundTagOperation> inboundTagOperations() {
-            return Set.of(Ircv3InboundTagOperation.REPLY);
-          }
+      @Override
+      public Set<Ircv3InboundTagOperation> inboundTagOperations() {
+        return Set.of(Ircv3InboundTagOperation.REPLY);
+      }
 
-          @Override
-          public List<Ircv3InboundTagSignal> parse(
-              Ircv3InboundTagOperation operation,
-              Ircv3InboundTagRequest request) {
-            if (operation != Ircv3InboundTagOperation.REPLY || request == null) {
-              return List.of();
-            }
-            String reply = request.tags().getOrDefault("reply", "").trim();
-            if (reply.isEmpty()) {
-              return List.of();
-            }
-            return List.of(
-                Ircv3InboundTagSignal.of(
-                    Ircv3InboundTagSignalType.REPLY, "plugin-" + reply));
-          }
+      @Override
+      public List<Ircv3InboundTagSignal> parse(
+          Ircv3InboundTagOperation operation,
+          Ircv3InboundTagRequest request) {
+        if (operation != Ircv3InboundTagOperation.REPLY || request == null) {
+          return List.of();
         }
-        """;
+        String reply = request.tags().getOrDefault("reply", "").trim();
+        if (reply.isEmpty()) {
+          return List.of();
+        }
+        return List.of(
+            Ircv3InboundTagSignal.of(
+                Ircv3InboundTagSignalType.REPLY, "plugin-" + reply));
+      }
+    }
+    """;
   }
 }

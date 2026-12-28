@@ -100,30 +100,28 @@ public final class NotificationRuleDialogSupport {
         };
     refreshColorPreview.run();
 
-    pickColor.addActionListener(
-        e -> {
-          Color current = SettingsColorSupport.parseHexColorLenient(colorHex[0]);
-          if (current == null) {
-            Color fallback = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
-            if (fallback == null) fallback = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
-            current = fallback != null ? fallback : Color.WHITE;
-          }
-          Color chosen =
-              SettingsColorPickerDialogSupport.showColorPickerDialog(
-                  owner,
-                  MESSAGES.text("preferences.notifications.rules.dialog.colorPicker.title"),
-                  current,
-                  SettingsColorSupport.preferredPreviewBackground());
-          if (chosen == null) return;
-          colorHex[0] = SettingsColorSupport.toHex(chosen);
-          refreshColorPreview.run();
-        });
+    pickColor.addActionListener(e -> {
+      Color current = SettingsColorSupport.parseHexColorLenient(colorHex[0]);
+      if (current == null) {
+        Color fallback = UIManager.getColor(UiColorKeys.TEXT_PANE_FOREGROUND);
+        if (fallback == null) fallback = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
+        current = fallback != null ? fallback : Color.WHITE;
+      }
+      Color chosen =
+          SettingsColorPickerDialogSupport.showColorPickerDialog(
+              owner,
+              MESSAGES.text("preferences.notifications.rules.dialog.colorPicker.title"),
+              current,
+              SettingsColorSupport.preferredPreviewBackground());
+      if (chosen == null) return;
+      colorHex[0] = SettingsColorSupport.toHex(chosen);
+      refreshColorPreview.run();
+    });
 
-    clearColor.addActionListener(
-        e -> {
-          colorHex[0] = null;
-          refreshColorPreview.run();
-        });
+    clearColor.addActionListener(e -> {
+      colorHex[0] = null;
+      refreshColorPreview.run();
+    });
 
     JPanel colorRow =
         PreferencesUiSupport.leftComponentRow(6, 0, colorPreview, pickColor, clearColor);

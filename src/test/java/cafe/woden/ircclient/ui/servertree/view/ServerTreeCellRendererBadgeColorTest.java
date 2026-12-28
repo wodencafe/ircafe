@@ -14,18 +14,17 @@ class ServerTreeCellRendererBadgeColorTest {
 
   @Test
   void unreadBadgeWearsTheEffectiveAccent() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          Object previous = UIManager.get(UiColorKeys.EFFECTIVE_ACCENT_COLOR);
-          try {
-            Color amber = new Color(0xE0, 0xA0, 0x30);
-            UIManager.put(UiColorKeys.EFFECTIVE_ACCENT_COLOR, amber);
+    SwingUtilities.invokeAndWait(() -> {
+      Object previous = UIManager.get(UiColorKeys.EFFECTIVE_ACCENT_COLOR);
+      try {
+        Color amber = new Color(0xE0, 0xA0, 0x30);
+        UIManager.put(UiColorKeys.EFFECTIVE_ACCENT_COLOR, amber);
 
-            assertEquals(amber.getRGB(), ServerTreeCellRenderer.unreadBadgeBackground().getRGB());
-          } finally {
-            UIManager.put(UiColorKeys.EFFECTIVE_ACCENT_COLOR, previous);
-          }
-        });
+        assertEquals(amber.getRGB(), ServerTreeCellRenderer.unreadBadgeBackground().getRGB());
+      } finally {
+        UIManager.put(UiColorKeys.EFFECTIVE_ACCENT_COLOR, previous);
+      }
+    });
   }
 
   @Test

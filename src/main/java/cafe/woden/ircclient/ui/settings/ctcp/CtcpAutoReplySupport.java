@@ -78,23 +78,21 @@ public final class CtcpAutoReplySupport {
 
     JButton enableDefaults = new JButton(MESSAGES.text("preferences.ctcpReplies.enableDefaults"));
     enableDefaults.setToolTipText(MESSAGES.text("preferences.ctcpReplies.enableDefaults.tooltip"));
-    enableDefaults.addActionListener(
-        e -> {
-          controls.enabled.setSelected(true);
-          controls.version.setSelected(true);
-          controls.ping.setSelected(true);
-          controls.time.setSelected(true);
-        });
+    enableDefaults.addActionListener(e -> {
+      controls.enabled.setSelected(true);
+      controls.version.setSelected(true);
+      controls.ping.setSelected(true);
+      controls.time.setSelected(true);
+    });
 
     JButton disableAll = new JButton(MESSAGES.text("preferences.ctcpReplies.disableAll"));
     disableAll.setToolTipText(MESSAGES.text("preferences.ctcpReplies.disableAll.tooltip"));
-    disableAll.addActionListener(
-        e -> {
-          controls.enabled.setSelected(false);
-          controls.version.setSelected(false);
-          controls.ping.setSelected(false);
-          controls.time.setSelected(false);
-        });
+    disableAll.addActionListener(e -> {
+      controls.enabled.setSelected(false);
+      controls.version.setSelected(false);
+      controls.ping.setSelected(false);
+      controls.time.setSelected(false);
+    });
 
     JPanel actions = PreferencesUiSupport.actionButtonRow(8, enableDefaults, disableAll);
     actions.setOpaque(false);

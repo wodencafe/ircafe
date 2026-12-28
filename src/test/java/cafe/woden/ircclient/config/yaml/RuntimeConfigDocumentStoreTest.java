@@ -110,27 +110,25 @@ class RuntimeConfigDocumentStoreTest {
     Path config = tempDir.resolve("async-batch.yml");
     RuntimeConfigDocumentStore store = new RuntimeConfigDocumentStore(config);
     store.startAsyncPersistence();
-    store.runMutationBatch(
-        () -> {
+    store.runMutationBatch(() -> {
+      try {
+        store.write(new LinkedHashMap<>(Map.of("value", "before")));
+        store.runMutationBatch(() -> {
           try {
-            store.write(new LinkedHashMap<>(Map.of("value", "before")));
-            store.runMutationBatch(
-                () -> {
-                  try {
-                    Map<String, Object> doc = store.load();
-                    doc.put("value", "after");
-                    store.write(doc);
-                    assertFalse(Files.exists(config));
-                  } catch (IOException e) {
-                    throw new AssertionError(e);
-                  }
-                });
-            assertEquals("after", store.load().get("value"));
+            Map<String, Object> doc = store.load();
+            doc.put("value", "after");
+            store.write(doc);
             assertFalse(Files.exists(config));
           } catch (IOException e) {
             throw new AssertionError(e);
           }
         });
+        assertEquals("after", store.load().get("value"));
+        assertFalse(Files.exists(config));
+      } catch (IOException e) {
+        throw new AssertionError(e);
+      }
+    });
     assertEquals("after", store.load().get("value"));
     store.close();
     assertEquals("after", ((Map<?, ?>) new Yaml().load(Files.readString(config))).get("value"));

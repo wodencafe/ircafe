@@ -128,22 +128,19 @@ public final class ServerTreeExternalStreamBinder {
     }
 
     if (autoConnectStoreByBackendId != null) {
-      autoConnectStoreByBackendId.forEach(
-          (backendId, store) -> {
-            if (store == null) return;
-            in.disposables()
-                .add(
-                    store
-                        .updates()
-                        .observeOn(SwingEdt.scheduler())
-                        .subscribe(
-                            __ -> in.refreshAutoConnectBadges(backendId),
-                            err ->
-                                log.error(
-                                    "[ircafe] {} auto-connect store stream error",
-                                    backendId,
-                                    err)));
-          });
+      autoConnectStoreByBackendId.forEach((backendId, store) -> {
+        if (store == null) return;
+        in.disposables()
+            .add(
+                store
+                    .updates()
+                    .observeOn(SwingEdt.scheduler())
+                    .subscribe(
+                        __ -> in.refreshAutoConnectBadges(backendId),
+                        err ->
+                            log.error(
+                                "[ircafe] {} auto-connect store stream error", backendId, err)));
+      });
     }
   }
 }

@@ -60,24 +60,23 @@ public final class MessageTranslationExecutionService {
 
     return completion
         .orTimeout(Math.max(1L, input.timeoutMs()), TimeUnit.MILLISECONDS)
-        .handle(
-            (result, error) -> {
-              if (error != null) {
-                return ExecutionResult.failed(preparedRequest, error);
-              }
-              if (result == null || result.translatedText().isBlank()) {
-                return ExecutionResult.skipped(preparedRequest, "backend returned an empty result");
-              }
-              if (preflightService.shouldSuppressTranslationResult(
-                  preparedRequest, result, input.suppressSameLanguageResult())) {
-                return ExecutionResult.skipped(
-                    preparedRequest, "translation result did not require rendering");
-              }
-              return ExecutionResult.translated(
-                  preparedRequest,
-                  result,
-                  MessageTranslationRenderResult.from(input.backend(), preparedRequest, result));
-            });
+        .handle((result, error) -> {
+          if (error != null) {
+            return ExecutionResult.failed(preparedRequest, error);
+          }
+          if (result == null || result.translatedText().isBlank()) {
+            return ExecutionResult.skipped(preparedRequest, "backend returned an empty result");
+          }
+          if (preflightService.shouldSuppressTranslationResult(
+              preparedRequest, result, input.suppressSameLanguageResult())) {
+            return ExecutionResult.skipped(
+                preparedRequest, "translation result did not require rendering");
+          }
+          return ExecutionResult.translated(
+              preparedRequest,
+              result,
+              MessageTranslationRenderResult.from(input.backend(), preparedRequest, result));
+        });
   }
 
   public record ExecutionInput(

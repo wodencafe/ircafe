@@ -23,8 +23,8 @@ class OEmbedLinkPreviewResolverTest {
     RecordingHttp http =
         new RecordingHttp(
             """
-        {"title":"Example title","author_name":"Example Author","provider_name":"Example Site","thumbnail_url":"https://cdn.example/thumb.png"}
-        """);
+            {"title":"Example title","author_name":"Example Author","provider_name":"Example Site","thumbnail_url":"https://cdn.example/thumb.png"}
+            """);
     OEmbedLinkPreviewResolver resolver =
         new OEmbedLinkPreviewResolver(java.util.List.of(provider()));
 
@@ -48,8 +48,8 @@ class OEmbedLinkPreviewResolverTest {
     RecordingHttp http =
         new RecordingHttp(
             """
-        {"author_name":"Example Author"}
-        """);
+            {"author_name":"Example Author"}
+            """);
     OEmbedLinkPreviewResolver resolver =
         new OEmbedLinkPreviewResolver(java.util.List.of(provider()));
 

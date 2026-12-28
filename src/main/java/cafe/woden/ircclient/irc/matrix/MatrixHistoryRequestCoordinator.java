@@ -285,35 +285,34 @@ final class MatrixHistoryRequestCoordinator {
 
   private Completable requestBeforeByMessageId(
       String serverId, String target, String messageId, int limit, String operation) {
-    return Completable.defer(
-        () -> {
-          String sid = normalize(serverId);
-          if (sid.isEmpty()) {
-            return Completable.error(new IllegalArgumentException(SERVER_ID_BLANK));
-          }
-          String requestedTarget = normalize(target);
-          if (requestedTarget.isEmpty()) {
-            return Completable.error(new IllegalArgumentException("target is blank"));
-          }
+    return Completable.defer(() -> {
+      String sid = normalize(serverId);
+      if (sid.isEmpty()) {
+        return Completable.error(new IllegalArgumentException(SERVER_ID_BLANK));
+      }
+      String requestedTarget = normalize(target);
+      if (requestedTarget.isEmpty()) {
+        return Completable.error(new IllegalArgumentException("target is blank"));
+      }
 
-          MatrixSession session = sessionLookup.apply(sid);
-          if (session == null) {
-            return Completable.error(
-                new BackendNotAvailableException(
-                    IrcProperties.Server.Backend.MATRIX,
-                    operation,
-                    sid,
-                    availabilityReason.apply(sid)));
-          }
+      MatrixSession session = sessionLookup.apply(sid);
+      if (session == null) {
+        return Completable.error(
+            new BackendNotAvailableException(
+                IrcProperties.Server.Backend.MATRIX,
+                operation,
+                sid,
+                availabilityReason.apply(sid)));
+      }
 
-          IrcProperties.Server server = serverCatalog.require(sid);
-          String roomId =
-              roomTargetResolver.resolveHistoryRoomId(sid, requestedTarget, server, session);
-          Instant marker =
-              historyCursorCoordinator.resolveHistoryMessageIdInstant(
-                  sid, server, historySessionViews.apply(session), roomId, messageId, operation);
-          return requestBefore(sid, requestedTarget, marker, limit);
-        });
+      IrcProperties.Server server = serverCatalog.require(sid);
+      String roomId =
+          roomTargetResolver.resolveHistoryRoomId(sid, requestedTarget, server, session);
+      Instant marker =
+          historyCursorCoordinator.resolveHistoryMessageIdInstant(
+              sid, server, historySessionViews.apply(session), roomId, messageId, operation);
+      return requestBefore(sid, requestedTarget, marker, limit);
+    });
   }
 
   private static String normalize(String value) {

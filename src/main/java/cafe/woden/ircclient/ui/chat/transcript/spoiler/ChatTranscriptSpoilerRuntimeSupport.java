@@ -50,11 +50,10 @@ public final class ChatTranscriptSpoilerRuntimeSupport {
     if (!SwingUtilities.isEventDispatchThread()) {
       boolean[] ok = new boolean[] {false};
       try {
-        SwingUtilities.invokeAndWait(
-            () ->
-                ok[0] =
-                    revealInPlace(
-                        context, doc, ref, anchor, expected, tsPrefix, fromNick, messageText));
+        SwingUtilities.invokeAndWait(() ->
+            ok[0] =
+                revealInPlace(
+                    context, doc, ref, anchor, expected, tsPrefix, fromNick, messageText));
       } catch (Exception ignored) {
         return false;
       }

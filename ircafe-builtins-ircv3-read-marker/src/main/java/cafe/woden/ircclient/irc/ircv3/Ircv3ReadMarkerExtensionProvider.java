@@ -93,11 +93,9 @@ public final class Ircv3ReadMarkerExtensionProvider
       return List.of();
     }
     return Ircv3ReadMarkerTagSignal.fromTags(request.tags())
-        .map(
-            signal ->
-                List.of(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.READ_MARKER, signal.marker())))
+        .map(signal ->
+            List.of(
+                Ircv3InboundTagSignal.of(Ircv3InboundTagSignalType.READ_MARKER, signal.marker())))
         .orElseGet(List::of);
   }
 
@@ -113,11 +111,9 @@ public final class Ircv3ReadMarkerExtensionProvider
       return List.of();
     }
     return Ircv3ReadMarkerCommandSignal.parse(request.command(), request.parameters())
-        .map(
-            signal ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.ReadMarkerObserved(
-                        signal.target(), signal.marker())))
+        .map(signal ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.ReadMarkerObserved(signal.target(), signal.marker())))
         .orElseGet(List::of);
   }
 

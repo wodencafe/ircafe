@@ -42,29 +42,28 @@ public final class OutgoingColorControlsSupport {
     outgoingPreview.setPreferredSize(new Dimension(120, 24));
 
     JButton outgoingPick = new JButton(MESSAGES.text("preferences.outgoingColor.pick"));
-    outgoingPick.addActionListener(
-        e -> {
-          Color currentColor = SettingsColorSupport.parseHexColor(outgoingColorHex.getText());
-          if (currentColor == null) {
-            currentColor = SettingsColorSupport.parseHexColor(current.clientLineColor());
-          }
-          if (currentColor == null) {
-            currentColor = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
-          }
-          if (currentColor == null) {
-            currentColor = Color.WHITE;
-          }
+    outgoingPick.addActionListener(e -> {
+      Color currentColor = SettingsColorSupport.parseHexColor(outgoingColorHex.getText());
+      if (currentColor == null) {
+        currentColor = SettingsColorSupport.parseHexColor(current.clientLineColor());
+      }
+      if (currentColor == null) {
+        currentColor = UIManager.getColor(UiColorKeys.LABEL_FOREGROUND);
+      }
+      if (currentColor == null) {
+        currentColor = Color.WHITE;
+      }
 
-          Color chosen =
-              SettingsColorPickerDialogSupport.showColorPickerDialog(
-                  owner,
-                  MESSAGES.text("preferences.outgoingColor.dialog.title"),
-                  currentColor,
-                  SettingsColorSupport.preferredPreviewBackground());
-          if (chosen != null) {
-            outgoingColorHex.setText(SettingsColorSupport.toHex(chosen));
-          }
-        });
+      Color chosen =
+          SettingsColorPickerDialogSupport.showColorPickerDialog(
+              owner,
+              MESSAGES.text("preferences.outgoingColor.dialog.title"),
+              currentColor,
+              SettingsColorSupport.preferredPreviewBackground());
+      if (chosen != null) {
+        outgoingColorHex.setText(SettingsColorSupport.toHex(chosen));
+      }
+    });
 
     JPanel outgoingColorPanel =
         new JPanel(

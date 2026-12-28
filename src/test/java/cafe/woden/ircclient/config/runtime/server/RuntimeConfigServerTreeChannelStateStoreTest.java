@@ -124,14 +124,13 @@ class RuntimeConfigServerTreeChannelStateStoreTest {
           "test", server -> server.put("autoJoin", List.of("#alpha", "#beta")));
       assertEquals(List.of("#alpha", "#beta"), store.readJoinedChannels("test"));
       assertNotSame(initial, store.readServerTreeChannelState("test"));
-      document.runMutationBatch(
-          () -> {
-            assertEquals(-1L, document.cachedReadRevision());
-            store.rememberServerTreeChannelAutoReattach("test", "#beta", false);
-            assertEquals(List.of("#alpha"), store.readJoinedChannels("test"));
-            store.rememberJoinedChannel("test", "#gamma");
-            assertEquals(List.of("#alpha", "#gamma"), store.readJoinedChannels("test"));
-          });
+      document.runMutationBatch(() -> {
+        assertEquals(-1L, document.cachedReadRevision());
+        store.rememberServerTreeChannelAutoReattach("test", "#beta", false);
+        assertEquals(List.of("#alpha"), store.readJoinedChannels("test"));
+        store.rememberJoinedChannel("test", "#gamma");
+        assertEquals(List.of("#alpha", "#gamma"), store.readJoinedChannels("test"));
+      });
       assertEquals(List.of("#alpha", "#gamma"), store.readJoinedChannels("test"));
       assertFalse(store.readServerTreeChannelAutoReattach("test", "#beta", true));
     }

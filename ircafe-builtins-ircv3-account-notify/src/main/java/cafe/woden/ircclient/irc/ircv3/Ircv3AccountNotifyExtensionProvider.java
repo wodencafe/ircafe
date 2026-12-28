@@ -56,23 +56,22 @@ public final class Ircv3AccountNotifyExtensionProvider
 
     return Ircv3AccountNotifySignalParser.parse(
             request.sourceNick(), request.command(), request.rawLine(), request.parameters())
-        .map(
-            observed -> {
-              ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
-              if (!observed.hostmask().isBlank()) {
-                signals.add(
-                    new Ircv3InboundCommandSignal.HostmaskObserved(
-                        observed.nick(), observed.hostmask()));
-              }
-              Ircv3InboundCommandSignal.AccountState state =
-                  observed.state() == Ircv3AccountNotifySignalParser.AccountState.LOGGED_IN
-                      ? Ircv3InboundCommandSignal.AccountState.LOGGED_IN
-                      : Ircv3InboundCommandSignal.AccountState.LOGGED_OUT;
-              signals.add(
-                  new Ircv3InboundCommandSignal.AccountObserved(
-                      observed.nick(), state, observed.accountName()));
-              return List.copyOf(signals);
-            })
+        .map(observed -> {
+          ArrayList<Ircv3InboundCommandSignal> signals = new ArrayList<>(2);
+          if (!observed.hostmask().isBlank()) {
+            signals.add(
+                new Ircv3InboundCommandSignal.HostmaskObserved(
+                    observed.nick(), observed.hostmask()));
+          }
+          Ircv3InboundCommandSignal.AccountState state =
+              observed.state() == Ircv3AccountNotifySignalParser.AccountState.LOGGED_IN
+                  ? Ircv3InboundCommandSignal.AccountState.LOGGED_IN
+                  : Ircv3InboundCommandSignal.AccountState.LOGGED_OUT;
+          signals.add(
+              new Ircv3InboundCommandSignal.AccountObserved(
+                  observed.nick(), state, observed.accountName()));
+          return List.copyOf(signals);
+        })
         .orElseGet(List::of);
   }
 

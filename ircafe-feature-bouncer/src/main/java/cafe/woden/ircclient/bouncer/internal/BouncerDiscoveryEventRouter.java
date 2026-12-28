@@ -28,11 +28,10 @@ public final class BouncerDiscoveryEventRouter {
     if (network == null) return false;
     return handlerCatalog
         .handler(network.backendId())
-        .map(
-            handler -> {
-              handler.onNetworkDiscovered(network);
-              return true;
-            })
+        .map(handler -> {
+          handler.onNetworkDiscovered(network);
+          return true;
+        })
         .orElse(false);
   }
 
@@ -40,11 +39,10 @@ public final class BouncerDiscoveryEventRouter {
   public boolean routeOriginDisconnected(String backendId, String originServerId) {
     return handlerCatalog
         .handler(backendId)
-        .map(
-            handler -> {
-              handler.onOriginDisconnected(originServerId);
-              return true;
-            })
+        .map(handler -> {
+          handler.onOriginDisconnected(originServerId);
+          return true;
+        })
         .orElse(false);
   }
 }

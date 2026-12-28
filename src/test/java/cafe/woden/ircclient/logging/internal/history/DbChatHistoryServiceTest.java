@@ -108,18 +108,16 @@ class DbChatHistoryServiceTest {
   void loadsAPageOffTheSubscribingThreadOldestFirstAndAdvancesTheCursor() throws Exception {
     AtomicBoolean fetchedOnEdt = new AtomicBoolean(true);
     when(repo.fetchOlderRows(SERVER, CHANNEL, 2000L, 2L, 2))
-        .thenAnswer(
-            inv -> {
-              fetchedOnEdt.set(SwingUtilities.isEventDispatchThread());
-              return List.of(row(1L, 1000L, "b"), row(0L, 500L, "a"));
-            });
+        .thenAnswer(inv -> {
+          fetchedOnEdt.set(SwingUtilities.isEventDispatchThread());
+          return List.of(row(1L, 1000L, "b"), row(0L, 500L, "a"));
+        });
     when(repo.hasOlderRows(SERVER, CHANNEL, 500L, 0L)).thenReturn(true);
 
     CompletableFuture<LoadOlderResult> reply = new CompletableFuture<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var unused = service.loadOlder(TARGET, 2).subscribe(reply::complete);
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      var unused = service.loadOlder(TARGET, 2).subscribe(reply::complete);
+    });
     LoadOlderResult page = reply.get(5, TimeUnit.SECONDS);
 
     assertFalse(fetchedOnEdt.get());
@@ -148,12 +146,11 @@ class DbChatHistoryServiceTest {
     CountDownLatch fetchStarted = new CountDownLatch(1);
     CountDownLatch releaseFetch = new CountDownLatch(1);
     when(repo.fetchOlderRows(SERVER, CHANNEL, 2000L, 2L, 2))
-        .thenAnswer(
-            inv -> {
-              fetchStarted.countDown();
-              releaseFetch.await(5, TimeUnit.SECONDS);
-              return List.of(row(1L, 1000L, "b"), row(0L, 500L, "a"));
-            });
+        .thenAnswer(inv -> {
+          fetchStarted.countDown();
+          releaseFetch.await(5, TimeUnit.SECONDS);
+          return List.of(row(1L, 1000L, "b"), row(0L, 500L, "a"));
+        });
     when(repo.hasOlderRows(SERVER, CHANNEL, 500L, 0L)).thenReturn(true);
 
     var first = service.loadOlder(TARGET, 2).test();

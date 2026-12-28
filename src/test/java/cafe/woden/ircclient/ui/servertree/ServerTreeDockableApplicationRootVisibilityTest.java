@@ -34,130 +34,116 @@ class ServerTreeDockableApplicationRootVisibilityTest {
         RuntimeConfigStoreTestFixtures.store(tempDir.resolve("ircafe.yml"));
     runtimeConfig.rememberApplicationRootVisible(false);
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable =
-                newDockable(new RuntimeConfigServerTreeAdapter(runtimeConfig));
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable =
+            newDockable(new RuntimeConfigServerTreeAdapter(runtimeConfig));
 
-            assertFalse(dockable.isApplicationRootVisible());
+        assertFalse(dockable.isApplicationRootVisible());
 
-            dockable.setApplicationRootVisible(true);
+        dockable.setApplicationRootVisible(true);
 
-            assertTrue(dockable.isApplicationRootVisible());
-            assertTrue(runtimeConfig.readApplicationRootVisible(false));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertTrue(dockable.isApplicationRootVisible());
+        assertTrue(runtimeConfig.readApplicationRootVisible(false));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void hidingApplicationRootDoesNotCollapseIrcRoot() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
 
-            invokeAddServerRoot(dockable, "libera");
+        invokeAddServerRoot(dockable, "libera");
 
-            JTree tree = getTree(dockable);
-            DefaultMutableTreeNode ircRoot = getIrcRoot(dockable);
-            TreePath ircPath = new TreePath(ircRoot.getPath());
+        JTree tree = getTree(dockable);
+        DefaultMutableTreeNode ircRoot = getIrcRoot(dockable);
+        TreePath ircPath = new TreePath(ircRoot.getPath());
 
-            tree.expandPath(ircPath);
-            assertTrue(tree.isExpanded(ircPath), "precondition: IRC root should start expanded");
+        tree.expandPath(ircPath);
+        assertTrue(tree.isExpanded(ircPath), "precondition: IRC root should start expanded");
 
-            dockable.setApplicationRootVisible(false);
+        dockable.setApplicationRootVisible(false);
 
-            assertFalse(dockable.isApplicationRootVisible());
-            assertTrue(
-                tree.isExpanded(ircPath),
-                "IRC root must remain expanded when hiding Application root");
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertFalse(dockable.isApplicationRootVisible());
+        assertTrue(
+            tree.isExpanded(ircPath), "IRC root must remain expanded when hiding Application root");
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void hidingNotificationsNodeFallsBackToStatusAndCanBeRestored() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            String serverId = "libera";
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        String serverId = "libera";
 
-            invokeAddServerRoot(dockable, serverId);
-            TargetRef notificationsRef = TargetRef.notifications(serverId);
-            TargetRef statusRef = new TargetRef(serverId, "status");
+        invokeAddServerRoot(dockable, serverId);
+        TargetRef notificationsRef = TargetRef.notifications(serverId);
+        TargetRef statusRef = new TargetRef(serverId, "status");
 
-            assertTrue(
-                hasLeaf(dockable, notificationsRef),
-                "precondition: notifications node should exist");
+        assertTrue(
+            hasLeaf(dockable, notificationsRef), "precondition: notifications node should exist");
 
-            dockable.selectTarget(notificationsRef);
-            assertEquals(
-                notificationsRef,
-                selectedTargetRef(dockable),
-                "precondition: notifications should be selected");
+        dockable.selectTarget(notificationsRef);
+        assertEquals(
+            notificationsRef,
+            selectedTargetRef(dockable),
+            "precondition: notifications should be selected");
 
-            dockable.setNotificationsNodesVisible(false);
-            assertFalse(dockable.isNotificationsNodesVisible());
-            assertFalse(
-                hasLeaf(dockable, notificationsRef), "notifications node should be removed");
-            assertEquals(
-                statusRef,
-                selectedTargetRef(dockable),
-                "selection should fall back to server status");
+        dockable.setNotificationsNodesVisible(false);
+        assertFalse(dockable.isNotificationsNodesVisible());
+        assertFalse(hasLeaf(dockable, notificationsRef), "notifications node should be removed");
+        assertEquals(
+            statusRef, selectedTargetRef(dockable), "selection should fall back to server status");
 
-            dockable.setNotificationsNodesVisible(true);
-            assertTrue(dockable.isNotificationsNodesVisible());
-            assertTrue(
-                hasLeaf(dockable, notificationsRef), "notifications node should be restored");
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        dockable.setNotificationsNodesVisible(true);
+        assertTrue(dockable.isNotificationsNodesVisible());
+        assertTrue(hasLeaf(dockable, notificationsRef), "notifications node should be restored");
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void hidingMonitorNodeFallsBackToStatusAndCanBeRestored() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            String serverId = "libera";
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        String serverId = "libera";
 
-            invokeAddServerRoot(dockable, serverId);
-            TargetRef monitorRef = TargetRef.monitorGroup(serverId);
-            TargetRef statusRef = new TargetRef(serverId, "status");
+        invokeAddServerRoot(dockable, serverId);
+        TargetRef monitorRef = TargetRef.monitorGroup(serverId);
+        TargetRef statusRef = new TargetRef(serverId, "status");
 
-            assertTrue(
-                hasMonitorGroupAttached(dockable, serverId),
-                "precondition: monitor group should exist");
+        assertTrue(
+            hasMonitorGroupAttached(dockable, serverId),
+            "precondition: monitor group should exist");
 
-            dockable.selectTarget(monitorRef);
-            assertTrue(
-                isMonitorGroupSelected(dockable), "precondition: monitor group should be selected");
+        dockable.selectTarget(monitorRef);
+        assertTrue(
+            isMonitorGroupSelected(dockable), "precondition: monitor group should be selected");
 
-            dockable.setMonitorNodesVisible(false);
-            assertFalse(dockable.isMonitorNodesVisible());
-            assertFalse(
-                hasMonitorGroupAttached(dockable, serverId), "monitor group should be removed");
-            assertEquals(
-                statusRef,
-                selectedTargetRef(dockable),
-                "selection should fall back to server status");
+        dockable.setMonitorNodesVisible(false);
+        assertFalse(dockable.isMonitorNodesVisible());
+        assertFalse(hasMonitorGroupAttached(dockable, serverId), "monitor group should be removed");
+        assertEquals(
+            statusRef, selectedTargetRef(dockable), "selection should fall back to server status");
 
-            dockable.setMonitorNodesVisible(true);
-            assertTrue(dockable.isMonitorNodesVisible());
-            assertTrue(
-                hasMonitorGroupAttached(dockable, serverId), "monitor group should be restored");
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        dockable.setMonitorNodesVisible(true);
+        assertTrue(dockable.isMonitorNodesVisible());
+        assertTrue(hasMonitorGroupAttached(dockable, serverId), "monitor group should be restored");
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable() {

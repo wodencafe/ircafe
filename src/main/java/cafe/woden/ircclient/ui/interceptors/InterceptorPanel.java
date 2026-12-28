@@ -540,62 +540,56 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     enabled.addActionListener(e -> saveCurrentDefinition());
     serverScope.addActionListener(e -> saveCurrentDefinition());
 
-    includeMode.addActionListener(
-        e -> {
-          refreshChannelFilterControlEnabledState();
-          saveCurrentDefinition();
-        });
-    excludeMode.addActionListener(
-        e -> {
-          refreshChannelFilterControlEnabledState();
-          saveCurrentDefinition();
-        });
+    includeMode.addActionListener(e -> {
+      refreshChannelFilterControlEnabledState();
+      saveCurrentDefinition();
+    });
+    excludeMode.addActionListener(e -> {
+      refreshChannelFilterControlEnabledState();
+      saveCurrentDefinition();
+    });
     installSaveOnEnterAndBlur(includes);
     installSaveOnEnterAndBlur(excludes);
 
     actionStatusBarEnabled.addActionListener(e -> saveCurrentDefinition());
     actionToastEnabled.addActionListener(e -> saveCurrentDefinition());
 
-    actionSoundEnabled.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
+    actionSoundEnabled.addActionListener(e -> {
+      refreshActionControlEnabledState();
+      saveCurrentDefinition();
+    });
     actionSoundId.addActionListener(e -> saveCurrentDefinition());
-    actionSoundUseCustom.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
+    actionSoundUseCustom.addActionListener(e -> {
+      refreshActionControlEnabledState();
+      saveCurrentDefinition();
+    });
     browseSoundCustomPath.addActionListener(e -> browseForCustomSoundPath());
     installSaveOnEnterAndBlur(actionSoundCustomPath);
     testSound.addActionListener(e -> previewSelectedSound());
 
-    actionScriptEnabled.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
+    actionScriptEnabled.addActionListener(e -> {
+      refreshActionControlEnabledState();
+      saveCurrentDefinition();
+    });
     browseScriptPath.addActionListener(e -> browseForScriptPath());
     browseScriptWorkingDirectory.addActionListener(e -> browseForScriptWorkingDirectory());
     installSaveOnEnterAndBlur(actionScriptPath);
     installSaveOnEnterAndBlur(actionScriptArgs);
     installSaveOnEnterAndBlur(actionScriptWorkingDirectory);
 
-    addRule.addActionListener(
-        e -> {
-          InterceptorRule next =
-              promptRuleDialog(
-                  message("interceptors.rule.dialog.addTitle"),
-                  defaultRule(rulesModel.getRowCount() + 1));
-          if (next == null) return;
-          int row = rulesModel.addRule(next);
-          if (row >= 0) {
-            int viewRow = rulesTable.convertRowIndexToView(row);
-            rulesTable.getSelectionModel().setSelectionInterval(viewRow, viewRow);
-          }
-          saveCurrentDefinition();
-        });
+    addRule.addActionListener(e -> {
+      InterceptorRule next =
+          promptRuleDialog(
+              message("interceptors.rule.dialog.addTitle"),
+              defaultRule(rulesModel.getRowCount() + 1));
+      if (next == null) return;
+      int row = rulesModel.addRule(next);
+      if (row >= 0) {
+        int viewRow = rulesTable.convertRowIndexToView(row);
+        rulesTable.getSelectionModel().setSelectionInterval(viewRow, viewRow);
+      }
+      saveCurrentDefinition();
+    });
 
     editRule.addActionListener(e -> editSelectedRule());
     rulesTable.addMouseListener(
@@ -1171,45 +1165,43 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     for (JCheckBox selector : eventSelectors.values()) {
       selector.addActionListener(e -> refreshEventDependentControlState.run());
     }
-    messageMode.addActionListener(
-        e ->
-            refreshRuleMessageControlEnabledState(
-                anyEventType, messageEventSelector, messageMode, messagePattern));
+    messageMode.addActionListener(e ->
+        refreshRuleMessageControlEnabledState(
+            anyEventType, messageEventSelector, messageMode, messagePattern));
     refreshDimensionFieldState.run();
     refreshEventDependentControlState.run();
 
-    applyCtcpHelper.addActionListener(
-        e -> {
-          String command = Objects.toString(ctcpCommand.getText(), "").trim();
-          String value = Objects.toString(ctcpValue.getText(), "").trim();
-          if (command.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                SwingUtilities.getWindowAncestor(this),
-                message("interceptors.rule.ctcpHelper.commandRequired"),
-                message("interceptors.rule.ctcpHelper.title"),
-                JOptionPane.WARNING_MESSAGE);
-            return;
-          }
+    applyCtcpHelper.addActionListener(e -> {
+      String command = Objects.toString(ctcpCommand.getText(), "").trim();
+      String value = Objects.toString(ctcpValue.getText(), "").trim();
+      if (command.isEmpty()) {
+        JOptionPane.showMessageDialog(
+            SwingUtilities.getWindowAncestor(this),
+            message("interceptors.rule.ctcpHelper.commandRequired"),
+            message("interceptors.rule.ctcpHelper.title"),
+            JOptionPane.WARNING_MESSAGE);
+        return;
+      }
 
-          if (ctcpEventSelector != null) {
-            anyEventType.setSelected(false);
-            for (var entry : eventSelectors.entrySet()) {
-              JCheckBox selector = entry.getValue();
-              if (selector == null) continue;
-              selector.setSelected(entry.getKey() == InterceptorEventType.CTCP);
-            }
-            refreshEventSelectorState.run();
-            refreshCtcpHelperState.run();
-          }
+      if (ctcpEventSelector != null) {
+        anyEventType.setSelected(false);
+        for (var entry : eventSelectors.entrySet()) {
+          JCheckBox selector = entry.getValue();
+          if (selector == null) continue;
+          selector.setSelected(entry.getKey() == InterceptorEventType.CTCP);
+        }
+        refreshEventSelectorState.run();
+        refreshCtcpHelperState.run();
+      }
 
-          messageMode.setSelectedItem(InterceptorRuleMode.LIKE);
-          String normalizedCommand = command.toUpperCase(Locale.ROOT);
-          messagePattern.setText(
-              value.isBlank() ? normalizedCommand : (normalizedCommand + " " + value));
-          refreshDimensionFieldState.run();
-          refreshRuleMessageControlEnabledState(
-              anyEventType, messageEventSelector, messageMode, messagePattern);
-        });
+      messageMode.setSelectedItem(InterceptorRuleMode.LIKE);
+      String normalizedCommand = command.toUpperCase(Locale.ROOT);
+      messagePattern.setText(
+          value.isBlank() ? normalizedCommand : (normalizedCommand + " " + value));
+      refreshDimensionFieldState.run();
+      refreshRuleMessageControlEnabledState(
+          anyEventType, messageEventSelector, messageMode, messagePattern);
+    });
 
     Window owner = SwingUtilities.getWindowAncestor(this);
     int choice =
@@ -1776,15 +1768,14 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
 
       List<InterceptorHit> hits = store.listHits(sid, iid, 2_000);
       ArrayList<InterceptorHit> tmp = new ArrayList<>(hits);
-      tmp.sort(
-          (a, b) -> {
-            Instant aa = a == null ? null : a.at();
-            Instant bb = b == null ? null : b.at();
-            if (aa == null && bb == null) return 0;
-            if (aa == null) return 1;
-            if (bb == null) return -1;
-            return bb.compareTo(aa);
-          });
+      tmp.sort((a, b) -> {
+        Instant aa = a == null ? null : a.at();
+        Instant bb = b == null ? null : b.at();
+        if (aa == null && bb == null) return 0;
+        if (aa == null) return 1;
+        if (bb == null) return -1;
+        return bb.compareTo(aa);
+      });
       sorted = List.copyOf(tmp);
     } catch (Exception ignored) {
       SwingUtilities.invokeLater(() -> applyMissingInterceptorState(req));

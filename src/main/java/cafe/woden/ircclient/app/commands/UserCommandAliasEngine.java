@@ -49,9 +49,8 @@ public class UserCommandAliasEngine {
     }
     return aliases.stream()
         .filter(Objects::nonNull)
-        .map(
-            alias ->
-                new UserCommandAliasDefinition(alias.enabled(), alias.name(), alias.template()))
+        .map(alias ->
+            new UserCommandAliasDefinition(alias.enabled(), alias.name(), alias.template()))
         .toList();
   }
 

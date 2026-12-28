@@ -97,14 +97,13 @@ public final class Ircv3ReactionsExtensionProvider
       return List.of();
     }
     return Ircv3ReactionTagSignal.fromTags(request.tags()).stream()
-        .map(
-            signal ->
-                new Ircv3InboundTagSignal(
-                    signal.operation() == Ircv3ReactionTagSignal.Operation.REACT
-                        ? Ircv3InboundTagSignalType.REACT
-                        : Ircv3InboundTagSignalType.UNREACT,
-                    signal.reaction(),
-                    signal.messageId()))
+        .map(signal ->
+            new Ircv3InboundTagSignal(
+                signal.operation() == Ircv3ReactionTagSignal.Operation.REACT
+                    ? Ircv3InboundTagSignalType.REACT
+                    : Ircv3InboundTagSignalType.UNREACT,
+                signal.reaction(),
+                signal.messageId()))
         .toList();
   }
 

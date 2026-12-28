@@ -507,11 +507,10 @@ class ConnectionCoordinatorTest {
     verify(ui, atLeastOnce()).setServerDesiredOnline("quassel", false);
     verify(ui)
         .enqueueStatusNotice(
-            argThat(
-                text ->
-                    text != null
-                        && text.contains("setup required")
-                        && text.contains("/quasselsetup quassel")),
+            argThat(text ->
+                text != null
+                    && text.contains("setup required")
+                    && text.contains("/quasselsetup quassel")),
             eq(status));
     verify(ui)
         .appendStatusAt(
@@ -733,12 +732,11 @@ class ConnectionCoordinatorTest {
     verify(ui, timeout(2_000))
         .syncQuasselNetworks(
             eq("quassel"),
-            argThat(
-                networks ->
-                    networks != null
-                        && networks.size() == 1
-                        && networks.get(0) != null
-                        && networks.get(0).networkId() == 2));
+            argThat(networks ->
+                networks != null
+                    && networks.size() == 1
+                    && networks.get(0) != null
+                    && networks.get(0).networkId() == 2));
   }
 
   @Test

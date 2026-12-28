@@ -731,11 +731,10 @@ public class MessageInputPanel extends JPanel {
       return;
     }
     inputEmojiRestyleQueued = true;
-    SwingUtilities.invokeLater(
-        () -> {
-          inputEmojiRestyleQueued = false;
-          runProgrammaticEdit(() -> applyInputEmojiStyles(doc));
-        });
+    SwingUtilities.invokeLater(() -> {
+      inputEmojiRestyleQueued = false;
+      runProgrammaticEdit(() -> applyInputEmojiStyles(doc));
+    });
   }
 
   private void applyInputEmojiStyles(StyledDocument doc) {

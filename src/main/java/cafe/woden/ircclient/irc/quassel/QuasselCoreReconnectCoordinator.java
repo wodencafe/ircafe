@@ -79,20 +79,18 @@ final class QuasselCoreReconnectCoordinator implements AutoCloseable {
             // connectInternal cancels a pending timer; detach this timer before invoking it.
             .doOnComplete(() -> pending.remove(sid, job))
             .andThen(
-                Completable.defer(
-                    () -> {
-                      if (closed.get()) return Completable.complete();
-                      if (!serverExists.test(sid)) {
-                        emitError(sid, "Reconnect cancelled (server removed)", null);
-                        return Completable.complete();
-                      }
-                      return connect.apply(sid);
-                    }))
-            .doFinally(
-                () -> {
-                  pending.remove(sid, job);
-                  subscriptions.delete(job);
-                })
+                Completable.defer(() -> {
+                  if (closed.get()) return Completable.complete();
+                  if (!serverExists.test(sid)) {
+                    emitError(sid, "Reconnect cancelled (server removed)", null);
+                    return Completable.complete();
+                  }
+                  return connect.apply(sid);
+                }))
+            .doFinally(() -> {
+              pending.remove(sid, job);
+              subscriptions.delete(job);
+            })
             .doOnSubscribe(job::set)
             .subscribe(
                 () -> {},

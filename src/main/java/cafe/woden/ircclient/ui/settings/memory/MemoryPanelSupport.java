@@ -57,16 +57,15 @@ public final class MemoryPanelSupport {
 
     JButton reset = new JButton(MESSAGES.text("preferences.memory.button.resetDefaults"));
     reset.setToolTipText(MESSAGES.text("preferences.memory.button.resetDefaults.tooltip"));
-    reset.addActionListener(
-        e -> {
-          memoryUsageDisplayMode.setSelectedItem(MemoryUsageDisplayMode.LONG);
-          memoryUsageRefreshIntervalMs.setValue(1000);
-          memoryWarnings.nearMaxPercent.setValue(5);
-          memoryWarnings.tooltipEnabled.setSelected(true);
-          memoryWarnings.toastEnabled.setSelected(false);
-          memoryWarnings.pushyEnabled.setSelected(false);
-          memoryWarnings.soundEnabled.setSelected(false);
-        });
+    reset.addActionListener(e -> {
+      memoryUsageDisplayMode.setSelectedItem(MemoryUsageDisplayMode.LONG);
+      memoryUsageRefreshIntervalMs.setValue(1000);
+      memoryWarnings.nearMaxPercent.setValue(5);
+      memoryWarnings.tooltipEnabled.setSelected(true);
+      memoryWarnings.toastEnabled.setSelected(false);
+      memoryWarnings.pushyEnabled.setSelected(false);
+      memoryWarnings.soundEnabled.setSelected(false);
+    });
     form.add(new JLabel(""));
     form.add(reset, MigConstraints.alignXLeft());
 

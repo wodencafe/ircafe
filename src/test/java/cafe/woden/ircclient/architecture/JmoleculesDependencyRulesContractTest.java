@@ -62,10 +62,9 @@ class JmoleculesDependencyRulesContractTest {
                 "example/storage/Store.java",
                 "package example.storage; public class Store {}"));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest.domain_types_must_not_depend_on_outer_layers.check(
-                    fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.domain_types_must_not_depend_on_outer_layers.check(
+                fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("example.domain.nested.Value")
         .hasMessageContaining("example.storage.Store");
@@ -119,10 +118,9 @@ class JmoleculesDependencyRulesContractTest {
                 }
                 """));
 
-    assertThatCode(
-            () ->
-                JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters
-                    .check(fixture))
+    assertThatCode(() ->
+            JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters.check(
+                fixture))
         .doesNotThrowAnyException();
     JmoleculesDependencyRulesTest.irc_secondary_adapters_must_not_depend_on_primary_roles.check(
         fixture);
@@ -150,11 +148,9 @@ class JmoleculesDependencyRulesContractTest {
                 """
                     .formatted(role)));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest
-                    .irc_secondary_adapters_must_not_depend_on_primary_roles
-                    .check(fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.irc_secondary_adapters_must_not_depend_on_primary_roles
+                .check(fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("NetworkAdapter")
         .hasMessageContaining("example.Inbound");
@@ -168,10 +164,9 @@ class JmoleculesDependencyRulesContractTest {
                 "cafe/woden/ircclient/irc/port/NewPort.java",
                 "package cafe.woden.ircclient.irc.port; public interface NewPort {}"));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest.irc_port_interfaces_must_declare_their_secondary_role
-                    .check(fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.irc_port_interfaces_must_declare_their_secondary_role
+                .check(fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("NewPort");
   }
@@ -189,11 +184,9 @@ class JmoleculesDependencyRulesContractTest {
                 public class NewAdapter {}
                 """));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest
-                    .irc_adapter_components_must_declare_their_secondary_role
-                    .check(fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.irc_adapter_components_must_declare_their_secondary_role
+                .check(fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("NewAdapter");
   }
@@ -220,10 +213,9 @@ class JmoleculesDependencyRulesContractTest {
                 public class NetworkAdapter {}
                 """));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters
-                    .check(fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters.check(
+                fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("LeakingBoundary")
         .hasMessageContaining("NetworkAdapter");
@@ -253,10 +245,9 @@ class JmoleculesDependencyRulesContractTest {
                 public class NetworkAdapter {}
                 """));
 
-    assertThatThrownBy(
-            () ->
-                JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters
-                    .check(fixture))
+    assertThatThrownBy(() ->
+            JmoleculesDependencyRulesTest.ports_and_applications_must_not_depend_on_adapters.check(
+                fixture))
         .isInstanceOf(AssertionError.class)
         .hasMessageContaining("LeakingBoundary")
         .hasMessageContaining("NetworkAdapter");

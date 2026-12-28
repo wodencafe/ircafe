@@ -61,11 +61,10 @@ public final class Ircv3AccountTagExtensionProvider
       return List.of();
     }
     return Ircv3AccountTagSignal.fromTags(request.sourceNick(), request.tags())
-        .map(
-            signal ->
-                List.of(
-                    new Ircv3InboundTagSignal(
-                        Ircv3InboundTagSignalType.ACCOUNT_TAG, signal.nick(), signal.rawAccount())))
+        .map(signal ->
+            List.of(
+                new Ircv3InboundTagSignal(
+                    Ircv3InboundTagSignalType.ACCOUNT_TAG, signal.nick(), signal.rawAccount())))
         .orElseGet(List::of);
   }
 }

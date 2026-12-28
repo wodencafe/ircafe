@@ -58,14 +58,13 @@ class TargetCloseTranscriptFunctionalTest {
   void closingActiveTargetDoesNotRebuildStatusTranscriptDuringAppend(
       String targetName, boolean connected, boolean detached, boolean explicitPart)
       throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            verifyClose(targetName, connected, detached, explicitPart);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        verifyClose(targetName, connected, detached, explicitPart);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static void verifyClose(

@@ -142,26 +142,25 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
 
     if (Boolean.TRUE.equals(inFlight.putIfAbsent(target, Boolean.TRUE))) return;
 
-    exec.execute(
-        () -> {
-          try {
-            LoadOlderResult res = fetchRemote(target, limitFinal);
-            try {
-              oldestCursor.put(target, res.newOldestCursor());
-              if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
-            } catch (Exception ignored) {
-            }
+    exec.execute(() -> {
+      try {
+        LoadOlderResult res = fetchRemote(target, limitFinal);
+        try {
+          oldestCursor.put(target, res.newOldestCursor());
+          if (!res.hasMore()) noMoreOlder.put(target, Boolean.TRUE);
+        } catch (Exception ignored) {
+        }
 
-            historyReplay.renderReloaded(
-                target,
-                res.linesOldestFirst(),
-                res.hasMore(),
-                EARLIER_MESSAGES_DIVIDER,
-                () -> ensureLoadOlderControlAndHandler(target));
-          } finally {
-            inFlight.remove(target);
-          }
-        });
+        historyReplay.renderReloaded(
+            target,
+            res.linesOldestFirst(),
+            res.hasMore(),
+            EARLIER_MESSAGES_DIVIDER,
+            () -> ensureLoadOlderControlAndHandler(target));
+      } finally {
+        inFlight.remove(target);
+      }
+    });
   }
 
   @Override
@@ -197,16 +196,15 @@ public class RemoteOnlyChatHistoryService implements ChatHistoryService {
       return Single.just(emptyPage(currentCursorOrOrigin(target), true));
     }
 
-    return Single.create(
-        emitter -> {
-          try {
-            exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, pageSize)));
-          } catch (RuntimeException e) {
-            // The executor refused the task, so no worker will ever release the guard.
-            inFlight.remove(target);
-            emitter.onError(e);
-          }
-        });
+    return Single.create(emitter -> {
+      try {
+        exec.execute(() -> emitter.onSuccess(fetchOlderPageSafely(target, pageSize)));
+      } catch (RuntimeException e) {
+        // The executor refused the task, so no worker will ever release the guard.
+        inFlight.remove(target);
+        emitter.onError(e);
+      }
+    });
   }
 
   /** Fetches one page and releases the in-flight guard before the result is handed on. */
