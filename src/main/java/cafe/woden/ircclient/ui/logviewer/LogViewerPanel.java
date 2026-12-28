@@ -21,8 +21,6 @@ import java.awt.Cursor;
 import java.awt.Dialog;
 import java.awt.Insets;
 import java.awt.Window;
-import java.awt.event.InputEvent;
-import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.nio.file.Path;
@@ -30,11 +28,8 @@ import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -44,21 +39,15 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
-import javax.swing.AbstractAction;
-import javax.swing.ActionMap;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
-import javax.swing.InputMap;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -67,14 +56,11 @@ import javax.swing.JSpinner;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
 import javax.swing.RowSorter;
 import javax.swing.SortOrder;
 import javax.swing.SpinnerDateModel;
 import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingUtilities;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.AbstractTableModel;
 import javax.swing.table.TableColumn;
 import javax.swing.table.TableColumnModel;
@@ -175,14 +161,11 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
   private final JTable table = new JTable(model);
   private final TableRowSorter<LogViewerTableModel> sorter = new TableRowSorter<>(model);
   private final LinkedHashMap<Integer, TableColumn> allColumnByModelIndex = new LinkedHashMap<>();
-  private final LinkedHashSet<String> channelPickerSelectedKeys = new LinkedHashSet<>();
-
-  private JPopupMenu channelPickerPopup;
-  private JTextField channelPickerFilterField;
-  private JLabel channelPickerSummaryLabel;
-  private JList<ChannelOption> channelPickerList;
-  private DefaultListModel<ChannelOption> channelPickerModel;
-  private List<ChannelOption> channelPickerAllOptions = List.of();
+  private final LogChannelPicker channelPicker =
+      new LogChannelPicker(
+          channelListButton,
+          this::applyPickedChannels,
+          () -> status.setText(message("logViewer.channelPicker.status.any")));
 
   private volatile String serverId = "";
 
@@ -248,7 +231,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     String sid = Objects.toString(serverId, "").trim();
     if (Objects.equals(this.serverId, sid)) return;
     this.serverId = sid;
-    hideChannelPickerPopup();
+    channelPicker.hide();
     updateHeader();
     updateChannelFilterUi();
     model.setRows(List.of());
@@ -271,13 +254,7 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
     if (ownsExecutor) {
       exec.shutdownNow();
     }
-    SwingUtilities.invokeLater(
-        () -> {
-          if (channelPickerPopup != null) {
-            channelPickerPopup.setVisible(false);
-            channelPickerPopup = null;
-          }
-        });
+    SwingUtilities.invokeLater(channelPicker::hide);
   }
 
   private void buildHeader() {
@@ -953,78 +930,43 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
       return;
     }
 
-    List<String> openChannels = safeOpenChannels(sid);
+    List<String> openChannels = openChannels(sid);
     status.setText(message("logViewer.channelPicker.status.loading"));
     exec.submit(
         () -> {
-          List<ChannelOption> options = collectChannelOptions(sid, openChannels);
+          List<LogChannelOption> options =
+              LogChannelOption.merge(openChannels, loggedChannels(sid));
           SwingUtilities.invokeLater(() -> presentChannelListPicker(sid, options, openChannels));
         });
   }
 
-  private List<ChannelOption> collectChannelOptions(String serverId, List<String> openChannels) {
-    LinkedHashMap<String, ChannelOption> byKey = new LinkedHashMap<>();
-
-    List<String> open = (openChannels == null) ? List.of() : openChannels;
-    for (String channel : open) {
-      mergeChannelOption(byKey, channel, true, false);
-    }
-
-    try {
-      List<String> fromLogs = service.listUniqueChannels(serverId, CHANNEL_PICKER_LIMIT);
-      if (fromLogs != null) {
-        for (String channel : fromLogs) {
-          mergeChannelOption(byKey, channel, false, true);
-        }
-      }
-    } catch (Exception ex) {
-      log.debug("[ircafe] log viewer channel options lookup failed for server={}", serverId, ex);
-    }
-
-    ArrayList<ChannelOption> out = new ArrayList<>(byKey.values());
-    out.sort(
-        Comparator.comparing(ChannelOption::open)
-            .reversed()
-            .thenComparing(ChannelOption::name, String.CASE_INSENSITIVE_ORDER));
-    return List.copyOf(out);
-  }
-
-  private List<String> safeOpenChannels(String serverId) {
+  private List<String> openChannels(String serverId) {
     try {
       List<String> open = openChannelsProvider.apply(serverId);
-      if (open == null || open.isEmpty()) return List.of();
-      ArrayList<String> out = new ArrayList<>(open.size());
-      for (String raw : open) {
-        String value = Objects.toString(raw, "").trim();
-        if (!isChannelName(value)) continue;
-        out.add(value);
-      }
-      return List.copyOf(out);
+      if (open == null) return List.of();
+      return open.stream()
+          .map(name -> Objects.toString(name, "").trim())
+          .filter(LogChannelOption::isChannelName)
+          .toList();
     } catch (Exception ignored) {
       return List.of();
     }
   }
 
-  private static void mergeChannelOption(
-      Map<String, ChannelOption> byKey, String rawChannel, boolean open, boolean fromLog) {
-    if (byKey == null) return;
-    String channel = Objects.toString(rawChannel, "").trim();
-    if (!isChannelName(channel)) return;
-
-    String key = channel.toLowerCase(Locale.ROOT);
-    ChannelOption cur = byKey.get(key);
-    if (cur == null) {
-      byKey.put(key, new ChannelOption(channel, open, fromLog));
-      return;
+  private List<String> loggedChannels(String serverId) {
+    try {
+      List<String> logged = service.listUniqueChannels(serverId, CHANNEL_PICKER_LIMIT);
+      return logged == null ? List.of() : logged;
+    } catch (Exception ex) {
+      log.debug("[ircafe] log viewer channel options lookup failed for server={}", serverId, ex);
+      return List.of();
     }
-    String name = cur.name().isBlank() ? channel : cur.name();
-    byKey.put(key, new ChannelOption(name, cur.open() || open, cur.fromLog() || fromLog));
   }
 
   private void presentChannelListPicker(
-      String serverId, List<ChannelOption> options, List<String> openChannels) {
+      String serverId, List<LogChannelOption> options, List<String> openChannels) {
     if (!Objects.equals(this.serverId, serverId)) return;
-    if (options == null || options.isEmpty()) {
+    if (options.isEmpty()) {
       status.setText(message("logViewer.channelPicker.status.noneAvailable"));
       JOptionPane.showMessageDialog(
           this,
@@ -1034,377 +976,17 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
       return;
     }
 
-    channelPickerAllOptions = List.copyOf(options);
-    channelPickerSelectedKeys.clear();
-
-    List<String> open = (openChannels == null) ? List.of() : openChannels;
-    for (String openChannel : open) {
-      channelPickerSelectedKeys.add(normalizedChannelKey(openChannel));
-    }
-    for (String listed : parseChannelListTokens(channelField.getText())) {
-      channelPickerSelectedKeys.add(normalizedChannelKey(listed));
-    }
-
-    ensureChannelPickerPopup();
-    if (channelPickerPopup == null) {
-      status.setText(message("logViewer.channelPicker.status.openFailed"));
-      return;
-    }
-
-    if (channelPickerFilterField != null) {
-
-      try {
-        channelPickerFilterField.setText("");
-        channelPickerFilterField.requestFocusInWindow();
-      } finally {
-
-      }
-    }
-    refreshChannelPickerList();
-
-    if (channelPickerPopup.isVisible()) {
-      channelPickerPopup.setVisible(false);
-    }
-    channelPickerPopup.show(channelListButton, 0, channelListButton.getHeight());
-    if (channelPickerFilterField != null) {
-      channelPickerFilterField.requestFocusInWindow();
-      channelPickerFilterField.selectAll();
-    }
+    Set<String> selected = LogChannelOption.parseList(channelField.getText());
+    selected.addAll(openChannels);
+    channelPicker.show(options, selected);
     status.setText(message("logViewer.channelPicker.status.loaded", options.size()));
   }
 
-  private static boolean isChannelName(String value) {
-    String s = Objects.toString(value, "").trim();
-    if (s.isEmpty()) return false;
-    char first = s.charAt(0);
-    return first == '#' || first == '&';
-  }
-
-  private static String normalizedChannelKey(String value) {
-    return Objects.toString(value, "").trim().toLowerCase(Locale.ROOT);
-  }
-
-  private static Set<String> parseChannelListTokens(String raw) {
-    String text = Objects.toString(raw, "").trim();
-    if (text.isEmpty()) return Set.of();
-    String[] parts = text.split("[,;\\s]+");
-    LinkedHashSet<String> out = new LinkedHashSet<>(parts.length);
-    for (String part : parts) {
-      String token = Objects.toString(part, "").trim();
-      if (!isChannelName(token)) continue;
-      out.add(token);
-    }
-    if (out.isEmpty()) return Set.of();
-    return Set.copyOf(out);
-  }
-
-  private void ensureChannelPickerPopup() {
-    if (channelPickerPopup != null) return;
-
-    JPopupMenu popup = new JPopupMenu();
-    popup.setBorder(
-        BorderFactory.createCompoundBorder(
-            BorderFactory.createEtchedBorder(), BorderFactory.createEmptyBorder(6, 6, 6, 6)));
-
-    channelPickerFilterField = new JTextField();
-    channelPickerFilterField.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT,
-        message("logViewer.channelPicker.placeholder.filter"));
-    channelPickerFilterField.setToolTipText(message("logViewer.channelPicker.tooltip.filter"));
-    channelPickerFilterField
-        .getDocument()
-        .addDocumentListener(
-            new DocumentListener() {
-              @Override
-              public void insertUpdate(DocumentEvent e) {
-                refreshChannelPickerList();
-              }
-
-              @Override
-              public void removeUpdate(DocumentEvent e) {
-                refreshChannelPickerList();
-              }
-
-              @Override
-              public void changedUpdate(DocumentEvent e) {
-                refreshChannelPickerList();
-              }
-            });
-
-    JButton clearFilterButton = new JButton(message("common.button.clear"));
-    clearFilterButton.setToolTipText(message("logViewer.channelPicker.tooltip.clearFilter"));
-    clearFilterButton.addActionListener(e -> channelPickerFilterField.setText(""));
-
-    channelPickerModel = new DefaultListModel<>();
-    channelPickerList = new JList<>(channelPickerModel);
-    channelPickerList.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
-    channelPickerList.setVisibleRowCount(18);
-    channelPickerList.setCellRenderer(channelPickerRenderer());
-    channelPickerList.addMouseListener(
-        new MouseAdapter() {
-          @Override
-          public void mousePressed(MouseEvent e) {
-            if (!SwingUtilities.isLeftMouseButton(e)) return;
-            int idx = channelPickerList.locationToIndex(e.getPoint());
-            if (idx < 0) return;
-            java.awt.Rectangle cell = channelPickerList.getCellBounds(idx, idx);
-            if (cell == null || !cell.contains(e.getPoint())) return;
-            channelPickerList.setSelectedIndex(idx);
-            toggleChannelPickerOptionAt(idx);
-          }
-        });
-    InputMap listInputMap = channelPickerList.getInputMap(JComponent.WHEN_FOCUSED);
-    ActionMap listActionMap = channelPickerList.getActionMap();
-    if (listInputMap != null && listActionMap != null) {
-      final String toggleKey = "channel-picker-toggle";
-      listInputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, 0), toggleKey);
-      listActionMap.put(
-          toggleKey,
-          new AbstractAction() {
-            @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-              int idx = channelPickerList.getSelectedIndex();
-              if (idx >= 0) {
-                toggleChannelPickerOptionAt(idx);
-              }
-            }
-          });
-    }
-
-    channelPickerSummaryLabel = new JLabel(" ");
-
-    JButton clearSelectionButton = new JButton(message("common.button.clear"));
-    clearSelectionButton.setToolTipText(message("logViewer.channelPicker.tooltip.clearSelection"));
-    clearSelectionButton.addActionListener(
-        e -> {
-          channelPickerSelectedKeys.clear();
-          if (channelPickerList != null) {
-            channelPickerList.clearSelection();
-          }
-          applyChannelPickerSelection(true);
-          updateChannelPickerSummary();
-        });
-
-    JButton doneButton = new JButton(message("common.button.done"));
-    doneButton.setToolTipText(message("logViewer.channelPicker.tooltip.done"));
-    doneButton.addActionListener(e -> hideChannelPickerPopup());
-
-    JPanel searchRow =
-        new JPanel(MigLayouts.fillXWithHideMode(0, 3, "[right][grow,fill][pref!]", "[]"));
-    searchRow.add(new JLabel(message("logViewer.channelPicker.label.filter")), "");
-    searchRow.add(channelPickerFilterField, MigConstraints.pushXGrowX());
-    searchRow.add(clearFilterButton, "");
-
-    JScrollPane scroll = new JScrollPane(channelPickerList);
-    scroll.setPreferredSize(new java.awt.Dimension(420, 280));
-
-    JPanel buttons =
-        new JPanel(MigLayouts.fillXWithHideMode(0, 3, "[grow,fill][pref!][pref!]", "[]"));
-    buttons.add(channelPickerSummaryLabel, MigConstraints.growX());
-    buttons.add(clearSelectionButton, "");
-    buttons.add(doneButton, "");
-
-    JPanel root =
-        new JPanel(
-            MigLayouts.fillWrapWithHideMode(
-                4, 1, 3, MigLayoutConstraints.GROW_FILL, "[]8[grow,fill]8[]"));
-    root.add(searchRow, MigConstraints.growX());
-    root.add(scroll, MigConstraints.growPushMinWidth0MinHeight(0));
-    root.add(buttons, MigConstraints.growX());
-    installChannelPickerShortcuts(root, doneButton);
-    popup.add(root);
-    channelPickerPopup = popup;
-  }
-
-  private void installChannelPickerShortcuts(JComponent root, JButton doneButton) {
-    if (root == null) return;
-
-    InputMap inputMap = root.getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT);
-    ActionMap actionMap = root.getActionMap();
-    if (inputMap == null || actionMap == null) return;
-
-    final String focusFilterKey = "channel-picker-focus-filter";
-    final String doneKey = "channel-picker-done";
-    final String closeKey = "channel-picker-close";
-
-    inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_F, InputEvent.CTRL_DOWN_MASK), focusFilterKey);
-    actionMap.put(
-        focusFilterKey,
-        new AbstractAction() {
-          @Override
-          public void actionPerformed(java.awt.event.ActionEvent e) {
-            if (channelPickerFilterField == null) return;
-            channelPickerFilterField.requestFocusInWindow();
-            channelPickerFilterField.selectAll();
-          }
-        });
-
-    inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, 0), doneKey);
-    actionMap.put(
-        doneKey,
-        new AbstractAction() {
-          @Override
-          public void actionPerformed(java.awt.event.ActionEvent e) {
-            if (doneButton != null && doneButton.isEnabled()) {
-              doneButton.doClick();
-            } else {
-              hideChannelPickerPopup();
-            }
-          }
-        });
-
-    inputMap.put(KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), closeKey);
-    actionMap.put(
-        closeKey,
-        new AbstractAction() {
-          @Override
-          public void actionPerformed(java.awt.event.ActionEvent e) {
-            hideChannelPickerPopup();
-          }
-        });
-  }
-
-  private void hideChannelPickerPopup() {
-    if (channelPickerPopup != null) {
-      channelPickerPopup.setVisible(false);
-    }
-  }
-
-  private javax.swing.ListCellRenderer<? super ChannelOption> channelPickerRenderer() {
-    return (list, value, index, isSelected, cellHasFocus) -> {
-      JCheckBox box = new JCheckBox();
-      ChannelOption option = (value instanceof ChannelOption co) ? co : null;
-      String name = (option == null) ? "" : Objects.toString(option.name(), "").trim();
-      StringBuilder suffix = new StringBuilder();
-      if (option != null && option.open())
-        suffix.append(message("logViewer.channelPicker.source.open"));
-      if (option != null && option.fromLog()) {
-        if (!suffix.isEmpty()) suffix.append(", ");
-        suffix.append(message("logViewer.channelPicker.source.log"));
-      }
-      if (suffix.isEmpty()) box.setText(name);
-      else box.setText(name + "  (" + suffix + ")");
-      box.setSelected(channelPickerSelectedKeys.contains(normalizedChannelKey(name)));
-      box.setOpaque(true);
-      box.setFocusPainted(false);
-      if (isSelected) {
-        box.setBackground(list.getSelectionBackground());
-        box.setForeground(list.getSelectionForeground());
-      } else {
-        box.setBackground(list.getBackground());
-        box.setForeground(list.getForeground());
-      }
-      return box;
-    };
-  }
-
-  private void refreshChannelPickerList() {
-    if (channelPickerModel == null || channelPickerList == null) return;
-    String q =
-        Objects.toString(
-                (channelPickerFilterField == null) ? "" : channelPickerFilterField.getText(), "")
-            .trim()
-            .toLowerCase(Locale.ROOT);
-    String[] tokens = q.isEmpty() ? new String[0] : q.split("\\s+");
-
-    try {
-      channelPickerModel.clear();
-      for (ChannelOption option : channelPickerAllOptions) {
-        if (option == null) continue;
-        if (!matchesChannelPickerFilter(option, tokens)) continue;
-        channelPickerModel.addElement(option);
-      }
-    } finally {
-
-    }
-    if (channelPickerModel.getSize() > 0 && channelPickerList.getSelectedIndex() < 0) {
-      channelPickerList.setSelectedIndex(0);
-    }
-    channelPickerList.repaint();
-    updateChannelPickerSummary();
-  }
-
-  private static boolean matchesChannelPickerFilter(ChannelOption option, String[] tokens) {
-    if (option == null) return false;
-    if (tokens == null || tokens.length == 0) return true;
-    String name = Objects.toString(option.name(), "").toLowerCase(Locale.ROOT);
-    for (String raw : tokens) {
-      String token = Objects.toString(raw, "").trim().toLowerCase(Locale.ROOT);
-      if (token.isEmpty()) continue;
-      if (!name.contains(token)) return false;
-    }
-    return true;
-  }
-
-  private void toggleChannelPickerOptionAt(int index) {
-    if (channelPickerModel == null || channelPickerList == null) return;
-    if (index < 0 || index >= channelPickerModel.size()) return;
-    ChannelOption option = channelPickerModel.get(index);
-    if (option == null) return;
-    String key = normalizedChannelKey(option.name());
-    if (key.isEmpty()) return;
-    if (channelPickerSelectedKeys.contains(key)) {
-      channelPickerSelectedKeys.remove(key);
-    } else {
-      channelPickerSelectedKeys.add(key);
-    }
-    channelPickerList.repaint(channelPickerList.getCellBounds(index, index));
-    applyChannelPickerSelection(false);
-    updateChannelPickerSummary();
-  }
-
-  private void updateChannelPickerSummary() {
-    if (channelPickerSummaryLabel == null) return;
-    int visible = (channelPickerModel == null) ? 0 : channelPickerModel.getSize();
-    int total = channelPickerAllOptions.size();
-    int selected = channelPickerSelectedKeys.size();
-    channelPickerSummaryLabel.setText(
-        message("logViewer.channelPicker.summary", visible, total, selected));
-  }
-
-  private void applyChannelPickerAnyMode(boolean updateStatus) {
-    channelPickerSelectedKeys.clear();
-    if (channelPickerList != null) {
-      channelPickerList.clearSelection();
-    }
-    channelMode.setSelectedItem(ChatLogViewerMatchMode.ANY);
-    channelField.setText("");
-    updateChannelFilterUi();
-    updateChannelPickerSummary();
-    if (updateStatus) {
-      status.setText(message("logViewer.channelPicker.status.any"));
-    }
-  }
-
-  private void applyChannelPickerSelection(boolean updateStatus) {
-    if (channelPickerSelectedKeys.isEmpty()) {
-      applyChannelPickerAnyMode(updateStatus);
-      return;
-    }
-
-    LinkedHashMap<String, String> selectedNamesByKey = new LinkedHashMap<>();
-    for (ChannelOption option : channelPickerAllOptions) {
-      if (option == null) continue;
-      String name = Objects.toString(option.name(), "").trim();
-      if (!isChannelName(name)) continue;
-      String key = normalizedChannelKey(name);
-      if (!channelPickerSelectedKeys.contains(key)) continue;
-      selectedNamesByKey.putIfAbsent(key, name);
-    }
-
-    ArrayList<String> channels = new ArrayList<>(selectedNamesByKey.values());
-    if (channels.isEmpty()) {
-      applyChannelPickerAnyMode(updateStatus);
-      return;
-    }
-
-    channels.sort(String.CASE_INSENSITIVE_ORDER);
-    channelMode.setSelectedItem(ChatLogViewerMatchMode.LIST);
+  private void applyPickedChannels(List<String> channels) {
+    channelMode.setSelectedItem(
+        channels.isEmpty() ? ChatLogViewerMatchMode.ANY : ChatLogViewerMatchMode.LIST);
     channelField.setText(String.join(", ", channels));
     updateChannelFilterUi();
-    if (updateStatus) {
-      status.setText(message("logViewer.channelPicker.status.selected", channels.size()));
-    }
   }
 
   private static DefaultListCellRenderer modeRenderer() {
@@ -1583,6 +1165,4 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
       };
     }
   }
-
-  private record ChannelOption(String name, boolean open, boolean fromLog) {}
 }
