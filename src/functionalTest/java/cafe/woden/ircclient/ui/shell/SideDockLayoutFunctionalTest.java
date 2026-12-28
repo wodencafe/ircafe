@@ -110,7 +110,8 @@ class SideDockLayoutFunctionalTest {
   @Test
   void openSideDockStaysWhereItIs() throws Exception {
     run(() -> Docking.dock(users, chat, DockingRegion.WEST, 0.4));
-    await(() -> users.isShowing() && users.getWidth() > 0);
+    // The divider moves to its place a little after the dock appears.
+    awaitWidth(users, (int) (frame.getContentPane().getWidth() * 0.4));
     int width = onEdt(users::getWidth);
 
     run(() -> layout.showUsers(frame));
