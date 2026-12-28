@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.interceptors;
 
-import cafe.woden.ircclient.app.api.InterceptorEventType;
 import cafe.woden.ircclient.interceptors.api.InterceptorHit;
 import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
@@ -15,7 +14,6 @@ import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayoutConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
 import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
-import cafe.woden.ircclient.ui.util.SoundFileChooserSupport;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import cafe.woden.ircclient.ui.util.UiFontKeys;
 import cafe.woden.ircclient.util.VirtualThreads;
@@ -27,14 +25,10 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Insets;
 import java.awt.Window;
-import java.awt.event.FocusAdapter;
-import java.awt.event.FocusEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.io.File;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
@@ -45,7 +39,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
@@ -97,29 +90,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       new JComboBox<>(CHANNEL_FILTER_MODES.clone());
   private final JTextField excludes = new JTextField();
 
-  private final JCheckBox actionStatusBarEnabled =
-      new JCheckBox(message("interceptors.action.statusBar"));
-  private final JCheckBox actionToastEnabled =
-      new JCheckBox(message("interceptors.action.desktopToast"));
-  private final JCheckBox actionSoundEnabled =
-      new JCheckBox(message("interceptors.action.playSound"));
-  private final JComboBox<BuiltInSound> actionSoundId = new JComboBox<>(BuiltInSound.valuesForUi());
-  private final JCheckBox actionSoundUseCustom =
-      new JCheckBox(message("interceptors.action.customFile"));
-  private final JTextField actionSoundCustomPath = new JTextField();
-  private final JButton browseSoundCustomPath =
-      new JButton(message("common.button.browse.ellipsis"));
-  private final JButton testSound = new JButton(message("interceptors.button.testSound"));
-
-  private final JCheckBox actionScriptEnabled =
-      new JCheckBox(message("interceptors.action.runScript"));
-  private final JTextField actionScriptPath = new JTextField();
-  private final JTextField actionScriptArgs = new JTextField();
-  private final JTextField actionScriptWorkingDirectory = new JTextField();
-  private final JButton browseScriptPath = new JButton(message("common.button.browse.ellipsis"));
-  private final JButton browseScriptWorkingDirectory =
-      new JButton(message("common.button.browse.ellipsis"));
-
   private final JButton addRule = new JButton(message("common.button.add.ellipsis"));
   private final JButton editRule = new JButton(message("common.button.edit.ellipsis"));
   private final JButton removeRule = new JButton(message("common.button.remove"));
@@ -151,6 +121,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
   private final JTable hitsTable = new JTable(hitsModel);
   private final InterceptorHitsExporter hitsExporter =
       new InterceptorHitsExporter(hitsTable, status::setText);
+  private final InterceptorActionsForm actionsForm;
   private final JTabbedPane tabs = new JTabbedPane();
   private final JPanel centerPanel = new JPanel(new CardLayout());
   private final JPanel emptyStatePanel =
@@ -186,6 +157,8 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       InterceptorStorePort store, ExecutorService refreshExecutor, boolean ownsRefreshExecutor) {
     super(new BorderLayout());
     this.store = Objects.requireNonNull(store, "store");
+    this.actionsForm =
+        new InterceptorActionsForm(this.store, this::saveCurrentDefinition, status::setText);
     this.refreshExecutor = Objects.requireNonNull(refreshExecutor, "refreshExecutor");
     if (this.refreshExecutor.isShutdown()) {
       throw new IllegalArgumentException("refreshExecutor must be active");
@@ -293,15 +266,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
         includeMode, InterceptorRuleMode.class, InterceptorModes::label);
     InterceptorComboRenderer.install(
         excludeMode, InterceptorRuleMode.class, InterceptorModes::label);
-    InterceptorComboRenderer.install(
-        actionSoundId, BuiltInSound.class, BuiltInSound::displayNameForUi);
-
-    actionSoundCustomPath.setToolTipText(message("interceptors.soundCustomPath.tooltip"));
-    actionSoundCustomPath.setEditable(false);
-    actionScriptPath.setToolTipText(message("interceptors.scriptPath.tooltip"));
-    actionScriptArgs.setToolTipText(message("interceptors.scriptArgs.tooltip"));
-    actionScriptWorkingDirectory.setToolTipText(
-        message("interceptors.scriptWorkingDirectory.tooltip"));
     configureActionButtons();
 
     configureRulesTable();
@@ -309,7 +273,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
 
     tabs.addTab(message("interceptors.tab.definition"), buildDefinitionTab());
     tabs.addTab(message("interceptors.tab.triggers"), buildTriggersTab());
-    tabs.addTab(message("interceptors.tab.actions"), wrapVerticalScroll(buildActionsTab()));
+    tabs.addTab(message("interceptors.tab.actions"), wrapVerticalScroll(actionsForm.panel()));
     tabs.addTab(message("interceptors.tab.hits"), buildHitsTab());
 
     buildEmptyStatePanel();
@@ -395,56 +359,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     return tab;
   }
 
-  private JPanel buildActionsTab() {
-    JPanel tab =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                "8 10 8 10", 1, 3, MigLayoutConstraints.GROW_FILL, MigLayouts.rows(3, 8)));
-
-    JPanel notifications =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(8, 2, 3, MigLayoutConstraints.GROW_FILL_PAIR, "[]"));
-    notifications.setBorder(
-        BorderFactory.createTitledBorder(message("interceptors.section.notifications")));
-    notifications.add(actionStatusBarEnabled, MigConstraints.growX());
-    notifications.add(actionToastEnabled, MigConstraints.growX());
-
-    JPanel sound =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                8, 3, 3, "[pref!][grow,fill][pref!]", MigLayouts.rows(3, 6)));
-    sound.setBorder(BorderFactory.createTitledBorder(message("interceptors.section.sound")));
-    sound.add(actionSoundEnabled, MigConstraints.span2GrowX());
-    sound.add(testSound, MigConstraints.widthHeightAlignRightWrap(36, 28));
-    sound.add(new JLabel(message("interceptors.field.builtInSound")));
-    sound.add(actionSoundId, MigConstraints.span2GrowXWrap());
-    sound.add(actionSoundUseCustom, MigConstraints.spanXWrap(3));
-    sound.add(new JLabel(message("interceptors.field.file")));
-    sound.add(actionSoundCustomPath, MigConstraints.growXPushXMinWidth0());
-    sound.add(browseSoundCustomPath, MigConstraints.widthHeight(36, 28));
-
-    JPanel script =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                8, 3, 3, "[pref!][grow,fill][pref!]", MigLayouts.rows(3, 6)));
-    script.setBorder(BorderFactory.createTitledBorder(message("interceptors.section.script")));
-    script.add(actionScriptEnabled, MigConstraints.spanXWrap(3));
-    script.add(new JLabel(message("interceptors.field.path")));
-    script.add(actionScriptPath, MigConstraints.growX());
-    script.add(browseScriptPath, MigConstraints.widthHeight(36, 28));
-    script.add(new JLabel(message("interceptors.field.args")));
-    script.add(actionScriptArgs, MigConstraints.span2GrowXWrap());
-    script.add(new JLabel(message("interceptors.field.cwd")));
-    script.add(actionScriptWorkingDirectory, MigConstraints.growX());
-    script.add(browseScriptWorkingDirectory, MigConstraints.widthHeight(36, 28));
-
-    tab.add(notifications, MigConstraints.growX());
-    tab.add(sound, MigConstraints.growX());
-    tab.add(script, MigConstraints.growX());
-
-    return tab;
-  }
-
   private static JScrollPane wrapVerticalScroll(JPanel content) {
     JScrollPane scroll =
         new JScrollPane(
@@ -521,7 +435,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
   }
 
   private void installListeners() {
-    installSaveOnEnterAndBlur(interceptorName);
+    InterceptorActionsForm.onEnterAndBlur(interceptorName, this::saveCurrentDefinition);
     enabled.addActionListener(e -> saveCurrentDefinition());
     serverScope.addActionListener(e -> saveCurrentDefinition());
 
@@ -535,37 +449,8 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
           refreshChannelFilterControlEnabledState();
           saveCurrentDefinition();
         });
-    installSaveOnEnterAndBlur(includes);
-    installSaveOnEnterAndBlur(excludes);
-
-    actionStatusBarEnabled.addActionListener(e -> saveCurrentDefinition());
-    actionToastEnabled.addActionListener(e -> saveCurrentDefinition());
-
-    actionSoundEnabled.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
-    actionSoundId.addActionListener(e -> saveCurrentDefinition());
-    actionSoundUseCustom.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
-    browseSoundCustomPath.addActionListener(e -> browseForCustomSoundPath());
-    installSaveOnEnterAndBlur(actionSoundCustomPath);
-    testSound.addActionListener(e -> previewSelectedSound());
-
-    actionScriptEnabled.addActionListener(
-        e -> {
-          refreshActionControlEnabledState();
-          saveCurrentDefinition();
-        });
-    browseScriptPath.addActionListener(e -> browseForScriptPath());
-    browseScriptWorkingDirectory.addActionListener(e -> browseForScriptWorkingDirectory());
-    installSaveOnEnterAndBlur(actionScriptPath);
-    installSaveOnEnterAndBlur(actionScriptArgs);
-    installSaveOnEnterAndBlur(actionScriptWorkingDirectory);
+    InterceptorActionsForm.onEnterAndBlur(includes, this::saveCurrentDefinition);
+    InterceptorActionsForm.onEnterAndBlur(excludes, this::saveCurrentDefinition);
 
     addRule.addActionListener(
         e -> {
@@ -803,17 +688,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     }
   }
 
-  private void installSaveOnEnterAndBlur(JTextField field) {
-    field.addActionListener(e -> saveCurrentDefinition());
-    field.addFocusListener(
-        new FocusAdapter() {
-          @Override
-          public void focusLost(FocusEvent e) {
-            saveCurrentDefinition();
-          }
-        });
-  }
-
   private void configureActionButtons() {
     configureIconButton(addRule, "plus", message("interceptors.button.addRule.tooltip"));
     configureIconButton(editRule, "edit", message("interceptors.button.editRule.tooltip"));
@@ -833,18 +707,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     createInterceptorButton.setMargin(new Insets(2, 8, 2, 8));
     createInterceptorButton.setToolTipText(message("interceptors.button.create.tooltip"));
     createInterceptorButton.setFocusable(false);
-    configureIconButton(testSound, "play", message("interceptors.button.testSound.tooltip"));
-    configureIconButton(
-        browseSoundCustomPath, "folder-open", message("interceptors.button.browseSound.tooltip"));
-    configureIconButton(
-        browseScriptPath, "terminal", message("interceptors.button.browseScript.tooltip"));
-    configureIconButton(
-        browseScriptWorkingDirectory,
-        "settings",
-        message("interceptors.button.browseScriptCwd.tooltip"));
   }
 
-  private static void configureIconButton(JButton button, String iconName, String tooltip) {
+  static void configureIconButton(JButton button, String iconName, String tooltip) {
     if (button == null) return;
     button.setText("");
     button.setIcon(SvgIcons.action(iconName, 16));
@@ -858,13 +723,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     if (item == null) return;
     item.setIcon(SvgIcons.action(iconName, 16));
     item.setDisabledIcon(SvgIcons.actionDisabled(iconName, 16));
-  }
-
-  private void previewSelectedSound() {
-    if (!controlsEnabled) return;
-    if (!actionSoundEnabled.isSelected()) return;
-    store.previewSoundOverride(
-        selectedSoundId(), actionSoundUseCustom.isSelected(), actionSoundCustomPath.getText());
   }
 
   private void createInterceptorFromOverview() {
@@ -905,106 +763,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
           message("interceptors.create.error.title"),
           JOptionPane.ERROR_MESSAGE);
     }
-  }
-
-  private void browseForCustomSoundPath() {
-    if (!controlsEnabled) return;
-    File selected =
-        SoundFileChooserSupport.chooseSoundFile(
-                SwingUtilities.getWindowAncestor(this),
-                SoundFileChooserSupport.soundDialogTitle(
-                    message("interceptors.sound.chooseDialogSubject"),
-                    store.soundFileExtensionProviders()),
-                store.soundFileExtensionProviders())
-            .orElse(null);
-    if (selected == null) return;
-
-    try {
-      String rel = store.importInterceptorCustomSoundFile(selected);
-      if (rel == null || rel.isBlank()) return;
-      actionSoundCustomPath.setText(rel);
-      actionSoundUseCustom.setSelected(true);
-      actionSoundEnabled.setSelected(true);
-      refreshActionControlEnabledState();
-      saveCurrentDefinition();
-      status.setText(message("interceptors.status.importedCustomSound", rel));
-    } catch (Exception ex) {
-      String msg = Objects.toString(ex.getMessage(), ex.getClass().getSimpleName());
-      JOptionPane.showMessageDialog(
-          SwingUtilities.getWindowAncestor(this),
-          message("interceptors.sound.importFailed.message", msg),
-          message("interceptors.sound.importFailed.title"),
-          JOptionPane.ERROR_MESSAGE);
-    }
-  }
-
-  private void browseForScriptPath() {
-    if (!controlsEnabled) return;
-    JFileChooser chooser = new JFileChooser();
-    chooser.setDialogTitle(message("interceptors.script.chooseDialogTitle"));
-    chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-    chooser.setAcceptAllFileFilterUsed(true);
-    seedChooserPath(chooser, actionScriptPath.getText(), false);
-    int result = chooser.showOpenDialog(SwingUtilities.getWindowAncestor(this));
-    if (result != JFileChooser.APPROVE_OPTION) return;
-
-    File selected = chooser.getSelectedFile();
-    if (selected == null) return;
-
-    actionScriptPath.setText(selected.getAbsolutePath());
-    actionScriptEnabled.setSelected(true);
-    refreshActionControlEnabledState();
-    saveCurrentDefinition();
-  }
-
-  private void browseForScriptWorkingDirectory() {
-    if (!controlsEnabled) return;
-    JFileChooser chooser = new JFileChooser();
-    chooser.setDialogTitle(message("interceptors.script.chooseWorkingDirectoryTitle"));
-    chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
-    chooser.setAcceptAllFileFilterUsed(false);
-    seedChooserPath(chooser, actionScriptWorkingDirectory.getText(), true);
-    int result = chooser.showOpenDialog(SwingUtilities.getWindowAncestor(this));
-    if (result != JFileChooser.APPROVE_OPTION) return;
-
-    File selected = chooser.getSelectedFile();
-    if (selected == null) return;
-
-    actionScriptWorkingDirectory.setText(selected.getAbsolutePath());
-    actionScriptEnabled.setSelected(true);
-    refreshActionControlEnabledState();
-    saveCurrentDefinition();
-  }
-
-  private static void seedChooserPath(
-      JFileChooser chooser, String rawPath, boolean preferDirectory) {
-    if (chooser == null) return;
-    String path = Objects.toString(rawPath, "").trim();
-    if (path.isEmpty()) return;
-    File candidate = new File(path);
-
-    if (preferDirectory) {
-      if (candidate.isDirectory()) {
-        chooser.setCurrentDirectory(candidate);
-        chooser.setSelectedFile(candidate);
-        return;
-      }
-      File parent = candidate.getParentFile();
-      if (parent != null && parent.isDirectory()) {
-        chooser.setCurrentDirectory(parent);
-      }
-      return;
-    }
-
-    if (candidate.isDirectory()) {
-      chooser.setCurrentDirectory(candidate);
-      return;
-    }
-    File parent = candidate.getParentFile();
-    if (parent != null && parent.isDirectory()) {
-      chooser.setCurrentDirectory(parent);
-    }
-    chooser.setSelectedFile(candidate);
   }
 
   private static JTextArea wrappedHint(String text) {
@@ -1195,18 +953,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     excludeMode.setSelectedItem(def.channelExcludeMode());
     excludes.setText(def.channelExcludes());
 
-    actionStatusBarEnabled.setSelected(def.actionStatusBarEnabled());
-    actionToastEnabled.setSelected(def.actionToastEnabled());
-
-    actionSoundEnabled.setSelected(def.actionSoundEnabled());
-    actionSoundId.setSelectedItem(BuiltInSound.fromId(def.actionSoundId()));
-    actionSoundUseCustom.setSelected(def.actionSoundUseCustom());
-    actionSoundCustomPath.setText(def.actionSoundCustomPath());
-
-    actionScriptEnabled.setSelected(def.actionScriptEnabled());
-    actionScriptPath.setText(def.actionScriptPath());
-    actionScriptArgs.setText(def.actionScriptArgs());
-    actionScriptWorkingDirectory.setText(def.actionScriptWorkingDirectory());
+    actionsForm.show(InterceptorActionsForm.Actions.of(def));
 
     rulesModel.setRows(def.rules());
     List<InterceptorHit> hits = sortedHits == null ? List.of() : sortedHits;
@@ -1229,40 +976,11 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     excludeMode.setSelectedItem(InterceptorRuleMode.NONE);
     excludes.setText("");
 
-    actionStatusBarEnabled.setSelected(false);
-    actionToastEnabled.setSelected(false);
-
-    actionSoundEnabled.setSelected(false);
-    actionSoundId.setSelectedItem(BuiltInSound.NOTIF_1);
-    actionSoundUseCustom.setSelected(false);
-    actionSoundCustomPath.setText("");
-
-    actionScriptEnabled.setSelected(false);
-    actionScriptPath.setText("");
-    actionScriptArgs.setText("");
-    actionScriptWorkingDirectory.setText("");
+    actionsForm.show(InterceptorActionsForm.Actions.NONE);
 
     refreshChannelFilterControlEnabledState();
-    refreshActionControlEnabledState();
     updateRuleButtons();
     updateHitButtons();
-  }
-
-  private void refreshActionControlEnabledState() {
-    boolean soundOn = controlsEnabled && actionSoundEnabled.isSelected();
-    boolean soundCustom = soundOn && actionSoundUseCustom.isSelected();
-    actionSoundId.setEnabled(soundOn && !actionSoundUseCustom.isSelected());
-    actionSoundUseCustom.setEnabled(soundOn);
-    actionSoundCustomPath.setEnabled(soundCustom);
-    browseSoundCustomPath.setEnabled(soundCustom);
-    testSound.setEnabled(soundOn);
-
-    boolean scriptOn = controlsEnabled && actionScriptEnabled.isSelected();
-    actionScriptPath.setEnabled(scriptOn);
-    actionScriptArgs.setEnabled(scriptOn);
-    actionScriptWorkingDirectory.setEnabled(scriptOn);
-    browseScriptPath.setEnabled(scriptOn);
-    browseScriptWorkingDirectory.setEnabled(scriptOn);
   }
 
   private void refreshChannelFilterControlEnabledState() {
@@ -1290,17 +1008,12 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     includeMode.setEnabled(enabled);
     excludeMode.setEnabled(enabled);
 
-    actionStatusBarEnabled.setEnabled(enabled);
-    actionToastEnabled.setEnabled(enabled);
-
-    actionSoundEnabled.setEnabled(enabled);
-    actionScriptEnabled.setEnabled(enabled);
+    actionsForm.setEditable(enabled);
 
     rulesTable.setEnabled(enabled);
     hitsTable.setEnabled(enabled);
 
     refreshChannelFilterControlEnabledState();
-    refreshActionControlEnabledState();
     updateRuleButtons();
     updateHitButtons();
   }
@@ -1377,9 +1090,11 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     if (current == null) return;
 
     List<InterceptorRule> rules = rulesModel.snapshot();
-    String soundId =
-        defaultInterceptorSoundIdForRulesIfGeneric(
-            selectedSoundId(), actionSoundUseCustom.isSelected(), rules);
+    InterceptorActionsForm.Actions actions = actionsForm.actions();
+    BuiltInSound sound =
+        actions.customSound()
+            ? actions.builtInSound()
+            : InterceptorDefaultSound.choose(actions.builtInSound(), rules);
 
     InterceptorDefinition updated =
         new InterceptorDefinition(
@@ -1391,16 +1106,16 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
             includes.getText(),
             InterceptorModes.selected(excludeMode, InterceptorRuleMode.NONE),
             excludes.getText(),
-            actionSoundEnabled.isSelected(),
-            actionStatusBarEnabled.isSelected(),
-            actionToastEnabled.isSelected(),
-            soundId,
-            actionSoundUseCustom.isSelected(),
-            actionSoundCustomPath.getText(),
-            actionScriptEnabled.isSelected(),
-            actionScriptPath.getText(),
-            actionScriptArgs.getText(),
-            actionScriptWorkingDirectory.getText(),
+            actions.sound(),
+            actions.statusBar(),
+            actions.toast(),
+            sound.name(),
+            actions.customSound(),
+            actions.customSoundPath(),
+            actions.script(),
+            actions.scriptPath(),
+            actions.scriptArgs(),
+            actions.scriptWorkingDirectory(),
             rules);
 
     int skipConsumers = 1 + (hasExternalStoreChangeRefreshConsumer ? 1 : 0);
@@ -1416,95 +1131,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     if (!Objects.equals(current.name(), updated.name())) {
       onLocalDefinitionNameChanged.run();
     }
-  }
-
-  private String selectedSoundId() {
-    Object selected = actionSoundId.getSelectedItem();
-    if (selected instanceof BuiltInSound sound) return sound.name();
-    return BuiltInSound.NOTIF_1.name();
-  }
-
-  private static String defaultInterceptorSoundIdForRulesIfGeneric(
-      String selectedSoundId, boolean useCustomSound, List<InterceptorRule> rules) {
-    BuiltInSound current = BuiltInSound.fromId(selectedSoundId);
-    if (useCustomSound || current != BuiltInSound.NOTIF_1) return current.name();
-
-    BuiltInSound suggested = suggestedDefaultSoundForRules(rules);
-    return suggested != null ? suggested.name() : current.name();
-  }
-
-  private static BuiltInSound suggestedDefaultSoundForRules(List<InterceptorRule> rules) {
-    if (rules == null || rules.isEmpty()) return null;
-
-    BuiltInSound best = null;
-    int bestPriority = Integer.MIN_VALUE;
-
-    // If multiple enabled rules/event types are present, prefer the most specific
-    // event sound over generic message/action sounds.
-    for (InterceptorRule rule : rules) {
-      if (rule == null || !rule.enabled()) continue;
-
-      EnumSet<InterceptorEventType> eventTypes =
-          InterceptorEventType.parseCsv(rule.eventTypesCsv());
-      for (InterceptorEventType eventType : eventTypes) {
-        if (eventType == null) continue;
-
-        BuiltInSound candidate = defaultBuiltInSoundForInterceptorEventType(eventType);
-        if (candidate == null) continue;
-
-        int priority = defaultSoundPriorityForInterceptorEventType(eventType);
-        if (best == null || priority > bestPriority) {
-          best = candidate;
-          bestPriority = priority;
-        }
-      }
-    }
-    return best;
-  }
-
-  private static BuiltInSound defaultBuiltInSoundForInterceptorEventType(
-      InterceptorEventType eventType) {
-    if (eventType == null) return null;
-    return switch (eventType) {
-      case HIGHLIGHT -> BuiltInSound.YOU_HIGHLIGHTED_1;
-      case PRIVATE_MESSAGE -> BuiltInSound.PM_RECEIVED_1;
-      case PRIVATE_ACTION -> BuiltInSound.PM_RECEIVED_1;
-      case NOTICE -> BuiltInSound.NOTICE_RECEIVED_1;
-      case INVITE -> BuiltInSound.CHANNEL_INVITE_1;
-      case KICK -> BuiltInSound.SOMEBODY_GOT_KICKED;
-      case CTCP -> BuiltInSound.SOMEBODY_SENT_CTCP_1;
-      case JOIN -> BuiltInSound.USER_JOINED;
-      case PART -> BuiltInSound.USER_LEFT_CHANNEL;
-      case QUIT -> BuiltInSound.USER_DISCONNECTED_SERVER;
-      case NICK -> BuiltInSound.SOMEBODY_NICK_CHANGED;
-      case TOPIC -> BuiltInSound.TOPIC_CHANGED_1;
-      case MESSAGE -> BuiltInSound.SOMEBODY_SAID_SOMETHING_1;
-      case ACTION -> BuiltInSound.SOMEBODY_SAID_SOMETHING_1;
-      case MODE -> BuiltInSound.UNKNOWN_EVENT_2;
-      case SERVER -> BuiltInSound.UNKNOWN_EVENT_1;
-      case ERROR -> BuiltInSound.UNKNOWN_EVENT_3;
-    };
-  }
-
-  private static int defaultSoundPriorityForInterceptorEventType(InterceptorEventType eventType) {
-    if (eventType == null) return Integer.MIN_VALUE;
-    return switch (eventType) {
-      case HIGHLIGHT -> 1000;
-      case PRIVATE_MESSAGE, PRIVATE_ACTION -> 900;
-      case ERROR -> 850;
-      case NOTICE -> 800;
-      case INVITE -> 750;
-      case KICK -> 700;
-      case CTCP -> 650;
-      case QUIT -> 600;
-      case PART -> 590;
-      case JOIN -> 580;
-      case NICK -> 570;
-      case TOPIC -> 560;
-      case MODE -> 550;
-      case SERVER -> 500;
-      case MESSAGE, ACTION -> 100;
-    };
   }
 
   private enum ServerScopeOption {
