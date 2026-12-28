@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.irc.quassel;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.function.IntSupplier;
 import org.junit.jupiter.api.Test;

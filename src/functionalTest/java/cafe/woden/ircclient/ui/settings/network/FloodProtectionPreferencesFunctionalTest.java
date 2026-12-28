@@ -1,7 +1,10 @@
 package cafe.woden.ircclient.ui.settings.network;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.NetworkSettingsRuntimeConfigPort;

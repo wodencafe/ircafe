@@ -1,9 +1,6 @@
 package cafe.woden.ircclient.irc.quassel;
 
 import cafe.woden.ircclient.config.IrcProperties;
-import cafe.woden.ircclient.irc.*;
-import cafe.woden.ircclient.irc.backend.*;
-import cafe.woden.ircclient.irc.ircv3.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;

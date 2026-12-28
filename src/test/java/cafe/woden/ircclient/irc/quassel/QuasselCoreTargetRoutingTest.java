@@ -1,7 +1,16 @@
 package cafe.woden.ircclient.irc.quassel;
 
-import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.OutboundRawRoute;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.QualifiedTarget;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.normalizeMembershipKey;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.normalizeTargetHintKey;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.parseQualifiedTarget;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.qualifyTarget;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.routeOutboundRawLine;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreTargetRouting.sanitizeHistoryTarget;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;

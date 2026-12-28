@@ -1,14 +1,22 @@
 package cafe.woden.ircclient.ui.input;
 
 import cafe.woden.ircclient.ui.util.UiColorKeys;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.geom.Path2D;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.function.LongSupplier;
-import javax.swing.*;
+import javax.swing.JComponent;
+import javax.swing.Timer;
+import javax.swing.UIManager;
 
 /**
  * Overlay icon that animates local typing-send state above the send button.

@@ -4,11 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import cafe.woden.ircclient.irc.*;
-import cafe.woden.ircclient.irc.backend.*;
-import cafe.woden.ircclient.irc.ircv3.*;
-import cafe.woden.ircclient.irc.pircbotx.parse.*;
-import cafe.woden.ircclient.irc.playback.*;
+import cafe.woden.ircclient.irc.pircbotx.parse.ParsedChannelRedirect;
+import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInboundLineParsers;
 import org.junit.jupiter.api.Test;
 
 class PircbotxBridgeListenerPrivateTargetTest {

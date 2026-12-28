@@ -1,7 +1,8 @@
 package cafe.woden.ircclient.ui.text;
 
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Dimension;
+import javax.swing.JTextPane;
+import javax.swing.JViewport;
 import javax.swing.SwingUtilities;
 import javax.swing.text.Caret;
 import javax.swing.text.DefaultCaret;

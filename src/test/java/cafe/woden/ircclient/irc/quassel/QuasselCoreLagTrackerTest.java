@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.irc.quassel;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.QtDateTimeValue;
 import java.util.ArrayList;

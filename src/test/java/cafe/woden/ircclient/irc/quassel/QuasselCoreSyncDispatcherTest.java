@@ -1,7 +1,17 @@
 package cafe.woden.ircclient.irc.quassel;
 
-import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.BufferInfoValue;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.SIGNAL_PROXY_INIT_DATA;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.SIGNAL_PROXY_SYNC;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.SignalProxyMessage;
+import static cafe.woden.ircclient.irc.quassel.QuasselCoreDatastreamCodec.UserTypeValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import cafe.woden.ircclient.irc.IrcEvent;
 import cafe.woden.ircclient.irc.quassel.QuasselCoreSession.QuasselSessionPhase;

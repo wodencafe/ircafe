@@ -136,7 +136,6 @@ import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentPlanner;
 import cafe.woden.ircclient.irc.enrichment.UserInfoEnrichmentService;
 import cafe.woden.ircclient.irc.ircv3.Ircv3StsPolicyService;
 import cafe.woden.ircclient.irc.matrix.MatrixIrcClientService;
-import cafe.woden.ircclient.irc.pircbotx.client.*;
 import cafe.woden.ircclient.irc.pircbotx.client.PircbotxBotFactory;
 import cafe.woden.ircclient.irc.pircbotx.client.PircbotxIrcClientService;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;

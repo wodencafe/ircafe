@@ -24,7 +24,7 @@ import cafe.woden.ircclient.irc.ircv3.Ircv3OutboundCommandRuntimeCatalog;
 import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeCatalogs;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ServerTimeRuntimeSupport;
 import cafe.woden.ircclient.irc.ircv3.Ircv3StsPolicyService;
-import cafe.woden.ircclient.irc.pircbotx.listener.*;
+import cafe.woden.ircclient.irc.pircbotx.listener.PircbotxBridgeListenerFactory;
 import cafe.woden.ircclient.irc.pircbotx.parse.PircbotxInputParserHookInstaller;
 import cafe.woden.ircclient.irc.playback.PlaybackCursorProvider;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;

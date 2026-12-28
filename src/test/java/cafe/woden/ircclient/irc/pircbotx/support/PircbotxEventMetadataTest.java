@@ -4,15 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-import cafe.woden.ircclient.irc.*;
-import cafe.woden.ircclient.irc.backend.*;
-import cafe.woden.ircclient.irc.ircv3.*;
+import cafe.woden.ircclient.irc.ircv3.Ircv3InboundTagSignalRuntimeCatalog;
+import cafe.woden.ircclient.irc.ircv3.Ircv3MessageIdRuntimeSupport;
+import cafe.woden.ircclient.irc.ircv3.Ircv3RuntimeTestFixtures;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagOperation;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagRequest;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignal;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalProvider;
 import cafe.woden.ircclient.irc.ircv3.spi.Ircv3InboundTagSignalType;
-import cafe.woden.ircclient.irc.playback.*;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
