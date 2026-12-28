@@ -1,7 +1,7 @@
 [versions]
 springBootPlugin = "4.2.1"
 springDependencyManagementPlugin = "1.1.7"
-jpackagePlugin = "1.7.6"
+jpackagePlugin = "2.1.1"
 spotlessPlugin = "8.12.0"
 groovyfmt = "0.32.1"
 dependencyCheckPlugin = "13.1.0"
