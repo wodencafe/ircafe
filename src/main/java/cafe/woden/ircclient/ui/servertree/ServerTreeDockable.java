@@ -13,9 +13,7 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRoot
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
-import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
-import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
@@ -1053,7 +1051,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this::isChannelPinned,
                 this::isChannelMuted,
                 this::isApplicationJfrActive,
-                this::isInterceptorEnabled,
+                ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
                 node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
                 node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
                 node -> nodeClassifier.isOtherGroupNode(nodeClassifierContext, node),
@@ -1750,16 +1748,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     return targetNodePolicy.isPrivateMessageTarget(ref);
   }
 
-  private boolean isInterceptorEnabled(TargetRef ref) {
-    if (ref == null || !ref.isInterceptor()) return true;
-    if (interceptorStore == null) return true;
-    String sid = InterceptorScope.scopedServerIdForTarget(ref);
-    String iid = Objects.toString(ref.interceptorId(), "").trim();
-    if (sid.isEmpty() || iid.isEmpty()) return true;
-    InterceptorDefinition def = interceptorStore.interceptor(sid, iid);
-    return def == null || def.enabled();
-  }
-
   public void setPrivateMessageOnlineState(String serverId, String nick, boolean online) {
     privateMessageOnlineStateCoordinator.setPrivateMessageOnlineState(
         privateMessageOnlineStateCoordinatorContext, serverId, nick, online);
@@ -2002,38 +1990,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     quasselNetworkParentResolver.initializeServer(serverId, serverNodes, connected);
     serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
         serverLeafVisibilityCoordinatorContext, sid);
-    ensureInterceptorNodesForServer(serverId);
+    interceptorActions.showSavedInterceptors(
+        interceptorActionsContext, sid, targetLifecycleCoordinator::ensureNode);
     return serverNodes;
-  }
-
-  private void ensureInterceptorNodesForServer(String serverId) {
-    if (interceptorStore == null || targetLifecycleCoordinator == null) return;
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return;
-
-    Set<String> scopeServerIds = new HashSet<>();
-    for (InterceptorStorePort.ScopedInterceptorRef scoped :
-        interceptorStore.listInterceptorRefsForBaseServer(sid)) {
-      if (scoped == null) continue;
-      String scopeServerId = InterceptorScope.normalizeScopeServerId(scoped.serverId());
-      String interceptorId = Objects.toString(scoped.interceptorId(), "").trim();
-      if (scopeServerId.isEmpty() || interceptorId.isEmpty()) continue;
-
-      TargetRef ref = InterceptorScope.interceptorRef(scopeServerId, interceptorId);
-      if (ref == null) continue;
-      targetLifecycleCoordinator.ensureNode(ref);
-      interceptorActions.refreshInterceptorNodeLabel(
-          interceptorActionsContext, scopeServerId, interceptorId);
-      scopeServerIds.add(scopeServerId);
-    }
-
-    if (scopeServerIds.isEmpty()) {
-      interceptorActions.refreshInterceptorGroupCount(interceptorActionsContext, sid);
-      return;
-    }
-    for (String scopeServerId : scopeServerIds) {
-      interceptorActions.refreshInterceptorGroupCount(interceptorActionsContext, scopeServerId);
-    }
   }
 
   private void updateBouncerControlLabels(Set<String> nextControlServerIds) {
