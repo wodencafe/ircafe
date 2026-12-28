@@ -41,7 +41,6 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -50,7 +49,6 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
-import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -78,17 +76,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
-  private static final String RULE_ANY_EVENT_KEY = "interceptors.rule.event.anyMessage";
   private static final InterceptorRuleMode[] CHANNEL_FILTER_MODES = {
     InterceptorRuleMode.ALL,
     InterceptorRuleMode.NONE,
-    InterceptorRuleMode.LIKE,
-    InterceptorRuleMode.GLOB,
-    InterceptorRuleMode.REGEX
-  };
-
-  private static final InterceptorRuleMode[] RULE_DIMENSION_MODES_WITH_ANY = {
-    InterceptorRuleMode.ALL,
     InterceptorRuleMode.LIKE,
     InterceptorRuleMode.GLOB,
     InterceptorRuleMode.REGEX
@@ -306,10 +296,14 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     excludes.putClientProperty(
         FlatClientProperties.PLACEHOLDER_TEXT, message("interceptors.excludeChannels.placeholder"));
 
-    serverScope.setRenderer(plainComboRenderer(serverScope));
-    includeMode.setRenderer(modeComboRenderer(includeMode));
-    excludeMode.setRenderer(modeComboRenderer(excludeMode));
-    actionSoundId.setRenderer(soundComboRenderer(actionSoundId));
+    InterceptorComboRenderer.install(
+        serverScope, ServerScopeOption.class, ServerScopeOption::toString);
+    InterceptorComboRenderer.install(
+        includeMode, InterceptorRuleMode.class, InterceptorModes::label);
+    InterceptorComboRenderer.install(
+        excludeMode, InterceptorRuleMode.class, InterceptorModes::label);
+    InterceptorComboRenderer.install(
+        actionSoundId, BuiltInSound.class, BuiltInSound::displayNameForUi);
 
     actionSoundCustomPath.setToolTipText(message("interceptors.soundCustomPath.tooltip"));
     actionSoundCustomPath.setEditable(false);
@@ -585,9 +579,10 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     addRule.addActionListener(
         e -> {
           InterceptorRule next =
-              promptRuleDialog(
+              InterceptorRuleForm.prompt(
+                  SwingUtilities.getWindowAncestor(this),
                   message("interceptors.rule.dialog.addTitle"),
-                  defaultRule(rulesModel.getRowCount() + 1));
+                  InterceptorRuleForm.newRule(rulesModel.getRowCount() + 1));
           if (next == null) return;
           int row = rulesModel.addRule(next);
           if (row >= 0) {
@@ -669,7 +664,10 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     if (current == null) return;
 
     InterceptorRule updated =
-        promptRuleDialog(message("interceptors.rule.dialog.editTitle"), current);
+        InterceptorRuleForm.prompt(
+            SwingUtilities.getWindowAncestor(this),
+            message("interceptors.rule.dialog.editTitle"),
+            current);
     if (updated == null) return;
 
     rulesModel.setRule(row, updated);
@@ -837,180 +835,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     }
   }
 
-  private DefaultListCellRenderer modeComboRenderer(JComboBox<?> combo) {
-    return new DefaultListCellRenderer() {
-      @Override
-      public java.awt.Component getListCellRendererComponent(
-          javax.swing.JList<?> list,
-          Object value,
-          int index,
-          boolean isSelected,
-          boolean cellHasFocus) {
-        super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-        if (value instanceof InterceptorRuleMode mode) {
-          setText(modeLabel(mode));
-        }
-        applyComboDisplayPalette(this, combo, index);
-        return this;
-      }
-    };
-  }
-
-  private DefaultListCellRenderer plainComboRenderer(JComboBox<?> combo) {
-    return new DefaultListCellRenderer() {
-      @Override
-      public java.awt.Component getListCellRendererComponent(
-          javax.swing.JList<?> list,
-          Object value,
-          int index,
-          boolean isSelected,
-          boolean cellHasFocus) {
-        super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-        applyComboDisplayPalette(this, combo, index);
-        return this;
-      }
-    };
-  }
-
-  private DefaultListCellRenderer ruleDimensionModeComboRenderer(JComboBox<?> combo) {
-    return new DefaultListCellRenderer() {
-      @Override
-      public java.awt.Component getListCellRendererComponent(
-          javax.swing.JList<?> list,
-          Object value,
-          int index,
-          boolean isSelected,
-          boolean cellHasFocus) {
-        super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-        if (value instanceof InterceptorRuleMode mode) {
-          setText(
-              mode == InterceptorRuleMode.ALL
-                  ? message("interceptors.rule.mode.any")
-                  : modeLabel(mode));
-        }
-        applyComboDisplayPalette(this, combo, index);
-        return this;
-      }
-    };
-  }
-
-  private DefaultListCellRenderer soundComboRenderer(JComboBox<?> combo) {
-    return new DefaultListCellRenderer() {
-      @Override
-      public java.awt.Component getListCellRendererComponent(
-          javax.swing.JList<?> list,
-          Object value,
-          int index,
-          boolean isSelected,
-          boolean cellHasFocus) {
-        super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-        if (value instanceof BuiltInSound sound) {
-          setText(sound.displayNameForUi());
-        }
-        applyComboDisplayPalette(this, combo, index);
-        return this;
-      }
-    };
-  }
-
-  private static void applyComboDisplayPalette(
-      DefaultListCellRenderer renderer, JComboBox<?> combo, int index) {
-    if (renderer == null || combo == null) return;
-    renderer.setFont(combo.getFont());
-    if (index >= 0) return;
-
-    Color foreground =
-        combo.isEnabled()
-            ? firstUiColor(
-                UiColorKeys.COMBO_BOX_FOREGROUND,
-                UiColorKeys.TEXT_FIELD_FOREGROUND,
-                UiColorKeys.LABEL_FOREGROUND)
-            : firstUiColor(
-                UiColorKeys.COMBO_BOX_DISABLED_TEXT,
-                UiColorKeys.LABEL_DISABLED_FOREGROUND,
-                UiColorKeys.LABEL_FOREGROUND);
-    Color background =
-        firstUiColor(
-            UiColorKeys.COMBO_BOX_BACKGROUND,
-            UiColorKeys.TEXT_FIELD_BACKGROUND,
-            UiColorKeys.PANEL_BACKGROUND);
-    if (foreground != null) renderer.setForeground(foreground);
-    if (background != null) renderer.setBackground(background);
-  }
-
-  private static Color firstUiColor(String... keys) {
-    if (keys == null) return null;
-    for (String key : keys) {
-      String k = Objects.toString(key, "").trim();
-      if (k.isEmpty()) continue;
-      Color c = UIManager.getColor(k);
-      if (c != null) return c;
-    }
-    return null;
-  }
-
-  private static Runnable bindRuleDimensionModeFieldEnabled(
-      JComboBox<InterceptorRuleMode> messageMode,
-      JTextField messagePattern,
-      JComboBox<InterceptorRuleMode> nickMode,
-      JTextField nickPattern,
-      JComboBox<InterceptorRuleMode> hostmaskMode,
-      JTextField hostmaskPattern) {
-    Runnable refresh =
-        () -> {
-          setRuleDimensionFieldEnabled(messageMode, messagePattern);
-          setRuleDimensionFieldEnabled(nickMode, nickPattern);
-          setRuleDimensionFieldEnabled(hostmaskMode, hostmaskPattern);
-        };
-    if (messageMode != null) messageMode.addActionListener(e -> refresh.run());
-    if (nickMode != null) nickMode.addActionListener(e -> refresh.run());
-    if (hostmaskMode != null) hostmaskMode.addActionListener(e -> refresh.run());
-    return refresh;
-  }
-
-  private static void setRuleDimensionFieldEnabled(
-      JComboBox<InterceptorRuleMode> modeCombo, JTextField field) {
-    if (field == null) return;
-    boolean enabled =
-        isPatternTextFieldEnabledForMode(selectedMode(modeCombo, InterceptorRuleMode.LIKE));
-    field.setEnabled(enabled);
-    field.setEditable(enabled);
-  }
-
-  static void refreshRuleMessageControlEnabledState(
-      JCheckBox anyEventType,
-      JCheckBox messageEventSelector,
-      JComboBox<InterceptorRuleMode> messageMode,
-      JTextField messagePattern) {
-    boolean enabled =
-        anyEventType != null
-            && !anyEventType.isSelected()
-            && messageEventSelector != null
-            && messageEventSelector.isSelected();
-    if (messageMode != null) {
-      messageMode.setEnabled(enabled);
-    }
-    if (messagePattern == null) return;
-    boolean patternEnabled =
-        enabled
-            && isPatternTextFieldEnabledForMode(
-                selectedMode(messageMode, InterceptorRuleMode.LIKE));
-    messagePattern.setEnabled(patternEnabled);
-    messagePattern.setEditable(patternEnabled);
-  }
-
-  static boolean isPatternTextFieldEnabledForMode(InterceptorRuleMode mode) {
-    return mode != InterceptorRuleMode.ALL && mode != InterceptorRuleMode.NONE;
-  }
-
-  private static String effectiveRulePattern(
-      JComboBox<InterceptorRuleMode> modeCombo, JTextField field) {
-    if (selectedMode(modeCombo, InterceptorRuleMode.LIKE) == InterceptorRuleMode.ALL) {
-      return "";
-    }
-    return field == null ? "" : field.getText();
-  }
-
   private void installSaveOnEnterAndBlur(JTextField field) {
     field.addActionListener(e -> saveCurrentDefinition());
     field.addFocusListener(
@@ -1022,244 +846,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
         });
   }
 
-  private InterceptorRule promptRuleDialog(String dialogTitle, InterceptorRule seed) {
-    InterceptorRule base = seed == null ? defaultRule(rulesModel.getRowCount() + 1) : seed;
-
-    JCheckBox ruleEnabled = new JCheckBox(message("interceptors.field.enabled"), base.enabled());
-    JTextField ruleLabel = new JTextField(base.label());
-    JCheckBox anyEventType =
-        new JCheckBox(
-            message(RULE_ANY_EVENT_KEY),
-            Objects.toString(base.eventTypesCsv(), "").trim().isBlank());
-    LinkedHashMap<InterceptorEventType, JCheckBox> eventSelectors =
-        buildRuleEventSelectors(base.eventTypesCsv());
-
-    JComboBox<InterceptorRuleMode> messageMode =
-        new JComboBox<>(RULE_DIMENSION_MODES_WITH_ANY.clone());
-    messageMode.setRenderer(ruleDimensionModeComboRenderer(messageMode));
-    messageMode.setSelectedItem(base.messageMode());
-    JTextField messagePattern = new JTextField(base.messagePattern());
-    messagePattern.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT, message("interceptors.rule.message.placeholder"));
-
-    String seedMessagePattern = Objects.toString(base.messagePattern(), "").trim();
-    String seedCtcpCommand = "";
-    String seedCtcpValue = "";
-    if (base.messageMode() == InterceptorRuleMode.LIKE && !seedMessagePattern.isEmpty()) {
-      int split = seedMessagePattern.indexOf(' ');
-      if (split < 0) {
-        seedCtcpCommand = seedMessagePattern;
-      } else {
-        seedCtcpCommand = seedMessagePattern.substring(0, split).trim();
-        seedCtcpValue = seedMessagePattern.substring(split + 1).trim();
-      }
-    }
-    JTextField ctcpCommand = new JTextField(seedCtcpCommand);
-    ctcpCommand.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT,
-        message("interceptors.rule.ctcpCommand.placeholder"));
-    JTextField ctcpValue = new JTextField(seedCtcpValue);
-    ctcpValue.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT, message("interceptors.rule.ctcpValue.placeholder"));
-    JButton applyCtcpHelper = new JButton(message("common.button.apply"));
-    configureIconButton(
-        applyCtcpHelper, "check", message("interceptors.rule.ctcpHelper.apply.tooltip"));
-
-    JComboBox<InterceptorRuleMode> nickMode =
-        new JComboBox<>(RULE_DIMENSION_MODES_WITH_ANY.clone());
-    nickMode.setRenderer(ruleDimensionModeComboRenderer(nickMode));
-    nickMode.setSelectedItem(base.nickMode());
-    JTextField nickPattern = new JTextField(base.nickPattern());
-    nickPattern.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT, message("interceptors.rule.nick.placeholder"));
-
-    JComboBox<InterceptorRuleMode> hostmaskMode =
-        new JComboBox<>(RULE_DIMENSION_MODES_WITH_ANY.clone());
-    hostmaskMode.setRenderer(ruleDimensionModeComboRenderer(hostmaskMode));
-    hostmaskMode.setSelectedItem(base.hostmaskMode());
-    JTextField hostmaskPattern = new JTextField(base.hostmaskPattern());
-    hostmaskPattern.putClientProperty(
-        FlatClientProperties.PLACEHOLDER_TEXT, message("interceptors.rule.hostmask.placeholder"));
-
-    JPanel panel =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                10, 3, 3, "[right][pref!][grow,fill]", MigLayouts.rows(7, 6)));
-
-    panel.add(ruleEnabled, MigConstraints.spanXWrap(3));
-
-    panel.add(new JLabel(message("interceptors.rule.field.label")));
-    panel.add(ruleLabel, MigConstraints.span2GrowXPushXMinWidth0Wrap());
-
-    JPanel eventsGrid =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                0, 2, 3, MigLayoutConstraints.GROW_FILL_PAIR, MigLayouts.rows(2, 2)));
-    for (JCheckBox selector : eventSelectors.values()) {
-      selector.setToolTipText(message("interceptors.rule.event.tooltip", selector.getText()));
-      eventsGrid.add(selector, MigConstraints.growX());
-    }
-
-    JScrollPane eventsScroll = new JScrollPane(eventsGrid);
-    eventsScroll.setBorder(BorderFactory.createEmptyBorder());
-    eventsScroll.setPreferredSize(new java.awt.Dimension(340, 130));
-    eventsScroll.getVerticalScrollBar().setUnitIncrement(14);
-
-    JPanel eventsPanel =
-        new JPanel(
-            MigLayouts.fillXWrapWithHideMode(
-                0, 1, 3, MigLayoutConstraints.GROW_FILL, MigLayouts.rows(2, 4)));
-    eventsPanel.add(anyEventType, MigConstraints.growX());
-    eventsPanel.add(eventsScroll, MigConstraints.growXPushXMinWidth0());
-
-    Runnable refreshEventSelectorState =
-        () -> {
-          boolean enabledSelectors = !anyEventType.isSelected();
-          for (JCheckBox selector : eventSelectors.values()) {
-            selector.setEnabled(enabledSelectors);
-          }
-        };
-    JCheckBox messageEventSelector = eventSelectors.get(InterceptorEventType.MESSAGE);
-
-    panel.add(new JLabel(message("interceptors.rule.field.events")));
-    panel.add(eventsPanel, MigConstraints.span2GrowXPushXMinWidth0Wrap());
-
-    panel.add(new JLabel(message("interceptors.rule.field.message")));
-    panel.add(messageMode, MigConstraints.width(110));
-    panel.add(messagePattern, MigConstraints.growXPushXMinWidth0Wrap());
-
-    JPanel ctcpHelperRow = new JPanel(MigLayouts.fillX("[grow,fill]8[grow,fill]8[]", "[]"));
-    ctcpHelperRow.add(ctcpCommand, MigConstraints.growXPushXMinWidth0());
-    ctcpHelperRow.add(ctcpValue, MigConstraints.growXPushXMinWidth0());
-    ctcpHelperRow.add(applyCtcpHelper, MigConstraints.widthHeight(36, 28));
-    panel.add(new JLabel(message("interceptors.rule.field.ctcpHelper")));
-    panel.add(ctcpHelperRow, MigConstraints.span2GrowXPushXMinWidth0Wrap());
-
-    panel.add(new JLabel(message("interceptors.rule.field.nick")));
-    panel.add(nickMode, MigConstraints.width(110));
-    panel.add(nickPattern, MigConstraints.growXPushXMinWidth0Wrap());
-
-    panel.add(new JLabel(message("interceptors.rule.field.hostmask")));
-    panel.add(hostmaskMode, MigConstraints.width(110));
-    panel.add(hostmaskPattern, MigConstraints.growXPushXMinWidth0Wrap());
-
-    Runnable refreshDimensionFieldState =
-        bindRuleDimensionModeFieldEnabled(
-            messageMode, messagePattern, nickMode, nickPattern, hostmaskMode, hostmaskPattern);
-
-    JCheckBox ctcpEventSelector = eventSelectors.get(InterceptorEventType.CTCP);
-    Runnable refreshCtcpHelperState =
-        () -> {
-          boolean ctcpSelected =
-              !anyEventType.isSelected()
-                  && ctcpEventSelector != null
-                  && ctcpEventSelector.isSelected();
-          ctcpCommand.setEnabled(ctcpSelected);
-          ctcpCommand.setEditable(ctcpSelected);
-          ctcpValue.setEnabled(ctcpSelected);
-          ctcpValue.setEditable(ctcpSelected);
-          applyCtcpHelper.setEnabled(ctcpSelected);
-        };
-    Runnable refreshEventDependentControlState =
-        () -> {
-          refreshEventSelectorState.run();
-          refreshRuleMessageControlEnabledState(
-              anyEventType, messageEventSelector, messageMode, messagePattern);
-          refreshCtcpHelperState.run();
-        };
-    anyEventType.addActionListener(e -> refreshEventDependentControlState.run());
-    for (JCheckBox selector : eventSelectors.values()) {
-      selector.addActionListener(e -> refreshEventDependentControlState.run());
-    }
-    messageMode.addActionListener(
-        e ->
-            refreshRuleMessageControlEnabledState(
-                anyEventType, messageEventSelector, messageMode, messagePattern));
-    refreshDimensionFieldState.run();
-    refreshEventDependentControlState.run();
-
-    applyCtcpHelper.addActionListener(
-        e -> {
-          String command = Objects.toString(ctcpCommand.getText(), "").trim();
-          String value = Objects.toString(ctcpValue.getText(), "").trim();
-          if (command.isEmpty()) {
-            JOptionPane.showMessageDialog(
-                SwingUtilities.getWindowAncestor(this),
-                message("interceptors.rule.ctcpHelper.commandRequired"),
-                message("interceptors.rule.ctcpHelper.title"),
-                JOptionPane.WARNING_MESSAGE);
-            return;
-          }
-
-          if (ctcpEventSelector != null) {
-            anyEventType.setSelected(false);
-            for (var entry : eventSelectors.entrySet()) {
-              JCheckBox selector = entry.getValue();
-              if (selector == null) continue;
-              selector.setSelected(entry.getKey() == InterceptorEventType.CTCP);
-            }
-            refreshEventSelectorState.run();
-            refreshCtcpHelperState.run();
-          }
-
-          messageMode.setSelectedItem(InterceptorRuleMode.LIKE);
-          String normalizedCommand = command.toUpperCase(Locale.ROOT);
-          messagePattern.setText(
-              value.isBlank() ? normalizedCommand : (normalizedCommand + " " + value));
-          refreshDimensionFieldState.run();
-          refreshRuleMessageControlEnabledState(
-              anyEventType, messageEventSelector, messageMode, messagePattern);
-        });
-
-    Window owner = SwingUtilities.getWindowAncestor(this);
-    int choice =
-        JOptionPane.showConfirmDialog(
-            owner, panel, dialogTitle, JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-    if (choice != JOptionPane.OK_OPTION) return null;
-
-    String eventTypesCsv = selectedRuleEvents(anyEventType, eventSelectors);
-    if (eventTypesCsv == null) {
-      JOptionPane.showMessageDialog(
-          owner,
-          message("interceptors.rule.eventTypesRequired", message(RULE_ANY_EVENT_KEY)),
-          message("interceptors.rule.eventTypesRequired.title"),
-          JOptionPane.WARNING_MESSAGE);
-      return null;
-    }
-    boolean persistMessagePattern =
-        messageMode.isEnabled()
-            || (!anyEventType.isSelected()
-                && ctcpEventSelector != null
-                && ctcpEventSelector.isSelected());
-
-    return new InterceptorRule(
-        ruleEnabled.isSelected(),
-        ruleLabel.getText(),
-        eventTypesCsv,
-        selectedMode(messageMode, InterceptorRuleMode.LIKE),
-        persistMessagePattern ? effectiveRulePattern(messageMode, messagePattern) : "",
-        selectedMode(nickMode, InterceptorRuleMode.LIKE),
-        effectiveRulePattern(nickMode, nickPattern),
-        selectedMode(hostmaskMode, InterceptorRuleMode.GLOB),
-        effectiveRulePattern(hostmaskMode, hostmaskPattern));
-  }
-
-  private LinkedHashMap<InterceptorEventType, JCheckBox> buildRuleEventSelectors(
-      String selectedCsv) {
-    LinkedHashMap<InterceptorEventType, JCheckBox> out = new LinkedHashMap<>();
-    EnumSet<InterceptorEventType> selected = InterceptorEventType.parseCsv(selectedCsv);
-    boolean any = Objects.toString(selectedCsv, "").trim().isBlank();
-    for (InterceptorEventType eventType : InterceptorEventType.values()) {
-      if (eventType == null) continue;
-      JCheckBox box = new JCheckBox(eventType.toString(), !any && selected.contains(eventType));
-      out.put(eventType, box);
-    }
-    return out;
-  }
-
   private static String formatEventTypesForDisplay(String rawCsv) {
     String raw = Objects.toString(rawCsv, "").trim();
-    if (raw.isEmpty()) return message(RULE_ANY_EVENT_KEY);
+    if (raw.isEmpty()) return message(InterceptorRuleForm.ANY_EVENT_KEY);
 
     String[] parts = raw.split("[,\\n;]");
     ArrayList<String> labels = new ArrayList<>(parts.length);
@@ -1269,33 +858,8 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       InterceptorEventType type = resolveEventType(token);
       labels.add(type != null ? type.toString() : token);
     }
-    if (labels.isEmpty()) return message(RULE_ANY_EVENT_KEY);
+    if (labels.isEmpty()) return message(InterceptorRuleForm.ANY_EVENT_KEY);
     return String.join(", ", labels);
-  }
-
-  private static String selectedRuleEvents(
-      JCheckBox anyEventType, LinkedHashMap<InterceptorEventType, JCheckBox> selectors) {
-    if (anyEventType == null || anyEventType.isSelected()) return "";
-    if (selectors == null || selectors.isEmpty()) return "";
-
-    ArrayList<String> tokens = new ArrayList<>(selectors.size());
-    for (var entry : selectors.entrySet()) {
-      InterceptorEventType type = entry.getKey();
-      JCheckBox box = entry.getValue();
-      if (type == null || box == null || !box.isSelected()) continue;
-      tokens.add(type.token());
-    }
-    if (tokens.isEmpty()) return null;
-    if (tokens.size() == selectors.size()) {
-      // Preserve explicit synthetic/derived selectors (e.g. Highlight) instead of
-      // collapsing to blank "Any", which intentionally excludes them for compatibility.
-      boolean hasSynthetic =
-          selectors.containsKey(InterceptorEventType.HIGHLIGHT)
-              && selectors.get(InterceptorEventType.HIGHLIGHT) != null
-              && selectors.get(InterceptorEventType.HIGHLIGHT).isSelected();
-      if (!hasSynthetic) return "";
-    }
-    return String.join(",", tokens);
   }
 
   private static InterceptorEventType resolveEventType(String raw) {
@@ -1654,9 +1218,12 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     Font font = UIManager.getFont(UiFontKeys.LABEL_FONT);
     if (font == null) font = new JLabel().getFont();
     if (font != null) hint.setFont(font);
-    Color foreground = firstUiColor(UiColorKeys.LABEL_FOREGROUND, UiColorKeys.TEXT_AREA_FOREGROUND);
+    Color foreground =
+        InterceptorComboRenderer.firstUiColor(
+            UiColorKeys.LABEL_FOREGROUND, UiColorKeys.TEXT_AREA_FOREGROUND);
     if (foreground != null) hint.setForeground(foreground);
-    Color background = firstUiColor(UiColorKeys.PANEL_BACKGROUND, UiColorKeys.CONTROL);
+    Color background =
+        InterceptorComboRenderer.firstUiColor(UiColorKeys.PANEL_BACKGROUND, UiColorKeys.CONTROL);
     if (background != null) {
       hint.setOpaque(true);
       hint.setBackground(background);
@@ -1902,14 +1469,15 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
   private void refreshChannelFilterControlEnabledState() {
     boolean includePatternEnabled =
         controlsEnabled
-            && isPatternTextFieldEnabledForMode(selectedMode(includeMode, InterceptorRuleMode.ALL));
+            && InterceptorModes.usesPattern(
+                InterceptorModes.selected(includeMode, InterceptorRuleMode.ALL));
     includes.setEnabled(includePatternEnabled);
     includes.setEditable(includePatternEnabled);
 
     boolean excludePatternEnabled =
         controlsEnabled
-            && isPatternTextFieldEnabledForMode(
-                selectedMode(excludeMode, InterceptorRuleMode.NONE));
+            && InterceptorModes.usesPattern(
+                InterceptorModes.selected(excludeMode, InterceptorRuleMode.NONE));
     excludes.setEnabled(excludePatternEnabled);
     excludes.setEditable(excludePatternEnabled);
   }
@@ -2020,9 +1588,9 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
             interceptorName.getText(),
             enabled.isSelected(),
             serverScope.getSelectedItem() == ServerScopeOption.ANY_SERVER ? "" : sid,
-            selectedMode(includeMode, InterceptorRuleMode.ALL),
+            InterceptorModes.selected(includeMode, InterceptorRuleMode.ALL),
             includes.getText(),
-            selectedMode(excludeMode, InterceptorRuleMode.NONE),
+            InterceptorModes.selected(excludeMode, InterceptorRuleMode.NONE),
             excludes.getText(),
             actionSoundEnabled.isSelected(),
             actionStatusBarEnabled.isSelected(),
@@ -2049,27 +1617,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     if (!Objects.equals(current.name(), updated.name())) {
       onLocalDefinitionNameChanged.run();
     }
-  }
-
-  private static InterceptorRuleMode selectedMode(
-      JComboBox<InterceptorRuleMode> combo, InterceptorRuleMode fallback) {
-    Object selected = combo.getSelectedItem();
-    if (selected instanceof InterceptorRuleMode mode) return mode;
-    return fallback;
-  }
-
-  private static InterceptorRule defaultRule(int index) {
-    int n = Math.max(1, index);
-    return new InterceptorRule(
-        true,
-        message("interceptors.rule.defaultLabel", n),
-        "",
-        InterceptorRuleMode.LIKE,
-        "",
-        InterceptorRuleMode.ALL,
-        "",
-        InterceptorRuleMode.ALL,
-        "");
   }
 
   private String selectedSoundId() {
@@ -2158,17 +1705,6 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       case MODE -> 550;
       case SERVER -> 500;
       case MESSAGE, ACTION -> 100;
-    };
-  }
-
-  private static String modeLabel(InterceptorRuleMode mode) {
-    if (mode == null) return message("interceptors.mode.like");
-    return switch (mode) {
-      case ALL -> message("interceptors.mode.all");
-      case NONE -> message("interceptors.mode.none");
-      case LIKE -> message("interceptors.mode.like");
-      case GLOB -> message("interceptors.mode.glob");
-      case REGEX -> message("interceptors.mode.regex");
     };
   }
 
@@ -2284,7 +1820,7 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
       if (mode == InterceptorRuleMode.ALL) return message("interceptors.rules.summary.any");
       String p = Objects.toString(pattern, "").trim();
       if (p.isEmpty()) return message("interceptors.rules.summary.any");
-      return modeLabel(mode) + ": " + p;
+      return InterceptorModes.label(mode) + ": " + p;
     }
   }
 
