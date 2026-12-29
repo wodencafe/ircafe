@@ -3,9 +3,7 @@ package cafe.woden.ircclient.ui.servertree;
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
-import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
-import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingNode;
@@ -80,6 +78,7 @@ import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerBackends;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
@@ -370,8 +369,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeExternalStreamBinder.Context externalStreamBinderContext;
 
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
-  private final ServerCatalogPort serverCatalog;
-  private final BackendUiProfileProvider backendUiProfileProvider;
+  private final ServerTreeServerBackends serverBackends;
   private volatile ServerTreeDisplaySettings displaySettings = ServerTreeDisplaySettings.DEFAULTS;
   private volatile BiFunction<String, String, String> quasselNetworkTooltipProvider =
       (serverId, networkToken) -> "";
@@ -428,8 +426,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.runtimeConfig = runtimeConfig;
     this.logProps = logProps;
-    this.serverCatalog = serverCatalog;
-    this.backendUiProfileProvider = backendUiProfileProvider;
+    this.serverBackends = new ServerTreeServerBackends(backendUiProfileProvider, serverCatalog);
 
     this.interceptorStore = interceptorStore;
     this.jfrRuntimeEventsService = jfrRuntimeEventsService;
@@ -729,7 +726,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         new ServerTreeQuasselNetworkParentResolver(
             leaves,
             model,
-            this::isQuasselServer,
+            serverBackends::isQuassel,
             CHANNEL_LIST_LABEL,
             PRIVATE_MESSAGES_LABEL,
             OTHER_GROUP_LABEL,
@@ -798,7 +795,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::applyRootSiblingOrderToTree,
             serverId ->
                 statusLabelManager.statusLeafLabelForServer(statusLabelManagerContext, serverId),
-            this::isQuasselServer,
+            serverBackends::isQuassel,
             nodeVisibilityApi::isDccTransfersNodesVisible,
             leaves::get);
     this.uiLeafVisibilitySynchronizer =
@@ -903,10 +900,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverLabelPolicy,
                 serverLabelPolicyContext,
                 serverDisplayNames,
-                serverId ->
-                    backendUiProfileProvider == null
-                        ? ""
-                        : backendUiProfileProvider.backendDisplayNameForServer(serverId),
+                serverBackends::displayName,
                 bouncerServers,
                 bouncerAutoConnect,
                 this::isApplicationJfrActive,
@@ -937,7 +931,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 target ->
                     channelTargetOperations.canEditChannelModesForTarget(
                         channelTargetOperationsContext, target),
-                this::isQuasselServer,
+                serverBackends::isQuassel,
                 quasselNetworkParentResolver::isQuasselNetworkNode,
                 quasselNetworkParentResolver::isQuasselEmptyStateNode,
                 this::quasselNetworkTooltip));
@@ -1595,14 +1589,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         ServerTreeNetworkInfoDialogBuilder.context(
             uiHooks::connectionStateForServer,
             runtimeState::desiredOnlineForServer,
-            server ->
-                backendUiProfileProvider == null
-                    ? ""
-                    : backendUiProfileProvider.backendIdForServer(server),
-            server ->
-                backendUiProfileProvider == null
-                    ? ""
-                    : backendUiProfileProvider.backendDisplayNameForServer(server),
+            serverBackends::backendId,
+            serverBackends::displayName,
             server -> serverLabelPolicy.prettyServerLabel(serverLabelPolicyContext, server),
             runtimeState::connectionDiagnosticsTipForServer,
             (server, capability, enable) ->
@@ -1985,20 +1973,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private void refreshTreeLayoutAfterUiChange() {
     uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext);
-  }
-
-  private boolean isQuasselServer(String serverId) {
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return false;
-    if (backendUiProfileProvider != null) {
-      return backendUiProfileProvider.supportsQuasselCoreCommands(sid);
-    }
-    if (serverCatalog == null) return false;
-    return serverCatalog
-        .findEntry(sid)
-        .map(ServerEntry::server)
-        .map(server -> IrcProperties.Server.Backend.QUASSEL_CORE.token().equals(server.backendId()))
-        .orElse(false);
   }
 
   @PreDestroy
