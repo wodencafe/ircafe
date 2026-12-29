@@ -232,13 +232,15 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
             () -> coordinator.isConnected(runtimeCfg.serverId()),
             CONNECT_TIMEOUT,
             "Timed out waiting for first-time Quassel connect");
+        // Status lines reach the transcript through the EDT, after the connected flag is set.
+        awaitCondition(
+            () -> statuses.stream().anyMatch(s -> s.contains("Connection ready")),
+            CONNECT_TIMEOUT,
+            "Timed out waiting for Connection ready status");
 
         assertEquals(
             1, setupDialogsHandled.get(), "first-time setup should show exactly one dialog");
         assertTrue(containsNoConnectionErrors(errors), "unexpected connection errors: " + errors);
-        assertTrue(
-            statuses.stream().anyMatch(s -> s.contains("Connection ready")),
-            "expected Connection ready status, got: " + statuses);
 
         coordinator.disconnectOne(runtimeCfg.serverId(), "functional setup flow disconnect");
         awaitCondition(
