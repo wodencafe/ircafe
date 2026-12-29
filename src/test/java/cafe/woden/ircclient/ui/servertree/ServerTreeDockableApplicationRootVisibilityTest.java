@@ -17,6 +17,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Optional;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -49,6 +50,44 @@ class ServerTreeDockableApplicationRootVisibilityTest {
           } catch (Exception e) {
             throw new RuntimeException(e);
           }
+        });
+  }
+
+  @Test
+  void applicationRootIsShownByDefaultAndOnlyChangesAreRemembered() throws Exception {
+    ServerTreeRuntimeConfigPort config =
+        new RuntimeConfigServerTreeAdapter(
+            RuntimeConfigStoreTestFixtures.store(tempDir.resolve("ircafe.yml")));
+
+    onEdt(
+        () -> {
+          ServerTreeDockable dockable = newDockable(config);
+          assertTrue(dockable.isApplicationRootVisible());
+
+          dockable.setApplicationRootVisible(true);
+          assertEquals(Optional.empty(), config.readApplicationRootVisibleIfPresent());
+
+          dockable.setApplicationRootVisible(false);
+          assertEquals(Optional.of(false), config.readApplicationRootVisibleIfPresent());
+        });
+  }
+
+  @Test
+  void openingAnApplicationNodeShowsTheRootAgainAndRemembersIt() throws Exception {
+    ServerTreeRuntimeConfigPort config =
+        new RuntimeConfigServerTreeAdapter(
+            RuntimeConfigStoreTestFixtures.store(tempDir.resolve("ircafe.yml")));
+    config.rememberApplicationRootVisible(false);
+
+    onEdt(
+        () -> {
+          ServerTreeDockable dockable = newDockable(config);
+          assertFalse(dockable.isApplicationRootVisible());
+
+          dockable.ensureNode(TargetRef.applicationJfr());
+
+          assertTrue(dockable.isApplicationRootVisible());
+          assertEquals(Optional.of(true), config.readApplicationRootVisibleIfPresent());
         });
   }
 

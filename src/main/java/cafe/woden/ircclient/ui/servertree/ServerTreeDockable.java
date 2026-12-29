@@ -121,7 +121,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -548,7 +547,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             PROP_MONITOR_NODES_VISIBLE,
             PROP_INTERCEPTORS_NODES_VISIBLE,
             PROP_APPLICATION_ROOT_VISIBLE,
-            initialApplicationRootVisible(runtimeConfig));
+            runtimeConfig);
     ServerTreeBouncerAutoConnect bouncerAutoConnect =
         new ServerTreeBouncerAutoConnect(autoConnectStores);
     this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
@@ -1004,7 +1003,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 targetNodeRemovalMutator,
                 targetNodeRemovalMutatorContext,
                 nodeVisibilityApi::isApplicationRootVisible,
-                this::setApplicationRootVisible,
+                nodeVisibilityApi::setApplicationRootVisible,
                 applicationNodes::labelFor,
                 applicationNodes::addLeaf,
                 () -> model.nodeStructureChanged(applicationRoot),
@@ -1239,12 +1238,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private static String normalizeServerId(String serverId) {
     return ServerTreeConventions.normalizeServerId(serverId);
-  }
-
-  private static boolean initialApplicationRootVisible(ServerTreeRuntimeConfigPort runtimeConfig) {
-    if (runtimeConfig == null) return true;
-    Optional<Boolean> configured = runtimeConfig.readApplicationRootVisibleIfPresent();
-    return configured == null ? true : configured.orElse(true);
   }
 
   private ServerBuiltInNodesVisibility builtInNodesVisibility(String serverId) {
@@ -1677,11 +1670,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setApplicationRootVisible(boolean visible) {
-    boolean old = nodeVisibilityApi.isApplicationRootVisible();
     nodeVisibilityApi.setApplicationRootVisible(visible);
-    if (runtimeConfig != null && old != nodeVisibilityApi.isApplicationRootVisible()) {
-      runtimeConfig.rememberApplicationRootVisible(visible);
-    }
   }
 
   public boolean canOpenSelectedNodeInChatDock() {

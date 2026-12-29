@@ -1,5 +1,6 @@
 package cafe.woden.ircclient.ui.servertree.state;
 
+import cafe.woden.ircclient.config.api.ApplicationRootVisibilityConfigPort;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import java.util.Objects;
 
@@ -23,11 +24,16 @@ public final class ServerTreeNodeVisibilityApi {
   private final String propMonitorNodesVisible;
   private final String propInterceptorsNodesVisible;
   private final String propApplicationRootVisible;
+  private final ApplicationRootVisibilityConfigPort applicationRootConfig;
 
   private boolean showChannelListNodes = true;
   private boolean showDccTransfersNodes = false;
-  private boolean showApplicationRoot = true;
+  private boolean showApplicationRoot;
 
+  /**
+   * @param applicationRootConfig remembers whether the application root is shown; may be null,
+   *     which shows it at first
+   */
   public ServerTreeNodeVisibilityApi(
       ServerTreeBuiltInVisibilitySettings builtInVisibilitySettings,
       ServerTreeBuiltInVisibilitySettings.Context builtInVisibilitySettingsContext,
@@ -41,7 +47,7 @@ public final class ServerTreeNodeVisibilityApi {
       String propMonitorNodesVisible,
       String propInterceptorsNodesVisible,
       String propApplicationRootVisible,
-      boolean initialApplicationRootVisible) {
+      ApplicationRootVisibilityConfigPort applicationRootConfig) {
     this.builtInVisibilitySettings =
         Objects.requireNonNull(builtInVisibilitySettings, "builtInVisibilitySettings");
     this.builtInVisibilitySettingsContext =
@@ -67,7 +73,10 @@ public final class ServerTreeNodeVisibilityApi {
         Objects.requireNonNull(propInterceptorsNodesVisible, "propInterceptorsNodesVisible");
     this.propApplicationRootVisible =
         Objects.requireNonNull(propApplicationRootVisible, "propApplicationRootVisible");
-    this.showApplicationRoot = initialApplicationRootVisible;
+    this.applicationRootConfig = applicationRootConfig;
+    this.showApplicationRoot =
+        applicationRootConfig == null
+            || applicationRootConfig.readApplicationRootVisibleIfPresent().orElse(true);
   }
 
   public boolean isChannelListNodesVisible() {
@@ -244,5 +253,6 @@ public final class ServerTreeNodeVisibilityApi {
     showApplicationRoot = next;
     syncApplicationRootVisibility.run();
     propertyChangePublisher.firePropertyChange(propApplicationRootVisible, old, next);
+    if (applicationRootConfig != null) applicationRootConfig.rememberApplicationRootVisible(next);
   }
 }
