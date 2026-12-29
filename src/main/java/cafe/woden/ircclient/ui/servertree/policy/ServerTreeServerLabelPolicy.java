@@ -1,9 +1,8 @@
 package cafe.woden.ircclient.ui.servertree.policy;
 
-import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -29,13 +28,11 @@ public final class ServerTreeServerLabelPolicy {
       Map<String, String> serverDisplayNames,
       Set<String> ephemeralServerIds,
       ServerTreeBouncerServers bouncerServers,
-      Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId) {
+      ServerTreeBouncerAutoConnect bouncerAutoConnect) {
     Objects.requireNonNull(serverDisplayNames, "serverDisplayNames");
     Objects.requireNonNull(ephemeralServerIds, "ephemeralServerIds");
     Objects.requireNonNull(bouncerServers, "bouncerServers");
-    Map<String, BouncerAutoConnectStore> normalizedAutoConnectStores =
-        normalizedAutoConnectMap(
-            Objects.requireNonNull(autoConnectStoreByBackendId, "autoConnectStoreByBackendId"));
+    Objects.requireNonNull(bouncerAutoConnect, "bouncerAutoConnect");
     return new Context() {
       @Override
       public String displayNameForServer(String serverId) {
@@ -60,14 +57,7 @@ public final class ServerTreeServerLabelPolicy {
 
       @Override
       public boolean isAutoConnectEnabled(String backendId, String originId, String networkKey) {
-        String backend = normalize(backendId);
-        String origin = normalize(originId);
-        String network = normalize(networkKey);
-        if (backend.isEmpty() || origin.isEmpty() || network.isEmpty()) {
-          return false;
-        }
-        BouncerAutoConnectStore store = normalizedAutoConnectStores.get(backend);
-        return store != null && store.isEnabled(origin, network);
+        return bouncerAutoConnect.isEnabled(backendId, originId, networkKey);
       }
     };
   }
@@ -85,7 +75,7 @@ public final class ServerTreeServerLabelPolicy {
     String origin = originForServer(context, backendId, id);
     if (origin != null
         && !origin.isBlank()
-        && isAutoConnectEnabled(context, backendId, origin, display)) {
+        && context.isAutoConnectEnabled(backendId, origin, display)) {
       return display + " (auto)";
     }
     return display;
@@ -117,12 +107,6 @@ public final class ServerTreeServerLabelPolicy {
     return parseOrigin(id, ServerTreeBouncerBackends.prefixFor(backendId));
   }
 
-  public boolean isAutoConnectEnabled(
-      Context context, String backendId, String originId, String networkKey) {
-    Objects.requireNonNull(context, "context");
-    return context.isAutoConnectEnabled(backendId, originId, networkKey);
-  }
-
   private static String parseOrigin(String serverId, String prefix) {
     String id = normalize(serverId);
     String p = normalize(prefix);
@@ -136,16 +120,5 @@ public final class ServerTreeServerLabelPolicy {
 
   private static String normalize(String value) {
     return Objects.toString(value, "").trim();
-  }
-
-  private static Map<String, BouncerAutoConnectStore> normalizedAutoConnectMap(
-      Map<String, BouncerAutoConnectStore> source) {
-    Map<String, BouncerAutoConnectStore> normalized = new LinkedHashMap<>();
-    for (var entry : source.entrySet()) {
-      String backend = normalize(entry.getKey());
-      if (backend.isEmpty() || entry.getValue() == null) continue;
-      normalized.put(backend, entry.getValue());
-    }
-    return normalized;
   }
 }

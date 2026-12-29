@@ -7,7 +7,9 @@ import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ class ServerTreeServerLabelPolicyTest {
   @Test
   void prettyServerLabelAppendsAutoForAutoConnectEphemeralServer() {
     BouncerAutoConnectStore autoConnectStore = mock(BouncerAutoConnectStore.class);
+    when(autoConnectStore.backendId()).thenReturn(ServerTreeBouncerBackends.GENERIC);
     when(autoConnectStore.isEnabled("origin", "Pretty libera")).thenReturn(true);
     ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
     bouncerServers.replaceOrigins(Map.of("bouncer:origin:libera", "origin"));
@@ -27,7 +30,7 @@ class ServerTreeServerLabelPolicyTest {
             Map.of("bouncer:origin:libera", "Pretty libera"),
             Set.of("bouncer:origin:libera"),
             bouncerServers,
-            Map.of(ServerTreeBouncerBackends.GENERIC, autoConnectStore));
+            new ServerTreeBouncerAutoConnect(List.of(autoConnectStore)));
 
     assertEquals(
         "Pretty libera (auto)", policy.prettyServerLabel(context, "bouncer:origin:libera"));
@@ -38,7 +41,10 @@ class ServerTreeServerLabelPolicyTest {
     ServerTreeServerLabelPolicy policy = new ServerTreeServerLabelPolicy();
     ServerTreeServerLabelPolicy.Context context =
         ServerTreeServerLabelPolicy.context(
-            Map.of(), Set.of("znc:origin:network"), new ServerTreeBouncerServers(), Map.of());
+            Map.of(),
+            Set.of("znc:origin:network"),
+            new ServerTreeBouncerServers(),
+            new ServerTreeBouncerAutoConnect(null));
 
     assertEquals(
         ServerTreeBouncerBackends.ZNC,
@@ -51,7 +57,10 @@ class ServerTreeServerLabelPolicyTest {
     ServerTreeServerLabelPolicy policy = new ServerTreeServerLabelPolicy();
     ServerTreeServerLabelPolicy.Context context =
         ServerTreeServerLabelPolicy.context(
-            Map.of(), Set.of("bouncer:origin:network"), new ServerTreeBouncerServers(), Map.of());
+            Map.of(),
+            Set.of("bouncer:origin:network"),
+            new ServerTreeBouncerServers(),
+            new ServerTreeBouncerAutoConnect(null));
 
     assertEquals(
         "origin",

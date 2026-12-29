@@ -83,6 +83,7 @@ import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParen
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
@@ -117,7 +118,6 @@ import java.awt.event.MouseEvent;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -554,12 +554,12 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             PROP_INTERCEPTORS_NODES_VISIBLE,
             PROP_APPLICATION_ROOT_VISIBLE,
             initialApplicationRootVisible(runtimeConfig));
-    Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId =
-        createAutoConnectStoreByBackendId(autoConnectStores);
+    ServerTreeBouncerAutoConnect bouncerAutoConnect =
+        new ServerTreeBouncerAutoConnect(autoConnectStores);
     this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
     this.serverLabelPolicyContext =
         ServerTreeServerLabelPolicy.context(
-            serverDisplayNames, ephemeralServerIds, bouncerServers, autoConnectStoreByBackendId);
+            serverDisplayNames, ephemeralServerIds, bouncerServers, bouncerAutoConnect);
 
     this.networkInfoDialogBuilder =
         Objects.requireNonNull(networkInfoDialogBuilder, "networkInfoDialogBuilder");
@@ -908,7 +908,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                         ? ""
                         : backendUiProfileProvider.backendDisplayNameForServer(serverId),
                 bouncerServers,
-                autoConnectStoreByBackendId,
+                bouncerAutoConnect,
                 this::isApplicationJfrActive,
                 serverActionOverlay,
                 serverCatalog,
@@ -1174,7 +1174,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         serverCatalog,
         notificationStore,
         interceptorStore,
-        autoConnectStoreByBackendId);
+        bouncerAutoConnect.storesByBackendId());
 
     settingsSynchronizer.bindListeners();
     this.interactionSetupCoordinator =
@@ -1954,22 +1954,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     Rectangle dirty = r.intersection(visible);
     if (dirty.isEmpty()) return;
     tree.repaint(dirty.x, dirty.y, dirty.width, dirty.height);
-  }
-
-  private static Map<String, BouncerAutoConnectStore> createAutoConnectStoreByBackendId(
-      List<BouncerAutoConnectStore> autoConnectStores) {
-    Map<String, BouncerAutoConnectStore> stores = new LinkedHashMap<>();
-    if (autoConnectStores == null) return stores;
-    for (BouncerAutoConnectStore store : autoConnectStores) {
-      if (store == null) continue;
-      String backendId = normalizeBackendId(store.backendId());
-      if (!backendId.isEmpty()) stores.putIfAbsent(backendId, store);
-    }
-    return stores;
-  }
-
-  private static String normalizeBackendId(String backendId) {
-    return Objects.toString(backendId, "").trim().toLowerCase(java.util.Locale.ROOT);
   }
 
   private boolean shouldPersistPrivateMessageList() {
