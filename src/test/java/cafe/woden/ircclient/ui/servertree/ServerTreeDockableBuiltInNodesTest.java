@@ -116,6 +116,63 @@ class ServerTreeDockableBuiltInNodesTest {
     assertEquals(before, position(reopened, TargetRef.ignores("oftc")));
   }
 
+  @Test
+  void putsANodeBackInItsPlaceWhenItIsShownAgain() throws Exception {
+    ServerTreeDockable dockable = openTree();
+    TargetRef notifications = TargetRef.notifications("libera");
+    int before = position(dockable, notifications);
+
+    onEdt(
+        () -> {
+          dockable.setNotificationsNodeVisibleForServer("libera", false);
+          dockable.setNotificationsNodeVisibleForServer("libera", true);
+          return null;
+        });
+
+    assertEquals(before, position(dockable, notifications));
+    assertEquals("Notifications", onEdt(() -> label(node(dockable, notifications))));
+  }
+
+  @Test
+  void showsDccTransfersOnlyWhileTurnedOn() throws Exception {
+    ServerTreeDockable dockable = openTree();
+    TargetRef transfers = TargetRef.dccTransfers("libera");
+    assertFalse(shows(dockable, transfers));
+
+    onEdt(
+        () -> {
+          dockable.setDccTransfersNodesVisible(true);
+          dockable.selectTarget(transfers);
+          return null;
+        });
+    assertTrue(shows(dockable, transfers));
+    assertEquals(transfers, onEdt(dockable::selectedTargetForPersistence));
+
+    onEdt(
+        () -> {
+          dockable.setDccTransfersNodesVisible(false);
+          return null;
+        });
+    assertFalse(shows(dockable, transfers));
+    assertEquals(new TargetRef("libera", "status"), onEdt(dockable::selectedTargetForPersistence));
+  }
+
+  @Test
+  void keepsTheSelectionWhenAnotherNodeIsHidden() throws Exception {
+    ServerTreeDockable dockable = openTree();
+    TargetRef ignores = TargetRef.ignores("libera");
+
+    onEdt(
+        () -> {
+          dockable.selectTarget(ignores);
+          dockable.setLogViewerNodesVisible(false);
+          dockable.setMonitorNodesVisible(false);
+          return null;
+        });
+
+    assertEquals(ignores, onEdt(dockable::selectedTargetForPersistence));
+  }
+
   private boolean shows(ServerTreeDockable dockable, TargetRef ref) throws Exception {
     return onEdt(() -> node(dockable, ref) != null);
   }
@@ -135,6 +192,10 @@ class ServerTreeDockableBuiltInNodesTest {
         .filter(n -> n.getUserObject() instanceof ServerTreeNodeData data && ref.equals(data.ref))
         .findFirst()
         .orElse(null);
+  }
+
+  private static String label(DefaultMutableTreeNode node) {
+    return ((ServerTreeNodeData) node.getUserObject()).label;
   }
 
   private static JTree findTree(Container container) {

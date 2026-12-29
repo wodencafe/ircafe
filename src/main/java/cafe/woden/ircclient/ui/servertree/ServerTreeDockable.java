@@ -16,6 +16,7 @@ import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodeUpdater;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodes;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeChannelInteractionCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeChannelInteractionCollaboratorsFactory;
@@ -57,7 +58,6 @@ import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeNodeVisibilityMutator;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
@@ -303,11 +303,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
-  private final ServerTreeServerLeafVisibilityCoordinator serverLeafVisibilityCoordinator;
-  private final ServerTreeServerLeafVisibilityCoordinator.Context
-      serverLeafVisibilityCoordinatorContext;
-  private final ServerTreeUiLeafVisibilitySynchronizer uiLeafVisibilitySynchronizer;
-  private final ServerTreeUiLeafVisibilitySynchronizer.Context uiLeafVisibilitySynchronizerContext;
+  private final ServerTreeBuiltInNodeUpdater builtInNodeUpdater;
   private final ServerTreeExpansionStateManager expansionStateManager;
   private final ServerTreeExpansionStateManager.Context expansionStateManagerContext;
   private final ServerTreeApplicationRootVisibilityCoordinator applicationRootVisibilityCoordinator;
@@ -685,50 +681,22 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
             node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
             quasselNetworkParentResolver::channelListRefForNetworkNode);
-    ServerTreeNodeVisibilityMutator nodeVisibilityMutator =
-        new ServerTreeNodeVisibilityMutator(model, leaves, typingActivityNodes);
-    this.serverLeafVisibilityCoordinator =
-        Objects.requireNonNull(serverLeafVisibilityCoordinator, "serverLeafVisibilityCoordinator");
-    this.serverLeafVisibilityCoordinatorContext =
-        ServerTreeServerLeafVisibilityCoordinator.context(
-            CHANNEL_LIST_LABEL,
-            WEECHAT_FILTERS_LABEL,
-            IGNORES_LABEL,
-            DCC_TRANSFERS_LABEL,
-            "Notifications",
-            LOG_VIEWER_LABEL,
-            nodeVisibilityMutator,
-            ServerTreeDockable::normalizeServerId,
-            serverId ->
-                serverNodeResolver.serverNodesForServer(serverNodeResolverContext, serverId),
-            builtInNodes::visibility,
-            builtInNodes::layout,
-            builtInNodes::rootSiblingOrder,
-            builtInNodes::applyLayout,
-            builtInNodes::applyRootSiblingOrder,
+    this.builtInNodeUpdater =
+        new ServerTreeBuiltInNodeUpdater(
+            serverLeafVisibilityCoordinator,
+            uiLeafVisibilitySynchronizer,
+            builtInNodes,
+            servers,
+            leaves,
+            model,
+            typingActivityNodes,
+            tree,
+            nodeAccess,
+            nodeClassifier,
+            nodeClassifierContext,
             serverId ->
                 statusLabelManager.statusLeafLabelForServer(statusLabelManagerContext, serverId),
             serverBackends::isQuassel,
-            nodeVisibilityApi::isDccTransfersNodesVisible,
-            leaves::get);
-    this.uiLeafVisibilitySynchronizer =
-        Objects.requireNonNull(uiLeafVisibilitySynchronizer, "uiLeafVisibilitySynchronizer");
-    this.uiLeafVisibilitySynchronizerContext =
-        ServerTreeUiLeafVisibilitySynchronizer.context(
-            this::selectedTargetRef,
-            () -> (DefaultMutableTreeNode) tree.getLastSelectedPathComponent(),
-            node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
-            () -> List.copyOf(servers.keySet()),
-            serverId ->
-                serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
-                    serverLeafVisibilityCoordinatorContext, serverId),
-            serverId -> builtInNodes.visibility(serverId).server(),
-            serverId -> builtInNodes.visibility(serverId).notifications(),
-            serverId -> builtInNodes.visibility(serverId).logViewer(),
-            serverId -> builtInNodes.visibility(serverId).monitor(),
-            serverId -> builtInNodes.visibility(serverId).interceptors(),
             nodeVisibilityApi::isDccTransfersNodesVisible,
             startupSelection::selectFallbackForServer);
     this.expansionStateManager =
@@ -1583,7 +1551,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void syncUiLeafVisibility() {
-    uiLeafVisibilitySynchronizer.syncUiLeafVisibility(uiLeafVisibilitySynchronizerContext);
+    builtInNodeUpdater.updateAll();
   }
 
   private TargetRef selectedTargetRef() {
@@ -1713,8 +1681,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     ServerNodes serverNodes = serverLifecycleFacade.addServerRoot(serverId);
     String sid = normalizeServerId(serverId);
     quasselNetworks.serverAdded(serverId, serverNodes);
-    serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
-        serverLeafVisibilityCoordinatorContext, sid);
+    builtInNodeUpdater.updateServer(sid);
     interceptorActions.showSavedInterceptors(
         interceptorActionsContext, sid, targetLifecycleCoordinator::ensureNode);
     return serverNodes;
