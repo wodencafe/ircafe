@@ -169,6 +169,37 @@ class ServerTreeDockableQuasselNetworksTest {
   }
 
   @Test
+  void keepsNameAndStateWhenConversationsAreOpened() throws Exception {
+    dockable.syncQuasselNetworks("core", List.of(LIBERA, OFTC));
+    String before = tooltip(networkNode("oftc"));
+
+    onEdt(
+        () -> {
+          dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
+          dockable.ensureNode(new TargetRef("core", "alice{net:oftc}"));
+          return null;
+        });
+
+    assertEquals(List.of("Libera", "OFTC"), networkLabels());
+    assertEquals(before, tooltip(networkNode("oftc")));
+  }
+
+  @Test
+  void takesNameAndStateFromASyncAfterAConversationWasOpened() throws Exception {
+    onEdt(
+        () -> {
+          dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
+          return null;
+        });
+    assertEquals(List.of("Oftc"), networkLabels());
+
+    dockable.syncQuasselNetworks("core", List.of(OFTC));
+
+    assertEquals(List.of("OFTC"), networkLabels());
+    assertTrue(tooltip(networkNode("oftc")).contains("disconnected"));
+  }
+
+  @Test
   void showsTheProvidedTooltip() throws Exception {
     List<String> asked = new ArrayList<>();
     dockable.setQuasselNetworkTooltipProvider(
