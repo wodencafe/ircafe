@@ -45,6 +45,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeSelectionBroadca
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLeafVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStartupSelection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
@@ -307,12 +308,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext;
 
   private final ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext;
-  private final ServerTreeSelectionFallbackPolicy selectionFallbackPolicy;
-  private final ServerTreeSelectionFallbackPolicy.Context selectionFallbackContext;
+  private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
-  private final ServerTreeStartupSelectionRestorer startupSelectionRestorer;
-  private final ServerTreeStartupSelectionRestorer.Context startupSelectionRestorerContext;
   private final ServerTreeServerLeafVisibilityCoordinator serverLeafVisibilityCoordinator;
   private final ServerTreeServerLeafVisibilityCoordinator.Context
       serverLeafVisibilityCoordinatorContext;
@@ -370,7 +368,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
   private final ServerTreeServerBackends serverBackends;
   private volatile ServerTreeDisplaySettings displaySettings = ServerTreeDisplaySettings.DEFAULTS;
-  private boolean startupSelectionCompleted = false;
 
   @org.springframework.beans.factory.annotation.Autowired
   public ServerTreeDockable(
@@ -571,6 +568,22 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverNodeResolver.interceptorsNodeForServer(serverNodeResolverContext, serverId),
             model::nodeChanged);
 
+    this.startupSelection =
+        new ServerTreeStartupSelection(
+            selectionFallbackPolicy,
+            ServerTreeSelectionFallbackPolicy.context(
+                ServerTreeDockable::normalizeServerId,
+                servers,
+                this::builtInNodesVisibility,
+                leaves,
+                this::selectTarget,
+                tree),
+            startupSelectionRestorer,
+            serverNodeResolver,
+            serverNodeResolverContext,
+            runtimeConfig,
+            leaves::containsKey,
+            this::selectTarget);
     this.serverCatalogSynchronizerContext =
         ServerTreeServerCatalogSynchronizer.context(
             tree,
@@ -581,8 +594,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             bouncerServers,
             model,
             root,
-            () -> startupSelectionCompleted,
-            () -> startupSelectionCompleted = true,
+            startupSelection::isCompleted,
+            startupSelection::markCompleted,
             this::selectedTargetRef,
             this::addServerRoot,
             this::removeServerRoot,
@@ -591,8 +604,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::restoreExpandedTreePaths,
             nodeAccess::hasValidTreeSelection,
             this::selectTarget,
-            this::firstServerIdOrEmpty,
-            this::selectStartupDefaultForServer,
+            startupSelection::firstServerId,
+            startupSelection::selectForServer,
             this::defaultSelectionPath);
 
     this.statusLabelManagerContext =
@@ -737,16 +750,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverNodeResolver.serverNodesForServer(serverNodeResolverContext, serverId),
             this::isServerConnected,
             tree::repaint);
-    this.selectionFallbackPolicy =
-        Objects.requireNonNull(selectionFallbackPolicy, "selectionFallbackPolicy");
-    this.selectionFallbackContext =
-        ServerTreeSelectionFallbackPolicy.context(
-            ServerTreeDockable::normalizeServerId,
-            servers,
-            this::builtInNodesVisibility,
-            leaves,
-            this::selectTarget,
-            tree);
     this.selectionPersistencePolicy =
         Objects.requireNonNull(selectionPersistencePolicy, "selectionPersistencePolicy");
     this.selectionPersistenceContext =
@@ -758,21 +761,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
             node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
             quasselNetworkParentResolver::channelListRefForNetworkNode);
-    this.startupSelectionRestorer =
-        Objects.requireNonNull(startupSelectionRestorer, "startupSelectionRestorer");
-    java.util.concurrent.atomic.AtomicReference<TargetRef> rememberedSelection =
-        new java.util.concurrent.atomic.AtomicReference<>(
-            ServerTreeStartupSelectionRestorer.readRememberedSelection(runtimeConfig));
-    this.startupSelectionRestorerContext =
-        ServerTreeStartupSelectionRestorer.context(
-            rememberedSelection::get,
-            rememberedSelection::set,
-            ServerTreeDockable::normalizeServerId,
-            ref -> ref != null && leaves.containsKey(ref),
-            serverId -> serverNodeResolver.isMonitorGroupShown(serverNodeResolverContext, serverId),
-            serverId ->
-                serverNodeResolver.isInterceptorsGroupShown(serverNodeResolverContext, serverId),
-            this::selectTarget);
     ServerTreeNodeVisibilityMutator nodeVisibilityMutator =
         new ServerTreeNodeVisibilityMutator(model, leaves, typingActivityNodes);
     this.serverLeafVisibilityCoordinator =
@@ -818,7 +806,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             serverId -> builtInNodesVisibility(serverId).monitor(),
             serverId -> builtInNodesVisibility(serverId).interceptors(),
             nodeVisibilityApi::isDccTransfersNodesVisible,
-            this::selectBestFallbackForServer);
+            startupSelection::selectFallbackForServer);
     this.expansionStateManager =
         Objects.requireNonNull(expansionStateManager, "expansionStateManager");
     this.expansionStateManagerContext =
@@ -1209,11 +1197,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 rowInteractionHandler::maybeSelectRowFromLeftClick,
                 rowInteractionHandler::treePathForRowHit,
                 contextMenuBuilder,
-                () -> startupSelectionCompleted,
-                () -> startupSelectionCompleted = true,
+                startupSelection::isCompleted,
+                startupSelection::markCompleted,
                 this::isPathInCurrentTreeModel,
-                this::firstServerIdOrEmpty,
-                this::selectStartupDefaultForServer,
+                startupSelection::firstServerId,
+                startupSelection::selectForServer,
                 this::defaultSelectionPath));
     this.interactionSetupCoordinator.install();
     this.requestApi = Objects.requireNonNull(requestApi, "requestApi");
@@ -1282,12 +1270,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     boolean desired = runtimeState.desiredOnlineForServer(sid);
     String badge = ServerTreeConnectionStateViewModel.desiredBadge(state, desired);
     return badge.isEmpty() ? base : (base + badge);
-  }
-
-  private String firstServerIdOrEmpty() {
-    return serverNodeResolver.firstServerIdOrEmpty(
-        serverNodeResolverContext,
-        () -> startupSelectionRestorer.rememberedSelection(startupSelectionRestorerContext));
   }
 
   private ServerTreeBuiltInLayoutNode builtInLayoutNodeKindForRef(TargetRef ref) {
@@ -1722,17 +1704,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     uiLeafVisibilitySynchronizer.syncUiLeafVisibility(uiLeafVisibilitySynchronizerContext);
   }
 
-  private void selectBestFallbackForServer(String serverId) {
-    selectionFallbackPolicy.selectBestFallbackForServer(selectionFallbackContext, serverId);
-  }
-
-  private void selectStartupDefaultForServer(String serverId) {
-    if (startupSelectionRestorer.tryRestoreForServer(startupSelectionRestorerContext, serverId)) {
-      return;
-    }
-    selectionFallbackPolicy.selectStartupDefaultForServer(selectionFallbackContext, serverId);
-  }
-
   private void applyBuiltInLayoutToTree(ServerNodes sn, ServerTreeBuiltInLayout requestedLayout) {
     builtInLayoutVisibilityFacade.applyBuiltInLayoutToTree(
         builtInLayoutVisibilityFacadeContext, sn, requestedLayout);
@@ -1760,7 +1731,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   public void ensureNode(TargetRef ref) {
     targetLifecycleCoordinator.ensureNode(ref);
-    startupSelectionRestorer.tryRestoreAfterEnsure(startupSelectionRestorerContext, ref);
+    startupSelection.targetAdded(ref);
   }
 
   public boolean hasTarget(TargetRef ref) {
