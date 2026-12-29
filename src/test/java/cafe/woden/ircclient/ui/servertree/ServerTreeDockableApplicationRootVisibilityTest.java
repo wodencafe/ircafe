@@ -120,6 +120,34 @@ class ServerTreeDockableApplicationRootVisibilityTest {
   }
 
   @Test
+  void showingTheApplicationRootAgainExpandsItBelowTheServers() throws Exception {
+    onEdt(
+        () -> {
+          try {
+            ServerTreeDockable dockable = newDockable();
+            invokeAddServerRoot(dockable, "libera");
+            JTree tree = getTree(dockable);
+            DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree.getModel().getRoot();
+            DefaultMutableTreeNode applicationRoot = (DefaultMutableTreeNode) root.getLastChild();
+            DefaultMutableTreeNode server =
+                (DefaultMutableTreeNode) getIrcRoot(dockable).getFirstChild();
+            tree.collapsePath(new TreePath(server.getPath()));
+
+            dockable.setApplicationRootVisible(false);
+            assertEquals(1, root.getChildCount());
+            dockable.setApplicationRootVisible(true);
+
+            assertEquals(applicationRoot, root.getLastChild());
+            assertTrue(tree.isExpanded(new TreePath(applicationRoot.getPath())));
+            assertTrue(tree.isExpanded(new TreePath(getIrcRoot(dockable).getPath())));
+            assertFalse(tree.isExpanded(new TreePath(server.getPath())));
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+  }
+
+  @Test
   void hidingNotificationsNodeFallsBackToStatusAndCanBeRestored() throws Exception {
     onEdt(
         () -> {

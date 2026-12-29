@@ -30,6 +30,7 @@ import cafe.woden.ircclient.ui.servertree.composition.ServerTreeTreeInteractionB
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaboratorsFactory;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootVisibilityCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
@@ -81,6 +82,7 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionStateManager;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi;
@@ -304,11 +306,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
   private final ServerTreeBuiltInNodeUpdater builtInNodeUpdater;
-  private final ServerTreeExpansionStateManager expansionStateManager;
-  private final ServerTreeExpansionStateManager.Context expansionStateManagerContext;
-  private final ServerTreeApplicationRootVisibilityCoordinator applicationRootVisibilityCoordinator;
-  private final ServerTreeApplicationRootVisibilityCoordinator.Context
-      applicationRootVisibilityCoordinatorContext;
+  private final ServerTreeApplicationSection applicationSection;
 
   private final ServerTreeBuiltInNodes builtInNodes;
   private final ServerTreeNodeVisibilityApi nodeVisibilityApi;
@@ -421,6 +419,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             requestEmitter);
     this.nodeAccess =
         new ServerTreeNodeAccess(tree, root, ircRoot, applicationRoot, uiHooks::isServerNode);
+    ServerTreeExpansionState expansionState =
+        new ServerTreeExpansionState(expansionStateManager, tree, root, ircRoot, applicationRoot);
     this.applicationNodes =
         new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
@@ -520,13 +520,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::addServerRoot,
             this::removeServerRoot,
             this::updateBouncerControlLabels,
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths,
+            expansionState::expandedPaths,
+            expansionState::restore,
             nodeAccess::hasValidTreeSelection,
             this::selectTarget,
             startupSelection::firstServerId,
             startupSelection::selectForServer,
-            this::defaultSelectionPath);
+            expansionState::defaultSelectionPath);
 
     this.statusLabelManagerContext =
         ServerTreeStatusLabelManager.context(
@@ -578,8 +578,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverId ->
                         serverNodeResolver.channelListNodeForServer(
                             serverNodeResolverContext, serverId),
-                    this::snapshotExpandedTreePaths,
-                    this::restoreExpandedTreePaths,
+                    expansionState::expandedPaths,
+                    expansionState::restore,
                     this::emitManagedChannelsChanged),
                 ServerTreeTargetRemovalStateCoordinator.context(
                     privateMessageOnlineStateStore,
@@ -699,33 +699,18 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             serverBackends::isQuassel,
             nodeVisibilityApi::isDccTransfersNodesVisible,
             startupSelection::selectFallbackForServer);
-    this.expansionStateManager =
-        Objects.requireNonNull(expansionStateManager, "expansionStateManager");
-    this.expansionStateManagerContext =
-        ServerTreeExpansionStateManager.context(tree, root, ircRoot, applicationRoot);
-    this.applicationRootVisibilityCoordinator =
-        Objects.requireNonNull(
-            applicationRootVisibilityCoordinator, "applicationRootVisibilityCoordinator");
-    this.applicationRootVisibilityCoordinatorContext =
-        ServerTreeApplicationRootVisibilityCoordinator.context(
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths,
+    this.applicationSection =
+        new ServerTreeApplicationSection(
+            applicationRootVisibilityCoordinator,
+            expansionState,
+            tree,
+            model,
+            root,
+            applicationRoot,
             nodeVisibilityApi::isApplicationRootVisible,
-            () -> applicationRoot.getParent() == root,
-            root::getChildCount,
-            index ->
-                root.insert(applicationRoot, Math.max(0, Math.min(index, root.getChildCount()))),
-            () -> root.remove(applicationRoot),
-            () -> model.nodeStructureChanged(root),
-            () -> tree.expandPath(new TreePath(applicationRoot.getPath())),
             this::selectedTargetRef,
             () -> serverNodeResolver.firstServerStatusRefOrNull(serverNodeResolverContext),
-            ref -> {
-              if (ref != null) {
-                selectTarget(ref);
-              }
-            },
-            () -> tree.setSelectionPath(defaultSelectionPath()));
+            this::selectTarget);
     this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
     this.privateMessageOnlineStateCoordinator =
         Objects.requireNonNull(
@@ -949,8 +934,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             model,
             root,
             treeCellRenderer,
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths);
+            expansionState::expandedPaths,
+            expansionState::restore);
 
     this.headerControls =
         new ServerTreeHeaderControls(this, connectBtn, disconnectBtn, serverDialogs);
@@ -1088,10 +1073,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 contextMenuBuilder,
                 startupSelection::isCompleted,
                 startupSelection::markCompleted,
-                this::isPathInCurrentTreeModel,
+                expansionState::isInTree,
                 startupSelection::firstServerId,
                 startupSelection::selectForServer,
-                this::defaultSelectionPath));
+                expansionState::defaultSelectionPath));
     this.interactionSetupCoordinator.install();
     this.requestApi = Objects.requireNonNull(requestApi, "requestApi");
     this.requestApiContext =
@@ -1530,24 +1515,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void syncApplicationRootVisibility() {
-    applicationRootVisibilityCoordinator.syncApplicationRootVisibility(
-        applicationRootVisibilityCoordinatorContext);
-  }
-
-  private Set<TreePath> snapshotExpandedTreePaths() {
-    return expansionStateManager.snapshotExpandedTreePaths(expansionStateManagerContext);
-  }
-
-  private void restoreExpandedTreePaths(Set<TreePath> expanded) {
-    expansionStateManager.restoreExpandedTreePaths(expansionStateManagerContext, expanded);
-  }
-
-  private boolean isPathInCurrentTreeModel(TreePath path) {
-    return expansionStateManager.isPathInCurrentTreeModel(expansionStateManagerContext, path);
-  }
-
-  private TreePath defaultSelectionPath() {
-    return expansionStateManager.defaultSelectionPath(expansionStateManagerContext);
+    applicationSection.update();
   }
 
   private void syncUiLeafVisibility() {
