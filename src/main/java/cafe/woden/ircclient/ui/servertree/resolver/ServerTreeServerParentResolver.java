@@ -3,7 +3,7 @@ package cafe.woden.ircclient.ui.servertree.resolver;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
-import java.util.Map;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 public final class ServerTreeServerParentResolver {
 
   public interface Context {
-    Map<String, String> originByServerIdForBackend(String backendId);
+    String originOf(String serverId);
 
     boolean hasServer(String serverId);
 
@@ -31,20 +31,20 @@ public final class ServerTreeServerParentResolver {
   }
 
   public static Context context(
-      Map<String, Map<String, String>> originByServerIdByBackendId,
+      ServerTreeBouncerServers bouncerServers,
       Predicate<String> hasServer,
       Consumer<String> ensureServerRoot,
       Supplier<DefaultMutableTreeNode> ircRoot,
       BiFunction<String, String, DefaultMutableTreeNode> backendGroupNode) {
-    Objects.requireNonNull(originByServerIdByBackendId, "originByServerIdByBackendId");
+    Objects.requireNonNull(bouncerServers, "bouncerServers");
     Objects.requireNonNull(hasServer, "hasServer");
     Objects.requireNonNull(ensureServerRoot, "ensureServerRoot");
     Objects.requireNonNull(ircRoot, "ircRoot");
     Objects.requireNonNull(backendGroupNode, "backendGroupNode");
     return new Context() {
       @Override
-      public Map<String, String> originByServerIdForBackend(String backendId) {
-        return originByServerIdByBackendId.getOrDefault(backendId, Map.of());
+      public String originOf(String serverId) {
+        return bouncerServers.originOf(serverId);
       }
 
       @Override
@@ -80,7 +80,7 @@ public final class ServerTreeServerParentResolver {
       return parent;
     }
     String prefix = ServerTreeBouncerBackends.prefixFor(backendId);
-    String origin = in.originByServerIdForBackend(backendId).get(id);
+    String origin = in.originOf(id);
     if (origin == null || origin.isBlank()) {
       origin = ServerTreeNetworkGroupManager.parseOriginFromCompoundServerId(id, prefix);
     }

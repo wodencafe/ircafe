@@ -2,7 +2,7 @@ package cafe.woden.ircclient.ui.servertree.resolver;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 
-import java.util.HashMap;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.Map;
 import javax.swing.tree.DefaultMutableTreeNode;
 import org.junit.jupiter.api.Test;
@@ -18,7 +18,11 @@ class ServerTreeServerParentResolverTest {
 
     ServerTreeServerParentResolver.Context context =
         ServerTreeServerParentResolver.context(
-            Map.of(), __ -> true, __ -> {}, () -> ircRoot, (__1, __2) -> groupNode);
+            new ServerTreeBouncerServers(),
+            __ -> true,
+            __ -> {},
+            () -> ircRoot,
+            (__1, __2) -> groupNode);
 
     assertSame(ircRoot, resolver.resolveParentForServer(context, "libera"));
   }
@@ -27,12 +31,12 @@ class ServerTreeServerParentResolverTest {
   void routesBouncerChildServersUnderTheirOriginGroup() {
     DefaultMutableTreeNode ircRoot = new DefaultMutableTreeNode("IRC");
     DefaultMutableTreeNode groupNode = new DefaultMutableTreeNode("Group");
-    Map<String, Map<String, String>> origins = new HashMap<>();
-    origins.put("soju", Map.of("soju:work:libera", "work"));
+    ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
+    bouncerServers.replaceOrigins(Map.of("soju:work:libera", "work"));
 
     ServerTreeServerParentResolver.Context context =
         ServerTreeServerParentResolver.context(
-            origins,
+            bouncerServers,
             serverId -> "work".equals(serverId),
             __ -> {},
             () -> ircRoot,

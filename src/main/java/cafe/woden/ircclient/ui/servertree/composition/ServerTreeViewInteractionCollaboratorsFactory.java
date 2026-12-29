@@ -1,6 +1,5 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
-import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
@@ -22,6 +21,8 @@ import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
@@ -35,11 +36,9 @@ import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipTextPolicy;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.awt.event.MouseEvent;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -119,8 +118,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             serverId ->
                 Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
                     .getOrDefault(serverId, serverId),
-            (backendId, originId, networkKey) ->
-                isAutoConnectEnabled(in, backendId, originId, networkKey),
+            Objects.requireNonNull(in.bouncerAutoConnect(), "bouncerAutoConnect")::isEnabled,
             Objects.requireNonNull(in.isApplicationJfrActive(), "isApplicationJfrActive"),
             nodeData -> isBouncerControlStatusNode(nodeData, in),
             in.quasselNetworkTooltip()),
@@ -174,12 +172,12 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             rememberServerAutoConnectOnStart(in.runtimeConfig(), serverId, enabled),
         serverId -> backendIdForEphemeralServer(in, serverId),
         (backendId, serverId) -> originForServer(in, backendId, serverId),
-        (backendId, originId, networkKey) ->
-            isAutoConnectEnabled(in, backendId, originId, networkKey),
+        in.bouncerAutoConnect()::isEnabled,
+        // The plain name: the label's "(auto)" suffix would make this a different network.
         serverId ->
-            in.serverLabelPolicy().prettyServerLabel(in.serverLabelPolicyContext(), serverId),
-        (backendId, originId, networkKey, enabled) ->
-            setAutoConnectEnabled(in, backendId, originId, networkKey, enabled),
+            Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
+                .getOrDefault(serverId, serverId),
+        in.bouncerAutoConnect()::setEnabled,
         backendId -> refreshAutoConnectBadges(in, backendId),
         node -> in.nodeClassifier().owningServerIdForNode(in.nodeClassifierContext(), node));
   }
@@ -331,8 +329,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         return resolved;
       }
     }
-    Map<String, String> originsByServerId = originMapForBackend(inputs, backendId);
-    String mapped = originsByServerId.get(serverId);
+    String mapped = inputs.bouncerServers().originOf(serverId);
     return mapped == null || mapped.isBlank() ? originFromServerId(backendId, serverId) : mapped;
   }
 
@@ -358,61 +355,9 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         .backendIdForEphemeralServer(inputs.serverLabelPolicyContext(), serverId);
   }
 
-  private static boolean isAutoConnectEnabled(
-      Inputs inputs, String backendId, String originId, String networkKey) {
-    if (inputs != null && inputs.serverLabelPolicy() != null) {
-      return inputs
-          .serverLabelPolicy()
-          .isAutoConnectEnabled(inputs.serverLabelPolicyContext(), backendId, originId, networkKey);
-    }
-    String backend = normalizeBackendId(backendId);
-    String origin = Objects.toString(originId, "").trim();
-    String network = Objects.toString(networkKey, "").trim();
-    if (backend.isEmpty() || origin.isEmpty() || network.isEmpty()) return false;
-    BouncerAutoConnectStore store = autoConnectStoreForBackend(inputs, backend);
-    return store != null && store.isEnabled(origin, network);
-  }
-
-  private static void setAutoConnectEnabled(
-      Inputs inputs, String backendId, String originId, String networkKey, boolean enabled) {
-    String backend = normalizeBackendId(backendId);
-    if (backend.isEmpty()) return;
-    BouncerAutoConnectStore store = autoConnectStoreForBackend(inputs, backend);
-    if (store == null) return;
-    String origin = Objects.toString(originId, "").trim();
-    String network = Objects.toString(networkKey, "").trim();
-    if (origin.isEmpty() || network.isEmpty()) return;
-    store.setEnabled(origin, network, enabled);
-  }
-
   private static void refreshAutoConnectBadges(Inputs inputs, String backendId) {
     if (inputs == null || inputs.nodeBadgeUpdater() == null) return;
     inputs.nodeBadgeUpdater().refreshAutoConnectBadges(inputs.nodeBadgeUpdaterContext(), backendId);
-  }
-
-  private static Set<String> orderedBackendIds(Inputs inputs) {
-    LinkedHashSet<String> backendIds = new LinkedHashSet<>(ServerTreeBouncerBackends.orderedIds());
-    if (inputs != null && inputs.bouncerControlServerIdsByBackendId() != null) {
-      backendIds.addAll(inputs.bouncerControlServerIdsByBackendId().keySet());
-    }
-    if (inputs != null && inputs.originByServerIdByBackendId() != null) {
-      backendIds.addAll(inputs.originByServerIdByBackendId().keySet());
-    }
-    return backendIds;
-  }
-
-  private static String normalizeBackendId(String backendId) {
-    return Objects.toString(backendId, "").trim().toLowerCase(java.util.Locale.ROOT);
-  }
-
-  private static BouncerAutoConnectStore autoConnectStoreForBackend(
-      Inputs inputs, String backendId) {
-    if (inputs == null || inputs.autoConnectStoreByBackendId() == null) {
-      return null;
-    }
-    String backend = normalizeBackendId(backendId);
-    if (backend.isEmpty()) return null;
-    return inputs.autoConnectStoreByBackendId().get(backend);
   }
 
   private static void promptAndRequestChannelModeSet(
@@ -458,28 +403,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       return false;
     }
     String serverId = nodeData.ref.serverId();
-    return isBouncerControlServer(inputs, serverId);
-  }
-
-  private static boolean isBouncerControlServer(Inputs inputs, String serverId) {
-    if (inputs == null || inputs.bouncerControlServerIdsByBackendId() == null) {
-      return false;
-    }
-    for (Set<String> serverIds : inputs.bouncerControlServerIdsByBackendId().values()) {
-      if (serverIds != null && serverIds.contains(serverId)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
-  private static Map<String, String> originMapForBackend(Inputs inputs, String backendId) {
-    if (inputs == null || inputs.originByServerIdByBackendId() == null) {
-      return Map.of();
-    }
-    Map<String, String> origins =
-        inputs.originByServerIdByBackendId().getOrDefault(backendId, Map.of());
-    return origins == null ? Map.of() : origins;
+    return inputs.bouncerServers().isControlServer(serverId);
   }
 
   private static InterceptorDefinition interceptorDefinition(
@@ -505,9 +429,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeServerLabelPolicy.Context serverLabelPolicyContext,
       Map<String, String> serverDisplayNames,
       java.util.function.Function<String, String> backendDisplayNameForServer,
-      Map<String, Set<String>> bouncerControlServerIdsByBackendId,
-      Map<String, Map<String, String>> originByServerIdByBackendId,
-      Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId,
+      ServerTreeBouncerServers bouncerServers,
+      ServerTreeBouncerAutoConnect bouncerAutoConnect,
       Supplier<Boolean> isApplicationJfrActive,
       ServerTreeServerActionOverlay serverActionOverlay,
       ServerCatalogPort serverCatalog,

@@ -138,9 +138,10 @@ class ServerEditorDialogFunctionalTest {
       onEdt(
           () -> {
             assertTrue(serverPassField.isVisible(), "auth password field should be visible on IRC");
+            tabs.setSelectedIndex(authTabIndex);
+            dialog.validate();
             assertTrue(
-                serverPassField.getPreferredSize().width > 100,
-                "auth password field should have usable width");
+                serverPassField.getWidth() > 100, "auth password field should have usable width");
           });
 
       onEdt(tlsBox::doClick);
@@ -178,8 +179,9 @@ class ServerEditorDialogFunctionalTest {
           () -> {
             idField.setText("libera");
             hostField.setText("irc.libera.chat");
-            portField.setText("6697");
             nickField.setText("ircafe");
+            proxyHostField.setText("127.0.0.1");
+            proxyPortField.setText("1080");
             authModeCombo.setSelectedIndex(1); // SASL
             saslMechanism.setSelectedItem("SCRAM-SHA-256");
             saslUserField.setText("ircafe-user");
@@ -218,6 +220,25 @@ class ServerEditorDialogFunctionalTest {
       assertEquals("core-user", login.invoke(server));
       Method serverPassword = server.getClass().getMethod("serverPassword");
       assertEquals("core-secret", serverPassword.invoke(server));
+    } finally {
+      onEdt(dialog::dispose);
+      flushEdt();
+    }
+  }
+
+  @Test
+  void switchingBackendKeepsPortTypedByUser() throws Exception {
+    Assumptions.assumeFalse(GraphicsEnvironment.isHeadless(), "dialog UI requires a display");
+    ServerEditorDialog dialog = onEdtCall(() -> new ServerEditorDialog(null, "Add Server", null));
+    JTextField portField = readField(dialog, "portField", JTextField.class);
+    JComboBox<?> backendCombo = readField(dialog, "backendCombo", JComboBox.class);
+    try {
+      onEdt(
+          () -> {
+            portField.setText("7000");
+            backendCombo.setSelectedItem(IrcProperties.Server.Backend.QUASSEL_CORE.token());
+            assertEquals("7000", portField.getText(), "a typed port should not be replaced");
+          });
     } finally {
       onEdt(dialog::dispose);
       flushEdt();

@@ -1,7 +1,6 @@
 package cafe.woden.ircclient.ui.servertree.coordinator;
 
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
@@ -30,8 +29,7 @@ public final class ServerTreeServerLifecycleFacade {
     return serverRootLifecycleManager.addServerRoot(serverId);
   }
 
-  public void updateBouncerControlLabels(Map<String, Set<String>> nextBouncerControlByBackendId) {
-    statusLabelManager.updateBouncerControlLabels(
-        statusLabelManagerContext, nextBouncerControlByBackendId);
+  public void updateBouncerControlLabels(Set<String> nextControlServerIds) {
+    statusLabelManager.updateBouncerControlLabels(statusLabelManagerContext, nextControlServerIds);
   }
 }

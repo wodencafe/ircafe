@@ -1,9 +1,7 @@
 package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.application.InboundDedupDiagnosticsPanel;
-import cafe.woden.ircclient.ui.application.JfrDiagnosticsPanel;
-import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
+import cafe.woden.ircclient.ui.application.ApplicationDiagnosticsPanels;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.chat.ChatDockable;
@@ -59,13 +57,7 @@ public final class ChatTargetViewRouter {
   private final MonitorPanel monitorPanel;
   private final LogViewerPanel logViewerPanel;
   private final InterceptorPanel interceptorPanel;
-  private final RuntimeEventsPanel appUnhandledErrorsPanel;
-  private final RuntimeEventsPanel appAssertjPanel;
-  private final RuntimeEventsPanel appJhiccupPanel;
-  private final InboundDedupDiagnosticsPanel appInboundDedupPanel;
-  private final RuntimeEventsPanel appPluginsPanel;
-  private final JfrDiagnosticsPanel appJfrPanel;
-  private final RuntimeEventsPanel appSpringPanel;
+  private final ApplicationDiagnosticsPanels diagnosticsPanels;
   private final Consumer<String> managedChannelRefresher;
   private final Consumer<String> monitorRowsRefresher;
   private final Function<String, BackendUiProfile> backendUiProfileProvider;
@@ -80,13 +72,7 @@ public final class ChatTargetViewRouter {
       MonitorPanel monitorPanel,
       LogViewerPanel logViewerPanel,
       InterceptorPanel interceptorPanel,
-      RuntimeEventsPanel appUnhandledErrorsPanel,
-      RuntimeEventsPanel appAssertjPanel,
-      RuntimeEventsPanel appJhiccupPanel,
-      InboundDedupDiagnosticsPanel appInboundDedupPanel,
-      RuntimeEventsPanel appPluginsPanel,
-      JfrDiagnosticsPanel appJfrPanel,
-      RuntimeEventsPanel appSpringPanel,
+      ApplicationDiagnosticsPanels diagnosticsPanels,
       Consumer<String> managedChannelRefresher,
       Consumer<String> monitorRowsRefresher) {
     this(
@@ -99,13 +85,7 @@ public final class ChatTargetViewRouter {
         monitorPanel,
         logViewerPanel,
         interceptorPanel,
-        appUnhandledErrorsPanel,
-        appAssertjPanel,
-        appJhiccupPanel,
-        appInboundDedupPanel,
-        appPluginsPanel,
-        appJfrPanel,
-        appSpringPanel,
+        diagnosticsPanels,
         managedChannelRefresher,
         monitorRowsRefresher,
         BackendUiProfile::ircOnly);
@@ -121,13 +101,7 @@ public final class ChatTargetViewRouter {
       MonitorPanel monitorPanel,
       LogViewerPanel logViewerPanel,
       InterceptorPanel interceptorPanel,
-      RuntimeEventsPanel appUnhandledErrorsPanel,
-      RuntimeEventsPanel appAssertjPanel,
-      RuntimeEventsPanel appJhiccupPanel,
-      InboundDedupDiagnosticsPanel appInboundDedupPanel,
-      RuntimeEventsPanel appPluginsPanel,
-      JfrDiagnosticsPanel appJfrPanel,
-      RuntimeEventsPanel appSpringPanel,
+      ApplicationDiagnosticsPanels diagnosticsPanels,
       Consumer<String> managedChannelRefresher,
       Consumer<String> monitorRowsRefresher,
       Function<String, BackendUiProfile> backendUiProfileProvider) {
@@ -140,15 +114,7 @@ public final class ChatTargetViewRouter {
     this.monitorPanel = Objects.requireNonNull(monitorPanel, "monitorPanel");
     this.logViewerPanel = Objects.requireNonNull(logViewerPanel, "logViewerPanel");
     this.interceptorPanel = Objects.requireNonNull(interceptorPanel, "interceptorPanel");
-    this.appUnhandledErrorsPanel =
-        Objects.requireNonNull(appUnhandledErrorsPanel, "appUnhandledErrorsPanel");
-    this.appAssertjPanel = Objects.requireNonNull(appAssertjPanel, "appAssertjPanel");
-    this.appJhiccupPanel = Objects.requireNonNull(appJhiccupPanel, "appJhiccupPanel");
-    this.appInboundDedupPanel =
-        Objects.requireNonNull(appInboundDedupPanel, "appInboundDedupPanel");
-    this.appPluginsPanel = Objects.requireNonNull(appPluginsPanel, "appPluginsPanel");
-    this.appJfrPanel = Objects.requireNonNull(appJfrPanel, "appJfrPanel");
-    this.appSpringPanel = Objects.requireNonNull(appSpringPanel, "appSpringPanel");
+    this.diagnosticsPanels = Objects.requireNonNull(diagnosticsPanels, "diagnosticsPanels");
     this.managedChannelRefresher =
         Objects.requireNonNull(managedChannelRefresher, "managedChannelRefresher");
     this.monitorRowsRefresher =
@@ -315,7 +281,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationJfrCard() {
     try {
-      appJfrPanel.refreshNow();
+      diagnosticsPanels.jfr().refreshNow();
       showCard(CARD_APP_JFR);
     } catch (Exception ignored) {
     }
@@ -323,7 +289,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationInboundDedupCard() {
     try {
-      appInboundDedupPanel.refreshNow();
+      diagnosticsPanels.inboundDedup().refreshNow();
       showCard(CARD_APP_INBOUND_DEDUP);
     } catch (Exception ignored) {
     }
@@ -331,7 +297,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationPluginsCard() {
     try {
-      appPluginsPanel.refreshNow();
+      diagnosticsPanels.plugins().refreshNow();
       showCard(CARD_APP_PLUGINS);
     } catch (Exception ignored) {
     }
@@ -339,7 +305,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationUnhandledErrorsCard() {
     try {
-      appUnhandledErrorsPanel.refreshNow();
+      diagnosticsPanels.unhandledErrors().refreshNow();
       showCard(CARD_APP_UNHANDLED_ERRORS);
     } catch (Exception ignored) {
     }
@@ -347,7 +313,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationAssertjCard() {
     try {
-      appAssertjPanel.refreshNow();
+      diagnosticsPanels.assertjSwing().refreshNow();
       showCard(CARD_APP_ASSERTJ);
     } catch (Exception ignored) {
     }
@@ -355,7 +321,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationJhiccupCard() {
     try {
-      appJhiccupPanel.refreshNow();
+      diagnosticsPanels.jhiccup().refreshNow();
       showCard(CARD_APP_JHICCUP);
     } catch (Exception ignored) {
     }
@@ -363,7 +329,7 @@ public final class ChatTargetViewRouter {
 
   private void showApplicationSpringCard() {
     try {
-      appSpringPanel.refreshNow();
+      diagnosticsPanels.springEvents().refreshNow();
       showCard(CARD_APP_SPRING);
     } catch (Exception ignored) {
     }

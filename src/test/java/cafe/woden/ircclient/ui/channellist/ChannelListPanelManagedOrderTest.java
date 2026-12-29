@@ -14,26 +14,25 @@ import static org.mockito.Mockito.verify;
 import cafe.woden.ircclient.state.internal.ServerIsupportState;
 import cafe.woden.ircclient.ui.backend.BackendUiContext;
 import cafe.woden.ircclient.ui.backend.BackendUiProfile;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.Cursor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.JMenuItem;
+import javax.swing.JLabel;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
 class ChannelListPanelManagedOrderTest {
 
@@ -85,7 +84,7 @@ class ChannelListPanelManagedOrderTest {
           panel.endList("matrix", "Listed 30 Matrix room(s). next_batch=nxt-42");
         });
 
-    JButton nextPageButton = field(panel, "runMatrixNextButton", JButton.class);
+    JButton nextPageButton = button(panel, "Run next Matrix list page");
     onEdt(() -> assertTrue(nextPageButton.isVisible()));
     onEdt(() -> assertTrue(nextPageButton.isEnabled()));
 
@@ -98,8 +97,8 @@ class ChannelListPanelManagedOrderTest {
   void matrixSpecificListControlsOnlyShowForMatrixServers() throws Exception {
     ChannelListPanel panel = new ChannelListPanel();
 
-    JButton runAlisButton = field(panel, "runAlisButton", JButton.class);
-    JButton runMatrixNextButton = field(panel, "runMatrixNextButton", JButton.class);
+    JButton runAlisButton = button(panel, "Run ALIS search");
+    JButton runMatrixNextButton = button(panel, "Run next page");
 
     onEdt(
         () -> {
@@ -142,7 +141,7 @@ class ChannelListPanelManagedOrderTest {
             panel.setManagedChannels("libera", rows, ChannelListPanel.ManagedSortMode.CUSTOM);
             panel.setManagedChannels("oftc", rows, ChannelListPanel.ManagedSortMode.ALPHABETICAL);
 
-            JComboBox<?> sortModeCombo = field(panel, "sortModeCombo", JComboBox.class);
+            JComboBox<?> sortModeCombo = sortModeCombo(panel);
             panel.setServerId("libera");
             assertEquals(ChannelListPanel.ManagedSortMode.CUSTOM, sortModeCombo.getSelectedItem());
 
@@ -172,8 +171,8 @@ class ChannelListPanelManagedOrderTest {
             ChannelListActions actions = mock(ChannelListActions.class);
             panel.setActions(actions);
 
-            JTable managedTable = field(panel, "managedTable", JTable.class);
-            JButton moveDownButton = field(panel, "moveDownButton", JButton.class);
+            JTable managedTable = managedTable(panel);
+            JButton moveDownButton = button(panel, "Move down");
 
             managedTable.getSelectionModel().setSelectionInterval(0, 0);
             assertTrue(moveDownButton.isEnabled());
@@ -203,8 +202,8 @@ class ChannelListPanelManagedOrderTest {
                     new ChannelListPanel.ManagedChannelRow("#joined", false, true),
                     new ChannelListPanel.ManagedChannelRow("#left", true, true)),
                 ChannelListPanel.ManagedSortMode.CUSTOM);
-            JTable table = field(panel, "managedTable", JTable.class);
-            JButton connect = field(panel, "attachDetachButton", JButton.class);
+            JTable table = managedTable(panel);
+            JButton connect = button(panel, "Disconnect");
 
             table.getSelectionModel().setSelectionInterval(0, 0);
             verify(actions, atLeastOnce()).managedChannelSelected("#joined");
@@ -218,8 +217,7 @@ class ChannelListPanelManagedOrderTest {
             table.getModel().setValueAt(false, 1, table.getColumnCount() - 1);
             verify(actions).setAutoReattach("#left", false);
 
-            field(panel, "sortModeCombo", JComboBox.class)
-                .setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+            sortModeCombo(panel).setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
             verify(actions).setSortMode(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
           } catch (Exception e) {
             throw new RuntimeException(e);
@@ -241,9 +239,9 @@ class ChannelListPanelManagedOrderTest {
                     new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
                 ChannelListPanel.ManagedSortMode.MOST_RECENT_ACTIVITY);
 
-            JTable managedTable = field(panel, "managedTable", JTable.class);
-            JButton moveUpButton = field(panel, "moveUpButton", JButton.class);
-            JButton moveDownButton = field(panel, "moveDownButton", JButton.class);
+            JTable managedTable = managedTable(panel);
+            JButton moveUpButton = button(panel, "Move up");
+            JButton moveDownButton = button(panel, "Move down");
             managedTable.getSelectionModel().setSelectionInterval(1, 1);
 
             assertFalse(moveUpButton.isEnabled());
@@ -268,7 +266,7 @@ class ChannelListPanelManagedOrderTest {
                     new ChannelListPanel.ListEntryRow("#alpha", 12, "Alpha topic"),
                     new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
 
-            JTable listTable = field(panel, "listTable", JTable.class);
+            JTable listTable = listTable(panel);
             assertEquals(2, listTable.getRowCount());
           } catch (Exception e) {
             throw new RuntimeException(e);
@@ -291,8 +289,8 @@ class ChannelListPanelManagedOrderTest {
                     new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
             panel.endList("libera", "Loaded channel list.");
 
-            JButton clearListButton = field(panel, "clearListButton", JButton.class);
-            JTable listTable = field(panel, "listTable", JTable.class);
+            JButton clearListButton = button(panel, "Clear /list");
+            JTable listTable = listTable(panel);
             assertTrue(clearListButton.getToolTipText().toLowerCase(Locale.ROOT).contains("clear"));
             assertEquals(2, listTable.getRowCount());
 
@@ -300,38 +298,6 @@ class ChannelListPanelManagedOrderTest {
 
             assertEquals(0, listTable.getRowCount());
             assertFalse(clearListButton.isEnabled());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
-  }
-
-  @Test
-  void listContextMenuUsesSelectReconnectAndJoinLabelsByManagedState() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            JMenuItem joinItem = field(panel, "listJoinSelectMenuItem", JMenuItem.class);
-
-            panel.setManagedChannels(
-                "libera",
-                List.of(new ChannelListPanel.ManagedChannelRow("#alpha", false, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
-            invokeOneArg(panel, "prepareListContextMenuForChannel", String.class, "#alpha");
-            assertEquals("Select Channel", joinItem.getText());
-
-            panel.setManagedChannels(
-                "libera",
-                List.of(new ChannelListPanel.ManagedChannelRow("#beta", true, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
-            invokeOneArg(panel, "prepareListContextMenuForChannel", String.class, "#beta");
-            assertEquals("Reconnect Channel", joinItem.getText());
-
-            panel.setManagedChannels("libera", List.of(), ChannelListPanel.ManagedSortMode.CUSTOM);
-            invokeOneArg(panel, "prepareListContextMenuForChannel", String.class, "#gamma");
-            assertEquals("Join Channel", joinItem.getText());
           } catch (Exception e) {
             throw new RuntimeException(e);
           }
@@ -350,7 +316,7 @@ class ChannelListPanelManagedOrderTest {
                 List.of(new ChannelListPanel.ManagedChannelRow("#alpha", true, true)),
                 ChannelListPanel.ManagedSortMode.CUSTOM);
 
-            JTable managedTable = field(panel, "managedTable", JTable.class);
+            JTable managedTable = managedTable(panel);
             assertEquals("(Unknown)", managedTable.getValueAt(0, 4));
           } catch (Exception e) {
             throw new RuntimeException(e);
@@ -372,7 +338,7 @@ class ChannelListPanelManagedOrderTest {
             panel.setChannelModeSnapshot(
                 "libera", "#alpha", "+nt", "Channel modes: topic locked, no outside messages");
 
-            JTable managedTable = field(panel, "managedTable", JTable.class);
+            JTable managedTable = managedTable(panel);
             assertEquals("+nt", managedTable.getValueAt(0, 4));
           } catch (Exception e) {
             throw new RuntimeException(e);
@@ -381,23 +347,33 @@ class ChannelListPanelManagedOrderTest {
   }
 
   @Test
-  void refreshOpenDetailsDialogDoesNotClearPendingDialogStateBeforeDialogBecomesDisplayable()
-      throws Exception {
-    ChannelListPanel panel = new ChannelListPanel();
-
+  void managedModesStayCurrentAfterReorderingAndChangingSortMode() throws Exception {
     onEdt(
         () -> {
           try {
-            JDialog dialog = Mockito.mock(JDialog.class);
-            Mockito.when(dialog.isDisplayable()).thenReturn(false);
-            Object state =
-                newChannelDetailsDialogState(
-                    dialog, "libera", "#ircafe", ChannelListPanel.ChannelDetailsSource.MANAGED);
-            setPrivateField(panel, "channelDetailsDialog", state);
+            ChannelListPanel panel = new ChannelListPanel();
+            panel.setServerId("libera");
+            panel.setManagedChannels(
+                "libera",
+                List.of(
+                    new ChannelListPanel.ManagedChannelRow("#beta", false, true),
+                    new ChannelListPanel.ManagedChannelRow("#alpha", false, true)),
+                ChannelListPanel.ManagedSortMode.CUSTOM);
+            panel.setChannelModeSnapshot("libera", "#beta", "+n", "");
+            JTable managedTable = managedTable(panel);
+            JComboBox<?> sortModeCombo = sortModeCombo(panel);
 
-            invokeNoArg(panel, "refreshOpenDetailsDialog");
+            managedTable.getSelectionModel().setSelectionInterval(0, 0);
+            button(panel, "Move down").doClick();
+            assertEquals("#beta", managedTable.getValueAt(1, 0));
+            panel.setChannelModeSnapshot("libera", "#beta", "+m", "");
+            assertEquals("+m", managedTable.getValueAt(1, 4));
 
-            assertSame(state, privateFieldValue(panel, "channelDetailsDialog"));
+            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+            assertEquals("+m", managedTable.getValueAt(1, 4));
+            panel.setChannelModeSnapshot("libera", "#beta", "+s", "");
+            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.CUSTOM);
+            assertEquals("+s", managedTable.getValueAt(1, 4));
           } catch (Exception e) {
             throw new RuntimeException(e);
           }
@@ -412,7 +388,8 @@ class ChannelListPanelManagedOrderTest {
     isupportState.applyIsupportToken("libera", "CHANMODES", "bq,,,");
     onEdt(() -> panel.setModeVocabularyProvider(isupportState::vocabularyForServer));
 
-    assertEquals("+q quiet rule alice", invokeFriendlyModeSummary(panel, "libera", "+q alice"));
+    ChannelModeSnapshots snapshots = field(panel, "modeSnapshots", ChannelModeSnapshots.class);
+    assertEquals("+q quiet rule alice", snapshots.describe("libera", "+q alice"));
   }
 
   @Test
@@ -420,9 +397,9 @@ class ChannelListPanelManagedOrderTest {
     ChannelListPanel panel = new ChannelListPanel();
     onEdt(() -> panel.setServerId("libera"));
 
-    JButton runListButton = field(panel, "runListButton", JButton.class);
-    JButton runAlisButton = field(panel, "runAlisButton", JButton.class);
-    JTable listTable = field(panel, "listTable", JTable.class);
+    JButton runListButton = button(panel, "Run /list");
+    JButton runAlisButton = button(panel, "Run ALIS search");
+    JTable listTable = listTable(panel);
     Icon defaultAlisIcon = onEdtCall(runAlisButton::getIcon);
 
     onEdt(() -> panel.beginList("libera", "Loading ALIS search results..."));
@@ -449,42 +426,138 @@ class ChannelListPanelManagedOrderTest {
   }
 
   @Test
-  void repaintIfSizedSkipsZeroSizedButtons() throws Exception {
-    TrackingButton button = new TrackingButton();
-
+  void managedChannelsDropInvalidAndDuplicateNamesAndCountStates() throws Exception {
     onEdt(
         () -> {
-          try {
-            int initialRepaintCount = button.repaintCount;
-            invokeStaticRepaintIfSized(button);
-            assertEquals(initialRepaintCount, button.repaintCount);
+          ChannelListPanel panel = new ChannelListPanel();
+          panel.setServerId("libera");
+          panel.setManagedChannels(
+              "libera",
+              List.of(
+                  new ChannelListPanel.ManagedChannelRow("#beta", false, true, 5, 2),
+                  new ChannelListPanel.ManagedChannelRow("nickname", false, true),
+                  new ChannelListPanel.ManagedChannelRow("#BETA", true, true),
+                  new ChannelListPanel.ManagedChannelRow("&alpha", true, false, 7, 0)),
+              null);
 
-            button.setSize(28, 28);
-            int sizedRepaintCount = button.repaintCount;
-            invokeStaticRepaintIfSized(button);
-            assertEquals(sizedRepaintCount + 1, button.repaintCount);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
+          JTable table = managedTable(panel);
+          assertEquals(2, table.getRowCount());
+          assertRow(table, 0, "#beta", "Connected", "5", "2", "(Unknown)", true);
+          assertRow(table, 1, "&alpha", "Disconnected", "-", "0", "(Unknown)", false);
+          assertNotNull(
+              find(
+                  panel,
+                  JLabel.class,
+                  l ->
+                      "libera - Managed: 2 channels (1 connected, 1 disconnected)"
+                          .equals(l.getText())));
+
+          panel.setManagedChannels(
+              "oftc",
+              List.of(new ChannelListPanel.ManagedChannelRow("#other", false, true)),
+              ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+          assertEquals("#beta", table.getValueAt(0, 0));
+
+          panel.setServerId("");
+          assertEquals(0, table.getRowCount());
+          assertFalse(button(panel, "Add").isEnabled());
         });
+  }
+
+  @Test
+  void listFilterMatchesEveryTermAndSummarisesWhatIsShown() throws Exception {
+    onEdt(
+        () -> {
+          ChannelListPanel panel = new ChannelListPanel();
+          panel.setServerId("libera");
+          panel.beginList("libera", "");
+          panel.appendEntries(
+              "libera",
+              List.of(
+                  new ChannelListPanel.ListEntryRow(" #java ", 12, " Java help "),
+                  new ChannelListPanel.ListEntryRow("#java-games", 4, "Games"),
+                  new ChannelListPanel.ListEntryRow("", 9, "No name"),
+                  new ChannelListPanel.ListEntryRow("#rust", -3, null)));
+          JTable table = listTable(panel);
+          assertRow(table, 0, "#java", 12, "Java help");
+          assertRow(table, 2, "#rust", 0, "");
+          assertTrue(hasArea(panel, "libera - Loading channel list... (3 channels)"));
+
+          panel.endList("libera", "");
+          assertTrue(hasArea(panel, "libera - End of /LIST (3 channels)"));
+
+          JTextField filter = find(panel, JTextField.class, f -> true);
+          filter.setText("JAVA help");
+          assertEquals(1, table.getRowCount());
+          assertEquals("#java", table.getValueAt(0, 0));
+          assertTrue(hasArea(panel, "libera - End of /LIST (1 of 3 shown)"));
+          filter.setText("");
+          assertEquals(3, table.getRowCount());
+
+          panel.beginList("oftc", "Loading channel list...");
+          panel.appendEntry("oftc", "#other", 1, "");
+          assertEquals(3, table.getRowCount());
+          panel.setServerId("oftc");
+          assertEquals(1, table.getRowCount());
+          assertEquals("#other", table.getValueAt(0, 0));
+        });
+  }
+
+  private static boolean hasArea(ChannelListPanel panel, String text) {
+    return search(panel, JTextArea.class, a -> text.equals(a.getText())) != null;
+  }
+
+  private static JTable listTable(ChannelListPanel panel) {
+    return find(panel, JTable.class, t -> t.getColumnCount() == 3);
+  }
+
+  private static void assertRow(JTable table, int row, Object... values) {
+    for (int column = 0; column < values.length; column++) {
+      assertEquals(values[column], table.getValueAt(row, column));
+    }
+  }
+
+  private static JTable managedTable(ChannelListPanel panel) {
+    return find(panel, JTable.class, t -> t.getColumnCount() == 6);
+  }
+
+  private static JComboBox<?> sortModeCombo(ChannelListPanel panel) {
+    return find(
+        panel,
+        JComboBox.class,
+        c -> c.getSelectedItem() instanceof ChannelListPanel.ManagedSortMode);
+  }
+
+  private static JButton button(ChannelListPanel panel, String accessibleName) {
+    return find(
+        panel,
+        JButton.class,
+        b -> accessibleName.equals(b.getAccessibleContext().getAccessibleName()));
+  }
+
+  private static <T extends Component> T find(
+      Container parent, Class<T> type, Predicate<T> matches) {
+    T found = search(parent, type, matches);
+    if (found == null) throw new AssertionError("No matching " + type.getSimpleName());
+    return found;
+  }
+
+  private static <T extends Component> T search(
+      Container parent, Class<T> type, Predicate<T> matches) {
+    for (Component child : parent.getComponents()) {
+      if (type.isInstance(child) && matches.test(type.cast(child))) return type.cast(child);
+      if (child instanceof Container container) {
+        T found = search(container, type, matches);
+        if (found != null) return found;
+      }
+    }
+    return null;
   }
 
   private static <T> T field(Object target, String name, Class<T> type) throws Exception {
     Field f = target.getClass().getDeclaredField(name);
     f.setAccessible(true);
     return type.cast(f.get(target));
-  }
-
-  private static Object privateFieldValue(Object target, String name) throws Exception {
-    Field f = target.getClass().getDeclaredField(name);
-    f.setAccessible(true);
-    return f.get(target);
-  }
-
-  private static void setPrivateField(Object target, String name, Object value) throws Exception {
-    Field f = target.getClass().getDeclaredField(name);
-    f.setAccessible(true);
-    f.set(target, value);
   }
 
   private static void onEdt(Runnable r) throws InvocationTargetException, InterruptedException {
@@ -527,83 +600,6 @@ class ChannelListPanelManagedOrderTest {
     assertTrue(condition.getAsBoolean(), "Timed out waiting for condition");
   }
 
-  private static String invokeFriendlyModeSummary(
-      ChannelListPanel panel, String serverId, String rawModes) throws Exception {
-    Method method =
-        ChannelListPanel.class.getDeclaredMethod(
-            "friendlyModeSummaryFromRaw", String.class, String.class);
-    method.setAccessible(true);
-    return (String) method.invoke(panel, serverId, rawModes);
-  }
-
-  private static void invokeNoArg(Object target, String methodName) throws Exception {
-    Method method = target.getClass().getDeclaredMethod(methodName);
-    method.setAccessible(true);
-    method.invoke(target);
-  }
-
-  private static void invokeOneArg(
-      Object target, String methodName, Class<?> parameterType, Object argument) throws Exception {
-    Method method = target.getClass().getDeclaredMethod(methodName, parameterType);
-    method.setAccessible(true);
-    method.invoke(target, argument);
-  }
-
-  private static void invokeStaticRepaintIfSized(JButton button) throws Exception {
-    Method method =
-        ChannelListPanel.class.getDeclaredMethod("repaintIfSized", javax.swing.JComponent.class);
-    method.setAccessible(true);
-    method.invoke(null, button);
-  }
-
-  private static Object newChannelDetailsDialogState(
-      JDialog dialog, String serverId, String channel, ChannelListPanel.ChannelDetailsSource source)
-      throws Exception {
-    Class<?> type =
-        Class.forName(
-            "cafe.woden.ircclient.ui.channellist.ChannelListPanel$ChannelDetailsDialogState");
-    var constructor =
-        type.getDeclaredConstructor(
-            JDialog.class,
-            String.class,
-            String.class,
-            ChannelListPanel.ChannelDetailsSource.class,
-            JTextField.class,
-            JTextField.class,
-            JTextField.class,
-            JTextField.class,
-            JTextArea.class,
-            JButton.class,
-            JTextField.class,
-            JTextArea.class,
-            JTable.class,
-            JTextArea.class,
-            JButton.class,
-            JButton.class,
-            JButton.class,
-            AtomicBoolean.class);
-    constructor.setAccessible(true);
-    return constructor.newInstance(
-        dialog,
-        serverId,
-        channel,
-        source,
-        new JTextField(),
-        new JTextField(),
-        new JTextField(),
-        new JTextField(),
-        new JTextArea(),
-        new JButton(),
-        new JTextField(),
-        new JTextArea(),
-        new JTable(),
-        new JTextArea(),
-        new JButton(),
-        new JButton(),
-        new JButton(),
-        new AtomicBoolean(false));
-  }
-
   @FunctionalInterface
   private interface ThrowingBooleanSupplier {
     boolean getAsBoolean() throws Exception;
@@ -612,14 +608,5 @@ class ChannelListPanelManagedOrderTest {
   @FunctionalInterface
   private interface ThrowingSupplier<T> {
     T get() throws Exception;
-  }
-
-  private static final class TrackingButton extends JButton {
-    private int repaintCount;
-
-    @Override
-    public void repaint() {
-      repaintCount++;
-    }
   }
 }

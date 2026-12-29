@@ -100,6 +100,10 @@ final class PreferencesCommitSupport {
         .settingsBus()
         .setNickCompletionAppendAddressSuffixEnabled(
             snapshot.chatBehavior().nickCompletionAppendAddressSuffixEnabled());
+    request
+        .settingsBus()
+        .setServerTreeBadgeScalePercent(
+            snapshot.chatBehavior().serverTreeUnreadBadgeScalePercent());
     request.settingsBus().set(next);
     request
         .settingsBus()

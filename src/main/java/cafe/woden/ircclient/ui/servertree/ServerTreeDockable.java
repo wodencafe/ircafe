@@ -3,9 +3,7 @@ package cafe.woden.ircclient.ui.servertree;
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
-import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
-import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingNode;
@@ -13,9 +11,7 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRoot
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
-import cafe.woden.ircclient.interceptors.api.InterceptorScope;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
-import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
@@ -42,12 +38,14 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoor
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeQuasselNetworks;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRuntimeHeaderApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeSelectionBroadcastCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLeafVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStartupSelection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
@@ -82,9 +80,12 @@ import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerBackends;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
@@ -98,10 +99,10 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellRenderer;
+import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeHeaderControls;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeNetworkInfoDialogBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
-import cafe.woden.ircclient.ui.servertree.view.ServerTreeTypingIndicatorStyle;
 import cafe.woden.ircclient.ui.servertree.viewmodel.ServerTreeConnectionStateViewModel;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.util.TreeNodeActions;
@@ -111,7 +112,6 @@ import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import jakarta.annotation.PreDestroy;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Rectangle;
@@ -119,11 +119,9 @@ import java.awt.event.MouseEvent;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
@@ -175,7 +173,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private static final int TYPING_ACTIVITY_HOLD_MS = 8000;
   private static final int TYPING_ACTIVITY_FADE_MS = 900;
   private static final int TYPING_ACTIVITY_TICK_MS = 100;
-  private static final int TREE_BADGE_SCALE_PERCENT_DEFAULT = 100;
   public static final String PROP_CHANNEL_LIST_NODES_VISIBLE = "channelListNodesVisible";
   public static final String PROP_DCC_TRANSFERS_NODES_VISIBLE = "dccTransfersNodesVisible";
   public static final String PROP_LOG_VIEWER_NODES_VISIBLE = "logViewerNodesVisible";
@@ -285,19 +282,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final Map<String, String> serverDisplayNames = new HashMap<>();
   private final Set<String> ephemeralServerIds = new HashSet<>();
-  private final Map<String, Set<String>> bouncerControlServerIdsByBackendId =
-      createBouncerControlServerIdsByBackendId();
-  private final Map<String, Map<String, String>> originByServerIdByBackendId =
-      createOriginByServerIdByBackendId();
-  private final Map<String, Map<String, DefaultMutableTreeNode>> networksGroupByOriginByBackendId =
-      createNetworksGroupByOriginByBackendId();
-  private final Map<String, String> networksGroupLabelByBackendId =
-      createNetworksGroupLabelByBackendId();
+  private final ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
 
   private final ServerTreeNodeClassifier.Context nodeClassifierContext;
 
   private final InterceptorStorePort interceptorStore;
-  private final JfrRuntimeEventsPort jfrRuntimeEventsService;
 
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
   private final ServerTreeInterceptorActions interceptorActions;
@@ -319,12 +308,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext;
 
   private final ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext;
-  private final ServerTreeSelectionFallbackPolicy selectionFallbackPolicy;
-  private final ServerTreeSelectionFallbackPolicy.Context selectionFallbackContext;
+  private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
-  private final ServerTreeStartupSelectionRestorer startupSelectionRestorer;
-  private final ServerTreeStartupSelectionRestorer.Context startupSelectionRestorerContext;
   private final ServerTreeServerLeafVisibilityCoordinator serverLeafVisibilityCoordinator;
   private final ServerTreeServerLeafVisibilityCoordinator.Context
       serverLeafVisibilityCoordinatorContext;
@@ -350,7 +336,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeChannelTargetOperations.Context channelTargetOperationsContext;
   private final ServerTreeChannelInteractionApi channelInteractionApi;
   private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
-  private final ServerTreeQuasselNetworkParentResolver quasselNetworkParentResolver;
+  private final ServerTreeQuasselNetworks quasselNetworks;
   private final ServerTreeChannelListNodeEnsurer channelListNodeEnsurer;
   private final ServerTreeChannelListNodeEnsurer.Context channelListNodeEnsurerContext;
   private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
@@ -380,18 +366,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeExternalStreamBinder.Context externalStreamBinderContext;
 
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
-  private final ServerCatalogPort serverCatalog;
-  private final BackendUiProfileProvider backendUiProfileProvider;
-  private volatile ServerTreeTypingIndicatorStyle typingIndicatorStyle =
-      ServerTreeTypingIndicatorStyle.DOTS;
-  private volatile boolean typingIndicatorsTreeEnabled = true;
-  private volatile int unreadBadgeScalePercent = TREE_BADGE_SCALE_PERCENT_DEFAULT;
-  private volatile boolean serverTreeNotificationBadgesEnabled = true;
-  private volatile Color unreadChannelTextColor = null;
-  private volatile Color highlightChannelTextColor = null;
-  private volatile BiFunction<String, String, String> quasselNetworkTooltipProvider =
-      (serverId, networkToken) -> "";
-  private boolean startupSelectionCompleted = false;
+  private final ServerTreeServerBackends serverBackends;
+  private volatile ServerTreeDisplaySettings displaySettings = ServerTreeDisplaySettings.DEFAULTS;
 
   @org.springframework.beans.factory.annotation.Autowired
   public ServerTreeDockable(
@@ -444,11 +420,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.runtimeConfig = runtimeConfig;
     this.logProps = logProps;
-    this.serverCatalog = serverCatalog;
-    this.backendUiProfileProvider = backendUiProfileProvider;
+    this.serverBackends = new ServerTreeServerBackends(backendUiProfileProvider, serverCatalog);
 
     this.interceptorStore = interceptorStore;
-    this.jfrRuntimeEventsService = jfrRuntimeEventsService;
 
     this.runtimeState =
         new ServerTreeRuntimeState(
@@ -463,7 +437,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             requestEmitter);
     this.nodeAccess =
         new ServerTreeNodeAccess(tree, root, ircRoot, applicationRoot, uiHooks::isServerNode);
-    this.applicationNodes = new ServerTreeApplicationNodes(applicationRoot, leaves);
+    this.applicationNodes =
+        new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
     this.targetSnapshotProviderContext = ServerTreeTargetSnapshotProvider.context(leaves, root);
     this.serverNodeResolver = Objects.requireNonNull(serverNodeResolver, "serverNodeResolver");
@@ -569,16 +544,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             PROP_MONITOR_NODES_VISIBLE,
             PROP_INTERCEPTORS_NODES_VISIBLE,
             PROP_APPLICATION_ROOT_VISIBLE,
-            initialApplicationRootVisible(runtimeConfig));
-    Map<String, BouncerAutoConnectStore> autoConnectStoreByBackendId =
-        createAutoConnectStoreByBackendId(autoConnectStores);
+            runtimeConfig);
+    ServerTreeBouncerAutoConnect bouncerAutoConnect =
+        new ServerTreeBouncerAutoConnect(autoConnectStores);
     this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
     this.serverLabelPolicyContext =
         ServerTreeServerLabelPolicy.context(
-            serverDisplayNames,
-            ephemeralServerIds,
-            originByServerIdByBackendId,
-            autoConnectStoreByBackendId);
+            serverDisplayNames, ephemeralServerIds, bouncerServers, bouncerAutoConnect);
 
     this.networkInfoDialogBuilder =
         Objects.requireNonNull(networkInfoDialogBuilder, "networkInfoDialogBuilder");
@@ -596,6 +568,22 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverNodeResolver.interceptorsNodeForServer(serverNodeResolverContext, serverId),
             model::nodeChanged);
 
+    this.startupSelection =
+        new ServerTreeStartupSelection(
+            selectionFallbackPolicy,
+            ServerTreeSelectionFallbackPolicy.context(
+                ServerTreeDockable::normalizeServerId,
+                servers,
+                this::builtInNodesVisibility,
+                leaves,
+                this::selectTarget,
+                tree),
+            startupSelectionRestorer,
+            serverNodeResolver,
+            serverNodeResolverContext,
+            runtimeConfig,
+            leaves::containsKey,
+            this::selectTarget);
     this.serverCatalogSynchronizerContext =
         ServerTreeServerCatalogSynchronizer.context(
             tree,
@@ -603,12 +591,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             leaves,
             serverDisplayNames,
             ephemeralServerIds,
-            bouncerControlServerIdsByBackendId,
-            originByServerIdByBackendId,
+            bouncerServers,
             model,
             root,
-            () -> startupSelectionCompleted,
-            () -> startupSelectionCompleted = true,
+            startupSelection::isCompleted,
+            startupSelection::markCompleted,
             this::selectedTargetRef,
             this::addServerRoot,
             this::removeServerRoot,
@@ -617,22 +604,16 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::restoreExpandedTreePaths,
             nodeAccess::hasValidTreeSelection,
             this::selectTarget,
-            this::firstServerIdOrEmpty,
-            this::selectStartupDefaultForServer,
+            startupSelection::firstServerId,
+            startupSelection::selectForServer,
             this::defaultSelectionPath);
 
     this.statusLabelManagerContext =
         ServerTreeStatusLabelManager.context(
-            STATUS_LABEL,
-            BOUNCER_CONTROL_LABEL,
-            bouncerControlServerIdsByBackendId,
-            leaves,
-            model::nodeChanged);
+            STATUS_LABEL, BOUNCER_CONTROL_LABEL, bouncerServers, leaves, model::nodeChanged);
 
     this.networkGroupManagerContext =
         ServerTreeNetworkGroupManager.context(
-            networksGroupLabelByBackendId,
-            networksGroupByOriginByBackendId,
             serverId -> serverNodeResolver.serverNodeForServer(serverNodeResolverContext, serverId),
             serverId ->
                 serverNodeResolver.privateMessagesNodeForServer(
@@ -667,7 +648,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this::isPrivateMessageTarget,
                 uiHooks::isServerNode,
                 this::clearChannelDisconnectedWarning,
-                () -> ServerTreeCellRenderer.typingSlotWidthForStyle(typingIndicatorStyle),
+                () ->
+                    ServerTreeCellRenderer.typingSlotWidthForStyle(
+                        displaySettings.typingIndicatorStyle()),
                 this::clearPrivateMessageOnlineStates,
                 ServerTreeServerActionOverlay.context(uiHooks),
                 ServerTreeChannelStateCoordinator.context(
@@ -697,7 +680,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.serverStateCleanerContext = stateInteractionCollaborators.serverStateCleanerContext();
     this.serverParentResolverContext =
         ServerTreeServerParentResolver.context(
-            originByServerIdByBackendId,
+            bouncerServers,
             serverId -> this.serverNodeResolver.hasServer(serverNodeResolverContext, serverId),
             this::addServerRoot,
             () -> ircRoot,
@@ -707,7 +690,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.bouncerDetachPolicyContext =
         ServerTreeBouncerDetachPolicy.context(
-            bouncerControlServerIdsByBackendId,
+            bouncerServers,
             uiHooks::connectionStateForServer,
             serverId ->
                 serverLabelPolicy.backendIdForEphemeralServer(serverLabelPolicyContext, serverId),
@@ -749,27 +732,24 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     interceptorActionsContext, serverId),
             backendId ->
                 nodeBadgeUpdater.refreshAutoConnectBadges(nodeBadgeUpdaterContext, backendId));
-    this.quasselNetworkParentResolver =
+    ServerTreeQuasselNetworkParentResolver quasselNetworkParentResolver =
         new ServerTreeQuasselNetworkParentResolver(
             leaves,
             model,
-            this::isQuasselServer,
+            serverBackends::isQuassel,
             CHANNEL_LIST_LABEL,
             PRIVATE_MESSAGES_LABEL,
             OTHER_GROUP_LABEL,
             MONITOR_GROUP_LABEL,
             INTERCEPTORS_GROUP_LABEL,
             IGNORES_LABEL);
-    this.selectionFallbackPolicy =
-        Objects.requireNonNull(selectionFallbackPolicy, "selectionFallbackPolicy");
-    this.selectionFallbackContext =
-        ServerTreeSelectionFallbackPolicy.context(
-            ServerTreeDockable::normalizeServerId,
-            servers,
-            this::builtInNodesVisibility,
-            leaves,
-            this::selectTarget,
-            tree);
+    this.quasselNetworks =
+        new ServerTreeQuasselNetworks(
+            quasselNetworkParentResolver,
+            serverId ->
+                serverNodeResolver.serverNodesForServer(serverNodeResolverContext, serverId),
+            this::isServerConnected,
+            tree::repaint);
     this.selectionPersistencePolicy =
         Objects.requireNonNull(selectionPersistencePolicy, "selectionPersistencePolicy");
     this.selectionPersistenceContext =
@@ -781,24 +761,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
             node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
             quasselNetworkParentResolver::channelListRefForNetworkNode);
-    this.startupSelectionRestorer =
-        Objects.requireNonNull(startupSelectionRestorer, "startupSelectionRestorer");
-    java.util.concurrent.atomic.AtomicReference<TargetRef> rememberedSelection =
-        new java.util.concurrent.atomic.AtomicReference<>(
-            ServerTreeStartupSelectionRestorer.readRememberedSelection(runtimeConfig));
-    this.startupSelectionRestorerContext =
-        ServerTreeStartupSelectionRestorer.context(
-            rememberedSelection::get,
-            rememberedSelection::set,
-            ServerTreeDockable::normalizeServerId,
-            ref -> ref != null && leaves.containsKey(ref),
-            serverId ->
-                isServerGroupNodeSelectable(
-                    serverNodeResolver, serverNodeResolverContext, serverId, true),
-            serverId ->
-                isServerGroupNodeSelectable(
-                    serverNodeResolver, serverNodeResolverContext, serverId, false),
-            this::selectTarget);
     ServerTreeNodeVisibilityMutator nodeVisibilityMutator =
         new ServerTreeNodeVisibilityMutator(model, leaves, typingActivityNodes);
     this.serverLeafVisibilityCoordinator =
@@ -822,7 +784,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::applyRootSiblingOrderToTree,
             serverId ->
                 statusLabelManager.statusLeafLabelForServer(statusLabelManagerContext, serverId),
-            this::isQuasselServer,
+            serverBackends::isQuassel,
             nodeVisibilityApi::isDccTransfersNodesVisible,
             leaves::get);
     this.uiLeafVisibilitySynchronizer =
@@ -844,7 +806,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             serverId -> builtInNodesVisibility(serverId).monitor(),
             serverId -> builtInNodesVisibility(serverId).interceptors(),
             nodeVisibilityApi::isDccTransfersNodesVisible,
-            this::selectBestFallbackForServer);
+            startupSelection::selectFallbackForServer);
     this.expansionStateManager =
         Objects.requireNonNull(expansionStateManager, "expansionStateManager");
     this.expansionStateManagerContext =
@@ -927,14 +889,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverLabelPolicy,
                 serverLabelPolicyContext,
                 serverDisplayNames,
-                serverId ->
-                    backendUiProfileProvider == null
-                        ? ""
-                        : backendUiProfileProvider.backendDisplayNameForServer(serverId),
-                bouncerControlServerIdsByBackendId,
-                originByServerIdByBackendId,
-                autoConnectStoreByBackendId,
-                this::isApplicationJfrActive,
+                serverBackends::displayName,
+                bouncerServers,
+                bouncerAutoConnect,
+                applicationNodes::isJfrActive,
                 serverActionOverlay,
                 serverCatalog,
                 this::moveNodeUpAction,
@@ -962,10 +920,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 target ->
                     channelTargetOperations.canEditChannelModesForTarget(
                         channelTargetOperationsContext, target),
-                this::isQuasselServer,
+                serverBackends::isQuassel,
                 quasselNetworkParentResolver::isQuasselNetworkNode,
                 quasselNetworkParentResolver::isQuasselEmptyStateNode,
-                this::quasselNetworkTooltip));
+                quasselNetworks::tooltip));
 
     this.tooltipResolver = viewInteractionCollaborators.tooltipResolver();
     this.contextMenuBuilder = viewInteractionCollaborators.contextMenuBuilder();
@@ -1009,18 +967,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 networkGroupManagerContext,
                 settingsBus,
                 jfrRuntimeEventsService,
-                runtimeConfig,
-                () -> typingIndicatorsTreeEnabled,
-                enabled -> typingIndicatorsTreeEnabled = enabled,
+                settings -> displaySettings = settings,
                 this::clearTypingIndicatorsIfReady,
-                style -> typingIndicatorStyle = style,
-                enabled -> serverTreeNotificationBadgesEnabled = enabled,
-                percent -> unreadBadgeScalePercent = percent,
-                color -> unreadChannelTextColor = color,
-                color -> highlightChannelTextColor = color,
                 this::refreshTreeLayoutAfterUiChange,
-                this::refreshApplicationJfrNode,
-                TREE_BADGE_SCALE_PERCENT_DEFAULT));
+                applicationNodes::refreshJfrNode));
 
     this.serverLifecycleFacade = lifecycleSettingsCollaborators.serverLifecycleFacade();
     this.settingsSynchronizer = lifecycleSettingsCollaborators.settingsSynchronizer();
@@ -1041,7 +991,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 targetNodeRemovalMutator,
                 targetNodeRemovalMutatorContext,
                 nodeVisibilityApi::isApplicationRootVisible,
-                this::setApplicationRootVisible,
+                nodeVisibilityApi::setApplicationRootVisible,
                 applicationNodes::labelFor,
                 applicationNodes::addLeaf,
                 () -> model.nodeStructureChanged(applicationRoot),
@@ -1052,7 +1002,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this::builtInLayoutNodeKindForRef,
                 this::builtInLayout,
                 this::rootSiblingOrder,
-                this::backendSpecificParent,
+                quasselNetworkParentResolver::resolveParent,
                 this::ensureChannelListNodeForEnsureNode,
                 this::applyBuiltInLayoutToTree,
                 this::applyRootSiblingOrderToTree,
@@ -1078,18 +1028,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             APPLICATION_ROOT_LABEL,
             cellPresentationPolicy,
             ServerTreeCellPresentationPolicy.context(
-                () -> serverTreeNotificationBadgesEnabled,
-                () -> unreadBadgeScalePercent,
-                () -> typingIndicatorStyle,
-                () -> typingIndicatorsTreeEnabled,
+                () -> displaySettings,
                 this::isPrivateMessageTarget,
                 privateMessageOnlineStateStore::isOnline,
                 this::isChannelPinned,
                 this::isChannelMuted,
-                () -> unreadChannelTextColor,
-                () -> highlightChannelTextColor,
-                this::isApplicationJfrActive,
-                this::isInterceptorEnabled,
+                applicationNodes::isJfrActive,
+                ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
                 node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
                 node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
                 node -> nodeClassifier.isOtherGroupNode(nodeClassifierContext, node),
@@ -1151,7 +1096,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 TYPING_ACTIVITY_HOLD_MS,
                 TYPING_ACTIVITY_FADE_MS,
                 this::onTypingActivityAnimationTick,
-                () -> typingIndicatorsTreeEnabled,
+                () -> displaySettings.typingIndicators(),
                 () -> ServerTreeDockable.this.isShowing() && tree.isShowing(),
                 this::repaintTreeNode,
                 this::ensureNode,
@@ -1212,7 +1157,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         serverCatalog,
         notificationStore,
         interceptorStore,
-        autoConnectStoreByBackendId);
+        bouncerAutoConnect.storesByBackendId());
 
     settingsSynchronizer.bindListeners();
     this.interactionSetupCoordinator =
@@ -1252,11 +1197,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 rowInteractionHandler::maybeSelectRowFromLeftClick,
                 rowInteractionHandler::treePathForRowHit,
                 contextMenuBuilder,
-                () -> startupSelectionCompleted,
-                () -> startupSelectionCompleted = true,
+                startupSelection::isCompleted,
+                startupSelection::markCompleted,
                 this::isPathInCurrentTreeModel,
-                this::firstServerIdOrEmpty,
-                this::selectStartupDefaultForServer,
+                startupSelection::firstServerId,
+                startupSelection::selectForServer,
                 this::defaultSelectionPath));
     this.interactionSetupCoordinator.install();
     this.requestApi = Objects.requireNonNull(requestApi, "requestApi");
@@ -1281,29 +1226,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private static String normalizeServerId(String serverId) {
     return ServerTreeConventions.normalizeServerId(serverId);
-  }
-
-  private static boolean initialApplicationRootVisible(ServerTreeRuntimeConfigPort runtimeConfig) {
-    if (runtimeConfig == null) return true;
-    Optional<Boolean> configured = runtimeConfig.readApplicationRootVisibleIfPresent();
-    return configured == null ? true : configured.orElse(true);
-  }
-
-  private static boolean isServerGroupNodeSelectable(
-      ServerTreeServerNodeResolver serverNodeResolver,
-      ServerTreeServerNodeResolver.Context serverNodeResolverContext,
-      String serverId,
-      boolean monitorGroup) {
-    if (serverNodeResolver == null) return false;
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return false;
-    ServerNodes nodes = serverNodeResolver.serverNodesForServer(serverNodeResolverContext, sid);
-    DefaultMutableTreeNode node =
-        monitorGroup
-            ? serverNodeResolver.monitorNodeForServer(serverNodeResolverContext, sid)
-            : serverNodeResolver.interceptorsNodeForServer(serverNodeResolverContext, sid);
-    if (nodes == null || node == null) return false;
-    return node.getParent() == nodes.serverNode || node.getParent() == nodes.otherNode;
   }
 
   private ServerBuiltInNodesVisibility builtInNodesVisibility(String serverId) {
@@ -1348,12 +1270,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     boolean desired = runtimeState.desiredOnlineForServer(sid);
     String badge = ServerTreeConnectionStateViewModel.desiredBadge(state, desired);
     return badge.isEmpty() ? base : (base + badge);
-  }
-
-  private String firstServerIdOrEmpty() {
-    return serverNodeResolver.firstServerIdOrEmpty(
-        serverNodeResolverContext,
-        () -> startupSelectionRestorer.rememberedSelection(startupSelectionRestorerContext));
   }
 
   private ServerTreeBuiltInLayoutNode builtInLayoutNodeKindForRef(TargetRef ref) {
@@ -1474,35 +1390,12 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   public void setQuasselNetworkTooltipProvider(
       BiFunction<String, String, String> quasselNetworkTooltipProvider) {
-    this.quasselNetworkTooltipProvider =
-        quasselNetworkTooltipProvider == null
-            ? (serverId, networkToken) -> ""
-            : quasselNetworkTooltipProvider;
+    quasselNetworks.setTooltipProvider(quasselNetworkTooltipProvider);
   }
 
   public void syncQuasselNetworks(
       String serverId, List<ServerTreeQuasselNetworkParentResolver.NetworkPresentation> networks) {
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return;
-    List<ServerTreeQuasselNetworkParentResolver.NetworkPresentation> safeNetworks =
-        networks == null ? List.of() : List.copyOf(networks);
-
-    Runnable sync =
-        () -> {
-          ServerNodes serverNodes =
-              serverNodeResolver.serverNodesForServer(serverNodeResolverContext, sid);
-          if (serverNodes == null) return;
-          boolean connected =
-              runtimeState.connectionStateForServer(sid) == ConnectionState.CONNECTED;
-          quasselNetworkParentResolver.syncServerNetworks(
-              sid, serverNodes, safeNetworks, connected);
-          tree.repaint();
-        };
-    if (SwingUtilities.isEventDispatchThread()) {
-      sync.run();
-    } else {
-      SwingUtilities.invokeLater(sync);
-    }
+    quasselNetworks.sync(serverId, networks);
   }
 
   public void setPinnedDockableProvider(Function<TargetRef, Dockable> provider) {
@@ -1633,14 +1526,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         ServerTreeNetworkInfoDialogBuilder.context(
             uiHooks::connectionStateForServer,
             runtimeState::desiredOnlineForServer,
-            server ->
-                backendUiProfileProvider == null
-                    ? ""
-                    : backendUiProfileProvider.backendIdForServer(server),
-            server ->
-                backendUiProfileProvider == null
-                    ? ""
-                    : backendUiProfileProvider.backendDisplayNameForServer(server),
+            serverBackends::backendId,
+            serverBackends::displayName,
             server -> serverLabelPolicy.prettyServerLabel(serverLabelPolicyContext, server),
             runtimeState::connectionDiagnosticsTipForServer,
             (server, capability, enable) ->
@@ -1765,11 +1652,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setApplicationRootVisible(boolean visible) {
-    boolean old = nodeVisibilityApi.isApplicationRootVisible();
     nodeVisibilityApi.setApplicationRootVisible(visible);
-    if (runtimeConfig != null && old != nodeVisibilityApi.isApplicationRootVisible()) {
-      runtimeConfig.rememberApplicationRootVisible(visible);
-    }
   }
 
   public boolean canOpenSelectedNodeInChatDock() {
@@ -1784,16 +1667,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private boolean isPrivateMessageTarget(TargetRef ref) {
     return targetNodePolicy.isPrivateMessageTarget(ref);
-  }
-
-  private boolean isInterceptorEnabled(TargetRef ref) {
-    if (ref == null || !ref.isInterceptor()) return true;
-    if (interceptorStore == null) return true;
-    String sid = InterceptorScope.scopedServerIdForTarget(ref);
-    String iid = Objects.toString(ref.interceptorId(), "").trim();
-    if (sid.isEmpty() || iid.isEmpty()) return true;
-    InterceptorDefinition def = interceptorStore.interceptor(sid, iid);
-    return def == null || def.enabled();
   }
 
   public void setPrivateMessageOnlineState(String serverId, String nick, boolean online) {
@@ -1827,43 +1700,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     return expansionStateManager.defaultSelectionPath(expansionStateManagerContext);
   }
 
-  private String quasselNetworkTooltip(String serverId, String networkToken) {
-    BiFunction<String, String, String> provider = quasselNetworkTooltipProvider;
-    if (provider == null) return "";
-    String sid = Objects.toString(serverId, "").trim();
-    String token = Objects.toString(networkToken, "").trim();
-    if (sid.isEmpty() || token.isEmpty()) return "";
-    String tip = provider.apply(sid, token);
-    return Objects.toString(tip, "").trim();
-  }
-
-  private boolean isApplicationJfrActive() {
-    if (jfrRuntimeEventsService == null) return true;
-    return jfrRuntimeEventsService.isEnabled();
-  }
-
-  private void refreshApplicationJfrNode() {
-    DefaultMutableTreeNode node = leaves.get(applicationNodes.jfrRef());
-    if (node != null) {
-      model.nodeChanged(node);
-      return;
-    }
-    tree.repaint();
-  }
-
   private void syncUiLeafVisibility() {
     uiLeafVisibilitySynchronizer.syncUiLeafVisibility(uiLeafVisibilitySynchronizerContext);
-  }
-
-  private void selectBestFallbackForServer(String serverId) {
-    selectionFallbackPolicy.selectBestFallbackForServer(selectionFallbackContext, serverId);
-  }
-
-  private void selectStartupDefaultForServer(String serverId) {
-    if (startupSelectionRestorer.tryRestoreForServer(startupSelectionRestorerContext, serverId)) {
-      return;
-    }
-    selectionFallbackPolicy.selectStartupDefaultForServer(selectionFallbackContext, serverId);
   }
 
   private void applyBuiltInLayoutToTree(ServerNodes sn, ServerTreeBuiltInLayout requestedLayout) {
@@ -1893,7 +1731,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   public void ensureNode(TargetRef ref) {
     targetLifecycleCoordinator.ensureNode(ref);
-    startupSelectionRestorer.tryRestoreAfterEnsure(startupSelectionRestorerContext, ref);
+    startupSelection.targetAdded(ref);
   }
 
   public boolean hasTarget(TargetRef ref) {
@@ -1902,11 +1740,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private DefaultMutableTreeNode ensureChannelListNodeForEnsureNode(ServerNodes sn) {
     return channelListNodeEnsurer.ensureChannelListNode(channelListNodeEnsurerContext, sn);
-  }
-
-  private DefaultMutableTreeNode backendSpecificParent(TargetRef ref, ServerNodes serverNodes) {
-    if (quasselNetworkParentResolver == null) return null;
-    return quasselNetworkParentResolver.resolveParent(ref, serverNodes);
   }
 
   public void selectTarget(TargetRef ref) {
@@ -2004,71 +1837,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     tree.repaint(dirty.x, dirty.y, dirty.width, dirty.height);
   }
 
-  private Set<String> bouncerControlServerIdsForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return bouncerControlServerIdsByBackendId.computeIfAbsent(
-        normalized, ignored -> new HashSet<>());
-  }
-
-  private Map<String, String> originByServerIdForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return originByServerIdByBackendId.computeIfAbsent(normalized, ignored -> new HashMap<>());
-  }
-
-  private Map<String, DefaultMutableTreeNode> networksGroupByOriginForBackend(String backendId) {
-    String normalized = normalizeBackendId(backendId);
-    return networksGroupByOriginByBackendId.computeIfAbsent(normalized, ignored -> new HashMap<>());
-  }
-
-  private static Map<String, Set<String>> createBouncerControlServerIdsByBackendId() {
-    Map<String, Set<String>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashSet<>());
-    }
-    return state;
-  }
-
-  private static Map<String, Map<String, String>> createOriginByServerIdByBackendId() {
-    Map<String, Map<String, String>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashMap<>());
-    }
-    return state;
-  }
-
-  private static Map<String, Map<String, DefaultMutableTreeNode>>
-      createNetworksGroupByOriginByBackendId() {
-    Map<String, Map<String, DefaultMutableTreeNode>> state = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      state.put(backendId, new HashMap<>());
-    }
-    return state;
-  }
-
-  private static Map<String, String> createNetworksGroupLabelByBackendId() {
-    Map<String, String> labels = new LinkedHashMap<>();
-    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
-      labels.put(backendId, ServerTreeBouncerBackends.defaultNetworksGroupLabel(backendId));
-    }
-    return labels;
-  }
-
-  private static Map<String, BouncerAutoConnectStore> createAutoConnectStoreByBackendId(
-      List<BouncerAutoConnectStore> autoConnectStores) {
-    Map<String, BouncerAutoConnectStore> stores = new LinkedHashMap<>();
-    if (autoConnectStores == null) return stores;
-    for (BouncerAutoConnectStore store : autoConnectStores) {
-      if (store == null) continue;
-      String backendId = normalizeBackendId(store.backendId());
-      if (!backendId.isEmpty()) stores.putIfAbsent(backendId, store);
-    }
-    return stores;
-  }
-
-  private static String normalizeBackendId(String backendId) {
-    return Objects.toString(backendId, "").trim().toLowerCase(java.util.Locale.ROOT);
-  }
-
   private boolean shouldPersistPrivateMessageList() {
     return runtimeConfig != null
         && logProps != null
@@ -2076,71 +1844,27 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void removeServerRoot(String serverId) {
-    quasselNetworkParentResolver.forgetServer(serverId);
+    quasselNetworks.serverRemoved(serverId);
     serverLifecycleFacade.removeServerRoot(serverId);
   }
 
   private ServerNodes addServerRoot(String serverId) {
     ServerNodes serverNodes = serverLifecycleFacade.addServerRoot(serverId);
     String sid = normalizeServerId(serverId);
-    boolean connected = runtimeState.connectionStateForServer(sid) == ConnectionState.CONNECTED;
-    quasselNetworkParentResolver.initializeServer(serverId, serverNodes, connected);
+    quasselNetworks.serverAdded(serverId, serverNodes);
     serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
         serverLeafVisibilityCoordinatorContext, sid);
-    ensureInterceptorNodesForServer(serverId);
+    interceptorActions.showSavedInterceptors(
+        interceptorActionsContext, sid, targetLifecycleCoordinator::ensureNode);
     return serverNodes;
   }
 
-  private void ensureInterceptorNodesForServer(String serverId) {
-    if (interceptorStore == null || targetLifecycleCoordinator == null) return;
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return;
-
-    Set<String> scopeServerIds = new HashSet<>();
-    for (InterceptorStorePort.ScopedInterceptorRef scoped :
-        interceptorStore.listInterceptorRefsForBaseServer(sid)) {
-      if (scoped == null) continue;
-      String scopeServerId = InterceptorScope.normalizeScopeServerId(scoped.serverId());
-      String interceptorId = Objects.toString(scoped.interceptorId(), "").trim();
-      if (scopeServerId.isEmpty() || interceptorId.isEmpty()) continue;
-
-      TargetRef ref = InterceptorScope.interceptorRef(scopeServerId, interceptorId);
-      if (ref == null) continue;
-      targetLifecycleCoordinator.ensureNode(ref);
-      interceptorActions.refreshInterceptorNodeLabel(
-          interceptorActionsContext, scopeServerId, interceptorId);
-      scopeServerIds.add(scopeServerId);
-    }
-
-    if (scopeServerIds.isEmpty()) {
-      interceptorActions.refreshInterceptorGroupCount(interceptorActionsContext, sid);
-      return;
-    }
-    for (String scopeServerId : scopeServerIds) {
-      interceptorActions.refreshInterceptorGroupCount(interceptorActionsContext, scopeServerId);
-    }
-  }
-
-  private void updateBouncerControlLabels(Map<String, Set<String>> nextBouncerControlByBackendId) {
-    serverLifecycleFacade.updateBouncerControlLabels(nextBouncerControlByBackendId);
+  private void updateBouncerControlLabels(Set<String> nextControlServerIds) {
+    serverLifecycleFacade.updateBouncerControlLabels(nextControlServerIds);
   }
 
   private void refreshTreeLayoutAfterUiChange() {
     uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext);
-  }
-
-  private boolean isQuasselServer(String serverId) {
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return false;
-    if (backendUiProfileProvider != null) {
-      return backendUiProfileProvider.supportsQuasselCoreCommands(sid);
-    }
-    if (serverCatalog == null) return false;
-    return serverCatalog
-        .findEntry(sid)
-        .map(ServerEntry::server)
-        .map(server -> IrcProperties.Server.Backend.QUASSEL_CORE.token().equals(server.backendId()))
-        .orElse(false);
   }
 
   @PreDestroy

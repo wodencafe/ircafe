@@ -7,6 +7,7 @@ import cafe.woden.ircclient.ui.settings.memory.MemoryUsageDisplayMode;
 import cafe.woden.ircclient.util.ObservableSettings;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -16,12 +17,19 @@ import org.springframework.stereotype.Component;
 @Lazy
 public class UiSettingsBus extends ObservableSettings<UiSettings> {
 
+  private static final int DEFAULT_SERVER_TREE_BADGE_SCALE_PERCENT = 100;
+
+  private final List<Runnable> serverTreeBadgeScaleListeners = new CopyOnWriteArrayList<>();
+  private volatile int serverTreeBadgeScalePercent;
   private volatile boolean chatSmoothWheelScrollingEnabled;
   private volatile boolean nickCompletionCycleWithTabEnabled;
   private volatile boolean nickCompletionAppendAddressSuffixEnabled;
 
   public UiSettingsBus(UiProperties props, UiSettingsRuntimeConfigPort runtimeConfig) {
     super(initialSettings(props, runtimeConfig));
+    this.serverTreeBadgeScalePercent =
+        runtimeConfig.readServerTreeUnreadBadgeScalePercent(
+            DEFAULT_SERVER_TREE_BADGE_SCALE_PERCENT);
     this.chatSmoothWheelScrollingEnabled = runtimeConfig.readChatSmoothWheelScrollingEnabled(true);
     this.nickCompletionCycleWithTabEnabled =
         runtimeConfig.readNickCompletionCycleWithTabEnabled(false);
@@ -286,6 +294,29 @@ public class UiSettingsBus extends ObservableSettings<UiSettings> {
         props.serverTreeHighlightChannelColor(),
         props.layout() != null && Boolean.TRUE.equals(props.layout().preserveDockLayout()),
         props.matrixUserListNameDisplayMode());
+  }
+
+  public int serverTreeBadgeScalePercent() {
+    return serverTreeBadgeScalePercent;
+  }
+
+  /**
+   * Changes the badge size and tells only the badge size listeners, because the others would redraw
+   * chat content that doesn't depend on it.
+   */
+  public void setServerTreeBadgeScalePercent(int percent) {
+    if (serverTreeBadgeScalePercent == percent) return;
+    serverTreeBadgeScalePercent = percent;
+    serverTreeBadgeScaleListeners.forEach(Runnable::run);
+  }
+
+  /** Registers a listener. Keep the reference: removing it needs the same instance. */
+  public void addServerTreeBadgeScaleListener(Runnable listener) {
+    serverTreeBadgeScaleListeners.add(Objects.requireNonNull(listener, "listener"));
+  }
+
+  public void removeServerTreeBadgeScaleListener(Runnable listener) {
+    serverTreeBadgeScaleListeners.remove(listener);
   }
 
   public boolean chatSmoothWheelScrollingEnabled() {

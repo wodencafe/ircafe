@@ -131,7 +131,8 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
     if (!typingIndicatorSlotVisible || insets == null) return insets;
     return new java.awt.Insets(
         insets.top,
-        insets.left + typingIndicatorReserveLeftInset(typingStyle()),
+        insets.left
+            + typingIndicatorReserveLeftInset(context.displaySettings().typingIndicatorStyle()),
         insets.bottom,
         insets.right);
   }
@@ -140,7 +141,9 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
   public java.awt.Insets getInsets(java.awt.Insets insets) {
     java.awt.Insets resolved = super.getInsets(insets);
     if (!typingIndicatorSlotVisible || resolved == null) return resolved;
-    resolved.left = resolved.left + typingIndicatorReserveLeftInset(typingStyle());
+    resolved.left =
+        resolved.left
+            + typingIndicatorReserveLeftInset(context.displaySettings().typingIndicatorStyle());
     return resolved;
   }
 
@@ -153,7 +156,7 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
       g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
       if (typingIndicatorSlotVisible
           && (detachedWarningIndicatorVisible || typingIndicatorAlpha > 0.01f)) {
-        ServerTreeTypingIndicatorStyle style = typingStyle();
+        ServerTreeTypingIndicatorStyle style = context.displaySettings().typingIndicatorStyle();
         int width = indicatorWidth(style);
         int height = indicatorHeight(style);
         java.awt.Insets insets = getInsets();
@@ -205,11 +208,6 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
     Icon disabled = SvgIcons.icon(iconSpec.name(), TREE_NODE_ICON_SIZE, iconSpec.disabledPalette());
     setIcon(icon);
     setDisabledIcon(disabled);
-  }
-
-  private ServerTreeTypingIndicatorStyle typingStyle() {
-    ServerTreeTypingIndicatorStyle style = context.typingIndicatorStyle();
-    return style == null ? ServerTreeTypingIndicatorStyle.DOTS : style;
   }
 
   private static int indicatorWidth(ServerTreeTypingIndicatorStyle style) {
@@ -322,7 +320,7 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
   }
 
   private int badgesPreferredWidth() {
-    if (!context.serverTreeNotificationBadgesEnabled()) return 0;
+    if (!context.displaySettings().notificationBadges()) return 0;
     if (unreadBadgeCount <= 0 && highlightBadgeCount <= 0) return 0;
     FontMetrics fm = getFontMetrics(badgeFont());
     if (fm == null) return 0;
@@ -331,7 +329,7 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
   }
 
   private void paintUnreadBadges(Graphics2D g2) {
-    if (!context.serverTreeNotificationBadgesEnabled()) return;
+    if (!context.displaySettings().notificationBadges()) return;
     if (unreadBadgeCount <= 0 && highlightBadgeCount <= 0) return;
     Font badgeFont = badgeFont();
     FontMetrics fm = g2.getFontMetrics(badgeFont);
@@ -429,8 +427,7 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
     if (base == null) base = UIManager.getFont(UiFontKeys.TREE_FONT);
     if (base == null) base = UIManager.getFont(UiFontKeys.DEFAULT_FONT);
     if (base == null) return new Font("SansSerif", Font.PLAIN, 12);
-    int scalePercent = Math.max(50, Math.min(150, context.unreadBadgeScalePercent()));
-    float scaledSize = Math.max(8f, base.getSize2D() * (scalePercent / 100f));
+    float scaledSize = Math.max(8f, base.getSize2D() * badgeScale());
     return base.deriveFont(scaledSize);
   }
 
@@ -459,8 +456,11 @@ public final class ServerTreeCellRenderer extends DefaultTreeCellRenderer {
   }
 
   private int scaleBadgeMetric(int base, int minimum) {
-    float factor = Math.max(50, Math.min(150, context.unreadBadgeScalePercent())) / 100f;
-    return Math.max(minimum, Math.round(base * factor));
+    return Math.max(minimum, Math.round(base * badgeScale()));
+  }
+
+  private float badgeScale() {
+    return context.displaySettings().badgeScalePercent() / 100f;
   }
 
   private Color typingIndicatorColor() {

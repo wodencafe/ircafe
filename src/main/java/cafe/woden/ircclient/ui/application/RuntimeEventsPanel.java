@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui.application;
 import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
 import io.reactivex.rxjava3.core.Flowable;
@@ -14,10 +15,7 @@ import java.awt.event.HierarchyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.text.SimpleDateFormat;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -333,14 +331,10 @@ public final class RuntimeEventsPanel extends JPanel {
     int result = chooser.showSaveDialog(this);
     if (result != JFileChooser.APPROVE_OPTION) return;
 
-    Path path = chooser.getSelectedFile().toPath();
-    if (!path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".csv")) {
-      path = path.resolveSibling(path.getFileName().toString() + ".csv");
-    }
-
+    Path path = CsvFile.withExtension(chooser.getSelectedFile().toPath());
     List<RuntimeDiagnosticEvent> rows = model.rows();
     try {
-      writeCsv(path, rows);
+      CsvFile.write(path, csvRows(rows));
       JOptionPane.showMessageDialog(
           SwingUtilities.getWindowAncestor(this),
           message("runtimeEvents.export.success.message", rows.size(), path.toAbsolutePath()),
@@ -471,53 +465,20 @@ public final class RuntimeEventsPanel extends JPanel {
     return s.replaceAll("[^a-z0-9._-]+", "-");
   }
 
-  private static void writeCsv(Path path, List<RuntimeDiagnosticEvent> rows) throws Exception {
-    if (path == null) throw new IllegalArgumentException("Output path is required.");
-    if (path.getParent() != null) {
-      Files.createDirectories(path.getParent());
+  private static List<List<String>> csvRows(List<RuntimeDiagnosticEvent> events) {
+    List<List<String>> rows = new ArrayList<>(events.size() + 1);
+    rows.add(List.of("time", "level", "event", "summary", "details"));
+    for (RuntimeDiagnosticEvent event : events) {
+      if (event == null) continue;
+      rows.add(
+          List.of(
+              TIME_FMT.format(event.at()),
+              event.level(),
+              event.type(),
+              event.summary(),
+              event.details()));
     }
-
-    try (var out =
-        Files.newBufferedWriter(
-            path,
-            StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE,
-            StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE)) {
-      out.write("time,level,event,summary,details");
-      out.newLine();
-      if (rows == null || rows.isEmpty()) return;
-      for (RuntimeDiagnosticEvent row : rows) {
-        if (row == null) continue;
-        List<String> cols =
-            List.of(
-                row.at() == null ? "" : TIME_FMT.format(row.at()),
-                Objects.toString(row.level(), ""),
-                Objects.toString(row.type(), ""),
-                Objects.toString(row.summary(), ""),
-                Objects.toString(row.details(), ""));
-        out.write(joinCsv(cols));
-        out.newLine();
-      }
-    }
-  }
-
-  private static String joinCsv(List<String> cols) {
-    if (cols == null || cols.isEmpty()) return "";
-    StringBuilder sb = new StringBuilder(cols.size() * 16);
-    for (int i = 0; i < cols.size(); i++) {
-      if (i > 0) sb.append(',');
-      sb.append(csvCell(cols.get(i)));
-    }
-    return sb.toString();
-  }
-
-  private static String csvCell(String value) {
-    String s = Objects.toString(value, "");
-    boolean needsQuote =
-        s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
-    if (!needsQuote) return s;
-    return "\"" + s.replace("\"", "\"\"") + "\"";
+    return rows;
   }
 
   private static final class RuntimeEventsTableModel extends AbstractTableModel {

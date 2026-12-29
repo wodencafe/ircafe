@@ -438,11 +438,6 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
     return false;
   }
 
-  /** Whether the transcript context menu should show "Translate". */
-  protected boolean translateContextActionVisible() {
-    return false;
-  }
-
   /** Whether the transcript context menu should show "Load Newer History". */
   protected boolean loadNewerHistoryContextActionVisible() {
     return false;
@@ -490,11 +485,6 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
 
   /** Called by transcript context menu action "Reveal Redacted Message…". */
   protected void onRevealRedactedMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Translate -> Language". */
-  protected void onTranslateMessageRequested(String messageId, String targetLanguage) {
     // default: no-op
   }
 

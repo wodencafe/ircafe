@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.model.TargetRef;
-import java.awt.Color;
 import javax.swing.tree.DefaultMutableTreeNode;
 import org.junit.jupiter.api.Test;
 
@@ -17,21 +16,13 @@ class ServerTreeCellPresentationPolicyContextTest {
   void contextDelegatesCellRendererLookups() {
     TargetRef ref = new TargetRef("libera", "#ircafe");
     DefaultMutableTreeNode node = new DefaultMutableTreeNode("node");
-    Color unreadColor = new Color(1, 2, 3);
-    Color highlightColor = new Color(4, 5, 6);
-
     ServerTreeCellPresentationPolicy.Context context =
         ServerTreeCellPresentationPolicy.context(
-            () -> true,
-            () -> 125,
-            () -> ServerTreeTypingIndicatorStyle.GLOW_DOT,
-            () -> false,
+            () -> ServerTreeDisplaySettings.DEFAULTS,
             value -> value == ref,
             value -> value == ref,
             value -> true,
             value -> false,
-            () -> unreadColor,
-            () -> highlightColor,
             () -> true,
             value -> true,
             value -> value == node,
@@ -48,16 +39,11 @@ class ServerTreeCellPresentationPolicyContextTest {
             value -> value == node,
             value -> false);
 
-    assertTrue(context.serverTreeNotificationBadgesEnabled());
-    assertEquals(125, context.unreadBadgeScalePercent());
-    assertEquals(ServerTreeTypingIndicatorStyle.GLOW_DOT, context.typingIndicatorStyle());
-    assertFalse(context.typingIndicatorsTreeEnabled());
+    assertSame(ServerTreeDisplaySettings.DEFAULTS, context.displaySettings());
     assertTrue(context.isPrivateMessageTarget(ref));
     assertTrue(context.isPrivateMessageOnline(ref));
     assertTrue(context.isChannelPinned(ref));
     assertFalse(context.isChannelMuted(ref));
-    assertSame(unreadColor, context.unreadChannelTextColor());
-    assertSame(highlightColor, context.highlightChannelTextColor());
     assertTrue(context.isApplicationJfrActive());
     assertTrue(context.isInterceptorEnabled(ref));
     assertTrue(context.isMonitorGroupNode(node));

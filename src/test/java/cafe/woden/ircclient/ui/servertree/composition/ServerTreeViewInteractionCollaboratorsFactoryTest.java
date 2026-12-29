@@ -13,6 +13,8 @@ import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
@@ -23,7 +25,6 @@ import cafe.woden.ircclient.ui.servertree.view.ServerTreeTargetNodeMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipResolver;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeTooltipTextPolicy;
 import java.util.HashMap;
-import java.util.Map;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
@@ -60,9 +61,8 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     mock(ServerTreeServerLabelPolicy.Context.class),
                     new HashMap<>(),
                     __ -> "",
-                    new HashMap<>(),
-                    Map.of(),
-                    Map.of(),
+                    new ServerTreeBouncerServers(),
+                    new ServerTreeBouncerAutoConnect(null),
                     () -> true,
                     mock(ServerTreeServerActionOverlay.class),
                     null,

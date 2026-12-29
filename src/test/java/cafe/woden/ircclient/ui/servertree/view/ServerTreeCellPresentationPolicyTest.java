@@ -25,6 +25,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 class ServerTreeCellPresentationPolicyTest {
 
+  private static final Color UNREAD = new Color(12, 34, 56);
+  private static final Color HIGHLIGHT = new Color(78, 90, 12);
+
   private final ServerTreeCellPresentationPolicy policy = new ServerTreeCellPresentationPolicy();
 
   @ParameterizedTest
@@ -35,8 +38,7 @@ class ServerTreeCellPresentationPolicyTest {
       Color background = dark ? new Color(30, 30, 30) : Color.WHITE;
       UIManager.put(UiColorKeys.TREE_BACKGROUND, background);
       TestContext context = new TestContext();
-      context.unreadChannelTextColor = null;
-      context.highlightChannelTextColor = null;
+      context.displaySettings = ServerTreeDisplaySettings.DEFAULTS;
       ServerTreeNodeData data =
           new ServerTreeNodeData(new TargetRef("libera", "#ircafe"), "#ircafe");
       DefaultMutableTreeNode node = new DefaultMutableTreeNode(data);
@@ -64,17 +66,17 @@ class ServerTreeCellPresentationPolicyTest {
   @Test
   void channelColorsApplyWithoutBadgesAndReturnToNormalWhenReadOrSelected() {
     TestContext context = new TestContext();
-    context.serverTreeNotificationBadgesEnabled = false;
+    context.displaySettings = settings(false, false);
     ServerTreeNodeData data = new ServerTreeNodeData(new TargetRef("libera", "#ircafe"), "#ircafe");
     DefaultMutableTreeNode node = new DefaultMutableTreeNode(data);
     data.unread = 3;
     var unread = policy.presentationForNode(context, node, "IRC", "Application", false);
-    assertEquals(context.unreadChannelTextColor, unread.foreground());
+    assertEquals(UNREAD, unread.foreground());
     assertEquals(0, unread.unreadBadgeCount());
 
     data.highlightUnread = 1;
     var notification = policy.presentationForNode(context, node, "IRC", "Application", false);
-    assertEquals(context.highlightChannelTextColor, notification.foreground());
+    assertEquals(HIGHLIGHT, notification.foreground());
     assertEquals(Font.BOLD, notification.fontStyle());
     assertEquals(0, notification.highlightBadgeCount());
     assertNull(policy.presentationForNode(context, node, "IRC", "Application", true).foreground());
@@ -96,7 +98,7 @@ class ServerTreeCellPresentationPolicyTest {
     DefaultMutableTreeNode node = new DefaultMutableTreeNode(nodeData);
 
     TestContext context = new TestContext();
-    context.typingIndicatorsTreeEnabled = true;
+    context.displaySettings = settings(true, true);
     context.isChannelPinned = ref -> channel.equals(ref);
 
     ServerTreeCellPresentationPolicy.Presentation presentation =
@@ -108,7 +110,7 @@ class ServerTreeCellPresentationPolicyTest {
     assertEquals("star", presentation.iconSpec().name());
     assertEquals(Palette.TREE, presentation.iconSpec().palette());
     assertEquals(Palette.TREE_DISABLED, presentation.iconSpec().disabledPalette());
-    assertEquals(context.highlightChannelTextColor(), presentation.foreground());
+    assertEquals(HIGHLIGHT, presentation.foreground());
     assertEquals(4, presentation.unreadBadgeCount());
     assertEquals(2, presentation.highlightBadgeCount());
     assertTrue(presentation.typingIndicatorSlotVisible());
@@ -164,18 +166,17 @@ class ServerTreeCellPresentationPolicyTest {
     assertEquals(Palette.TREE_DISABLED, presentation.iconSpec().disabledPalette());
   }
 
+  private static ServerTreeDisplaySettings settings(boolean typing, boolean badges) {
+    return new ServerTreeDisplaySettings(
+        typing, ServerTreeTypingIndicatorStyle.DOTS, badges, 100, UNREAD, HIGHLIGHT);
+  }
+
   private static final class TestContext implements ServerTreeCellPresentationPolicy.Context {
-    private boolean serverTreeNotificationBadgesEnabled = true;
-    private int unreadBadgeScalePercent = 100;
-    private ServerTreeTypingIndicatorStyle typingIndicatorStyle =
-        ServerTreeTypingIndicatorStyle.DOTS;
-    private boolean typingIndicatorsTreeEnabled = false;
+    private ServerTreeDisplaySettings displaySettings = settings(false, true);
     private Predicate<TargetRef> isPrivateMessageTarget = ref -> false;
     private Predicate<TargetRef> isPrivateMessageOnline = ref -> false;
     private Predicate<TargetRef> isChannelPinned = ref -> false;
     private Predicate<TargetRef> isChannelMuted = ref -> false;
-    private Color unreadChannelTextColor = new Color(12, 34, 56);
-    private Color highlightChannelTextColor = new Color(78, 90, 12);
     private boolean applicationJfrActive = false;
     private Predicate<TargetRef> isInterceptorEnabled = ref -> true;
     private Predicate<DefaultMutableTreeNode> isMonitorGroupNode = node -> false;
@@ -194,23 +195,8 @@ class ServerTreeCellPresentationPolicyTest {
     private Predicate<DefaultMutableTreeNode> isQuasselEmptyStateNode = node -> false;
 
     @Override
-    public boolean serverTreeNotificationBadgesEnabled() {
-      return serverTreeNotificationBadgesEnabled;
-    }
-
-    @Override
-    public int unreadBadgeScalePercent() {
-      return unreadBadgeScalePercent;
-    }
-
-    @Override
-    public ServerTreeTypingIndicatorStyle typingIndicatorStyle() {
-      return typingIndicatorStyle;
-    }
-
-    @Override
-    public boolean typingIndicatorsTreeEnabled() {
-      return typingIndicatorsTreeEnabled;
+    public ServerTreeDisplaySettings displaySettings() {
+      return displaySettings;
     }
 
     @Override
@@ -231,16 +217,6 @@ class ServerTreeCellPresentationPolicyTest {
     @Override
     public boolean isChannelMuted(TargetRef ref) {
       return isChannelMuted.test(ref);
-    }
-
-    @Override
-    public Color unreadChannelTextColor() {
-      return unreadChannelTextColor;
-    }
-
-    @Override
-    public Color highlightChannelTextColor() {
-      return highlightChannelTextColor;
     }
 
     @Override

@@ -2,7 +2,6 @@ package cafe.woden.ircclient.ui.servertree.composition;
 
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.config.api.UiSettingsRuntimeConfigPort;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
@@ -22,16 +21,14 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
-import cafe.woden.ircclient.ui.servertree.view.ServerTreeTypingIndicatorStyle;
+import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
-import java.awt.Color;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.IntConsumer;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
@@ -138,37 +135,12 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
             Objects.requireNonNull(in.statusLabelManagerContext(), "statusLabelManagerContext"));
     ServerTreeSettingsSynchronizer settingsSynchronizer =
         new ServerTreeSettingsSynchronizer(
-            ServerTreeSettingsSynchronizer.context(
-                in.settingsBus(),
-                in.jfrRuntimeEventsService(),
-                in.runtimeConfig(),
-                () ->
-                    Objects.requireNonNull(
-                            in.typingIndicatorsTreeEnabled(), "typingIndicatorsTreeEnabled")
-                        .getAsBoolean(),
-                Objects.requireNonNull(
-                    in.setTypingIndicatorsTreeEnabled(), "setTypingIndicatorsTreeEnabled"),
-                Objects.requireNonNull(
-                    in.clearTypingIndicatorsIfReady(), "clearTypingIndicatorsIfReady"),
-                style -> {
-                  ServerTreeTypingIndicatorStyle next =
-                      style == null ? ServerTreeTypingIndicatorStyle.DOTS : style;
-                  Objects.requireNonNull(in.setTypingIndicatorStyle(), "setTypingIndicatorStyle")
-                      .accept(next);
-                },
-                Objects.requireNonNull(
-                    in.setServerTreeNotificationBadgesEnabled(),
-                    "setServerTreeNotificationBadgesEnabled"),
-                Objects.requireNonNull(
-                    in.setUnreadBadgeScalePercent(), "setUnreadBadgeScalePercent"),
-                Objects.requireNonNull(in.setUnreadChannelTextColor(), "setUnreadChannelTextColor"),
-                Objects.requireNonNull(
-                    in.setHighlightChannelTextColor(), "setHighlightChannelTextColor"),
-                Objects.requireNonNull(
-                    in.refreshTreeLayoutAfterUiChange(), "refreshTreeLayoutAfterUiChange"),
-                Objects.requireNonNull(
-                    in.refreshApplicationJfrNode(), "refreshApplicationJfrNode")),
-            in.treeBadgeScalePercentDefault());
+            in.settingsBus(),
+            in.jfrRuntimeEventsService(),
+            in.applyDisplaySettings(),
+            in.clearTypingIndicators(),
+            in.refreshTreeLayoutAfterUiChange(),
+            in.refreshApplicationJfrNode());
 
     return new ServerTreeLifecycleSettingsCollaborators(
         serverRootLifecycleManager, serverLifecycleFacade, settingsSynchronizer);
@@ -212,16 +184,8 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
-      UiSettingsRuntimeConfigPort runtimeConfig,
-      BooleanSupplier typingIndicatorsTreeEnabled,
-      Consumer<Boolean> setTypingIndicatorsTreeEnabled,
-      Runnable clearTypingIndicatorsIfReady,
-      Consumer<ServerTreeTypingIndicatorStyle> setTypingIndicatorStyle,
-      Consumer<Boolean> setServerTreeNotificationBadgesEnabled,
-      IntConsumer setUnreadBadgeScalePercent,
-      Consumer<Color> setUnreadChannelTextColor,
-      Consumer<Color> setHighlightChannelTextColor,
+      Consumer<ServerTreeDisplaySettings> applyDisplaySettings,
+      Runnable clearTypingIndicators,
       Runnable refreshTreeLayoutAfterUiChange,
-      Runnable refreshApplicationJfrNode,
-      int treeBadgeScalePercentDefault) {}
+      Runnable refreshApplicationJfrNode) {}
 }
