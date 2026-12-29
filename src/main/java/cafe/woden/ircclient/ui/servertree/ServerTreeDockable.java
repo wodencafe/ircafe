@@ -770,12 +770,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             rememberedSelection::set,
             ServerTreeDockable::normalizeServerId,
             ref -> ref != null && leaves.containsKey(ref),
+            serverId -> serverNodeResolver.isMonitorGroupShown(serverNodeResolverContext, serverId),
             serverId ->
-                isServerGroupNodeSelectable(
-                    serverNodeResolver, serverNodeResolverContext, serverId, true),
-            serverId ->
-                isServerGroupNodeSelectable(
-                    serverNodeResolver, serverNodeResolverContext, serverId, false),
+                serverNodeResolver.isInterceptorsGroupShown(serverNodeResolverContext, serverId),
             this::selectTarget);
     ServerTreeNodeVisibilityMutator nodeVisibilityMutator =
         new ServerTreeNodeVisibilityMutator(model, leaves, typingActivityNodes);
@@ -1248,23 +1245,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     if (runtimeConfig == null) return true;
     Optional<Boolean> configured = runtimeConfig.readApplicationRootVisibleIfPresent();
     return configured == null ? true : configured.orElse(true);
-  }
-
-  private static boolean isServerGroupNodeSelectable(
-      ServerTreeServerNodeResolver serverNodeResolver,
-      ServerTreeServerNodeResolver.Context serverNodeResolverContext,
-      String serverId,
-      boolean monitorGroup) {
-    if (serverNodeResolver == null) return false;
-    String sid = normalizeServerId(serverId);
-    if (sid.isEmpty()) return false;
-    ServerNodes nodes = serverNodeResolver.serverNodesForServer(serverNodeResolverContext, sid);
-    DefaultMutableTreeNode node =
-        monitorGroup
-            ? serverNodeResolver.monitorNodeForServer(serverNodeResolverContext, sid)
-            : serverNodeResolver.interceptorsNodeForServer(serverNodeResolverContext, sid);
-    if (nodes == null || node == null) return false;
-    return node.getParent() == nodes.serverNode || node.getParent() == nodes.otherNode;
   }
 
   private ServerBuiltInNodesVisibility builtInNodesVisibility(String serverId) {

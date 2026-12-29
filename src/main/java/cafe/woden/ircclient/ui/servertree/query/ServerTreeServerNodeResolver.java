@@ -76,6 +76,23 @@ public final class ServerTreeServerNodeResolver {
     return nodes == null ? null : nodes.interceptorsNode;
   }
 
+  /** Whether the server's Monitor group is shown, so that it can be selected. */
+  public boolean isMonitorGroupShown(Context context, String serverId) {
+    ServerNodes nodes = serverNodesForServer(context, serverId);
+    return nodes != null && isGroupShown(nodes, nodes.monitorNode);
+  }
+
+  /** Whether the server's Interceptors group is shown, so that it can be selected. */
+  public boolean isInterceptorsGroupShown(Context context, String serverId) {
+    ServerNodes nodes = serverNodesForServer(context, serverId);
+    return nodes != null && isGroupShown(nodes, nodes.interceptorsNode);
+  }
+
+  private static boolean isGroupShown(ServerNodes nodes, DefaultMutableTreeNode group) {
+    if (group == null) return false;
+    return group.getParent() == nodes.serverNode || group.getParent() == nodes.otherNode;
+  }
+
   public String firstServerIdOrEmpty(
       Context context, Supplier<TargetRef> rememberedSelectionSupplier) {
     Context in = Objects.requireNonNull(context, "context");

@@ -44,6 +44,32 @@ class ServerTreeServerNodeResolverTest {
   }
 
   @Test
+  void groupsAreShownBelowTheServerOrItsOtherNode() {
+    Map<String, ServerNodes> servers = new LinkedHashMap<>();
+    ServerNodes nodes = serverNodes("libera");
+    servers.put("libera", nodes);
+    ServerTreeServerNodeResolver resolver = new ServerTreeServerNodeResolver();
+    ServerTreeServerNodeResolver.Context context =
+        ServerTreeServerNodeResolver.context(
+            servers, new HashMap<>(), serverId -> Objects.toString(serverId, "").trim());
+
+    assertFalse(resolver.isMonitorGroupShown(context, "libera"));
+    assertFalse(resolver.isInterceptorsGroupShown(context, "libera"));
+
+    nodes.serverNode.add(nodes.monitorNode);
+    assertTrue(resolver.isMonitorGroupShown(context, " libera "));
+    assertFalse(resolver.isInterceptorsGroupShown(context, "libera"));
+
+    nodes.otherNode.add(nodes.interceptorsNode);
+    assertTrue(resolver.isInterceptorsGroupShown(context, "libera"));
+
+    new DefaultMutableTreeNode("Elsewhere").add(nodes.monitorNode);
+    assertFalse(resolver.isMonitorGroupShown(context, "libera"));
+    assertFalse(resolver.isMonitorGroupShown(context, "missing"));
+    assertFalse(resolver.isMonitorGroupShown(context, null));
+  }
+
+  @Test
   void firstServerIdPrefersRememberedSelectionWhenPresent() {
     Map<String, ServerNodes> servers = new LinkedHashMap<>();
     servers.put("oftc", serverNodes("oftc"));
