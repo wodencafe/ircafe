@@ -6,6 +6,7 @@ import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
@@ -142,6 +143,38 @@ final class ServerTreeDockableTestSupport {
       UiSettingsBus settingsBus,
       ServerDialogs serverDialogs,
       BackendUiProfileProvider backendUiProfileProvider) {
+    return newDockable(
+        serverCatalog,
+        runtimeConfig,
+        logProps,
+        genericAutoConnect,
+        sojuAutoConnect,
+        zncAutoConnect,
+        connectBtn,
+        disconnectBtn,
+        notificationStore,
+        interceptorStore,
+        settingsBus,
+        serverDialogs,
+        backendUiProfileProvider,
+        null);
+  }
+
+  static ServerTreeDockable newDockable(
+      ServerCatalog serverCatalog,
+      ServerTreeRuntimeConfigPort runtimeConfig,
+      LogProperties logProps,
+      GenericBouncerAutoConnectStore genericAutoConnect,
+      SojuAutoConnectStore sojuAutoConnect,
+      ZncAutoConnectStore zncAutoConnect,
+      ConnectButton connectBtn,
+      DisconnectButton disconnectBtn,
+      NotificationStore notificationStore,
+      InterceptorStore interceptorStore,
+      UiSettingsBus settingsBus,
+      ServerDialogs serverDialogs,
+      BackendUiProfileProvider backendUiProfileProvider,
+      JfrRuntimeEventsPort jfrRuntimeEventsService) {
     ServerTreeEdtExecutor edtExecutor = new ServerTreeEdtExecutor();
     return new ServerTreeDockable(
         serverCatalog,
@@ -155,7 +188,7 @@ final class ServerTreeDockableTestSupport {
         settingsBus,
         serverDialogs,
         backendUiProfileProvider,
-        null,
+        jfrRuntimeEventsService,
         new ServerTreeNetworkInfoDialogBuilder(
             runtimeConfig, Ircv3ExtensionCatalog.builtInCatalog()),
         new ServerTreeBuiltInVisibilitySettings(),

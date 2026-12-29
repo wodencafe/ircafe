@@ -287,7 +287,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeNodeClassifier.Context nodeClassifierContext;
 
   private final InterceptorStorePort interceptorStore;
-  private final JfrRuntimeEventsPort jfrRuntimeEventsService;
 
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
   private final ServerTreeInterceptorActions interceptorActions;
@@ -428,7 +427,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.serverBackends = new ServerTreeServerBackends(backendUiProfileProvider, serverCatalog);
 
     this.interceptorStore = interceptorStore;
-    this.jfrRuntimeEventsService = jfrRuntimeEventsService;
 
     this.runtimeState =
         new ServerTreeRuntimeState(
@@ -443,7 +441,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             requestEmitter);
     this.nodeAccess =
         new ServerTreeNodeAccess(tree, root, ircRoot, applicationRoot, uiHooks::isServerNode);
-    this.applicationNodes = new ServerTreeApplicationNodes(applicationRoot, leaves);
+    this.applicationNodes =
+        new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
     this.targetSnapshotProviderContext = ServerTreeTargetSnapshotProvider.context(leaves, root);
     this.serverNodeResolver = Objects.requireNonNull(serverNodeResolver, "serverNodeResolver");
@@ -909,7 +908,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverBackends::displayName,
                 bouncerServers,
                 bouncerAutoConnect,
-                this::isApplicationJfrActive,
+                applicationNodes::isJfrActive,
                 serverActionOverlay,
                 serverCatalog,
                 this::moveNodeUpAction,
@@ -987,7 +986,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 settings -> displaySettings = settings,
                 this::clearTypingIndicatorsIfReady,
                 this::refreshTreeLayoutAfterUiChange,
-                this::refreshApplicationJfrNode));
+                applicationNodes::refreshJfrNode));
 
     this.serverLifecycleFacade = lifecycleSettingsCollaborators.serverLifecycleFacade();
     this.settingsSynchronizer = lifecycleSettingsCollaborators.settingsSynchronizer();
@@ -1050,7 +1049,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 privateMessageOnlineStateStore::isOnline,
                 this::isChannelPinned,
                 this::isChannelMuted,
-                this::isApplicationJfrActive,
+                applicationNodes::isJfrActive,
                 ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
                 node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
                 node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
@@ -1748,20 +1747,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private TreePath defaultSelectionPath() {
     return expansionStateManager.defaultSelectionPath(expansionStateManagerContext);
-  }
-
-  private boolean isApplicationJfrActive() {
-    if (jfrRuntimeEventsService == null) return true;
-    return jfrRuntimeEventsService.isEnabled();
-  }
-
-  private void refreshApplicationJfrNode() {
-    DefaultMutableTreeNode node = leaves.get(applicationNodes.jfrRef());
-    if (node != null) {
-      model.nodeChanged(node);
-      return;
-    }
-    tree.repaint();
   }
 
   private void syncUiLeafVisibility() {

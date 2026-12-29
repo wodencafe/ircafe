@@ -8,6 +8,7 @@ import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import java.util.HashMap;
 import java.util.Map;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
 import org.junit.jupiter.api.Test;
 
 class ServerTreeApplicationNodesTest {
@@ -16,7 +17,9 @@ class ServerTreeApplicationNodesTest {
   void initializeAddsBuiltInApplicationLeaves() {
     DefaultMutableTreeNode applicationRoot = new DefaultMutableTreeNode("Application");
     Map<TargetRef, DefaultMutableTreeNode> leaves = new HashMap<>();
-    ServerTreeApplicationNodes nodes = new ServerTreeApplicationNodes(applicationRoot, leaves);
+    ServerTreeApplicationNodes nodes =
+        new ServerTreeApplicationNodes(
+            applicationRoot, leaves, new DefaultTreeModel(applicationRoot), null);
 
     nodes.initialize();
 
@@ -31,7 +34,9 @@ class ServerTreeApplicationNodesTest {
   void addLeafFallsBackToMappedLabelWhenBlankLabelProvided() {
     DefaultMutableTreeNode applicationRoot = new DefaultMutableTreeNode("Application");
     Map<TargetRef, DefaultMutableTreeNode> leaves = new HashMap<>();
-    ServerTreeApplicationNodes nodes = new ServerTreeApplicationNodes(applicationRoot, leaves);
+    ServerTreeApplicationNodes nodes =
+        new ServerTreeApplicationNodes(
+            applicationRoot, leaves, new DefaultTreeModel(applicationRoot), null);
 
     nodes.addLeaf(TargetRef.applicationSpring(), " ");
 
