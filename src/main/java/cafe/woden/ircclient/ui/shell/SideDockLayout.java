@@ -228,6 +228,7 @@ final class SideDockLayout {
     try {
       Docking.registerDockable(dockable);
     } catch (Exception ignored) {
+      // It may already be registered; docking below reports a real problem.
     }
     dock.run();
   }
@@ -238,6 +239,7 @@ final class SideDockLayout {
         Docking.undock(dockable);
       }
     } catch (Exception ignored) {
+      // Leave it where it is if it cannot be undocked.
     }
   }
 
@@ -245,6 +247,7 @@ final class SideDockLayout {
     try {
       Docking.display(dockable);
     } catch (Exception ignored) {
+      // Showing it is best effort; the layout still works without it.
     }
   }
 

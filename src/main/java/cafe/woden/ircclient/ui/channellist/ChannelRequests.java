@@ -60,6 +60,7 @@ final class ChannelRequests {
     try {
       owner.refreshChannelModes(serverId, channel);
     } catch (Exception ignored) {
+      // The list keeps showing the modes it already has.
     }
   }
 
@@ -69,6 +70,7 @@ final class ChannelRequests {
     try {
       owner.setChannelModes(serverId, channel, modeSpec);
     } catch (Exception ignored) {
+      // The list keeps showing the modes it already has.
     }
   }
 

@@ -136,6 +136,7 @@ final class MemoryWarningNotifier {
       try {
         tooltipPopup.hide();
       } catch (Exception ignored) {
+        // The popup may already be gone.
       }
       tooltipPopup = null;
     }
