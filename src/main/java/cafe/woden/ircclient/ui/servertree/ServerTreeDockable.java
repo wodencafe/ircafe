@@ -585,8 +585,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverId ->
                         serverNodeResolver.channelListNodeForServer(
                             serverNodeResolverContext, serverId),
-                    expansionState::expandedPaths,
-                    expansionState::restore,
+                    change ->
+                        selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
+                            () -> expansionState.keepWhile(change)),
                     this::emitManagedChannelsChanged),
                 ServerTreeTargetRemovalStateCoordinator.context(
                     runtimeConfig,

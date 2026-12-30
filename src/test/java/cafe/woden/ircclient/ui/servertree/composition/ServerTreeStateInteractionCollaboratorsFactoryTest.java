@@ -187,12 +187,9 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
       }
 
       @Override
-      public Set<javax.swing.tree.TreePath> snapshotExpandedTreePaths() {
-        return Set.of();
+      public void moveNodes(Runnable change) {
+        change.run();
       }
-
-      @Override
-      public void restoreExpandedTreePaths(Set<javax.swing.tree.TreePath> expanded) {}
 
       @Override
       public void emitManagedChannelsChanged(String serverId) {}

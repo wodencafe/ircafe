@@ -165,6 +165,39 @@ class ServerTreeDockableChannelsTest {
   }
 
   @Test
+  void keepsTheSelectedChannelWithoutAnnouncingItAgain() throws Exception {
+    List<TargetRef> announced = new CopyOnWriteArrayList<>();
+    run(() -> dockable.selectTarget(CAT));
+    subscriptions.add(dockable.selectionStream().subscribe(announced::add));
+
+    sortBy(ChannelSortMode.MOST_RECENT_ACTIVITY);
+    run(() -> dockable.markUnread(ANT));
+    assertSelected(CAT, "#ant", "#bird", "#cat");
+
+    dockable.setChannelPinned(BIRD, true);
+    assertSelected(CAT, "#bird", "#ant", "#cat");
+
+    sortBy(ChannelSortMode.MOST_UNREAD_MESSAGES);
+    run(() -> {
+      dockable.markUnread(CAT);
+      dockable.markUnread(CAT);
+    });
+    assertSelected(CAT, "#bird", "#cat", "#ant");
+
+    sortBy(ChannelSortMode.ALPHABETICAL);
+    run(() -> dockable.ensureNode(new TargetRef("libera", "#aaa")));
+    assertSelected(CAT, "#bird", "#aaa", "#ant", "#cat");
+
+    dockable.setChannelSortModeForServer("libera", ChannelSortMode.CUSTOM);
+    dockable.setChannelCustomOrderForServer("libera", List.of("#cat", "#ant", "#aaa", "#bird"));
+    assertSelected(CAT, "#bird", "#cat", "#ant", "#aaa");
+
+    assertEquals(List.of(CAT), announced);
+    run(() -> dockable.selectTarget(ANT));
+    assertEquals(List.of(CAT, ANT), announced);
+  }
+
+  @Test
   void requestsChannelsOnly() {
     List<String> requests = new CopyOnWriteArrayList<>();
     subscriptions.addAll(
@@ -196,6 +229,16 @@ class ServerTreeDockableChannelsTest {
   private void sortBy(ChannelSortMode mode) throws Exception {
     dockable.setChannelSortModeForServer("libera", mode);
     assertEquals(mode, dockable.channelSortModeForServer("libera"));
+  }
+
+  private void assertSelected(TargetRef selected, String... channels) throws Exception {
+    assertEquals(List.of(channels), shown());
+    assertEquals(
+        selected,
+        onEdt(() ->
+            tree(dockable).getLastSelectedPathComponent() instanceof DefaultMutableTreeNode node
+                ? refOf(node)
+                : null));
   }
 
   private int notifications(String channel) {
