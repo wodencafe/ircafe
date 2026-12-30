@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
-/** Tracks online/offline state for private-message targets. */
+/**
+ * Tracks who is online until their server disconnects, whether or not their private message is
+ * open.
+ */
 public final class ServerTreePrivateMessageOnlineStateStore {
 
   private final Map<TargetRef, Boolean> onlineByTarget = new HashMap<>();
@@ -20,11 +23,6 @@ public final class ServerTreePrivateMessageOnlineStateStore {
   public void putIfAbsent(TargetRef ref, boolean online) {
     if (ref == null) return;
     onlineByTarget.putIfAbsent(ref, online);
-  }
-
-  public void remove(TargetRef ref) {
-    if (ref == null) return;
-    onlineByTarget.remove(ref);
   }
 
   public List<TargetRef> clearServer(String serverId) {

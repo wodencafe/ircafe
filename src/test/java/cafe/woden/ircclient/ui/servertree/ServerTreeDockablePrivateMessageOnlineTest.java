@@ -92,6 +92,35 @@ class ServerTreeDockablePrivateMessageOnlineTest {
   }
 
   @Test
+  void remembersWhoIsOnlineWhileTheirPrivateMessageIsClosed() throws Exception {
+    everyoneIsOnline();
+
+    run(() -> {
+      dockable.removeTarget(ALICE);
+      dockable.removeTarget(BOB);
+      dockable.setPrivateMessageOnlineState("libera", "bob", false);
+      dockable.ensureNode(ALICE);
+      dockable.ensureNode(BOB);
+    });
+
+    assertOnline(ALICE, CAROL);
+  }
+
+  @Test
+  void forgetsClosedPrivateMessagesWhenTheServerDisconnects() throws Exception {
+    run(() -> dockable.setServerConnectionState("libera", ConnectionState.CONNECTED));
+    everyoneIsOnline();
+
+    run(() -> {
+      dockable.removeTarget(ALICE);
+      dockable.setServerConnectionState("libera", ConnectionState.DISCONNECTED);
+      dockable.ensureNode(ALICE);
+    });
+
+    assertOnline(CAROL);
+  }
+
+  @Test
   void clearsOnlyTheGivenServer() throws Exception {
     everyoneIsOnline();
 

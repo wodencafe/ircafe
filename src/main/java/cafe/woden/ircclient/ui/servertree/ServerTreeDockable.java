@@ -589,7 +589,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     expansionState::restore,
                     this::emitManagedChannelsChanged),
                 ServerTreeTargetRemovalStateCoordinator.context(
-                    privateMessageOnlineStateStore,
                     runtimeConfig,
                     channelStateStore,
                     this::isPrivateMessageTarget,

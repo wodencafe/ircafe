@@ -4,7 +4,6 @@ import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -24,8 +23,6 @@ public final class ServerTreeTargetRemovalStateCoordinator {
 
     void emitManagedChannelsChanged(String serverId);
 
-    void removePrivateMessageOnline(TargetRef ref);
-
     void forgetPrivateMessageTarget(String serverId, String target);
 
     void forgetJoinedChannel(String serverId, String channelName);
@@ -42,14 +39,12 @@ public final class ServerTreeTargetRemovalStateCoordinator {
   }
 
   public static Context context(
-      ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore,
       IrcSessionRuntimeConfigPort runtimeConfig,
       ServerTreeChannelStateStore channelStateStore,
       Predicate<TargetRef> isPrivateMessageTarget,
       BooleanSupplier shouldPersistPrivateMessageList,
       Function<String, String> foldChannelKey,
       Consumer<String> emitManagedChannelsChanged) {
-    Objects.requireNonNull(privateMessageOnlineStateStore, "privateMessageOnlineStateStore");
     Objects.requireNonNull(channelStateStore, "channelStateStore");
     Objects.requireNonNull(isPrivateMessageTarget, "isPrivateMessageTarget");
     Objects.requireNonNull(shouldPersistPrivateMessageList, "shouldPersistPrivateMessageList");
@@ -74,11 +69,6 @@ public final class ServerTreeTargetRemovalStateCoordinator {
       @Override
       public void emitManagedChannelsChanged(String serverId) {
         emitManagedChannelsChanged.accept(serverId);
-      }
-
-      @Override
-      public void removePrivateMessageOnline(TargetRef ref) {
-        privateMessageOnlineStateStore.remove(ref);
       }
 
       @Override
@@ -139,11 +129,8 @@ public final class ServerTreeTargetRemovalStateCoordinator {
     Context in = Objects.requireNonNull(context, "context");
     if (ref == null) return;
 
-    if (in.isPrivateMessageTarget(ref)) {
-      in.removePrivateMessageOnline(ref);
-      if (in.shouldPersistPrivateMessageList()) {
-        in.forgetPrivateMessageTarget(ref.serverId(), ref.target());
-      }
+    if (in.isPrivateMessageTarget(ref) && in.shouldPersistPrivateMessageList()) {
+      in.forgetPrivateMessageTarget(ref.serverId(), ref.target());
     }
 
     if (!ref.isChannel()) return;

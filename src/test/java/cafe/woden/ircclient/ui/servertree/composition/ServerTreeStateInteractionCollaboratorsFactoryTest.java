@@ -220,9 +220,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
       public void emitManagedChannelsChanged(String serverId) {}
 
       @Override
-      public void removePrivateMessageOnline(TargetRef ref) {}
-
-      @Override
       public void forgetPrivateMessageTarget(String serverId, String target) {}
 
       @Override
