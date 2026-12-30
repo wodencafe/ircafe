@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.ServerTreeEdtExecutor;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
-import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
@@ -21,13 +20,11 @@ class ServerTreeChannelTargetOperationsTest {
     ServerTreeChannelStateCoordinator channelStateCoordinator =
         mock(ServerTreeChannelStateCoordinator.class);
     ServerTreeRequestEmitter requestEmitter = mock(ServerTreeRequestEmitter.class);
-    AtomicBoolean mutedCallback = new AtomicBoolean(false);
 
     ServerTreeChannelTargetOperations operations =
         new ServerTreeChannelTargetOperations(new ServerTreeEdtExecutor());
     ServerTreeChannelTargetOperations.Context context =
-        ServerTreeChannelTargetOperations.context(
-            channelStateCoordinator, requestEmitter, (ref, muted) -> mutedCallback.set(muted));
+        ServerTreeChannelTargetOperations.context(channelStateCoordinator, requestEmitter);
 
     TargetRef channelRef = new TargetRef("libera", "#ircafe");
     when(channelStateCoordinator.isChannelAutoReattach(channelRef)).thenReturn(false);
@@ -46,7 +43,6 @@ class ServerTreeChannelTargetOperationsTest {
     verify(channelStateCoordinator).setChannelAutoReattach(channelRef, true);
     verify(channelStateCoordinator).setChannelPinned(channelRef, false);
     verify(channelStateCoordinator).setChannelMuted(channelRef, true);
-    assertTrue(mutedCallback.get());
 
     operations.requestJoinChannel(context, channelRef);
     operations.requestDisconnectChannel(context, channelRef);
@@ -69,8 +65,7 @@ class ServerTreeChannelTargetOperationsTest {
     ServerTreeChannelTargetOperations operations =
         new ServerTreeChannelTargetOperations(new ServerTreeEdtExecutor());
     ServerTreeChannelTargetOperations.Context context =
-        ServerTreeChannelTargetOperations.context(
-            channelStateCoordinator, requestEmitter, (ref, muted) -> {});
+        ServerTreeChannelTargetOperations.context(channelStateCoordinator, requestEmitter);
 
     TargetRef statusRef = new TargetRef("libera", "status");
 
@@ -103,8 +98,7 @@ class ServerTreeChannelTargetOperationsTest {
     ServerTreeChannelTargetOperations operations =
         new ServerTreeChannelTargetOperations(new ServerTreeEdtExecutor());
     ServerTreeChannelTargetOperations.Context context =
-        ServerTreeChannelTargetOperations.context(
-            channelStateCoordinator, requestEmitter, (ref, muted) -> {});
+        ServerTreeChannelTargetOperations.context(channelStateCoordinator, requestEmitter);
 
     TargetRef channelRef = new TargetRef("libera", "#ircafe");
     operations.setCanEditChannelModes(

@@ -34,6 +34,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSecti
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessagePresence;
@@ -310,9 +311,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeTargetNodePolicy targetNodePolicy;
   private final ServerTreeChannelStateCoordinator channelStateCoordinator;
 
-  private final ServerTreeChannelQueryService.Context channelQueryServiceContext;
+  private final ServerTreeChannels channels;
 
-  private final ServerTreeChannelTargetOperations.Context channelTargetOperationsContext;
   private final ServerTreeChannelInteractionApi channelInteractionApi;
   private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
   private final ServerTreeQuasselNetworks quasselNetworks;
@@ -719,16 +719,15 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::selectTarget);
     this.channelStateCoordinator = stateInteractionCollaborators.channelStateCoordinator();
 
-    this.channelQueryServiceContext =
-        ServerTreeChannelQueryService.context(
+    this.channels =
+        new ServerTreeChannels(
+            channelQueryService,
+            channelTargetOperations,
             targetSnapshotProvider,
             targetSnapshotProviderContext,
             channelStateCoordinator,
+            requestEmitter,
             ServerTreeDockable::normalizeServerId);
-
-    this.channelTargetOperationsContext =
-        ServerTreeChannelTargetOperations.context(
-            channelStateCoordinator, requestEmitter, (ref, muted) -> {});
     this.ensureNodeParentResolver = stateInteractionCollaborators.ensureNodeParentResolver();
     this.channelListNodeEnsurer =
         Objects.requireNonNull(channelListNodeEnsurer, "channelListNodeEnsurer");
@@ -783,16 +782,14 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 bouncerDetachPolicy,
                 bouncerDetachPolicyContext,
                 this::isChannelDisconnected,
-                this::isChannelAutoReattach,
-                this::setChannelAutoReattach,
-                this::isChannelPinned,
-                this::setChannelPinned,
-                this::isChannelMuted,
+                channels::isAutoReattach,
+                channels::setAutoReattach,
+                channels::isPinned,
+                channels::setPinned,
+                channels::isMuted,
                 this::setChannelMuted,
                 requestStreams,
-                target ->
-                    channelTargetOperations.canEditChannelModesForTarget(
-                        channelTargetOperationsContext, target),
+                channels::canEditModes,
                 serverBackends::isQuassel,
                 quasselNetworkParentResolver::isQuasselNetworkNode,
                 quasselNetworkParentResolver::isQuasselEmptyStateNode,
@@ -903,8 +900,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 () -> displaySettings,
                 this::isPrivateMessageTarget,
                 privateMessageOnlineStateStore::isOnline,
-                this::isChannelPinned,
-                this::isChannelMuted,
+                channels::isPinned,
+                channels::isMuted,
                 applicationNodes::isJfrActive,
                 ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
                 node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
@@ -981,13 +978,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                         serverNodeResolverContext, serverId),
                 serverId ->
                     serverNodeResolver.serverNodesForServer(serverNodeResolverContext, serverId),
-                this::isChannelMuted,
                 channelStateCoordinator::noteChannelActivity,
                 channelStateCoordinator::onChannelUnreadCountsChanged,
-                channelQueryService,
-                channelQueryServiceContext,
-                channelTargetOperations,
-                channelTargetOperationsContext));
+                channels));
     this.typingActivityTimer = channelInteractionCollaborators.typingActivityTimer();
     this.typingActivityManager = channelInteractionCollaborators.typingActivityManager();
 
@@ -1001,7 +994,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 model,
                 uiHooks::isServerNode,
                 nodeAccess::isChannelListLeafNode,
-                this::isChannelPinned,
+                channels::isPinned,
                 nodeAccess::targetRefForNode,
                 nodeAccess::nodeLabelForNode,
                 node ->
@@ -1255,39 +1248,39 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
    * <p>Safe to call from any thread.
    */
   public List<String> openChannelsForServer(String serverId) {
-    return channelInteractionApi.openChannelsForServer(serverId);
+    return channels.openChannels(serverId);
   }
 
   public List<ManagedChannelEntry> managedChannelsForServer(String serverId) {
-    return channelInteractionApi.managedChannelsForServer(serverId);
+    return channels.managedChannels(serverId);
   }
 
   public ChannelSortMode channelSortModeForServer(String serverId) {
-    return channelInteractionApi.channelSortModeForServer(serverId);
+    return channels.sortMode(serverId);
   }
 
   public void setChannelSortModeForServer(String serverId, ChannelSortMode mode) {
-    channelInteractionApi.setChannelSortModeForServer(serverId, mode);
+    channels.setSortMode(serverId, mode);
   }
 
   public void setChannelCustomOrderForServer(String serverId, List<String> channels) {
-    channelInteractionApi.setChannelCustomOrderForServer(serverId, channels);
+    this.channels.setCustomOrder(serverId, channels);
   }
 
   public void setCanEditChannelModes(BiPredicate<String, String> canEditChannelModes) {
-    channelInteractionApi.setCanEditChannelModes(canEditChannelModes);
+    channels.setCanEditModes(canEditChannelModes);
   }
 
   public void requestJoinChannel(TargetRef target) {
-    channelInteractionApi.requestJoinChannel(target);
+    channels.requestJoin(target);
   }
 
   public void requestDisconnectChannel(TargetRef target) {
-    channelInteractionApi.requestDisconnectChannel(target);
+    channels.requestDisconnect(target);
   }
 
   public void requestCloseChannel(TargetRef target) {
-    channelInteractionApi.requestCloseChannel(target);
+    channels.requestClose(target);
   }
 
   public Action moveNodeUpAction() {
@@ -1558,23 +1551,23 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public boolean isChannelAutoReattach(TargetRef ref) {
-    return channelInteractionApi.isChannelAutoReattach(ref);
+    return channels.isAutoReattach(ref);
   }
 
   public void setChannelAutoReattach(TargetRef ref, boolean autoReattach) {
-    channelInteractionApi.setChannelAutoReattach(ref, autoReattach);
+    channels.setAutoReattach(ref, autoReattach);
   }
 
   public boolean isChannelPinned(TargetRef ref) {
-    return channelInteractionApi.isChannelPinned(ref);
+    return channels.isPinned(ref);
   }
 
   public void setChannelPinned(TargetRef ref, boolean pinned) {
-    channelInteractionApi.setChannelPinned(ref, pinned);
+    channels.setPinned(ref, pinned);
   }
 
   public boolean isChannelMuted(TargetRef ref) {
-    return channelInteractionApi.isChannelMuted(ref);
+    return channels.isMuted(ref);
   }
 
   public void setChannelMuted(TargetRef ref, boolean muted) {

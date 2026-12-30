@@ -3,20 +3,18 @@ package cafe.woden.ircclient.ui.servertree.composition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelDisconnectStateManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetSelectionCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTypingActivityManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeUnreadStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTypingTargetPolicy;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeChannelQueryService;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Predicate;
 import javax.swing.JTree;
 import javax.swing.Timer;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -87,18 +85,14 @@ public final class ServerTreeChannelInteractionCollaboratorsFactory {
         new ServerTreeUnreadStateCoordinator(
             in.leaves(),
             in.model(),
-            Objects.requireNonNull(in.isChannelMuted(), "isChannelMuted"),
+            in.channels()::isMuted,
             Objects.requireNonNull(in.noteChannelActivity(), "noteChannelActivity"),
             Objects.requireNonNull(
                 in.onChannelUnreadCountsChanged(), "onChannelUnreadCountsChanged"),
             Objects.requireNonNull(in.emitManagedChannelsChanged(), "emitManagedChannelsChanged"));
     ServerTreeChannelInteractionApi channelInteractionApi =
         new ServerTreeChannelInteractionApi(
-            Objects.requireNonNull(in.channelQueryService(), "channelQueryService"),
-            Objects.requireNonNull(in.channelQueryServiceContext(), "channelQueryServiceContext"),
-            Objects.requireNonNull(in.channelTargetOperations(), "channelTargetOperations"),
-            Objects.requireNonNull(
-                in.channelTargetOperationsContext(), "channelTargetOperationsContext"),
+            Objects.requireNonNull(in.channels(), "channels"),
             channelDisconnectStateManager,
             unreadStateCoordinator,
             typingActivityManager);
@@ -130,11 +124,7 @@ public final class ServerTreeChannelInteractionCollaboratorsFactory {
       Function<String, DefaultMutableTreeNode> monitorNodeForServer,
       Function<String, DefaultMutableTreeNode> interceptorsNodeForServer,
       Function<String, ServerNodes> serverNodesForServer,
-      Predicate<TargetRef> isChannelMuted,
       Consumer<TargetRef> noteChannelActivity,
       Consumer<TargetRef> onChannelUnreadCountsChanged,
-      ServerTreeChannelQueryService channelQueryService,
-      ServerTreeChannelQueryService.Context channelQueryServiceContext,
-      ServerTreeChannelTargetOperations channelTargetOperations,
-      ServerTreeChannelTargetOperations.Context channelTargetOperationsContext) {}
+      ServerTreeChannels channels) {}
 }
