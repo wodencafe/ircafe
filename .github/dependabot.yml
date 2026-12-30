@@ -14,9 +14,11 @@ updates:
       prefix: build
       include: scope
     ignore:
-      # Both need rewrite-bom 8.91.0, which was never published.
+      # These need rewrite-bom 8.91.0, which was never published.
       - dependency-name: org.openrewrite.rewrite
         versions: ["7.40.0", "7.41.0"]
+      - dependency-name: org.openrewrite.recipe:rewrite-recipe-bom
+        versions: ["3.38.0"]
     # Minor and patch updates share PRs; each major update gets its own.
     groups:
       spring:
