@@ -204,9 +204,6 @@ jobs:
     needs: conventional-commits
     runs-on: ubuntu-latest
 
-    env:
-      JAVA_TOOL_OPTIONS: -Djava.awt.headless=true
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -224,4 +221,6 @@ jobs:
           cache-read-only: true
 
       - name: Swing functional tests
-        run: ./gradlew --no-daemon functionalTest
+        run: >-
+          xvfb-run -a -s "-screen 0 1920x1200x24"
+          ./gradlew --no-daemon functionalTest -PfunctionalTestHeadless=false
