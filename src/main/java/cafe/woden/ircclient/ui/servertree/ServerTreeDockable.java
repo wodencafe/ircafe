@@ -4,10 +4,6 @@ import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.app.api.Ircv3CapabilityToggleRequest;
 import cafe.woden.ircclient.bouncer.api.BouncerAutoConnectStore;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
-import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
-import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
-import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingNode;
-import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
@@ -20,10 +16,11 @@ import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodeUpdater;
+import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodes;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeChannelInteractionCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeChannelInteractionCollaboratorsFactory;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeCompositionAssembler;
-import cafe.woden.ircclient.ui.servertree.composition.ServerTreeLayoutCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeLifecycleSettingsCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeLifecycleSettingsCollaboratorsFactory;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeStateInteractionCollaborators;
@@ -33,6 +30,7 @@ import cafe.woden.ircclient.ui.servertree.composition.ServerTreeTreeInteractionB
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaboratorsFactory;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootVisibilityCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
@@ -56,15 +54,11 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeUiRefreshCoordin
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeDragReorderSupport;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeInteractionSetupCoordinator;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
-import cafe.woden.ircclient.ui.servertree.layout.ServerTreeBuiltInLayoutOrchestrator;
 import cafe.woden.ircclient.ui.servertree.layout.ServerTreeBuiltInLayoutVisibilityFacade;
-import cafe.woden.ircclient.ui.servertree.layout.ServerTreeLayoutPersistenceCoordinator;
-import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeNodeVisibilityMutator;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
@@ -86,9 +80,9 @@ import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionStateManager;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi;
@@ -311,22 +305,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
-  private final ServerTreeServerLeafVisibilityCoordinator serverLeafVisibilityCoordinator;
-  private final ServerTreeServerLeafVisibilityCoordinator.Context
-      serverLeafVisibilityCoordinatorContext;
-  private final ServerTreeUiLeafVisibilitySynchronizer uiLeafVisibilitySynchronizer;
-  private final ServerTreeUiLeafVisibilitySynchronizer.Context uiLeafVisibilitySynchronizerContext;
-  private final ServerTreeExpansionStateManager expansionStateManager;
-  private final ServerTreeExpansionStateManager.Context expansionStateManagerContext;
-  private final ServerTreeApplicationRootVisibilityCoordinator applicationRootVisibilityCoordinator;
-  private final ServerTreeApplicationRootVisibilityCoordinator.Context
-      applicationRootVisibilityCoordinatorContext;
+  private final ServerTreeBuiltInNodeUpdater builtInNodeUpdater;
+  private final ServerTreeApplicationSection applicationSection;
 
-  private final ServerTreeBuiltInLayoutVisibilityFacade builtInLayoutVisibilityFacade;
-  private final ServerTreeBuiltInLayoutVisibilityFacade.Context
-      builtInLayoutVisibilityFacadeContext;
-
-  private final ServerTreeBuiltInVisibilitySettings.Context builtInVisibilitySettingsContext;
+  private final ServerTreeBuiltInNodes builtInNodes;
   private final ServerTreeNodeVisibilityApi nodeVisibilityApi;
   private final ServerTreeTargetNodePolicy targetNodePolicy;
   private final ServerTreeChannelStateCoordinator channelStateCoordinator;
@@ -437,6 +419,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             requestEmitter);
     this.nodeAccess =
         new ServerTreeNodeAccess(tree, root, ircRoot, applicationRoot, uiHooks::isServerNode);
+    ServerTreeExpansionState expansionState =
+        new ServerTreeExpansionState(expansionStateManager, tree, root, ircRoot, applicationRoot);
     this.applicationNodes =
         new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
@@ -454,86 +438,22 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             OTHER_GROUP_LABEL,
             uiHooks::isServerNode);
 
-    ServerTreeLayoutCollaborators layoutCollaborators =
-        compositionAssembler.createLayoutCollaborators(
+    this.builtInNodes =
+        new ServerTreeBuiltInNodes(
+            compositionAssembler,
+            builtInLayoutVisibilityFacade,
             runtimeConfig,
-            ServerTreeBuiltInVisibilityCoordinator.context(
-                ServerTreeDockable::normalizeServerId, servers::keySet, this::syncUiLeafVisibility),
-            ServerTreeLayoutPersistenceCoordinator.context(
-                this::rootSiblingNodeKindForNode,
-                this::builtInLayoutNodeKindForNode,
-                this::rootSiblingOrder,
-                this::builtInLayout,
-                this::persistRootSiblingOrderForServer,
-                this::persistBuiltInLayoutForServer),
-            ServerTreeBuiltInLayoutOrchestrator.context(
-                ServerTreeDockable::normalizeServerId,
-                serverId -> servers.get(ServerTreeDockable.normalizeServerId(serverId)),
-                leaves::get,
-                this::builtInNodesVisibility,
-                this::rootSiblingNodeKindForNode,
-                model::nodeStructureChanged));
-    this.builtInLayoutVisibilityFacade =
-        Objects.requireNonNull(builtInLayoutVisibilityFacade, "builtInLayoutVisibilityFacade");
-    this.builtInLayoutVisibilityFacadeContext =
-        ServerTreeBuiltInLayoutVisibilityFacade.context(
-            layoutCollaborators.builtInVisibilityCoordinator(),
-            layoutCollaborators.builtInLayoutCoordinator(),
-            layoutCollaborators.rootSiblingOrderCoordinator(),
-            layoutCollaborators.builtInLayoutOrchestrator(),
-            node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isOtherGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isPrivateMessagesGroupNode(nodeClassifierContext, node),
-            nodeAccess::targetRefForNode);
-
-    this.builtInVisibilitySettingsContext =
-        new ServerTreeBuiltInVisibilitySettings.Context() {
-          @Override
-          public String normalizeServerId(String serverId) {
-            return ServerTreeDockable.normalizeServerId(serverId);
-          }
-
-          @Override
-          public ServerBuiltInNodesVisibility defaultVisibility() {
-            return builtInLayoutVisibilityFacade.defaultVisibility(
-                builtInLayoutVisibilityFacadeContext);
-          }
-
-          @Override
-          public void setDefaultVisibility(ServerBuiltInNodesVisibility next) {
-            builtInLayoutVisibilityFacade.setDefaultVisibility(
-                builtInLayoutVisibilityFacadeContext, next);
-          }
-
-          @Override
-          public ServerBuiltInNodesVisibility visibilityForServer(String serverId) {
-            return builtInNodesVisibility(serverId);
-          }
-
-          @Override
-          public void applyVisibilityForServer(
-              String serverId, ServerBuiltInNodesVisibility next, boolean persist, boolean syncUi) {
-            builtInLayoutVisibilityFacade.applyBuiltInNodesVisibilityForServer(
-                builtInLayoutVisibilityFacadeContext, serverId, next, persist, syncUi);
-          }
-
-          @Override
-          public void applyVisibilityGlobally(
-              java.util.function.UnaryOperator<ServerBuiltInNodesVisibility> mutator) {
-            builtInLayoutVisibilityFacade.applyBuiltInNodesVisibilityGlobally(
-                builtInLayoutVisibilityFacadeContext, mutator);
-          }
-
-          @Override
-          public void firePropertyChange(String propertyName, boolean oldValue, boolean newValue) {
-            ServerTreeDockable.this.firePropertyChange(propertyName, oldValue, newValue);
-          }
-        };
+            servers,
+            leaves,
+            model,
+            nodeClassifier,
+            nodeClassifierContext,
+            nodeAccess::targetRefForNode,
+            this::syncUiLeafVisibility);
     this.nodeVisibilityApi =
         new ServerTreeNodeVisibilityApi(
             builtInVisibilitySettings,
-            builtInVisibilitySettingsContext,
+            builtInNodes.visibilitySettingsContext(this::firePropertyChange),
             this::syncUiLeafVisibility,
             this::syncApplicationRootVisibility,
             this::firePropertyChange,
@@ -574,7 +494,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             ServerTreeSelectionFallbackPolicy.context(
                 ServerTreeDockable::normalizeServerId,
                 servers,
-                this::builtInNodesVisibility,
+                builtInNodes::visibility,
                 leaves,
                 this::selectTarget,
                 tree),
@@ -600,13 +520,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::addServerRoot,
             this::removeServerRoot,
             this::updateBouncerControlLabels,
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths,
+            expansionState::expandedPaths,
+            expansionState::restore,
             nodeAccess::hasValidTreeSelection,
             this::selectTarget,
             startupSelection::firstServerId,
             startupSelection::selectForServer,
-            this::defaultSelectionPath);
+            expansionState::defaultSelectionPath);
 
     this.statusLabelManagerContext =
         ServerTreeStatusLabelManager.context(
@@ -626,8 +546,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             nodeClassifierContext,
             uiHooks::isServerNode,
             nodeAccess::isChannelListLeafNode,
-            this::builtInLayoutNodeKindForNode,
-            this::rootSiblingNodeKindForNode,
+            builtInNodes::layoutKindOf,
+            builtInNodes::rootSiblingKindOf,
             node ->
                 networkGroupManager.backendIdForNetworksGroupNode(
                     networkGroupManagerContext, node));
@@ -658,8 +578,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverId ->
                         serverNodeResolver.channelListNodeForServer(
                             serverNodeResolverContext, serverId),
-                    this::snapshotExpandedTreePaths,
-                    this::restoreExpandedTreePaths,
+                    expansionState::expandedPaths,
+                    expansionState::restore,
                     this::emitManagedChannelsChanged),
                 ServerTreeTargetRemovalStateCoordinator.context(
                     privateMessageOnlineStateStore,
@@ -761,79 +681,36 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
             node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
             quasselNetworkParentResolver::channelListRefForNetworkNode);
-    ServerTreeNodeVisibilityMutator nodeVisibilityMutator =
-        new ServerTreeNodeVisibilityMutator(model, leaves, typingActivityNodes);
-    this.serverLeafVisibilityCoordinator =
-        Objects.requireNonNull(serverLeafVisibilityCoordinator, "serverLeafVisibilityCoordinator");
-    this.serverLeafVisibilityCoordinatorContext =
-        ServerTreeServerLeafVisibilityCoordinator.context(
-            CHANNEL_LIST_LABEL,
-            WEECHAT_FILTERS_LABEL,
-            IGNORES_LABEL,
-            DCC_TRANSFERS_LABEL,
-            "Notifications",
-            LOG_VIEWER_LABEL,
-            nodeVisibilityMutator,
-            ServerTreeDockable::normalizeServerId,
-            serverId ->
-                serverNodeResolver.serverNodesForServer(serverNodeResolverContext, serverId),
-            this::builtInNodesVisibility,
-            this::builtInLayout,
-            this::rootSiblingOrder,
-            this::applyBuiltInLayoutToTree,
-            this::applyRootSiblingOrderToTree,
+    this.builtInNodeUpdater =
+        new ServerTreeBuiltInNodeUpdater(
+            serverLeafVisibilityCoordinator,
+            uiLeafVisibilitySynchronizer,
+            builtInNodes,
+            servers,
+            leaves,
+            model,
+            typingActivityNodes,
+            tree,
+            nodeAccess,
+            nodeClassifier,
+            nodeClassifierContext,
             serverId ->
                 statusLabelManager.statusLeafLabelForServer(statusLabelManagerContext, serverId),
             serverBackends::isQuassel,
             nodeVisibilityApi::isDccTransfersNodesVisible,
-            leaves::get);
-    this.uiLeafVisibilitySynchronizer =
-        Objects.requireNonNull(uiLeafVisibilitySynchronizer, "uiLeafVisibilitySynchronizer");
-    this.uiLeafVisibilitySynchronizerContext =
-        ServerTreeUiLeafVisibilitySynchronizer.context(
-            this::selectedTargetRef,
-            () -> (DefaultMutableTreeNode) tree.getLastSelectedPathComponent(),
-            node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
-            () -> List.copyOf(servers.keySet()),
-            serverId ->
-                serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
-                    serverLeafVisibilityCoordinatorContext, serverId),
-            serverId -> builtInNodesVisibility(serverId).server(),
-            serverId -> builtInNodesVisibility(serverId).notifications(),
-            serverId -> builtInNodesVisibility(serverId).logViewer(),
-            serverId -> builtInNodesVisibility(serverId).monitor(),
-            serverId -> builtInNodesVisibility(serverId).interceptors(),
-            nodeVisibilityApi::isDccTransfersNodesVisible,
             startupSelection::selectFallbackForServer);
-    this.expansionStateManager =
-        Objects.requireNonNull(expansionStateManager, "expansionStateManager");
-    this.expansionStateManagerContext =
-        ServerTreeExpansionStateManager.context(tree, root, ircRoot, applicationRoot);
-    this.applicationRootVisibilityCoordinator =
-        Objects.requireNonNull(
-            applicationRootVisibilityCoordinator, "applicationRootVisibilityCoordinator");
-    this.applicationRootVisibilityCoordinatorContext =
-        ServerTreeApplicationRootVisibilityCoordinator.context(
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths,
+    this.applicationSection =
+        new ServerTreeApplicationSection(
+            applicationRootVisibilityCoordinator,
+            expansionState,
+            tree,
+            model,
+            root,
+            applicationRoot,
             nodeVisibilityApi::isApplicationRootVisible,
-            () -> applicationRoot.getParent() == root,
-            root::getChildCount,
-            index ->
-                root.insert(applicationRoot, Math.max(0, Math.min(index, root.getChildCount()))),
-            () -> root.remove(applicationRoot),
-            () -> model.nodeStructureChanged(root),
-            () -> tree.expandPath(new TreePath(applicationRoot.getPath())),
             this::selectedTargetRef,
             () -> serverNodeResolver.firstServerStatusRefOrNull(serverNodeResolverContext),
-            ref -> {
-              if (ref != null) {
-                selectTarget(ref);
-              }
-            },
-            () -> tree.setSelectionPath(defaultSelectionPath()));
+            this::selectTarget);
     this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
     this.privateMessageOnlineStateCoordinator =
         Objects.requireNonNull(
@@ -943,17 +820,17 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channelStateCoordinator,
                 serverParentResolver,
                 serverParentResolverContext,
-                this::builtInNodesVisibility,
+                builtInNodes::visibility,
                 nodeVisibilityApi::isDccTransfersNodesVisible,
                 statusLabelManager,
                 statusLabelManagerContext,
                 notificationStore,
                 interceptorStore,
                 leaves,
-                this::builtInLayout,
-                this::rootSiblingOrder,
-                this::applyBuiltInLayoutToTree,
-                this::applyRootSiblingOrderToTree,
+                builtInNodes::layout,
+                builtInNodes::rootSiblingOrder,
+                builtInNodes::applyLayout,
+                builtInNodes::applyRootSiblingOrder,
                 model,
                 root,
                 tree,
@@ -997,16 +874,16 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 () -> model.nodeStructureChanged(applicationRoot),
                 nodeVisibilityApi::isDccTransfersNodesVisible,
                 this::setDccTransfersNodesVisible,
-                this::builtInNodesVisibility,
+                builtInNodes::visibility,
                 this::addServerRoot,
-                this::builtInLayoutNodeKindForRef,
-                this::builtInLayout,
-                this::rootSiblingOrder,
+                builtInNodes::layoutKindOf,
+                builtInNodes::layout,
+                builtInNodes::rootSiblingOrder,
                 quasselNetworkParentResolver::resolveParent,
                 this::ensureChannelListNodeForEnsureNode,
-                this::applyBuiltInLayoutToTree,
-                this::applyRootSiblingOrderToTree,
-                this::persistBuiltInLayoutFromTree,
+                builtInNodes::applyLayout,
+                builtInNodes::applyRootSiblingOrder,
+                builtInNodes::rememberLayoutFromTree,
                 this::isPrivateMessageTarget,
                 this::shouldPersistPrivateMessageList,
                 (serverId, target) -> {
@@ -1019,8 +896,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 ServerTreeDockable::normalizeServerId,
                 parentNode -> tree.expandPath(new TreePath(parentNode.getPath())),
                 () -> model.reload(root)));
-    builtInLayoutVisibilityFacade.loadPersistedBuiltInNodesVisibility(
-        builtInLayoutVisibilityFacadeContext);
+    builtInNodes.loadRememberedVisibility();
     settingsSynchronizer.applyInitialSettings();
     this.treeCellRenderer =
         new ServerTreeCellRenderer(
@@ -1058,8 +934,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             model,
             root,
             treeCellRenderer,
-            this::snapshotExpandedTreePaths,
-            this::restoreExpandedTreePaths);
+            expansionState::expandedPaths,
+            expansionState::restore);
 
     this.headerControls =
         new ServerTreeHeaderControls(this, connectBtn, disconnectBtn, serverDialogs);
@@ -1142,8 +1018,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 dragReorderSupport::isMovableBuiltInNode,
                 node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
                 channelStateCoordinator::persistOrderAndResortAfterManualMove,
-                this::persistRootSiblingOrderFromTree,
-                this::persistBuiltInLayoutFromTree,
+                builtInNodes::rememberRootSiblingOrderFromTree,
+                builtInNodes::rememberLayoutFromTree,
                 this::refreshTreeLayoutAfterUiChange,
                 this::openSelectedNodeInChatDock));
 
@@ -1169,14 +1045,12 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 nodeAccess::isChannelListLeafNode,
                 node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
                 serverId -> servers.get(ServerTreeDockable.normalizeServerId(serverId)),
-                this::rootSiblingNodeKindForNode,
-                this::builtInLayoutNodeKindForNode,
-                (serverNodes, desiredIndex) ->
-                    builtInLayoutVisibilityFacade.rootBuiltInInsertIndex(
-                        builtInLayoutVisibilityFacadeContext, serverNodes, desiredIndex),
+                builtInNodes::rootSiblingKindOf,
+                builtInNodes::layoutKindOf,
+                builtInNodes::rootInsertIndex,
                 channelStateCoordinator::persistOrderAndResortAfterManualMove,
-                this::persistBuiltInLayoutFromTree,
-                this::persistRootSiblingOrderFromTree,
+                builtInNodes::rememberLayoutFromTree,
+                builtInNodes::rememberRootSiblingOrderFromTree,
                 selectionBroadcastCoordinator::withSuppressedSelectionBroadcast,
                 nodeActions::refreshEnabledState,
                 (x, y) -> channelTargetForTreePath(rowInteractionHandler.treePathForRowHit(x, y)),
@@ -1199,10 +1073,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 contextMenuBuilder,
                 startupSelection::isCompleted,
                 startupSelection::markCompleted,
-                this::isPathInCurrentTreeModel,
+                expansionState::isInTree,
                 startupSelection::firstServerId,
                 startupSelection::selectForServer,
-                this::defaultSelectionPath));
+                expansionState::defaultSelectionPath));
     this.interactionSetupCoordinator.install();
     this.requestApi = Objects.requireNonNull(requestApi, "requestApi");
     this.requestApiContext =
@@ -1228,31 +1102,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     return ServerTreeConventions.normalizeServerId(serverId);
   }
 
-  private ServerBuiltInNodesVisibility builtInNodesVisibility(String serverId) {
-    return builtInLayoutVisibilityFacade.builtInNodesVisibility(
-        builtInLayoutVisibilityFacadeContext, serverId);
-  }
-
-  private ServerTreeBuiltInLayout builtInLayout(String serverId) {
-    return builtInLayoutVisibilityFacade.builtInLayout(
-        builtInLayoutVisibilityFacadeContext, serverId);
-  }
-
-  private void persistBuiltInLayoutForServer(String serverId, ServerTreeBuiltInLayout layout) {
-    builtInLayoutVisibilityFacade.rememberBuiltInLayout(
-        builtInLayoutVisibilityFacadeContext, serverId, layout);
-  }
-
-  private ServerTreeRootSiblingOrder rootSiblingOrder(String serverId) {
-    return builtInLayoutVisibilityFacade.rootSiblingOrder(
-        builtInLayoutVisibilityFacadeContext, serverId);
-  }
-
-  private void persistRootSiblingOrderForServer(String serverId, ServerTreeRootSiblingOrder order) {
-    builtInLayoutVisibilityFacade.rememberRootSiblingOrder(
-        builtInLayoutVisibilityFacadeContext, serverId, order);
-  }
-
   private TargetRef channelTargetForTreePath(TreePath path) {
     if (path == null) return null;
     Object last = path.getLastPathComponent();
@@ -1270,20 +1119,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     boolean desired = runtimeState.desiredOnlineForServer(sid);
     String badge = ServerTreeConnectionStateViewModel.desiredBadge(state, desired);
     return badge.isEmpty() ? base : (base + badge);
-  }
-
-  private ServerTreeBuiltInLayoutNode builtInLayoutNodeKindForRef(TargetRef ref) {
-    return builtInLayoutVisibilityFacade.builtInLayoutNodeKindForRef(ref);
-  }
-
-  private ServerTreeBuiltInLayoutNode builtInLayoutNodeKindForNode(DefaultMutableTreeNode node) {
-    return builtInLayoutVisibilityFacade.builtInLayoutNodeKindForNode(
-        builtInLayoutVisibilityFacadeContext, node);
-  }
-
-  private ServerTreeRootSiblingNode rootSiblingNodeKindForNode(DefaultMutableTreeNode node) {
-    return builtInLayoutVisibilityFacade.rootSiblingNodeKindForNode(
-        builtInLayoutVisibilityFacadeContext, node);
   }
 
   @Override
@@ -1680,49 +1515,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void syncApplicationRootVisibility() {
-    applicationRootVisibilityCoordinator.syncApplicationRootVisibility(
-        applicationRootVisibilityCoordinatorContext);
-  }
-
-  private Set<TreePath> snapshotExpandedTreePaths() {
-    return expansionStateManager.snapshotExpandedTreePaths(expansionStateManagerContext);
-  }
-
-  private void restoreExpandedTreePaths(Set<TreePath> expanded) {
-    expansionStateManager.restoreExpandedTreePaths(expansionStateManagerContext, expanded);
-  }
-
-  private boolean isPathInCurrentTreeModel(TreePath path) {
-    return expansionStateManager.isPathInCurrentTreeModel(expansionStateManagerContext, path);
-  }
-
-  private TreePath defaultSelectionPath() {
-    return expansionStateManager.defaultSelectionPath(expansionStateManagerContext);
+    applicationSection.update();
   }
 
   private void syncUiLeafVisibility() {
-    uiLeafVisibilitySynchronizer.syncUiLeafVisibility(uiLeafVisibilitySynchronizerContext);
-  }
-
-  private void applyBuiltInLayoutToTree(ServerNodes sn, ServerTreeBuiltInLayout requestedLayout) {
-    builtInLayoutVisibilityFacade.applyBuiltInLayoutToTree(
-        builtInLayoutVisibilityFacadeContext, sn, requestedLayout);
-  }
-
-  private void applyRootSiblingOrderToTree(
-      ServerNodes sn, ServerTreeRootSiblingOrder requestedOrder) {
-    builtInLayoutVisibilityFacade.applyRootSiblingOrderToTree(
-        builtInLayoutVisibilityFacadeContext, sn, requestedOrder);
-  }
-
-  private void persistRootSiblingOrderFromTree(String serverId) {
-    builtInLayoutVisibilityFacade.persistRootSiblingOrderFromTree(
-        builtInLayoutVisibilityFacadeContext, serverId);
-  }
-
-  private void persistBuiltInLayoutFromTree(String serverId) {
-    builtInLayoutVisibilityFacade.persistBuiltInLayoutFromTree(
-        builtInLayoutVisibilityFacadeContext, serverId);
+    builtInNodeUpdater.updateAll();
   }
 
   private TargetRef selectedTargetRef() {
@@ -1852,8 +1649,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     ServerNodes serverNodes = serverLifecycleFacade.addServerRoot(serverId);
     String sid = normalizeServerId(serverId);
     quasselNetworks.serverAdded(serverId, serverNodes);
-    serverLeafVisibilityCoordinator.syncUiLeafVisibilityForServer(
-        serverLeafVisibilityCoordinatorContext, sid);
+    builtInNodeUpdater.updateServer(sid);
     interceptorActions.showSavedInterceptors(
         interceptorActionsContext, sid, targetLifecycleCoordinator::ensureNode);
     return serverNodes;
@@ -1864,7 +1660,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void refreshTreeLayoutAfterUiChange() {
-    uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext);
+    // The selected target stays the same, so nothing needs to react to it being selected again.
+    selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
+        () -> uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext));
   }
 
   @PreDestroy

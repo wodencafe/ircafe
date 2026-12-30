@@ -6,25 +6,20 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.model.TargetRef;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.Test;
 
 class ServerTreeApplicationRootVisibilityCoordinatorContextTest {
 
   @Test
   void contextDelegatesApplicationRootOperations() {
-    TreePath path = new TreePath(new Object[] {"root"});
-    AtomicReference<Set<TreePath>> restoredPaths = new AtomicReference<>(Set.of());
     AtomicBoolean showApplicationRoot = new AtomicBoolean(true);
     AtomicBoolean attached = new AtomicBoolean(false);
     AtomicInteger childCount = new AtomicInteger(2);
     AtomicInteger attachedIndex = new AtomicInteger(-1);
     AtomicBoolean detached = new AtomicBoolean(false);
-    AtomicBoolean structureChanged = new AtomicBoolean(false);
     AtomicBoolean expanded = new AtomicBoolean(false);
     TargetRef selected = new TargetRef("libera", "app:settings");
     TargetRef firstStatus = new TargetRef("libera", "status");
@@ -33,23 +28,16 @@ class ServerTreeApplicationRootVisibilityCoordinatorContextTest {
 
     ServerTreeApplicationRootVisibilityCoordinator.Context context =
         ServerTreeApplicationRootVisibilityCoordinator.context(
-            () -> Set.of(path),
-            restoredPaths::set,
             showApplicationRoot::get,
             attached::get,
             childCount::get,
             attachedIndex::set,
             () -> detached.set(true),
-            () -> structureChanged.set(true),
             () -> expanded.set(true),
             () -> selected,
             () -> firstStatus,
             selectedTarget::set,
             () -> defaultPathSelected.set(true));
-
-    assertEquals(Set.of(path), context.snapshotExpandedTreePaths());
-    context.restoreExpandedTreePaths(Set.of(path));
-    assertEquals(Set.of(path), restoredPaths.get());
 
     assertTrue(context.showApplicationRoot());
     assertFalse(context.isApplicationRootAttached());
@@ -58,10 +46,8 @@ class ServerTreeApplicationRootVisibilityCoordinatorContextTest {
     assertEquals(1, attachedIndex.get());
 
     context.detachApplicationRoot();
-    context.rootStructureChanged();
     context.expandApplicationRootPath();
     assertTrue(detached.get());
-    assertTrue(structureChanged.get());
     assertTrue(expanded.get());
 
     assertSame(selected, context.selectedTargetRef());
