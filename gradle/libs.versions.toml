@@ -39,6 +39,8 @@ darklaf = "3.1.1"
 autocomplete = "4.0.0"
 languageTool = "6.8"
 lingua = "1.2.2"
+okio = "3.18.2"
+opennlp = "1.9.5"
 webpImageio = "0.1.6"
 animatedGifLib = "1.4"
 miglayout = "11.5.2"
@@ -86,6 +88,8 @@ modernDockingUi = { module = "io.github.andrewauclair:modern-docking-ui", versio
 autocomplete = { module = "com.fifesoft:autocomplete", version.ref = "autocomplete" }
 languageToolEn = { module = "org.languagetool:language-en", version.ref = "languageTool" }
 lingua = { module = "com.github.pemistahl:lingua", version.ref = "lingua" }
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+opennlpTools = { module = "org.apache.opennlp:opennlp-tools", version.ref = "opennlp" }
 webpImageio = { module = "org.sejda.imageio:webp-imageio", version.ref = "webpImageio" }
 animatedGifLib = { module = "com.madgag:animated-gif-lib", version.ref = "animatedGifLib" }
 miglayoutSwing = { module = "com.miglayout:miglayout-swing", version.ref = "miglayout" }

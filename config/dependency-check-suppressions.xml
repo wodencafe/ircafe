@@ -6,4 +6,25 @@
         <packageUrl regex="true">^pkg:maven/com\.googlecode\.soundlibs/.*$</packageUrl>
         <cpe>cpe:/a:zoom:zoom</cpe>
     </suppress>
+    <suppress>
+        <notes>These affect the Go and JavaScript versions of OpenTelemetry. IRCafe uses the Java version.</notes>
+        <packageUrl regex="true">^pkg:maven/io\.opentelemetry/.*$</packageUrl>
+        <cve>CVE-2026-24051</cve>
+        <cve>CVE-2026-39882</cve>
+        <cve>CVE-2026-39883</cve>
+        <cve>CVE-2026-41178</cve>
+        <cve>CVE-2026-54285</cve>
+    </suppress>
+    <suppress>
+        <notes>Fixed in OpenNLP 1.9.5, but the NVD lists everything before 2.5.9 as affected.</notes>
+        <packageUrl>pkg:maven/org.apache.opennlp/opennlp-tools@1.9.5</packageUrl>
+        <cve>CVE-2026-40682</cve>
+        <cve>CVE-2026-42027</cve>
+        <cve>CVE-2026-42440</cve>
+    </suppress>
+    <suppress>
+        <notes>Needs a malicious model or feature descriptor. LanguageTool only loads the models in its own JARs.</notes>
+        <packageUrl>pkg:maven/org.apache.opennlp/opennlp-tools@1.9.5</packageUrl>
+        <cve>CVE-2026-63317</cve>
+    </suppress>
 </suppressions>

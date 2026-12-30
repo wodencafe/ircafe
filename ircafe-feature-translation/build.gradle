@@ -35,6 +35,11 @@ dependencies {
     implementation lib('jacksonDatabind')
     implementation lib('lingua')
     implementation 'org.springframework:spring-context'
+    constraints {
+        implementation(lib('okio')) {
+            because 'Lingua brings in 2.10.0, which has known vulnerabilities'
+        }
+    }
 
     testImplementation platform("org.springframework.boot:spring-boot-dependencies:${catalogVersion('springBootPlugin')}")
     testImplementation lib('springBootStarterTest')
