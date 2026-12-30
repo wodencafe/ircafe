@@ -35,14 +35,13 @@ public final class ServerTreeApplicationSection {
     this.coordinator = Objects.requireNonNull(coordinator, "coordinator");
     this.context =
         ServerTreeApplicationRootVisibilityCoordinator.context(
-            expansionState::expandedPaths,
-            expansionState::restore,
             shown,
             () -> applicationRoot.getParent() == root,
             root::getChildCount,
-            index -> root.insert(applicationRoot, index),
-            () -> root.remove(applicationRoot),
-            () -> model.nodeStructureChanged(root),
+            // Reports only this node to the tree; reporting the whole tree would clear the
+            // selection.
+            index -> model.insertNodeInto(applicationRoot, root, index),
+            () -> model.removeNodeFromParent(applicationRoot),
             () -> tree.expandPath(new TreePath(applicationRoot.getPath())),
             selectedTarget,
             firstServerStatus,

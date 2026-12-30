@@ -18,6 +18,7 @@ import java.lang.reflect.Method;
 import java.nio.file.Path;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
@@ -113,6 +114,73 @@ class ServerTreeDockableApplicationRootVisibilityTest {
             assertTrue(
                 tree.isExpanded(ircPath),
                 "IRC root must remain expanded when hiding Application root");
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+  }
+
+  @Test
+  void keepsTheSelectedChannelWhenTheApplicationRootIsHiddenAndShown() throws Exception {
+    AtomicReference<ServerTreeDockable> dockable = new AtomicReference<>();
+    TargetRef channel = new TargetRef("libera", "#java");
+    onEdt(
+        () -> {
+          try {
+            dockable.set(newDockable());
+            invokeAddServerRoot(dockable.get(), "libera");
+            dockable.get().ensureNode(channel);
+            dockable.get().selectTarget(channel);
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+
+    for (boolean visible : new boolean[] {false, true}) {
+      onEdt(() -> dockable.get().setApplicationRootVisible(visible));
+      onEdt(() -> {});
+      onEdt(
+          () -> {
+            try {
+              assertEquals(channel, selectedTargetRef(dockable.get()));
+            } catch (Exception e) {
+              throw new RuntimeException(e);
+            }
+          });
+    }
+  }
+
+  @Test
+  void hidingTheApplicationRootWhileItIsSelectedSelectsTheFirstServer() throws Exception {
+    onEdt(
+        () -> {
+          try {
+            ServerTreeDockable dockable = newDockable();
+            invokeAddServerRoot(dockable, "libera");
+            dockable.selectTarget(TargetRef.applicationJfr());
+            assertEquals(TargetRef.applicationJfr(), selectedTargetRef(dockable));
+
+            dockable.setApplicationRootVisible(false);
+
+            assertEquals(new TargetRef("libera", "status"), selectedTargetRef(dockable));
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
+  }
+
+  @Test
+  void hidingTheSelectedApplicationRootWithoutServersSelectsTheIrcRoot() throws Exception {
+    onEdt(
+        () -> {
+          try {
+            ServerTreeDockable dockable = newDockable();
+            dockable.selectTarget(TargetRef.applicationJfr());
+
+            dockable.setApplicationRootVisible(false);
+
+            assertEquals(
+                new TreePath(getIrcRoot(dockable).getPath()), getTree(dockable).getSelectionPath());
           } catch (Exception e) {
             throw new RuntimeException(e);
           }
