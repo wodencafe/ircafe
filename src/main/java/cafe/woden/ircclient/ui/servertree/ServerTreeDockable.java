@@ -36,6 +36,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoor
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessagePresence;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeQuasselNetworks;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRuntimeHeaderApi;
@@ -255,11 +256,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final Map<TargetRef, DefaultMutableTreeNode> leaves = new HashMap<>();
 
   private final ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext;
-  private final ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
-      new ServerTreePrivateMessageOnlineStateStore();
-  private final ServerTreePrivateMessageOnlineStateCoordinator privateMessageOnlineStateCoordinator;
-  private final ServerTreePrivateMessageOnlineStateCoordinator.Context
-      privateMessageOnlineStateCoordinatorContext;
+  private final ServerTreePrivateMessagePresence privateMessagePresence;
   private final ServerTreeChannelStateStore channelStateStore = new ServerTreeChannelStateStore();
 
   private final ServerTreeUiHooks uiHooks;
@@ -406,9 +403,19 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.interceptorStore = interceptorStore;
 
+    this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
+    ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
+        new ServerTreePrivateMessageOnlineStateStore();
+    this.privateMessagePresence =
+        new ServerTreePrivateMessagePresence(
+            privateMessageOnlineStateCoordinator,
+            privateMessageOnlineStateStore,
+            leaves,
+            model::nodeChanged,
+            this::isPrivateMessageTarget);
     this.runtimeState =
         new ServerTreeRuntimeState(
-            CAPABILITY_TRANSITION_LOG_LIMIT, this::clearPrivateMessageOnlineStates);
+            CAPABILITY_TRANSITION_LOG_LIMIT, privateMessagePresence::clearServer);
     this.uiHooks =
         new ServerTreeDockableUiHooks(
             this,
@@ -571,7 +578,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 () ->
                     ServerTreeCellRenderer.typingSlotWidthForStyle(
                         displaySettings.typingIndicatorStyle()),
-                this::clearPrivateMessageOnlineStates,
+                privateMessagePresence::clearServer,
                 ServerTreeServerActionOverlay.context(uiHooks),
                 ServerTreeChannelStateCoordinator.context(
                     ServerTreeDockable::normalizeServerId,
@@ -711,16 +718,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             this::selectedTargetRef,
             () -> serverNodeResolver.firstServerStatusRefOrNull(serverNodeResolverContext),
             this::selectTarget);
-    this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
-    this.privateMessageOnlineStateCoordinator =
-        Objects.requireNonNull(
-            privateMessageOnlineStateCoordinator, "privateMessageOnlineStateCoordinator");
-    this.privateMessageOnlineStateCoordinatorContext =
-        ServerTreePrivateMessageOnlineStateCoordinator.context(
-            privateMessageOnlineStateStore,
-            leaves,
-            model::nodeChanged,
-            this::isPrivateMessageTarget);
     this.channelStateCoordinator = stateInteractionCollaborators.channelStateCoordinator();
 
     this.channelQueryServiceContext =
@@ -1505,13 +1502,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setPrivateMessageOnlineState(String serverId, String nick, boolean online) {
-    privateMessageOnlineStateCoordinator.setPrivateMessageOnlineState(
-        privateMessageOnlineStateCoordinatorContext, serverId, nick, online);
+    privateMessagePresence.setOnline(serverId, nick, online);
   }
 
   public void clearPrivateMessageOnlineStates(String serverId) {
-    privateMessageOnlineStateCoordinator.clearPrivateMessageOnlineStates(
-        privateMessageOnlineStateCoordinatorContext, serverId);
+    privateMessagePresence.clearServer(serverId);
   }
 
   private void syncApplicationRootVisibility() {
