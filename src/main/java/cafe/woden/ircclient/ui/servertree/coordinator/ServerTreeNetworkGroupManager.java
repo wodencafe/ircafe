@@ -3,10 +3,8 @@ package cafe.woden.ircclient.ui.servertree.coordinator;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Function;
 import javax.swing.tree.DefaultMutableTreeNode;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -18,9 +16,8 @@ import org.springframework.stereotype.Component;
 public final class ServerTreeNetworkGroupManager {
 
   public interface Context {
-    Map<String, String> networksGroupLabelByBackendId();
-
-    Map<String, Map<String, DefaultMutableTreeNode>> networksGroupByOriginByBackendId();
+    /** Returns the backend's group nodes by the bouncer they belong to; changes are kept. */
+    Map<String, DefaultMutableTreeNode> groupsByOrigin(String backendId);
 
     DefaultMutableTreeNode serverNode(String serverId);
 
@@ -28,23 +25,17 @@ public final class ServerTreeNetworkGroupManager {
   }
 
   public static Context context(
-      Map<String, String> networksGroupLabelByBackendId,
-      Map<String, Map<String, DefaultMutableTreeNode>> networksGroupByOriginByBackendId,
       Function<String, DefaultMutableTreeNode> serverNode,
       Function<String, DefaultMutableTreeNode> privateMessagesNode) {
-    Objects.requireNonNull(networksGroupLabelByBackendId, "networksGroupLabelByBackendId");
-    Objects.requireNonNull(networksGroupByOriginByBackendId, "networksGroupByOriginByBackendId");
     Objects.requireNonNull(serverNode, "serverNode");
     Objects.requireNonNull(privateMessagesNode, "privateMessagesNode");
     return new Context() {
-      @Override
-      public Map<String, String> networksGroupLabelByBackendId() {
-        return networksGroupLabelByBackendId;
-      }
+      private final Map<String, Map<String, DefaultMutableTreeNode>> groupsByBackendId =
+          new HashMap<>();
 
       @Override
-      public Map<String, Map<String, DefaultMutableTreeNode>> networksGroupByOriginByBackendId() {
-        return networksGroupByOriginByBackendId;
+      public Map<String, DefaultMutableTreeNode> groupsByOrigin(String backendId) {
+        return groupsByBackendId.computeIfAbsent(normalize(backendId), ignored -> new HashMap<>());
       }
 
       @Override
@@ -59,53 +50,30 @@ public final class ServerTreeNetworkGroupManager {
     };
   }
 
-  public DefaultMutableTreeNode getOrCreateSojuNetworksGroupNode(
-      Context context, String originServerId) {
-    return getOrCreateNetworksGroupNode(context, ServerTreeBouncerBackends.SOJU, originServerId);
-  }
-
-  public DefaultMutableTreeNode getOrCreateZncNetworksGroupNode(
-      Context context, String originServerId) {
-    return getOrCreateNetworksGroupNode(context, ServerTreeBouncerBackends.ZNC, originServerId);
-  }
-
-  public DefaultMutableTreeNode getOrCreateGenericNetworksGroupNode(
-      Context context, String originServerId) {
-    return getOrCreateNetworksGroupNode(context, ServerTreeBouncerBackends.GENERIC, originServerId);
-  }
-
   public DefaultMutableTreeNode getOrCreateNetworksGroupNode(
       Context context, String backendId, String originServerId) {
     Context in = Objects.requireNonNull(context, "context");
-    return getOrCreateNetworksGroupNode(
-        in,
-        originServerId,
-        groupLabelForBackend(in, backendId),
-        groupsByOriginForBackend(in, backendId));
-  }
+    String origin = normalize(originServerId);
+    if (origin.isEmpty()) return null;
 
-  public boolean isSojuNetworksGroupNode(Context context, DefaultMutableTreeNode node) {
-    return isNetworksGroupNode(context, ServerTreeBouncerBackends.SOJU, node);
-  }
+    Map<String, DefaultMutableTreeNode> groupsByOrigin = in.groupsByOrigin(backendId);
+    DefaultMutableTreeNode existing = groupsByOrigin.get(origin);
+    if (existing != null) return existing;
 
-  public boolean isZncNetworksGroupNode(Context context, DefaultMutableTreeNode node) {
-    return isNetworksGroupNode(context, ServerTreeBouncerBackends.ZNC, node);
-  }
+    DefaultMutableTreeNode originNode = in.serverNode(origin);
+    DefaultMutableTreeNode pmNode = in.privateMessagesNode(origin);
+    if (originNode == null || pmNode == null) return null;
 
-  public boolean isGenericNetworksGroupNode(Context context, DefaultMutableTreeNode node) {
-    return isNetworksGroupNode(context, ServerTreeBouncerBackends.GENERIC, node);
-  }
-
-  public boolean isNetworksGroupNode(
-      Context context, String backendId, DefaultMutableTreeNode node) {
-    Context in = Objects.requireNonNull(context, "context");
-    return isNetworksGroupNode(
-        node, groupLabelForBackend(in, backendId), groupsByOriginForBackend(in, backendId));
+    DefaultMutableTreeNode group =
+        new DefaultMutableTreeNode(ServerTreeBouncerBackends.defaultNetworksGroupLabel(backendId));
+    originNode.insert(group, insertIndexBeforePrivateMessages(originNode, pmNode));
+    groupsByOrigin.put(origin, group);
+    return group;
   }
 
   public String backendIdForNetworksGroupNode(Context context, DefaultMutableTreeNode node) {
     Context in = Objects.requireNonNull(context, "context");
-    for (String backendId : backendIds(in)) {
+    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
       if (isNetworksGroupNode(in, backendId, node)) {
         return backendId;
       }
@@ -118,8 +86,8 @@ public final class ServerTreeNetworkGroupManager {
     if (node == null || node.getChildCount() > 0) return;
 
     String backendId = backendIdForNetworksGroupNode(in, node);
-    if (backendId == null || backendId.isBlank()) return;
-    removeGroupNode(node, groupsByOriginForBackend(in, backendId));
+    if (backendId == null) return;
+    removeGroupNode(node, in.groupsByOrigin(backendId));
   }
 
   public static String parseOriginFromCompoundServerId(String serverId, String prefix) {
@@ -145,65 +113,12 @@ public final class ServerTreeNetworkGroupManager {
     return ServerTreeConventions.normalize(value);
   }
 
-  private Set<String> backendIds(Context context) {
-    LinkedHashSet<String> backendIds = new LinkedHashSet<>(ServerTreeBouncerBackends.orderedIds());
-    backendIds.addAll(context.networksGroupLabelByBackendId().keySet());
-    backendIds.addAll(context.networksGroupByOriginByBackendId().keySet());
-    return backendIds;
-  }
-
-  private String groupLabelForBackend(Context context, String backendId) {
-    String backend = normalize(backendId);
-    if (backend.isEmpty()) {
-      return ServerTreeBouncerBackends.defaultNetworksGroupLabel(backendId);
-    }
-    String label = context.networksGroupLabelByBackendId().get(backend);
-    if (label == null || label.isBlank()) {
-      return ServerTreeBouncerBackends.defaultNetworksGroupLabel(backend);
-    }
-    return label;
-  }
-
-  private Map<String, DefaultMutableTreeNode> groupsByOriginForBackend(
-      Context context, String backendId) {
-    String backend = normalize(backendId);
-    if (backend.isEmpty()) {
-      return new HashMap<>();
-    }
-    return context
-        .networksGroupByOriginByBackendId()
-        .computeIfAbsent(backend, ignored -> new HashMap<>());
-  }
-
-  private DefaultMutableTreeNode getOrCreateNetworksGroupNode(
-      Context context,
-      String originServerId,
-      String groupLabel,
-      Map<String, DefaultMutableTreeNode> groupsByOrigin) {
-    String origin = normalize(originServerId);
-    if (origin.isEmpty()) return null;
-
-    DefaultMutableTreeNode existing = groupsByOrigin.get(origin);
-    if (existing != null) return existing;
-
-    DefaultMutableTreeNode originNode = context.serverNode(origin);
-    DefaultMutableTreeNode pmNode = context.privateMessagesNode(origin);
-    if (originNode == null || pmNode == null) return null;
-
-    DefaultMutableTreeNode group = new DefaultMutableTreeNode(groupLabel);
-    originNode.insert(group, insertIndexBeforePrivateMessages(originNode, pmNode));
-    groupsByOrigin.put(origin, group);
-    return group;
-  }
-
   private static boolean isNetworksGroupNode(
-      DefaultMutableTreeNode node,
-      String groupLabel,
-      Map<String, DefaultMutableTreeNode> groupsByOrigin) {
+      Context context, String backendId, DefaultMutableTreeNode node) {
     if (node == null) return false;
-    Object userObject = node.getUserObject();
-    if (userObject instanceof String s && groupLabel.equals(s)) return true;
-    return groupsByOrigin.containsValue(node);
+    return ServerTreeBouncerBackends.defaultNetworksGroupLabel(backendId)
+            .equals(node.getUserObject())
+        || context.groupsByOrigin(backendId).containsValue(node);
   }
 
   private static void removeGroupNode(

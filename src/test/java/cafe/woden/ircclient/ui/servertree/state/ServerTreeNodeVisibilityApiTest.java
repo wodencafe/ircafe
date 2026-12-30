@@ -174,6 +174,6 @@ class ServerTreeNodeVisibilityApiTest {
         "monitorNodesVisible",
         "interceptorsNodesVisible",
         "applicationRootVisible",
-        true);
+        null);
   }
 }

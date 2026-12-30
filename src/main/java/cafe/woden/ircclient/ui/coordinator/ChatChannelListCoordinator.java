@@ -181,8 +181,7 @@ public final class ChatChannelListCoordinator {
                   entry.detached(),
                   entry.autoReattach(),
                   users,
-                  entry.notifications(),
-                  modeSummaryForChannel(sid, entry.channel()));
+                  entry.notifications());
             })
             .toList();
     ChannelListPanel.ManagedSortMode sortMode =
@@ -231,13 +230,6 @@ public final class ChatChannelListCoordinator {
     TargetRef target = activeTargetSupplier.get();
     if (target == null) return "";
     return Objects.toString(target.serverId(), "").trim();
-  }
-
-  private String modeSummaryForChannel(String serverId, String channel) {
-    String modes = Objects.toString(channelListPanel.rawChannelModeSnapshot(serverId, channel), "");
-    modes = modes.trim();
-    if (!modes.isBlank()) return modes;
-    return "(Unknown)";
   }
 
   private boolean canEditChannelModes(String serverId, String channel) {

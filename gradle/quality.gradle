@@ -187,6 +187,30 @@ tasks.register('spotlessLint') {
     dependsOn('errorProneApply', 'spotlessCheck')
 }
 
+// Gradle resolves these only when tests or static analysis run, so compiling does not download them.
+def ciToolConfigurations = [
+    'checkstyle',
+    'functionalTestRuntimeClasspath',
+    'jacocoAgent',
+    'jacocoAnt',
+    'runtimeClasspath',
+    'spotbugs',
+    'spotbugsPlugins',
+    'spotbugsSlf4j',
+    'testRuntimeClasspath'
+]
+allprojects { candidate ->
+    candidate.tasks.register('resolveCiTools') {
+        group = 'verification'
+        description = 'Downloads the test and lint dependencies that CI needs, to fill the shared cache.'
+        def files = candidate.files({
+            candidate.configurations.matching { it.name in ciToolConfigurations }
+        })
+        inputs.files(files)
+        doLast { files.files }
+    }
+}
+
 tasks.register("lint") {
     group = "verification"
     description = "Runs formatting, style, and static analysis checks."

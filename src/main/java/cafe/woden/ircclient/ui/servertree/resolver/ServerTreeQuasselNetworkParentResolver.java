@@ -108,8 +108,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
       return null;
     }
 
-    NetworkNodes networkNodes =
-        ensureNetworkNodes(serverId, token, serverNodes, friendlyNetworkLabel(token), null, null);
+    NetworkNodes networkNodes = ensureNetworkNodesForTarget(serverId, token, serverNodes);
     aliasServerChannelListToKnownNetwork(serverId);
     aliasServerIgnoresToKnownNetwork(serverId);
     aliasServerMonitorGroupToKnownNetwork(serverId);
@@ -240,6 +239,19 @@ public final class ServerTreeQuasselNetworkParentResolver {
     clearLegacyIgnoresAlias(sid);
     clearLegacyMonitorAlias(sid);
     clearLegacyInterceptorsAlias(sid);
+  }
+
+  /** A target only tells the network's token, so what is already known about it is kept. */
+  private NetworkNodes ensureNetworkNodesForTarget(
+      String serverId, String token, ServerNodes serverNodes) {
+    NetworkNodes known = networkNodesByServer.getOrDefault(serverId, Map.of()).get(token);
+    if (known != null
+        && known.networkNode().getUserObject() instanceof ServerTreeQuasselNetworkNodeData data) {
+      return ensureNetworkNodes(
+          serverId, token, serverNodes, data.label(), data.connected(), data.enabled());
+    }
+    return ensureNetworkNodes(
+        serverId, token, serverNodes, friendlyNetworkLabel(token), null, null);
   }
 
   private NetworkNodes ensureNetworkNodes(

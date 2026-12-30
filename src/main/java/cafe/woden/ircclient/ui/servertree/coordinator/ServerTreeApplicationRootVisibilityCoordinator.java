@@ -2,13 +2,11 @@ package cafe.woden.ircclient.ui.servertree.coordinator;
 
 import cafe.woden.ircclient.model.TargetRef;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
-import javax.swing.tree.TreePath;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.stereotype.Component;
 
@@ -18,10 +16,6 @@ import org.springframework.stereotype.Component;
 public final class ServerTreeApplicationRootVisibilityCoordinator {
 
   public interface Context {
-    Set<TreePath> snapshotExpandedTreePaths();
-
-    void restoreExpandedTreePaths(Set<TreePath> expanded);
-
     boolean showApplicationRoot();
 
     boolean isApplicationRootAttached();
@@ -31,8 +25,6 @@ public final class ServerTreeApplicationRootVisibilityCoordinator {
     void attachApplicationRoot(int index);
 
     void detachApplicationRoot();
-
-    void rootStructureChanged();
 
     void expandApplicationRootPath();
 
@@ -46,43 +38,27 @@ public final class ServerTreeApplicationRootVisibilityCoordinator {
   }
 
   public static Context context(
-      Supplier<Set<TreePath>> snapshotExpandedTreePaths,
-      Consumer<Set<TreePath>> restoreExpandedTreePaths,
       BooleanSupplier showApplicationRoot,
       BooleanSupplier isApplicationRootAttached,
       IntSupplier rootChildCount,
       IntConsumer attachApplicationRoot,
       Runnable detachApplicationRoot,
-      Runnable rootStructureChanged,
       Runnable expandApplicationRootPath,
       Supplier<TargetRef> selectedTargetRef,
       Supplier<TargetRef> firstServerStatusRef,
       Consumer<TargetRef> selectTarget,
       Runnable selectDefaultPath) {
-    Objects.requireNonNull(snapshotExpandedTreePaths, "snapshotExpandedTreePaths");
-    Objects.requireNonNull(restoreExpandedTreePaths, "restoreExpandedTreePaths");
     Objects.requireNonNull(showApplicationRoot, "showApplicationRoot");
     Objects.requireNonNull(isApplicationRootAttached, "isApplicationRootAttached");
     Objects.requireNonNull(rootChildCount, "rootChildCount");
     Objects.requireNonNull(attachApplicationRoot, "attachApplicationRoot");
     Objects.requireNonNull(detachApplicationRoot, "detachApplicationRoot");
-    Objects.requireNonNull(rootStructureChanged, "rootStructureChanged");
     Objects.requireNonNull(expandApplicationRootPath, "expandApplicationRootPath");
     Objects.requireNonNull(selectedTargetRef, "selectedTargetRef");
     Objects.requireNonNull(firstServerStatusRef, "firstServerStatusRef");
     Objects.requireNonNull(selectTarget, "selectTarget");
     Objects.requireNonNull(selectDefaultPath, "selectDefaultPath");
     return new Context() {
-      @Override
-      public Set<TreePath> snapshotExpandedTreePaths() {
-        return snapshotExpandedTreePaths.get();
-      }
-
-      @Override
-      public void restoreExpandedTreePaths(Set<TreePath> expanded) {
-        restoreExpandedTreePaths.accept(expanded);
-      }
-
       @Override
       public boolean showApplicationRoot() {
         return showApplicationRoot.getAsBoolean();
@@ -106,11 +82,6 @@ public final class ServerTreeApplicationRootVisibilityCoordinator {
       @Override
       public void detachApplicationRoot() {
         detachApplicationRoot.run();
-      }
-
-      @Override
-      public void rootStructureChanged() {
-        rootStructureChanged.run();
       }
 
       @Override
@@ -142,16 +113,10 @@ public final class ServerTreeApplicationRootVisibilityCoordinator {
 
   public void syncApplicationRootVisibility(Context context) {
     Context in = Objects.requireNonNull(context, "context");
-    Set<TreePath> expandedBefore = in.snapshotExpandedTreePaths();
-    boolean structureChanged = false;
-
     if (in.showApplicationRoot()) {
       if (!in.isApplicationRootAttached()) {
         in.attachApplicationRoot(Math.min(1, in.rootChildCount()));
-        in.rootStructureChanged();
-        structureChanged = true;
       }
-      if (structureChanged) in.restoreExpandedTreePaths(expandedBefore);
       in.expandApplicationRootPath();
       return;
     }
@@ -166,11 +131,6 @@ public final class ServerTreeApplicationRootVisibilityCoordinator {
       }
     }
 
-    if (in.isApplicationRootAttached()) {
-      in.detachApplicationRoot();
-      in.rootStructureChanged();
-      structureChanged = true;
-    }
-    if (structureChanged) in.restoreExpandedTreePaths(expandedBefore);
+    if (in.isApplicationRootAttached()) in.detachApplicationRoot();
   }
 }

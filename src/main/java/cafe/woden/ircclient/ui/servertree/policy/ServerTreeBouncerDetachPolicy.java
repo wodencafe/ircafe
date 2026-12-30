@@ -5,10 +5,8 @@ import static cafe.woden.ircclient.util.Ircv3CapabilityNames.ZNC_PLAYBACK;
 
 import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
-import java.util.HashMap;
-import java.util.Map;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -30,30 +28,18 @@ public final class ServerTreeBouncerDetachPolicy {
   }
 
   public static Context context(
-      Map<String, Set<String>> bouncerControlServerIdsByBackendId,
+      ServerTreeBouncerServers bouncerServers,
       Function<String, ConnectionState> connectionStateForServer,
       Function<String, String> backendIdForEphemeralServer,
       BiPredicate<String, String> hasBouncerCapability) {
-    Objects.requireNonNull(
-        bouncerControlServerIdsByBackendId, "bouncerControlServerIdsByBackendId");
+    Objects.requireNonNull(bouncerServers, "bouncerServers");
     Objects.requireNonNull(connectionStateForServer, "connectionStateForServer");
     Objects.requireNonNull(backendIdForEphemeralServer, "backendIdForEphemeralServer");
     Objects.requireNonNull(hasBouncerCapability, "hasBouncerCapability");
-    Map<String, Set<String>> normalizedControlServerIdsByBackendId =
-        normalizedControlServerIdsByBackendId(bouncerControlServerIdsByBackendId);
     return new Context() {
       @Override
       public boolean isBouncerControlServer(String serverId) {
-        String normalizedServerId = normalize(serverId);
-        if (normalizedServerId.isEmpty()) {
-          return false;
-        }
-        for (Set<String> controlServerIds : normalizedControlServerIdsByBackendId.values()) {
-          if (controlServerIds != null && controlServerIds.contains(normalizedServerId)) {
-            return true;
-          }
-        }
-        return false;
+        return bouncerServers.isControlServer(serverId);
       }
 
       @Override
@@ -86,21 +72,6 @@ public final class ServerTreeBouncerDetachPolicy {
     }
     return context.hasBouncerCapability(sid, SOJU_BOUNCER_NETWORKS)
         || context.hasBouncerCapability(sid, ZNC_PLAYBACK);
-  }
-
-  private static Map<String, Set<String>> normalizedControlServerIdsByBackendId(
-      Map<String, Set<String>> source) {
-    Map<String, Set<String>> normalized = new HashMap<>();
-    Map<String, Set<String>> state =
-        Objects.requireNonNull(source, "bouncerControlServerIdsByBackendId");
-    for (var entry : state.entrySet()) {
-      String backendId = normalizeBackendId(entry.getKey());
-      if (backendId.isEmpty() || entry.getValue() == null) {
-        continue;
-      }
-      normalized.put(backendId, entry.getValue());
-    }
-    return normalized;
   }
 
   private static String normalize(String value) {

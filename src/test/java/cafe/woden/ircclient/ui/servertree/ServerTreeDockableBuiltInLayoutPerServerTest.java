@@ -17,6 +17,7 @@ import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
+import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodes;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -300,18 +301,18 @@ class ServerTreeDockableBuiltInLayoutPerServerTest {
 
   private static void invokePersistBuiltInLayoutFromTree(
       ServerTreeDockable dockable, String serverId) throws Exception {
-    Method m =
-        ServerTreeDockable.class.getDeclaredMethod("persistBuiltInLayoutFromTree", String.class);
-    m.setAccessible(true);
-    m.invoke(dockable, serverId);
+    builtInNodes(dockable).rememberLayoutFromTree(serverId);
   }
 
   private static void invokePersistRootSiblingOrderFromTree(
       ServerTreeDockable dockable, String serverId) throws Exception {
-    Method m =
-        ServerTreeDockable.class.getDeclaredMethod("persistRootSiblingOrderFromTree", String.class);
-    m.setAccessible(true);
-    m.invoke(dockable, serverId);
+    builtInNodes(dockable).rememberRootSiblingOrderFromTree(serverId);
+  }
+
+  private static ServerTreeBuiltInNodes builtInNodes(ServerTreeDockable dockable) throws Exception {
+    Field f = ServerTreeDockable.class.getDeclaredField("builtInNodes");
+    f.setAccessible(true);
+    return (ServerTreeBuiltInNodes) f.get(dockable);
   }
 
   @SuppressWarnings("unchecked")

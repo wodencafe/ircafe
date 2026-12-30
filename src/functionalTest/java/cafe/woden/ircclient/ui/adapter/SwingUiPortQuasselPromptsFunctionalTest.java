@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.app.api.QuasselNetworkManagerAction;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
@@ -21,6 +22,7 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.shell.StatusBar;
 import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import java.awt.Component;
+import java.awt.ComponentOrientation;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
@@ -197,9 +199,12 @@ class SwingUiPortQuasselPromptsFunctionalTest {
   }
 
   private static SwingUiPort newUi() {
+    ChatDockable chat = mock(ChatDockable.class);
+    // JOptionPane copies its parent's orientation and fails on the mock's default null.
+    when(chat.getComponentOrientation()).thenReturn(ComponentOrientation.LEFT_TO_RIGHT);
     return new SwingUiPort(
         mock(ServerTreeDockable.class),
-        mock(ChatDockable.class),
+        chat,
         mock(ChatTranscriptStore.class),
         mock(MentionPatternRegistry.class),
         mock(NotificationStore.class),

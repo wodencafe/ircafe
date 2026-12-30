@@ -8,7 +8,9 @@ import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import java.awt.Component;
 import java.awt.Window;
+import java.util.LinkedHashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JOptionPane;
@@ -182,6 +184,20 @@ public final class ServerTreeInterceptorActions {
     }
   }
 
+  /** Tells whether to show an interceptor as active; anything unknown counts as enabled. */
+  public boolean isInterceptorEnabled(Context context, TargetRef ref) {
+    InterceptorStorePort interceptorStore =
+        Objects.requireNonNull(context, "context").interceptorStore();
+    if (interceptorStore == null || ref == null || !ref.isInterceptor()) return true;
+
+    String sid = InterceptorScope.scopedServerIdForTarget(ref);
+    String iid = normalizeInterceptorId(ref.interceptorId());
+    if (sid.isEmpty() || iid.isEmpty()) return true;
+
+    InterceptorDefinition definition = interceptorStore.interceptor(sid, iid);
+    return definition == null || definition.enabled();
+  }
+
   public void setInterceptorEnabled(Context context, TargetRef ref, boolean enabled) {
     Context in = Objects.requireNonNull(context, "context");
     InterceptorStorePort interceptorStore = in.interceptorStore();
@@ -237,6 +253,36 @@ public final class ServerTreeInterceptorActions {
     } catch (Exception ex) {
       log.warn("[ircafe] could not delete interceptor {} on {}", iid, baseServerId(sid), ex);
     }
+  }
+
+  /**
+   * Adds a newly shown server's saved interceptors to the tree.
+   *
+   * @param addNode adds a node without selecting it. {@link Context#ensureNode} could also restore
+   *     the remembered selection, which has to wait until every server is shown.
+   */
+  public void showSavedInterceptors(Context context, String serverId, Consumer<TargetRef> addNode) {
+    Context in = Objects.requireNonNull(context, "context");
+    InterceptorStorePort interceptorStore = in.interceptorStore();
+    String baseServerId = Objects.toString(serverId, "").trim();
+    if (interceptorStore == null || baseServerId.isEmpty()) return;
+
+    Set<String> scopeServerIds = new LinkedHashSet<>();
+    for (InterceptorStorePort.ScopedInterceptorRef saved :
+        interceptorStore.listInterceptorRefsForBaseServer(baseServerId)) {
+      if (saved == null) continue;
+      String sid = normalizeScopeServerId(saved.serverId());
+      String iid = normalizeInterceptorId(saved.interceptorId());
+      TargetRef ref = InterceptorScope.interceptorRef(sid, iid);
+      if (ref == null) continue;
+
+      addNode.accept(ref);
+      refreshInterceptorNodeLabel(in, sid, iid);
+      scopeServerIds.add(sid);
+    }
+
+    if (scopeServerIds.isEmpty()) scopeServerIds.add(baseServerId);
+    scopeServerIds.forEach(sid -> refreshInterceptorGroupCount(in, sid));
   }
 
   public void refreshInterceptorNodeLabel(Context context, String serverId, String interceptorId) {

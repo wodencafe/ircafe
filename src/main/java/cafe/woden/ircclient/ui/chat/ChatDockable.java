@@ -9,15 +9,11 @@ import cafe.woden.ircclient.app.api.PrivateMessageRequest;
 import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.app.api.UserActionRequest;
 import cafe.woden.ircclient.app.commands.SlashCommandAutocompletePort;
-import cafe.woden.ircclient.app.translation.MessageTranslationLanguageCatalogSupport;
-import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
-import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.api.InstalledPluginsPort;
 import cafe.woden.ircclient.config.execution.ExecutorConfig;
 import cafe.woden.ircclient.dcc.api.DccTransferQueryPort;
 import cafe.woden.ircclient.diagnostics.api.ApplicationDiagnosticsPort;
 import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
-import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.diagnostics.api.SpringRuntimeEventsPort;
 import cafe.woden.ircclient.ignore.api.IgnoreListCommandPort;
 import cafe.woden.ircclient.ignore.api.IgnoreStatusPort;
@@ -34,10 +30,7 @@ import cafe.woden.ircclient.net.ServerProxyPlanPort;
 import cafe.woden.ircclient.notifications.api.NotificationStorePort;
 import cafe.woden.ircclient.state.api.ModeRoutingPort;
 import cafe.woden.ircclient.state.api.ServerIsupportStatePort;
-import cafe.woden.ircclient.ui.application.InboundDedupDiagnosticsPanel;
-import cafe.woden.ircclient.ui.application.InstalledPluginRuntimeEvents;
-import cafe.woden.ircclient.ui.application.JfrDiagnosticsPanel;
-import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
+import cafe.woden.ircclient.ui.application.ApplicationDiagnosticsPanels;
 import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
 import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
@@ -45,7 +38,6 @@ import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.channellist.ChannelListPanel;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
-import cafe.woden.ircclient.ui.chat.transcript.message.MessageTranslationSource;
 import cafe.woden.ircclient.ui.chat.view.ChatViewPanel;
 import cafe.woden.ircclient.ui.coordinator.ChatActiveTargetCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatBanListCoordinator;
@@ -53,12 +45,14 @@ import cafe.woden.ircclient.ui.coordinator.ChatChannelListCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatDockTitleCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatHistoryActionCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatInterceptorCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatMemoServCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatMonitorCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatNickContextCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatReadMarkerCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTargetViewRouter;
 import cafe.woden.ircclient.ui.coordinator.ChatTopicCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTranscriptInteractionCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatTranslationCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTypingCoordinator;
 import cafe.woden.ircclient.ui.coordinator.DccActionCoordinator;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
@@ -68,7 +62,6 @@ import cafe.woden.ircclient.ui.ignore.IgnoreListDialog;
 import cafe.woden.ircclient.ui.ignore.IgnoresPanel;
 import cafe.woden.ircclient.ui.input.CommandHistoryStore;
 import cafe.woden.ircclient.ui.input.MessageInputPanel;
-import cafe.woden.ircclient.ui.input.OutboundMessageTranslationDialog;
 import cafe.woden.ircclient.ui.interceptors.InterceptorPanel;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.logviewer.LogViewerPanel;
@@ -82,7 +75,6 @@ import cafe.woden.ircclient.ui.terminal.TerminalDockable;
 import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import cafe.woden.ircclient.ui.userlist.UserListDockable;
 import cafe.woden.ircclient.ui.util.ChatRedactedMessageRevealSupport;
-import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.github.andrewauclair.moderndocking.app.Docking;
@@ -96,13 +88,11 @@ import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Window;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutorService;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.swing.BorderFactory;
@@ -114,8 +104,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.text.DefaultStyledDocument;
 import org.jmolecules.architecture.layered.InterfaceLayer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
@@ -135,7 +123,6 @@ import org.springframework.stereotype.Component;
 @Lazy
 public class ChatDockable extends ChatViewPanel implements Dockable {
 
-  private static final Logger log = LoggerFactory.getLogger(ChatDockable.class);
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
   public static final String ID = "chat";
@@ -152,11 +139,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatTranscriptStore transcripts;
   private final ServerTreeDockable serverTree;
   private final InstalledPluginsPort installedPluginsPort;
-  private final MessageTranslationRequestPort messageTranslationDispatcher;
-  private final MessageTranslationSettingsPort translationSettingsBus;
-  private final DraftTranslationPort outboundMessageTranslationService;
-  private final Consumer<IrcProperties.Client.Translation> translationSettingsListener =
-      settings -> refreshOutboundTranslationButtonLater();
 
   private final ActiveInputRouter activeInputRouter;
 
@@ -192,17 +174,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final LogViewerPanel logViewerPanel;
   private final InterceptorStorePort interceptorStore;
   private final InterceptorPanel interceptorPanel;
-  private final RuntimeEventsPanel appUnhandledErrorsPanel;
-  private final RuntimeEventsPanel appAssertjPanel;
-  private final RuntimeEventsPanel appJhiccupPanel;
-  private final InboundDedupDiagnosticsPanel appInboundDedupPanel;
-  private final RuntimeEventsPanel appPluginsPanel;
-  private final JfrDiagnosticsPanel appJfrPanel;
-  private final RuntimeEventsPanel appSpringPanel;
+  private final ApplicationDiagnosticsPanels diagnosticsPanels;
   private final TerminalDockable terminalPanel;
   private final ChatTopicCoordinator topicCoordinator;
   private final ChatBanListCoordinator banListCoordinator;
 
+  private final ChatMemoServCoordinator memoServCoordinator;
   private final ChatMonitorCoordinator monitorCoordinator;
   private final ChatInterceptorCoordinator interceptorCoordinator;
   private final ChatTargetViewRouter targetViewRouter;
@@ -214,6 +191,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   private final ChatDockTitleCoordinator dockTitleCoordinator;
   private final ChatTranscriptInteractionCoordinator transcriptInteractionCoordinator;
   private final DccActionCoordinator dccActionCoordinator;
+  private final ChatTranslationCoordinator translationCoordinator;
   private final ChatRedactionAuditService redactionAuditService;
 
   private TargetRef activeTarget;
@@ -293,9 +271,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         java.util.Objects.requireNonNull(installedPluginsPort, "installedPluginsPort");
     this.redactionAuditService =
         java.util.Objects.requireNonNull(redactionAuditService, "redactionAuditService");
-    this.messageTranslationDispatcher = messageTranslationDispatcher;
-    this.translationSettingsBus = translationSettingsBus;
-    this.outboundMessageTranslationService = outboundMessageTranslationService;
 
     this.activeInputRouter = activeInputRouter;
     this.proxyResolver = proxyResolver;
@@ -314,13 +289,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             SwingUtilities::invokeLater,
             () -> Docking.updateTabInfo(this));
     this.terminalPanel = java.util.Objects.requireNonNull(terminalDockable, "terminalDockable");
-    this.appUnhandledErrorsPanel = createUnhandledErrorsPanel(applicationDiagnosticsService);
-    this.appAssertjPanel = createAssertjEventsPanel(applicationDiagnosticsService);
-    this.appJhiccupPanel = createJhiccupEventsPanel(applicationDiagnosticsService);
-    this.appInboundDedupPanel = createInboundDedupPanel(springRuntimeEventsService);
-    this.appPluginsPanel = createPluginsPanel(this.installedPluginsPort);
-    this.appJfrPanel = new JfrDiagnosticsPanel(jfrRuntimeEventsService);
-    this.appSpringPanel = createSpringEventsPanel(springRuntimeEventsService);
+    this.diagnosticsPanels =
+        ApplicationDiagnosticsPanels.create(
+            applicationDiagnosticsService,
+            jfrRuntimeEventsService,
+            springRuntimeEventsService,
+            this.installedPluginsPort);
 
     this.nickContextMenu = createNickContextMenu(nickContextMenuFactory);
     this.nickContextCoordinator =
@@ -332,6 +306,10 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     this.banListCoordinator = topicBundle.banListCoordinator();
     bindTopicNotificationIndicatorUpdates(notificationStore);
 
+    this.memoServCoordinator =
+        new ChatMemoServCoordinator(
+            memoServPanel, () -> activeTarget, activationBus, irc, disposables);
+    memoServCoordinator.bind();
     CenterViewCoordinatorBundle centerViewBundle =
         createCenterViewCoordinatorBundle(
             notificationStore,
@@ -379,8 +357,24 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         capabilityPolicy,
         sid -> irc.currentNick(sid).orElse(""));
     configureTranscriptContextMenuActions(transcripts, chatHistoryService);
-    configureTranscriptTranslationContextMenuActions();
-    configureOutboundInputTranslation();
+    this.translationCoordinator =
+        new ChatTranslationCoordinator(
+            "main chat",
+            this,
+            () -> activeTarget,
+            transcripts::translationSourceById,
+            inputPanel,
+            target -> {},
+            messageTranslationDispatcher,
+            translationSettingsBus,
+            outboundMessageTranslationService,
+            this.installedPluginsPort);
+    setTranscriptTranslationContextMenuActions(
+        translationCoordinator::messageActionVisible,
+        translationCoordinator::messageActionEnabled,
+        translationCoordinator::languageChoices,
+        translationCoordinator::requestMessageTranslation);
+    translationCoordinator.bind();
     configureInputActivation(activationBus);
     InputCoordinatorBundle inputBundle =
         createInputCoordinatorBundle(
@@ -407,7 +401,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     // Document setup queues scroll callbacks on the EDT, which may run while Spring is still
     // constructing this bean. Initialize their read-marker coordinator before publishing the view.
     setDocument(new DefaultStyledDocument());
-    refreshOutboundTranslationButtonVisibility();
+    translationCoordinator.refreshDraftActionVisibility();
     updateDockTitle();
     applyMainDockVisualIdentity();
 
@@ -423,121 +417,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   public void updateUI() {
     super.updateUI();
     SwingUtilities.invokeLater(this::applyMainDockVisualIdentity);
-  }
-
-  private RuntimeEventsPanel createAssertjEventsPanel(
-      ApplicationDiagnosticsPort applicationDiagnosticsService) {
-    return new RuntimeEventsPanel(
-        message("chatDock.runtime.assertj.title"),
-        message("chatDock.runtime.assertj.subtitle"),
-        () ->
-            applicationDiagnosticsService != null
-                ? applicationDiagnosticsService.recentAssertjSwingEvents(1200)
-                : List.of(),
-        () -> {
-          if (applicationDiagnosticsService != null) {
-            applicationDiagnosticsService.clearAssertjSwingEvents();
-          }
-        },
-        "assertj-swing",
-        applicationDiagnosticsService != null
-            ? applicationDiagnosticsService.assertjSwingChangeStream()
-            : null);
-  }
-
-  private RuntimeEventsPanel createUnhandledErrorsPanel(
-      ApplicationDiagnosticsPort applicationDiagnosticsService) {
-    return new RuntimeEventsPanel(
-        message("chatDock.runtime.unhandledErrors.title"),
-        message("chatDock.runtime.unhandledErrors.subtitle"),
-        () ->
-            applicationDiagnosticsService != null
-                ? applicationDiagnosticsService.recentUnhandledErrorEvents(1200)
-                : List.of(),
-        () -> {
-          if (applicationDiagnosticsService != null) {
-            applicationDiagnosticsService.clearUnhandledErrorEvents();
-          }
-        },
-        "uncaught",
-        applicationDiagnosticsService != null
-            ? applicationDiagnosticsService.unhandledErrorChangeStream()
-            : null);
-  }
-
-  private RuntimeEventsPanel createJhiccupEventsPanel(
-      ApplicationDiagnosticsPort applicationDiagnosticsService) {
-    return new RuntimeEventsPanel(
-        message("chatDock.runtime.jhiccup.title"),
-        message("chatDock.runtime.jhiccup.subtitle"),
-        () ->
-            applicationDiagnosticsService != null
-                ? applicationDiagnosticsService.recentJhiccupEvents(1200)
-                : List.of(),
-        () -> {
-          if (applicationDiagnosticsService != null) {
-            applicationDiagnosticsService.clearJhiccupEvents();
-          }
-        },
-        "jhiccup",
-        applicationDiagnosticsService != null
-            ? applicationDiagnosticsService.jhiccupChangeStream()
-            : null);
-  }
-
-  private RuntimeEventsPanel createSpringEventsPanel(
-      SpringRuntimeEventsPort springRuntimeEventsService) {
-    return new RuntimeEventsPanel(
-        message("chatDock.runtime.springEvents.title"),
-        message("chatDock.runtime.springEvents.subtitle"),
-        () ->
-            springRuntimeEventsService != null
-                ? springRuntimeEventsService.recentEvents(600)
-                : List.of(),
-        () -> {
-          if (springRuntimeEventsService != null) {
-            springRuntimeEventsService.clearEvents();
-          }
-        },
-        "spring-events",
-        springRuntimeEventsService != null ? springRuntimeEventsService.changeStream() : null);
-  }
-
-  private RuntimeEventsPanel createPluginsPanel(InstalledPluginsPort installedPluginsPort) {
-    return new RuntimeEventsPanel(
-        message("chatDock.runtime.plugins.title"),
-        message("chatDock.runtime.plugins.subtitle"),
-        () -> InstalledPluginRuntimeEvents.build(installedPluginsPort),
-        null,
-        "plugins",
-        null);
-  }
-
-  private InboundDedupDiagnosticsPanel createInboundDedupPanel(
-      SpringRuntimeEventsPort springRuntimeEventsService) {
-    return new InboundDedupDiagnosticsPanel(
-        () ->
-            springRuntimeEventsService != null
-                ? filterInboundDedupEvents(springRuntimeEventsService.recentEvents(1200))
-                : List.of(),
-        springRuntimeEventsService != null ? springRuntimeEventsService.changeStream() : null);
-  }
-
-  private static List<RuntimeDiagnosticEvent> filterInboundDedupEvents(
-      List<RuntimeDiagnosticEvent> events) {
-    if (events == null || events.isEmpty()) return List.of();
-    ArrayList<RuntimeDiagnosticEvent> out = new ArrayList<>(events.size());
-    for (RuntimeDiagnosticEvent event : events) {
-      if (event == null) continue;
-      String details = Objects.toString(event.details(), "");
-      String summary = Objects.toString(event.summary(), "");
-      if (details.contains(
-              "payloadType=cafe.woden.ircclient.app.core.IrcMediator$InboundMessageDedupDiagnostics")
-          || summary.contains("InboundMessageDedupDiagnostics[")) {
-        out.add(event);
-      }
-    }
-    return List.copyOf(out);
   }
 
   private static String message(String key, Object... args) {
@@ -624,7 +503,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     DccTransfersPanel dccTransfersPanel =
         createDccTransfersPanel(dccTransferStore, activationBus, outboundBus);
     configureMonitorPanelCommandEmission(activationBus, outboundBus);
-    configureMemoServPanelCommandEmission(activationBus, irc);
     LogViewerPanel logViewerPanel = createLogViewerPanel(chatLogViewerService, logViewerExecutor);
     IgnoresPanel ignoresPanel = createIgnoresPanel(ignoreListDialog);
     InterceptorPanel interceptorPanel =
@@ -745,13 +623,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         monitorPanel,
         logViewerPanel,
         interceptorPanel,
-        appUnhandledErrorsPanel,
-        appAssertjPanel,
-        appJhiccupPanel,
-        appInboundDedupPanel,
-        appPluginsPanel,
-        appJfrPanel,
-        appSpringPanel,
+        diagnosticsPanels,
         channelListCoordinator::refreshManagedChannelsCard,
         monitorCoordinator::refreshMonitorRows,
         backendUiProfileProvider::profileForServer);
@@ -936,7 +808,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         () -> activeTarget,
         target -> {
           activeTarget = target;
-          refreshOutboundTranslationButtonVisibility();
+          translationCoordinator.refreshDraftActionVisibility();
         },
         inputPanel,
         backendUiProfileProvider::profileForServer,
@@ -1057,69 +929,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     });
   }
 
-  private void configureMemoServPanelCommandEmission(
-      TargetActivationBus activationBus, IrcMediatorInteractionPort irc) {
-    memoServPanel.setOnEmitCommand(line -> {
-      String cmd = Objects.toString(line, "").trim();
-      TargetRef t = activeTarget;
-      if (cmd.isEmpty()) {
-        log.info("[memoserv] chat dock dropped empty command activeTarget={}", t);
-        return;
-      }
-      log.debug("[memoserv] chat dock command text preview={}", memoServPreview(cmd));
-      if (t == null || !t.isMemoServ()) {
-        log.info(
-            "[memoserv] chat dock dropped command because active target is not MemoServ activeTarget={} verb={}",
-            t,
-            memoServCommandVerb(cmd));
-        return;
-      }
-      if (irc == null) {
-        log.info(
-            "[memoserv] chat dock dropped command because IRC service is unavailable serverId={} verb={}",
-            t.serverId(),
-            memoServCommandVerb(cmd));
-        return;
-      }
-      if (cmd.indexOf('\n') >= 0 || cmd.indexOf('\r') >= 0) {
-        log.info(
-            "[memoserv] chat dock dropped command containing newline serverId={} verb={}",
-            t.serverId(),
-            memoServCommandVerb(cmd));
-        return;
-      }
-      activationBus.activate(t);
-      String sid = Objects.toString(t.serverId(), "").trim();
-      if (sid.isEmpty()) {
-        log.info(
-            "[memoserv] chat dock dropped command because server id is blank target={} verb={}",
-            t,
-            memoServCommandVerb(cmd));
-        return;
-      }
-      log.info(
-          "[memoserv] chat dock sending raw command serverId={} verb={} commandLength={}",
-          sid,
-          memoServCommandVerb(cmd),
-          cmd.length());
-      disposables.add(
-          irc.sendRaw(sid, "PRIVMSG MemoServ :" + cmd)
-              .subscribe(
-                  () ->
-                      log.info(
-                          "[memoserv] chat dock raw command sent serverId={} verb={}",
-                          sid,
-                          memoServCommandVerb(cmd)),
-                  err ->
-                      log.warn(
-                          "[ircafe] MemoServ command send failed serverId={} verb={} commandLength={}",
-                          sid,
-                          memoServCommandVerb(cmd),
-                          cmd.length(),
-                          err)));
-    });
-  }
-
   private LogViewerPanel createLogViewerPanel(
       ChatLogViewerService chatLogViewerService, ExecutorService logViewerExecutor) {
     return new LogViewerPanel(
@@ -1161,13 +970,14 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     centerCards.add(monitorPanel, ChatTargetViewRouter.CARD_MONITOR);
     centerCards.add(logViewerPanel, ChatTargetViewRouter.CARD_LOG_VIEWER);
     centerCards.add(interceptorPanel, ChatTargetViewRouter.CARD_INTERCEPTOR);
-    centerCards.add(appUnhandledErrorsPanel, ChatTargetViewRouter.CARD_APP_UNHANDLED_ERRORS);
-    centerCards.add(appAssertjPanel, ChatTargetViewRouter.CARD_APP_ASSERTJ);
-    centerCards.add(appJhiccupPanel, ChatTargetViewRouter.CARD_APP_JHICCUP);
-    centerCards.add(appInboundDedupPanel, ChatTargetViewRouter.CARD_APP_INBOUND_DEDUP);
-    centerCards.add(appPluginsPanel, ChatTargetViewRouter.CARD_APP_PLUGINS);
-    centerCards.add(appJfrPanel, ChatTargetViewRouter.CARD_APP_JFR);
-    centerCards.add(appSpringPanel, ChatTargetViewRouter.CARD_APP_SPRING);
+    centerCards.add(
+        diagnosticsPanels.unhandledErrors(), ChatTargetViewRouter.CARD_APP_UNHANDLED_ERRORS);
+    centerCards.add(diagnosticsPanels.assertjSwing(), ChatTargetViewRouter.CARD_APP_ASSERTJ);
+    centerCards.add(diagnosticsPanels.jhiccup(), ChatTargetViewRouter.CARD_APP_JHICCUP);
+    centerCards.add(diagnosticsPanels.inboundDedup(), ChatTargetViewRouter.CARD_APP_INBOUND_DEDUP);
+    centerCards.add(diagnosticsPanels.plugins(), ChatTargetViewRouter.CARD_APP_PLUGINS);
+    centerCards.add(diagnosticsPanels.jfr(), ChatTargetViewRouter.CARD_APP_JFR);
+    centerCards.add(diagnosticsPanels.springEvents(), ChatTargetViewRouter.CARD_APP_SPRING);
     centerCards.add(terminalPanel, ChatTargetViewRouter.CARD_TERMINAL);
     add(centerCards, BorderLayout.CENTER);
     targetViewRouter.showTranscriptCard();
@@ -1195,148 +1005,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
           } catch (Exception ignored) {
           }
         });
-  }
-
-  private void configureTranscriptTranslationContextMenuActions() {
-    setTranscriptTranslationContextMenuActions(
-        this::translateContextActionVisible,
-        this::translateContextActionEnabled,
-        this::translationLanguageChoices,
-        this::onTranslateMessageRequested);
-  }
-
-  private List<ChatTranscriptContextMenuDecorator.TranslationLanguageChoice>
-      translationLanguageChoices() {
-    return outboundTranslationTargetLanguages().stream()
-        .map(language ->
-            new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
-                language.code(), language.label() + " (" + language.code() + ")"))
-        .toList();
-  }
-
-  private void configureOutboundInputTranslation() {
-    inputPanel.setOnOutboundTranslationRequested(this::onOutboundTranslationRequested);
-    if (translationSettingsBus != null) {
-      translationSettingsBus.addListener(translationSettingsListener);
-    }
-    refreshOutboundTranslationButtonVisibility();
-  }
-
-  private void refreshOutboundTranslationButtonLater() {
-    SwingUtilities.invokeLater(this::refreshOutboundTranslationButtonVisibility);
-  }
-
-  private void refreshOutboundTranslationButtonVisibility() {
-    if (inputPanel == null) {
-      return;
-    }
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    boolean visible =
-        settings != null && settings.enabled() && outboundMessageTranslationService != null;
-    inputPanel.setOutboundTranslationActionVisible(visible);
-  }
-
-  private void onOutboundTranslationRequested() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    if (settings == null || !settings.enabled() || outboundMessageTranslationService == null) {
-      refreshOutboundTranslationButtonVisibility();
-      return;
-    }
-    TargetRef target = activeTarget;
-    if (target == null || target.isUiOnly()) {
-      JOptionPane.showMessageDialog(
-          this,
-          message("chatDock.outboundTranslation.noTarget.message"),
-          message("chatDock.outboundTranslation.title"),
-          JOptionPane.WARNING_MESSAGE);
-      return;
-    }
-    String draft = inputPanel.getDraftText();
-    if (Objects.toString(draft, "").isBlank()) {
-      JOptionPane.showMessageDialog(
-          this,
-          message("chatDock.outboundTranslation.emptyDraft.message"),
-          message("chatDock.outboundTranslation.title"),
-          JOptionPane.INFORMATION_MESSAGE);
-      return;
-    }
-
-    OutboundMessageTranslationDialog.showDialog(
-        this,
-        draft,
-        outboundTranslationTargetLanguages(),
-        settings.targetLanguage(),
-        language -> outboundMessageTranslationService.translateDraft(target, draft, language),
-        translated -> {
-          inputPanel.setDraftText(translated);
-          inputPanel.focusInput();
-        });
-  }
-
-  private List<MessageTranslationLanguage> outboundTranslationTargetLanguages() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    return MessageTranslationLanguageCatalogSupport.availableTargets(
-        settings, installedPluginsPort);
-  }
-
-  @Override
-  protected boolean translateContextActionVisible() {
-    return activeTarget != null && !activeTarget.isUiOnly();
-  }
-
-  protected boolean translateContextActionEnabled() {
-    IrcProperties.Client.Translation settings =
-        translationSettingsBus != null ? translationSettingsBus.get() : null;
-    return settings != null
-        && settings.enabled()
-        && messageTranslationDispatcher != null
-        && activeTarget != null
-        && !activeTarget.isUiOnly();
-  }
-
-  @Override
-  protected void onTranslateMessageRequested(String messageId, String targetLanguage) {
-    if (messageTranslationDispatcher == null) {
-      log.warn("[translation] manual request ignored because dispatcher is unavailable");
-      return;
-    }
-    TargetRef target = activeTarget;
-    if (target == null || target.isUiOnly()) {
-      log.warn("[translation] manual request ignored because active target is unavailable");
-      return;
-    }
-    String msgId = Objects.toString(messageId, "").trim();
-    String language = Objects.toString(targetLanguage, "").trim();
-    if (msgId.isBlank() || language.isBlank()) {
-      log.warn("[translation] manual request ignored because msgid or target language is blank");
-      return;
-    }
-
-    MessageTranslationSource source = transcripts.translationSourceById(target, msgId);
-    if (source == null || Objects.toString(source.text(), "").isBlank()) {
-      log.warn(
-          "[translation] manual request ignored because transcript source is missing target={} msgid={}",
-          target,
-          msgId);
-      return;
-    }
-    java.time.Instant at =
-        source.epochMs() == null || source.epochMs() <= 0
-            ? java.time.Instant.now()
-            : java.time.Instant.ofEpochMilli(source.epochMs());
-    boolean scheduled =
-        messageTranslationDispatcher.requestManualMessageTranslation(
-            target, at, source.fromNick(), msgId, source.text(), language);
-    if (!scheduled) {
-      log.warn(
-          "[translation] manual request was not scheduled target={} msgid={} targetLanguage={}",
-          target,
-          msgId,
-          language);
-    }
   }
 
   private void configureInputActivation(TargetActivationBus activationBus) {
@@ -1464,26 +1132,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   public void observeMemoServNotice(String serverId, Instant at, String from, String text) {
-    log.info(
-        "[memoserv] chat dock forwarding notice to panel serverId={} from={} textLength={}",
-        serverId,
-        from,
-        Objects.toString(text, "").length());
-    log.debug(
-        "[memoserv] chat dock notice text serverId={} preview={}", serverId, memoServPreview(text));
-    memoServPanel.observeMemoServNotice(serverId, at, from, text);
-  }
-
-  private static String memoServCommandVerb(String command) {
-    String cmd = Objects.toString(command, "").trim();
-    int space = cmd.indexOf(' ');
-    return space < 0 ? cmd : cmd.substring(0, space);
-  }
-
-  private static String memoServPreview(String value) {
-    String text = Objects.toString(value, "").replace('\n', ' ').replace('\r', ' ').trim();
-    if (text.length() <= 180) return text;
-    return text.substring(0, 177) + "...";
+    memoServCoordinator.observeNotice(serverId, at, from, text);
   }
 
   public void beginChannelBanList(String serverId, String channel) {
@@ -1770,9 +1419,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     } catch (Exception ignored) {
     }
     try {
-      if (translationSettingsBus != null) {
-        translationSettingsBus.removeListener(translationSettingsListener);
-      }
+      translationCoordinator.close();
     } catch (Exception ignored) {
     }
     try {

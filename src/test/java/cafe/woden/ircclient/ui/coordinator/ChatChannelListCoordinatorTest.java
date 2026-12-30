@@ -32,9 +32,13 @@ import io.reactivex.rxjava3.processors.PublishProcessor;
 import io.reactivex.rxjava3.schedulers.TestScheduler;
 import io.reactivex.rxjava3.subjects.CompletableSubject;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
+import java.awt.Component;
+import java.awt.Container;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BiPredicate;
+import javax.swing.JTable;
+import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.mockito.ArgumentCaptor;
@@ -80,10 +84,46 @@ class ChatChannelListCoordinatorTest {
               assertEquals(true, row.autoReattach());
               assertEquals(2, row.users());
               assertEquals(3, row.notifications());
-              assertEquals("(Unknown)", row.modes());
               return true;
             }),
             eq(ChannelListPanel.ManagedSortMode.ALPHABETICAL));
+  }
+
+  @Test
+  void managedChannelsTableFollowsModeChangesAfterTheListLoads() throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      ChannelListPanel panel = new ChannelListPanel();
+      panel.setServerId("libera");
+      ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
+      when(serverTree.managedChannelsForServer("libera"))
+          .thenReturn(
+              List.of(new ServerTreeDockable.ManagedChannelEntry("#ircafe", false, true, 0)));
+      ChatChannelListCoordinator coordinator =
+          new ChatChannelListCoordinator(
+              panel,
+              serverTree,
+              new OutboundLineBus(),
+              mock(UserListStore.class),
+              mock(UserListDockable.class),
+              () -> TargetRef.channelList("libera"),
+              sid -> "",
+              (sid, channel) -> "",
+              ChatChannelListCoordinatorTest::emptyBanListSnapshot);
+
+      coordinator.refreshManagedChannelsCard("libera");
+      assertEquals("(Unknown)", shownModes(panel));
+
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+nt", "");
+      assertEquals("+nt", shownModes(panel));
+
+      coordinator.refreshManagedChannelsCard("libera");
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+ntm", "");
+      assertEquals("+ntm", shownModes(panel));
+
+      coordinator.refreshManagedChannelsCard("libera");
+      panel.setChannelModeSnapshot("libera", "#ircafe", "", "");
+      assertEquals("(Unknown)", shownModes(panel));
+    });
   }
 
   @Test
@@ -833,5 +873,21 @@ class ChatChannelListCoordinatorTest {
   private static ChannelListPanel.BanListSnapshot emptyBanListSnapshot(
       String serverId, String channel) {
     return ChannelListPanel.BanListSnapshot.empty();
+  }
+
+  private static Object shownModes(ChannelListPanel panel) {
+    JTable table = findManagedTable(panel);
+    return table.getValueAt(0, table.getColumn("Modes").getModelIndex());
+  }
+
+  private static JTable findManagedTable(Container parent) {
+    for (Component child : parent.getComponents()) {
+      if (child instanceof JTable table && table.getColumnCount() > 3) return table;
+      if (child instanceof Container container) {
+        JTable found = findManagedTable(container);
+        if (found != null) return found;
+      }
+    }
+    return null;
   }
 }

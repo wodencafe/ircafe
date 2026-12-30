@@ -18,9 +18,8 @@ import cafe.woden.ircclient.logging.viewer.ChatLogViewerRow;
 import cafe.woden.ircclient.logging.viewer.ChatLogViewerService;
 import cafe.woden.ircclient.model.LogDirection;
 import cafe.woden.ircclient.model.LogKind;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -53,7 +52,7 @@ class LogViewerPanelFunctionalTest {
                 List.of(row(1L, "#ircafe", "alice", "initial")), 1, false, false));
 
     LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of("#open")));
-    JTable table = readField(panel, "table", JTable.class);
+    JTable table = readField(panel, "results", LogTable.class).component();
     JTextField nickField = readField(panel, "nickField", JTextField.class);
     JTextField messageField = readField(panel, "messageField", JTextField.class);
     JButton searchButton = readField(panel, "searchButton", JButton.class);
@@ -96,6 +95,26 @@ class LogViewerPanelFunctionalTest {
   }
 
   @Test
+  void channelButtonIsEnabledOnlyWhileAServerIsSelected() throws Exception {
+    ChatLogViewerService service = mock(ChatLogViewerService.class);
+    when(service.enabled()).thenReturn(true);
+    when(service.search(any())).thenReturn(new ChatLogViewerResult(List.of(), 0, false, false));
+    LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of()));
+    JButton channels = readField(panel, "channelListButton", JButton.class);
+
+    try {
+      assertFalse(onEdtCall(channels::isEnabled));
+      onEdt(() -> panel.setServerId("libera"));
+      assertTrue(onEdtCall(channels::isEnabled));
+      onEdt(() -> panel.setServerId(""));
+      assertFalse(onEdtCall(channels::isEnabled));
+    } finally {
+      onEdt(panel::close);
+      flushEdt();
+    }
+  }
+
+  @Test
   void columnVisibilityAndCsvExportFlowWork() throws Exception {
     ChatLogViewerService service = mock(ChatLogViewerService.class);
     when(service.enabled()).thenReturn(true);
@@ -106,24 +125,24 @@ class LogViewerPanelFunctionalTest {
                 List.of(row(42L, "#ircafe", "alice", "hello from logs")), 1, false, false));
 
     LogViewerPanel panel = onEdtCall(() -> new LogViewerPanel(service, sid -> List.of()));
-    JTable table = readField(panel, "table", JTable.class);
+    JTable table = readField(panel, "results", LogTable.class).component();
 
     try {
       onEdt(() -> panel.setServerId("libera"));
       waitFor(() -> onEdtBoolean(() -> table.getRowCount() == 1), Duration.ofSeconds(3));
 
-      int hostmaskColumn = readStaticInt(LogViewerPanel.class, "COL_HOSTMASK");
+      LogTable results = readField(panel, "results", LogTable.class);
+      int hostmaskColumn = LogColumn.HOSTMASK.ordinal();
       assertFalse(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      onEdt(() -> showColumn(panel, hostmaskColumn));
+      onEdt(() -> results.setVisible(LogColumn.HOSTMASK, true));
       assertTrue(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      onEdt(() -> hideColumn(panel, hostmaskColumn));
+      onEdt(() -> results.setVisible(LogColumn.HOSTMASK, false));
       assertFalse(onEdtCall(() -> hasModelColumn(table, hostmaskColumn)));
 
-      Object snapshot = onEdtCall(() -> captureExportSnapshot(panel));
       Path out = tempDir.resolve("log-viewer.csv");
-      writeCsv(out, snapshot);
+      CsvFile.write(out, onEdtCall(() -> CsvFile.rows(table, 0)));
 
       List<String> lines = Files.readAllLines(out);
       assertTrue(lines.size() >= 2, "csv should contain header and data");
@@ -151,65 +170,12 @@ class LogViewerPanelFunctionalTest {
         "{}");
   }
 
-  private static Object captureExportSnapshot(LogViewerPanel panel) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("captureExportSnapshot");
-      m.setAccessible(true);
-      return m.invoke(panel);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void writeCsv(Path out, Object snapshot) {
-    try {
-      Method m =
-          LogViewerPanel.class.getDeclaredMethod("writeCsv", Path.class, snapshot.getClass());
-      m.setAccessible(true);
-      m.invoke(null, out, snapshot);
-    } catch (InvocationTargetException ex) {
-      Throwable cause = ex.getCause();
-      if (cause instanceof RuntimeException runtimeException) {
-        throw runtimeException;
-      }
-      throw new RuntimeException(cause);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void hideColumn(LogViewerPanel panel, int modelIndex) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("hideColumn", int.class);
-      m.setAccessible(true);
-      m.invoke(panel, modelIndex);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void showColumn(LogViewerPanel panel, int modelIndex) {
-    try {
-      Method m = LogViewerPanel.class.getDeclaredMethod("showColumn", int.class);
-      m.setAccessible(true);
-      m.invoke(panel, modelIndex);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
   private static boolean hasModelColumn(JTable table, int modelIndex) {
     TableColumnModel columnModel = table.getColumnModel();
     for (int i = 0; i < columnModel.getColumnCount(); i++) {
       if (columnModel.getColumn(i).getModelIndex() == modelIndex) return true;
     }
     return false;
-  }
-
-  private static int readStaticInt(Class<?> type, String fieldName) throws Exception {
-    Field field = type.getDeclaredField(fieldName);
-    field.setAccessible(true);
-    return field.getInt(null);
   }
 
   private static <T> T readField(Object target, String fieldName, Class<T> type) throws Exception {

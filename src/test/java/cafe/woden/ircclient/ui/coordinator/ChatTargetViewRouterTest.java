@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.application.ApplicationDiagnosticsPanels;
 import cafe.woden.ircclient.ui.application.InboundDedupDiagnosticsPanel;
 import cafe.woden.ircclient.ui.application.JfrDiagnosticsPanel;
 import cafe.woden.ircclient.ui.application.RuntimeEventsPanel;
@@ -56,13 +57,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             refreshedServerId::set,
             monitorRefreshedServerId::set);
 
@@ -108,13 +110,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -155,13 +158,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             refreshedServerId::set,
             monitorRefreshedServerId::set);
 
@@ -202,13 +206,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -247,13 +252,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -293,13 +299,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -352,13 +359,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -396,13 +404,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -441,13 +450,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -486,13 +496,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -530,13 +541,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 
@@ -574,13 +586,14 @@ class ChatTargetViewRouterTest {
             monitorPanel,
             logViewerPanel,
             interceptorPanel,
-            appUnhandledErrorsPanel,
-            appAssertjPanel,
-            appJhiccupPanel,
-            appInboundDedupPanel,
-            appPluginsPanel,
-            appJfrPanel,
-            appSpringPanel,
+            new ApplicationDiagnosticsPanels(
+                appUnhandledErrorsPanel,
+                appAssertjPanel,
+                appJhiccupPanel,
+                appInboundDedupPanel,
+                appPluginsPanel,
+                appJfrPanel,
+                appSpringPanel),
             sid -> {},
             sid -> {});
 

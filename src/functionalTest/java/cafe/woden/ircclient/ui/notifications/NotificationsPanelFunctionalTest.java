@@ -13,12 +13,11 @@ import cafe.woden.ircclient.notifications.api.HighlightEvent;
 import cafe.woden.ircclient.notifications.api.IrcEventRuleEvent;
 import cafe.woden.ircclient.notifications.api.RuleMatchEvent;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import io.reactivex.rxjava3.core.Flowable;
 import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -189,7 +188,7 @@ class NotificationsPanelFunctionalTest {
       verify(store).clearServer(serverId);
 
       Path selectedOut = tempDir.resolve("notifications-selected.csv");
-      onEdt(() -> writeCsv(panel, selectedOut, List.of(0)));
+      onEdt(() -> CsvFile.write(selectedOut, CsvFile.rows(table, 0)));
       List<String> selectedLines = Files.readAllLines(selectedOut);
       assertEquals(2, selectedLines.size());
       assertTrue(selectedLines.getFirst().contains("Time"));
@@ -197,7 +196,7 @@ class NotificationsPanelFunctionalTest {
       assertTrue(selectedLines.getLast().contains("alice: ping"));
 
       Path allOut = tempDir.resolve("notifications-all.csv");
-      onEdt(() -> writeCsv(panel, allOut, List.of(0, 1, 2)));
+      onEdt(() -> CsvFile.write(allOut, CsvFile.rows(table, 0, 1, 2)));
       List<String> allLines = Files.readAllLines(allOut);
       assertEquals(4, allLines.size());
       assertTrue(allLines.get(1).contains("alice: ping"));
@@ -223,23 +222,6 @@ class NotificationsPanelFunctionalTest {
             1,
             false,
             MouseEvent.BUTTON1));
-  }
-
-  private static void writeCsv(NotificationsPanel panel, Path path, List<Integer> viewRows) {
-    try {
-      Method method =
-          NotificationsPanel.class.getDeclaredMethod("writeCsv", Path.class, List.class);
-      method.setAccessible(true);
-      method.invoke(panel, path, viewRows);
-    } catch (InvocationTargetException ex) {
-      Throwable cause = ex.getCause();
-      if (cause instanceof RuntimeException runtimeException) {
-        throw runtimeException;
-      }
-      throw new RuntimeException(cause);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
   }
 
   private static <T> T readField(Object target, String name, Class<T> type) throws Exception {

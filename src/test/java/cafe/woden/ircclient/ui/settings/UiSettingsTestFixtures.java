@@ -18,6 +18,7 @@ public final class UiSettingsTestFixtures {
         new UiSettingsBus(
             Mockito.mock(UiProperties.class), Mockito.mock(UiSettingsRuntimeConfigPort.class));
     bus.set(initial);
+    bus.setServerTreeBadgeScalePercent(100);
     return bus;
   }
 
@@ -264,6 +265,32 @@ public final class UiSettingsTestFixtures {
 
     public Builder outgoingDeliveryIndicatorsEnabled(boolean outgoingDeliveryIndicatorsEnabled) {
       this.outgoingDeliveryIndicatorsEnabled = outgoingDeliveryIndicatorsEnabled;
+      return this;
+    }
+
+    public Builder typingIndicatorsTreeEnabled(boolean typingIndicatorsTreeEnabled) {
+      this.typingIndicatorsTreeEnabled = typingIndicatorsTreeEnabled;
+      return this;
+    }
+
+    public Builder typingIndicatorsTreeStyle(String typingIndicatorsTreeStyle) {
+      this.typingIndicatorsTreeStyle = typingIndicatorsTreeStyle;
+      return this;
+    }
+
+    public Builder serverTreeNotificationBadgesEnabled(
+        boolean serverTreeNotificationBadgesEnabled) {
+      this.serverTreeNotificationBadgesEnabled = serverTreeNotificationBadgesEnabled;
+      return this;
+    }
+
+    public Builder serverTreeUnreadChannelColor(String serverTreeUnreadChannelColor) {
+      this.serverTreeUnreadChannelColor = serverTreeUnreadChannelColor;
+      return this;
+    }
+
+    public Builder serverTreeHighlightChannelColor(String serverTreeHighlightChannelColor) {
+      this.serverTreeHighlightChannelColor = serverTreeHighlightChannelColor;
       return this;
     }
 

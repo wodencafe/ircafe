@@ -10,9 +10,6 @@ import cafe.woden.ircclient.notify.api.panel.NotificationPanelActionStatePlan;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelActionStatePlanner;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelClearActionPlan;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelClearActionPlanner;
-import cafe.woden.ircclient.notify.api.panel.NotificationPanelCsvExportPolicy;
-import cafe.woden.ircclient.notify.api.panel.NotificationPanelCsvWritePlan;
-import cafe.woden.ircclient.notify.api.panel.NotificationPanelCsvWritePlanner;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelDisplayPolicy;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelEventRowPlan;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelEventRowPlanner;
@@ -31,6 +28,7 @@ import cafe.woden.ircclient.notify.api.panel.NotificationPanelTargetPlanner;
 import cafe.woden.ircclient.notify.api.panel.NotificationPanelViewRowsPlanner;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import cafe.woden.ircclient.ui.util.PopupMenuThemeSupport;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.awt.BorderLayout;
@@ -40,10 +38,7 @@ import java.awt.Font;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -366,10 +361,11 @@ public class NotificationsPanel extends JPanel implements AutoCloseable {
     File selected = chooser.getSelectedFile();
     if (selected == null) return;
 
-    Path path = NotificationPanelExportFilePlanner.ensureCsvExtension(selected.toPath());
+    Path path = CsvFile.withExtension(selected.toPath());
 
     try {
-      writeCsv(path, viewRows);
+      CsvFile.write(
+          path, CsvFile.rows(table, viewRows.stream().mapToInt(Integer::intValue).toArray()));
     } catch (Exception ex) {
       String msg = Objects.toString(ex.getMessage(), ex.getClass().getSimpleName());
       JOptionPane.showMessageDialog(
@@ -377,47 +373,6 @@ public class NotificationsPanel extends JPanel implements AutoCloseable {
           message("notifications.export.error.message", msg),
           message("notifications.export.error.title"),
           JOptionPane.ERROR_MESSAGE);
-    }
-  }
-
-  private void writeCsv(Path path, List<Integer> viewRows) throws Exception {
-    NotificationPanelCsvWritePlan plan = NotificationPanelCsvWritePlanner.plan(path, viewRows);
-    if (plan.outputPathRequired()) {
-      throw new IllegalArgumentException(message("notifications.export.error.outputPathRequired"));
-    }
-    if (plan.rowRequired()) {
-      throw new IllegalArgumentException(message("notifications.export.error.rowRequired"));
-    }
-    if (plan.path().getParent() != null) {
-      Files.createDirectories(plan.path().getParent());
-    }
-
-    try (var out =
-        Files.newBufferedWriter(
-            plan.path(),
-            StandardCharsets.UTF_8,
-            StandardOpenOption.CREATE,
-            StandardOpenOption.TRUNCATE_EXISTING,
-            StandardOpenOption.WRITE)) {
-      int viewColumnCount = table.getColumnCount();
-      ArrayList<String> headers = new ArrayList<>(viewColumnCount);
-      for (int viewCol = 0; viewCol < viewColumnCount; viewCol++) {
-        headers.add(Objects.toString(table.getColumnName(viewCol), ""));
-      }
-      out.write(NotificationPanelCsvExportPolicy.joinRow(headers));
-      out.newLine();
-
-      for (int viewRow : plan.viewRows()) {
-        if (viewRow < 0 || viewRow >= table.getRowCount()) continue;
-        int modelRow = table.convertRowIndexToModel(viewRow);
-        ArrayList<String> row = new ArrayList<>(viewColumnCount);
-        for (int viewCol = 0; viewCol < viewColumnCount; viewCol++) {
-          int modelCol = table.convertColumnIndexToModel(viewCol);
-          row.add(Objects.toString(model.getValueAt(modelRow, modelCol), ""));
-        }
-        out.write(NotificationPanelCsvExportPolicy.joinRow(row));
-        out.newLine();
-      }
     }
   }
 

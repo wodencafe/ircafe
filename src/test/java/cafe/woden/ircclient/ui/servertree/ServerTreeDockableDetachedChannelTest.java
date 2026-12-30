@@ -453,45 +453,6 @@ class ServerTreeDockableDetachedChannelTest {
   }
 
   @Test
-  void disablingServerTreeNotificationBadgesRemovesBadgeWidthReservation() throws Exception {
-    onEdt(() -> {
-      try {
-        ServerTreeDockable dockable = newDockable();
-        invokeAddServerRoot(dockable, "libera");
-
-        TargetRef chan = new TargetRef("libera", "#ircafe");
-        dockable.ensureNode(chan);
-        dockable.markUnread(chan);
-        dockable.markHighlight(chan);
-
-        JTree tree = getTree(dockable);
-        DefaultMutableTreeNode node = findLeafNode(dockable, chan);
-        assertNotNull(node);
-
-        Component withBadges =
-            tree.getCellRenderer()
-                .getTreeCellRendererComponent(tree, node, false, false, true, 0, false);
-        assertTrue(withBadges instanceof JComponent);
-        int widthWithBadges = ((JComponent) withBadges).getPreferredSize().width;
-
-        setServerTreeNotificationBadgesEnabled(dockable, false);
-
-        Component withoutBadges =
-            tree.getCellRenderer()
-                .getTreeCellRendererComponent(tree, node, false, false, true, 0, false);
-        assertTrue(withoutBadges instanceof JComponent);
-        int widthWithoutBadges = ((JComponent) withoutBadges).getPreferredSize().width;
-
-        assertTrue(
-            widthWithoutBadges < widthWithBadges,
-            "Renderer width should shrink when server-tree notification badges are hidden.");
-      } catch (Exception e) {
-        throw new RuntimeException(e);
-      }
-    });
-  }
-
-  @Test
   void channelRendererReservesLeftInsetForTypingIndicatorSlot() throws Exception {
     onEdt(() -> {
       try {
@@ -979,13 +940,10 @@ class ServerTreeDockableDetachedChannelTest {
     ServerTreeDetachedWarningClickHandler handler =
         (ServerTreeDetachedWarningClickHandler) handlerField.get(rowInteractionHandler);
 
-    Field styleField = ServerTreeDockable.class.getDeclaredField("typingIndicatorStyle");
-    styleField.setAccessible(true);
-    ServerTreeTypingIndicatorStyle style =
-        (ServerTreeTypingIndicatorStyle) styleField.get(dockable);
-
     return handler.disconnectedWarningIndicatorBounds(
-        path, node, ServerTreeCellRenderer.typingSlotWidthForStyle(style));
+        path,
+        node,
+        ServerTreeCellRenderer.typingSlotWidthForStyle(ServerTreeTypingIndicatorStyle.DOTS));
   }
 
   private static String invokeTooltip(ServerTreeDockable dockable, MouseEvent event)
@@ -1000,13 +958,6 @@ class ServerTreeDockableDetachedChannelTest {
     ServerTreeRowInteractionHandler rowInteractionHandler =
         (ServerTreeRowInteractionHandler) field.get(dockable);
     return rowInteractionHandler.maybeHandleDisconnectedWarningClick(event);
-  }
-
-  private static void setServerTreeNotificationBadgesEnabled(
-      ServerTreeDockable dockable, boolean enabled) throws Exception {
-    Field f = ServerTreeDockable.class.getDeclaredField("serverTreeNotificationBadgesEnabled");
-    f.setAccessible(true);
-    f.setBoolean(dockable, enabled);
   }
 
   private static void onEdt(Runnable r) throws InvocationTargetException, InterruptedException {

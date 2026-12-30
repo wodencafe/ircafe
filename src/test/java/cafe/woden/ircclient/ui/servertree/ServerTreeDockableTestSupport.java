@@ -6,11 +6,13 @@ import cafe.woden.ircclient.bouncer.spi.BuiltInBouncerBackendIds;
 import cafe.woden.ircclient.config.api.ServerTreeRuntimeConfigPort;
 import cafe.woden.ircclient.config.properties.LogProperties;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.diagnostics.api.JfrRuntimeEventsPort;
 import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ExtensionCatalog;
 import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.irc.znc.ZncAutoConnectStore;
 import cafe.woden.ircclient.notifications.internal.NotificationStore;
+import cafe.woden.ircclient.ui.backend.BackendUiProfileProvider;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
@@ -111,6 +113,68 @@ final class ServerTreeDockableTestSupport {
       InterceptorStore interceptorStore,
       UiSettingsBus settingsBus,
       ServerDialogs serverDialogs) {
+    return newDockable(
+        serverCatalog,
+        runtimeConfig,
+        logProps,
+        genericAutoConnect,
+        sojuAutoConnect,
+        zncAutoConnect,
+        connectBtn,
+        disconnectBtn,
+        notificationStore,
+        interceptorStore,
+        settingsBus,
+        serverDialogs,
+        null);
+  }
+
+  static ServerTreeDockable newDockable(
+      ServerCatalog serverCatalog,
+      ServerTreeRuntimeConfigPort runtimeConfig,
+      LogProperties logProps,
+      GenericBouncerAutoConnectStore genericAutoConnect,
+      SojuAutoConnectStore sojuAutoConnect,
+      ZncAutoConnectStore zncAutoConnect,
+      ConnectButton connectBtn,
+      DisconnectButton disconnectBtn,
+      NotificationStore notificationStore,
+      InterceptorStore interceptorStore,
+      UiSettingsBus settingsBus,
+      ServerDialogs serverDialogs,
+      BackendUiProfileProvider backendUiProfileProvider) {
+    return newDockable(
+        serverCatalog,
+        runtimeConfig,
+        logProps,
+        genericAutoConnect,
+        sojuAutoConnect,
+        zncAutoConnect,
+        connectBtn,
+        disconnectBtn,
+        notificationStore,
+        interceptorStore,
+        settingsBus,
+        serverDialogs,
+        backendUiProfileProvider,
+        null);
+  }
+
+  static ServerTreeDockable newDockable(
+      ServerCatalog serverCatalog,
+      ServerTreeRuntimeConfigPort runtimeConfig,
+      LogProperties logProps,
+      GenericBouncerAutoConnectStore genericAutoConnect,
+      SojuAutoConnectStore sojuAutoConnect,
+      ZncAutoConnectStore zncAutoConnect,
+      ConnectButton connectBtn,
+      DisconnectButton disconnectBtn,
+      NotificationStore notificationStore,
+      InterceptorStore interceptorStore,
+      UiSettingsBus settingsBus,
+      ServerDialogs serverDialogs,
+      BackendUiProfileProvider backendUiProfileProvider,
+      JfrRuntimeEventsPort jfrRuntimeEventsService) {
     ServerTreeEdtExecutor edtExecutor = new ServerTreeEdtExecutor();
     return new ServerTreeDockable(
         serverCatalog,
@@ -123,8 +187,8 @@ final class ServerTreeDockableTestSupport {
         interceptorStore,
         settingsBus,
         serverDialogs,
-        null,
-        null,
+        backendUiProfileProvider,
+        jfrRuntimeEventsService,
         new ServerTreeNetworkInfoDialogBuilder(
             runtimeConfig, Ircv3ExtensionCatalog.builtInCatalog()),
         new ServerTreeBuiltInVisibilitySettings(),

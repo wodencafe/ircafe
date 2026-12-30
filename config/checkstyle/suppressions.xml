@@ -74,7 +74,6 @@
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.notify.sound.NotificationSoundService.java$" />
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.perform.internal.PerformOnConnectService.java$" />
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.ui.application.InboundDedupDiagnosticsPanel.java$" />
-  <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.ui.channellist.ChannelListPanel.java$" />
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.ui.chat.ChatDockManager.java$" />
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.ui.chat.ChatDockable.java$" />
   <suppress checks="EmptyCatchBlock" files="src.main.java.cafe.woden.ircclient.ui.chat.embed.AnimatedGifPlayer.java$" />

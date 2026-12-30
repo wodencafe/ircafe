@@ -14,7 +14,6 @@ import java.awt.Font;
 import java.util.Enumeration;
 import java.util.Objects;
 import java.util.function.Function;
-import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.UIManager;
@@ -35,13 +34,7 @@ public final class ServerTreeCellPresentationPolicy {
   private static final Color NOTIFICATION_DARK = new Color(0xFF8A80);
 
   public interface Context {
-    boolean serverTreeNotificationBadgesEnabled();
-
-    int unreadBadgeScalePercent();
-
-    ServerTreeTypingIndicatorStyle typingIndicatorStyle();
-
-    boolean typingIndicatorsTreeEnabled();
+    ServerTreeDisplaySettings displaySettings();
 
     boolean isPrivateMessageTarget(TargetRef ref);
 
@@ -50,10 +43,6 @@ public final class ServerTreeCellPresentationPolicy {
     boolean isChannelPinned(TargetRef ref);
 
     boolean isChannelMuted(TargetRef ref);
-
-    Color unreadChannelTextColor();
-
-    Color highlightChannelTextColor();
 
     boolean isApplicationJfrActive();
 
@@ -115,16 +104,11 @@ public final class ServerTreeCellPresentationPolicy {
   }
 
   public static Context context(
-      Supplier<Boolean> serverTreeNotificationBadgesEnabled,
-      IntSupplier unreadBadgeScalePercent,
-      Supplier<ServerTreeTypingIndicatorStyle> typingIndicatorStyle,
-      Supplier<Boolean> typingIndicatorsTreeEnabled,
+      Supplier<ServerTreeDisplaySettings> displaySettings,
       Predicate<TargetRef> isPrivateMessageTarget,
       Predicate<TargetRef> isPrivateMessageOnline,
       Predicate<TargetRef> isChannelPinned,
       Predicate<TargetRef> isChannelMuted,
-      Supplier<Color> unreadChannelTextColor,
-      Supplier<Color> highlightChannelTextColor,
       Supplier<Boolean> isApplicationJfrActive,
       Predicate<TargetRef> isInterceptorEnabled,
       Predicate<DefaultMutableTreeNode> isMonitorGroupNode,
@@ -140,17 +124,11 @@ public final class ServerTreeCellPresentationPolicy {
       Function<DefaultMutableTreeNode, String> backendIdForNetworksGroupNode,
       Predicate<DefaultMutableTreeNode> isQuasselNetworkNode,
       Predicate<DefaultMutableTreeNode> isQuasselEmptyStateNode) {
-    Objects.requireNonNull(
-        serverTreeNotificationBadgesEnabled, "serverTreeNotificationBadgesEnabled");
-    Objects.requireNonNull(unreadBadgeScalePercent, "unreadBadgeScalePercent");
-    Objects.requireNonNull(typingIndicatorStyle, "typingIndicatorStyle");
-    Objects.requireNonNull(typingIndicatorsTreeEnabled, "typingIndicatorsTreeEnabled");
+    Objects.requireNonNull(displaySettings, "displaySettings");
     Objects.requireNonNull(isPrivateMessageTarget, "isPrivateMessageTarget");
     Objects.requireNonNull(isPrivateMessageOnline, "isPrivateMessageOnline");
     Objects.requireNonNull(isChannelPinned, "isChannelPinned");
     Objects.requireNonNull(isChannelMuted, "isChannelMuted");
-    Objects.requireNonNull(unreadChannelTextColor, "unreadChannelTextColor");
-    Objects.requireNonNull(highlightChannelTextColor, "highlightChannelTextColor");
     Objects.requireNonNull(isApplicationJfrActive, "isApplicationJfrActive");
     Objects.requireNonNull(isInterceptorEnabled, "isInterceptorEnabled");
     Objects.requireNonNull(isMonitorGroupNode, "isMonitorGroupNode");
@@ -168,23 +146,8 @@ public final class ServerTreeCellPresentationPolicy {
     Objects.requireNonNull(isQuasselEmptyStateNode, "isQuasselEmptyStateNode");
     return new Context() {
       @Override
-      public boolean serverTreeNotificationBadgesEnabled() {
-        return serverTreeNotificationBadgesEnabled.get();
-      }
-
-      @Override
-      public int unreadBadgeScalePercent() {
-        return unreadBadgeScalePercent.getAsInt();
-      }
-
-      @Override
-      public ServerTreeTypingIndicatorStyle typingIndicatorStyle() {
-        return typingIndicatorStyle.get();
-      }
-
-      @Override
-      public boolean typingIndicatorsTreeEnabled() {
-        return typingIndicatorsTreeEnabled.get();
+      public ServerTreeDisplaySettings displaySettings() {
+        return displaySettings.get();
       }
 
       @Override
@@ -205,16 +168,6 @@ public final class ServerTreeCellPresentationPolicy {
       @Override
       public boolean isChannelMuted(TargetRef ref) {
         return isChannelMuted.test(ref);
-      }
-
-      @Override
-      public Color unreadChannelTextColor() {
-        return unreadChannelTextColor.get();
-      }
-
-      @Override
-      public Color highlightChannelTextColor() {
-        return highlightChannelTextColor.get();
       }
 
       @Override
@@ -370,7 +323,7 @@ public final class ServerTreeCellPresentationPolicy {
     int fontStyle = nodeData.highlightUnread > 0 ? Font.BOLD : Font.PLAIN;
     int unreadBadgeCount = 0;
     int highlightBadgeCount = 0;
-    if (context.serverTreeNotificationBadgesEnabled()) {
+    if (context.displaySettings().notificationBadges()) {
       unreadBadgeCount = Math.max(0, nodeData.unread);
       highlightBadgeCount = Math.max(0, nodeData.highlightUnread);
     }
@@ -386,9 +339,9 @@ public final class ServerTreeCellPresentationPolicy {
       if (!selected) {
         foreground =
             nodeData.highlightUnread > 0
-                ? channelActivityColor(context.highlightChannelTextColor(), true)
+                ? channelActivityColor(context.displaySettings().highlightChannelColor(), true)
                 : (nodeData.unread > 0
-                    ? channelActivityColor(context.unreadChannelTextColor(), false)
+                    ? channelActivityColor(context.displaySettings().unreadChannelColor(), false)
                     : null);
       }
     } else if (context.isPrivateMessageTarget(nodeData.ref)) {
@@ -451,8 +404,8 @@ public final class ServerTreeCellPresentationPolicy {
     if (ServerTreeTypingTargetPolicy.supportsTypingActivity(nodeData.ref)) {
       detachedWarningIndicatorVisible = nodeData.hasDetachedWarning();
       typingIndicatorSlotVisible =
-          detachedWarningIndicatorVisible || context.typingIndicatorsTreeEnabled();
-      if (context.typingIndicatorsTreeEnabled() && !detachedWarningIndicatorVisible) {
+          detachedWarningIndicatorVisible || context.displaySettings().typingIndicators();
+      if (context.displaySettings().typingIndicators() && !detachedWarningIndicatorVisible) {
         typingIndicatorAlpha =
             nodeData.typingDotAlpha(
                 System.currentTimeMillis(), TYPING_ACTIVITY_PULSE_MS, TYPING_ACTIVITY_FADE_MS);
@@ -477,7 +430,7 @@ public final class ServerTreeCellPresentationPolicy {
       ServerTreeQuasselNetworkNodeData networkNodeData) {
     int unreadBadgeCount = 0;
     int highlightBadgeCount = 0;
-    if (context.serverTreeNotificationBadgesEnabled() && !networkNodeData.emptyState()) {
+    if (context.displaySettings().notificationBadges() && !networkNodeData.emptyState()) {
       int[] rollup = rollupUnreadCounts(node);
       unreadBadgeCount = rollup[0];
       highlightBadgeCount = rollup[1];

@@ -48,6 +48,7 @@ import cafe.woden.ircclient.util.RxVirtualSchedulers;
 import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.awt.Component;
+import java.awt.ComponentOrientation;
 import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
@@ -73,6 +74,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JPasswordField;
@@ -230,13 +232,15 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
             () -> coordinator.isConnected(runtimeCfg.serverId()),
             CONNECT_TIMEOUT,
             "Timed out waiting for first-time Quassel connect");
+        // Status lines reach the transcript through the EDT, after the connected flag is set.
+        awaitCondition(
+            () -> statuses.stream().anyMatch(s -> s.contains("Connection ready")),
+            CONNECT_TIMEOUT,
+            "Timed out waiting for Connection ready status");
 
         assertEquals(
             1, setupDialogsHandled.get(), "first-time setup should show exactly one dialog");
         assertTrue(containsNoConnectionErrors(errors), "unexpected connection errors: " + errors);
-        assertTrue(
-            statuses.stream().anyMatch(s -> s.contains("Connection ready")),
-            "expected Connection ready status, got: " + statuses);
 
         coordinator.disconnectOne(runtimeCfg.serverId(), "functional setup flow disconnect");
         awaitCondition(
@@ -466,9 +470,12 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
   }
 
   private static SwingUiPort newUi(ChatTranscriptStore transcripts) {
+    // JOptionPane reads the orientation of its parent component and fails on null.
+    ChatDockable chat = mock(ChatDockable.class);
+    when(chat.getComponentOrientation()).thenReturn(ComponentOrientation.LEFT_TO_RIGHT);
     return new SwingUiPort(
         mock(ServerTreeDockable.class),
-        mock(ChatDockable.class),
+        chat,
         transcripts,
         mock(MentionPatternRegistry.class),
         mock(NotificationStore.class),
@@ -576,6 +583,8 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
       if (nameField != null) nameField.setText(networkName);
       if (hostField != null) hostField.setText(ircHost);
       if (portField != null) portField.setText(Integer.toString(ircPort));
+      // The test IRC server is plaintext, but the dialog selects TLS by default.
+      findCheckBox(addDialog, "Use TLS").setSelected(false);
       clickButton(addDialog, "OK");
     });
 
@@ -724,6 +733,16 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
       throw new AssertionError("Could not find button: " + text);
     }
     button.doClick();
+  }
+
+  private static JCheckBox findCheckBox(Component root, String text) {
+    if (root instanceof JCheckBox checkBox && text.equals(checkBox.getText())) return checkBox;
+    if (!(root instanceof Container container)) return null;
+    for (Component child : container.getComponents()) {
+      JCheckBox found = findCheckBox(child, text);
+      if (found != null) return found;
+    }
+    return null;
   }
 
   private static JButton findButton(Component root, String text) {
@@ -907,6 +926,8 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
     private static final String DEFAULT_PASSWORD = "ircafe-ui-net-it-password";
     private static final String DEFAULT_REAL_NAME = "IRCafe UI Network Functional IT";
     private static final String DEFAULT_IRC_ALIAS = "irc-ui-e2e";
+    // ngIRCd rejects nicks longer than 9 characters.
+    private static final String DEFAULT_NICK = "ircafeui";
     private static final String DEFAULT_BOT_NICK = "uinetbot";
     private static final String DEFAULT_CHANNEL = "#ui-quassel-e2e";
     private static final String DEFAULT_MESSAGE = "hello-from-ui-net-bot";
@@ -938,7 +959,7 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
           readString(
               "quassel.it.container.password", "QUASSEL_IT_CONTAINER_PASSWORD", DEFAULT_PASSWORD);
       String nick =
-          readString("quassel.it.container.nick", "QUASSEL_IT_CONTAINER_NICK", DEFAULT_LOGIN);
+          readString("quassel.it.container.nick", "QUASSEL_IT_CONTAINER_NICK", DEFAULT_NICK);
       String realName =
           readString(
               "quassel.it.container.real-name",

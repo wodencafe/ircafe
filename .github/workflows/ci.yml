@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["**"]
+    branches: [master]
   pull_request:
   # Started by the PR autofix workflow, whose own pushes do not trigger CI.
   workflow_dispatch:
@@ -117,6 +117,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Lint
         run: ./gradlew --no-daemon clean lint
@@ -142,6 +143,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Unit tests + bootJar
         run: ./gradlew --no-daemon test bootJar
@@ -167,6 +169,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Integration tests
         run: ./gradlew --no-daemon integrationTest
@@ -192,6 +195,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Architecture tests
         run: ./gradlew --no-daemon architectureTest
@@ -217,6 +221,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-provider: basic
+          cache-read-only: true
 
       - name: Swing functional tests
         run: ./gradlew --no-daemon functionalTest

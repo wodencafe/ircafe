@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui.application;
 import cafe.woden.ircclient.diagnostics.api.RuntimeDiagnosticEvent;
 import cafe.woden.ircclient.ui.icons.SvgIcons;
 import cafe.woden.ircclient.ui.localization.UiMessages;
+import cafe.woden.ircclient.ui.util.CsvFile;
 import cafe.woden.ircclient.ui.util.MigConstraints;
 import cafe.woden.ircclient.ui.util.MigLayouts;
 import cafe.woden.ircclient.util.VirtualThreads;
@@ -27,6 +28,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -306,23 +308,35 @@ public final class InboundDedupDiagnosticsPanel extends JPanel {
   }
 
   private static String toCsv(List<RuntimeDiagnosticEvent> rows) {
-    StringBuilder out = new StringBuilder(4096);
-    out.append(
-        "time,level,serverId,target,eventType,suppressedCount,suppressedTotal,messageIdSample,summary\n");
+    List<List<String>> lines = new ArrayList<>(rows.size() + 1);
+    lines.add(
+        List.of(
+            "time",
+            "level",
+            "serverId",
+            "target",
+            "eventType",
+            "suppressedCount",
+            "suppressedTotal",
+            "messageIdSample",
+            "summary"));
     for (RuntimeDiagnosticEvent row : rows) {
       ParsedDedup parsed = parse(row);
       if (parsed == null) continue;
-      out.append(csvCell(row.at() == null ? "" : ROW_TS_FMT.format(row.at()))).append(',');
-      out.append(csvCell(row.level())).append(',');
-      out.append(csvCell(parsed.serverId())).append(',');
-      out.append(csvCell(parsed.target())).append(',');
-      out.append(csvCell(parsed.eventType())).append(',');
-      out.append(csvCell(Long.toString(parsed.suppressedCount()))).append(',');
-      out.append(csvCell(Long.toString(parsed.suppressedTotal()))).append(',');
-      out.append(csvCell(parsed.messageIdSample())).append(',');
-      out.append(csvCell(row.summary())).append('\n');
+      lines.add(
+          List.of(
+              ROW_TS_FMT.format(row.at()),
+              row.level(),
+              parsed.serverId(),
+              parsed.target(),
+              parsed.eventType(),
+              Long.toString(parsed.suppressedCount()),
+              Long.toString(parsed.suppressedTotal()),
+              parsed.messageIdSample(),
+              row.summary()));
     }
-    return out.toString();
+    // Support bundles use the same line ending on every platform.
+    return lines.stream().map(CsvFile::line).collect(Collectors.joining("\n", "", "\n"));
   }
 
   private static String aggregateSummary(List<RuntimeDiagnosticEvent> rows) {
@@ -380,14 +394,6 @@ public final class InboundDedupDiagnosticsPanel extends JPanel {
       return Path.of(userHome, ".config", "ircafe", "diagnostics", "support");
     }
     return Path.of(System.getProperty("java.io.tmpdir"), "ircafe", "diagnostics", "support");
-  }
-
-  private static String csvCell(String raw) {
-    String s = Objects.toString(raw, "");
-    boolean needsQuotes =
-        s.indexOf(',') >= 0 || s.indexOf('"') >= 0 || s.indexOf('\n') >= 0 || s.indexOf('\r') >= 0;
-    if (!needsQuotes) return s;
-    return '"' + s.replace("\"", "\"\"") + '"';
   }
 
   private static void writeTextFile(Path path, String text) throws Exception {
