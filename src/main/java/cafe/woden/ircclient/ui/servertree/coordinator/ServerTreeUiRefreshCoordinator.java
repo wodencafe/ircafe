@@ -88,6 +88,7 @@ public final class ServerTreeUiRefreshCoordinator {
     DefaultMutableTreeNode root = in.root();
     DefaultTreeCellRenderer treeCellRenderer = in.treeCellRenderer();
     Set<TreePath> expanded = in.snapshotExpandedTreePaths();
+    TreePath[] selected = tree.getSelectionPaths();
 
     try {
       applyTreeFontFromUiDefaults(tree);
@@ -103,6 +104,8 @@ public final class ServerTreeUiRefreshCoordinator {
       ToolTipManager.sharedInstance().registerComponent(tree);
       model.reload(root);
       in.restoreExpandedTreePaths(expanded);
+      // Reloading clears the selection.
+      if (selected != null) tree.setSelectionPaths(selected);
 
       tree.revalidate();
       tree.repaint();

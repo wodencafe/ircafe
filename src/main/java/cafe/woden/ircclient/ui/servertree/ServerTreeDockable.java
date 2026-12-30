@@ -1660,7 +1660,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void refreshTreeLayoutAfterUiChange() {
-    uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext);
+    // The selected target stays the same, so nothing needs to react to it being selected again.
+    selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
+        () -> uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext));
   }
 
   @PreDestroy

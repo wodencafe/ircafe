@@ -10,11 +10,14 @@ import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.UiSettingsTestFixtures;
+import io.reactivex.rxjava3.disposables.Disposable;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.FutureTask;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
@@ -128,6 +131,35 @@ class ServerTreeDockableDisplaySettingsTest {
     assertEquals(false, onEdt(this::typing));
   }
 
+  @Test
+  void keepsTheSelectionWithoutAnnouncingItAgain() throws Exception {
+    List<TargetRef> announced = new CopyOnWriteArrayList<>();
+    onEdt(
+        () -> {
+          dockable.selectTarget(CHANNEL);
+          return null;
+        });
+    onEdt(() -> null);
+    Disposable subscription = dockable.selectionStream().subscribe(announced::add);
+    try {
+      change(UiSettingsTestFixtures.builder().serverTreeUnreadChannelColor("#445566"));
+      onEdt(() -> null);
+      assertEquals(CHANNEL, onEdt(this::selected));
+
+      onEdt(
+          () -> {
+            bus.setServerTreeBadgeScalePercent(150);
+            return null;
+          });
+      onEdt(() -> null);
+      onEdt(() -> null);
+      assertEquals(CHANNEL, onEdt(this::selected));
+      assertEquals(List.of(CHANNEL), announced);
+    } finally {
+      subscription.dispose();
+    }
+  }
+
   private void change(UiSettingsTestFixtures.Builder settings) throws Exception {
     onEdt(
         () -> {
@@ -135,6 +167,13 @@ class ServerTreeDockableDisplaySettingsTest {
           return null;
         });
     onEdt(() -> null);
+  }
+
+  private TargetRef selected() {
+    return tree(dockable).getLastSelectedPathComponent() instanceof DefaultMutableTreeNode node
+            && node.getUserObject() instanceof ServerTreeNodeData data
+        ? data.ref
+        : null;
   }
 
   private boolean typing() {
