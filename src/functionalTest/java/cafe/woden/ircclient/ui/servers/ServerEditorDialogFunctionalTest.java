@@ -43,25 +43,22 @@ class ServerEditorDialogFunctionalTest {
       JTextField nick = readField(add, "nickField", JTextField.class);
       JButton save = readField(add, "saveBtn", JButton.class);
       JTabbedPane tabs = onEdtCall(() -> findDescendant(add, JTabbedPane.class));
-      onEdt(
-          () -> {
-            assertTrue(
-                isDescendant(tabs.getComponentAt(tabs.indexOfTab("Connection")), certificates));
-            assertTrue(certificates.isEnabled());
-            assertFalse(certificates.isSelected(), "certificate validation should be the default");
-            certificates.doClick();
-            tls.doClick();
-            assertFalse(certificates.isEnabled(), "plain connections have no certificates");
-            assertTrue(
-                certificates.isSelected(), "temporarily disabling TLS should retain preference");
-            tls.doClick();
-            assertTrue(certificates.isEnabled());
-            id.setText("znc");
-            host.setText("znc.example.net");
-            nick.setText("ircafe");
-            assertTrue(save.isEnabled());
-            save.doClick();
-          });
+      onEdt(() -> {
+        assertTrue(isDescendant(tabs.getComponentAt(tabs.indexOfTab("Connection")), certificates));
+        assertTrue(certificates.isEnabled());
+        assertFalse(certificates.isSelected(), "certificate validation should be the default");
+        certificates.doClick();
+        tls.doClick();
+        assertFalse(certificates.isEnabled(), "plain connections have no certificates");
+        assertTrue(certificates.isSelected(), "temporarily disabling TLS should retain preference");
+        tls.doClick();
+        assertTrue(certificates.isEnabled());
+        id.setText("znc");
+        host.setText("znc.example.net");
+        nick.setText("ircafe");
+        assertTrue(save.isEnabled());
+        save.doClick();
+      });
       saved = (IrcProperties.Server) readField(add, "result", Optional.class).orElseThrow();
       assertTrue(saved.trustAllCertificates());
     } finally {
@@ -72,12 +69,11 @@ class ServerEditorDialogFunctionalTest {
     try {
       JCheckBox certificates = readField(edit, "trustAllCertificatesBox", JCheckBox.class);
       JButton save = readField(edit, "saveBtn", JButton.class);
-      onEdt(
-          () -> {
-            assertTrue(certificates.isSelected(), "edit should load saved certificate preference");
-            certificates.doClick();
-            save.doClick();
-          });
+      onEdt(() -> {
+        assertTrue(certificates.isSelected(), "edit should load saved certificate preference");
+        certificates.doClick();
+        save.doClick();
+      });
       IrcProperties.Server updated =
           (IrcProperties.Server) readField(edit, "result", Optional.class).orElseThrow();
       assertFalse(updated.trustAllCertificates());
@@ -129,31 +125,28 @@ class ServerEditorDialogFunctionalTest {
           "server/core password field should not live on Connection tab");
 
       onEdt(() -> assertEquals("6697", portField.getText(), "tls default should set secure port"));
-      onEdt(
-          () ->
-              assertEquals(
-                  IrcProperties.Server.Backend.IRC.token(),
-                  backendCombo.getSelectedItem(),
-                  "new servers should default to IRC backend"));
-      onEdt(
-          () -> {
-            assertTrue(serverPassField.isVisible(), "auth password field should be visible on IRC");
-            tabs.setSelectedIndex(authTabIndex);
-            dialog.validate();
-            assertTrue(
-                serverPassField.getWidth() > 100, "auth password field should have usable width");
-          });
+      onEdt(() ->
+          assertEquals(
+              IrcProperties.Server.Backend.IRC.token(),
+              backendCombo.getSelectedItem(),
+              "new servers should default to IRC backend"));
+      onEdt(() -> {
+        assertTrue(serverPassField.isVisible(), "auth password field should be visible on IRC");
+        tabs.setSelectedIndex(authTabIndex);
+        dialog.validate();
+        assertTrue(
+            serverPassField.getWidth() > 100, "auth password field should have usable width");
+      });
 
       onEdt(tlsBox::doClick);
       onEdt(() -> assertEquals("6667", portField.getText(), "plain mode should use 6667"));
 
       onEdt(() -> authModeCombo.setSelectedIndex(1)); // SASL
       onEdt(() -> saslMechanism.setSelectedItem("EXTERNAL"));
-      onEdt(
-          () -> {
-            assertTrue(saslUserField.isEnabled(), "EXTERNAL keeps username optional");
-            assertFalse(saslPassField.isEnabled(), "EXTERNAL disables secret field");
-          });
+      onEdt(() -> {
+        assertTrue(saslUserField.isEnabled(), "EXTERNAL keeps username optional");
+        assertFalse(saslPassField.isEnabled(), "EXTERNAL disables secret field");
+      });
 
       onEdt(() -> saslMechanism.setSelectedItem("SCRAM-SHA-256"));
       onEdt(() -> assertTrue(saslPassField.isEnabled(), "SCRAM requires secret field"));
@@ -169,40 +162,36 @@ class ServerEditorDialogFunctionalTest {
       if (!onEdtCall(proxyEnabledBox::isSelected)) {
         onEdt(proxyEnabledBox::doClick);
       }
-      onEdt(
-          () -> {
-            assertTrue(proxyHostField.isEnabled(), "proxy host should be editable when enabled");
-            assertTrue(proxyPortField.isEnabled(), "proxy port should be editable when enabled");
-          });
+      onEdt(() -> {
+        assertTrue(proxyHostField.isEnabled(), "proxy host should be editable when enabled");
+        assertTrue(proxyPortField.isEnabled(), "proxy port should be editable when enabled");
+      });
 
-      onEdt(
-          () -> {
-            idField.setText("libera");
-            hostField.setText("irc.libera.chat");
-            nickField.setText("ircafe");
-            proxyHostField.setText("127.0.0.1");
-            proxyPortField.setText("1080");
-            authModeCombo.setSelectedIndex(1); // SASL
-            saslMechanism.setSelectedItem("SCRAM-SHA-256");
-            saslUserField.setText("ircafe-user");
-            saslPassField.setText("sasl-secret");
-            saslContinueOnFailureBox.setSelected(true);
-          });
+      onEdt(() -> {
+        idField.setText("libera");
+        hostField.setText("irc.libera.chat");
+        nickField.setText("ircafe");
+        proxyHostField.setText("127.0.0.1");
+        proxyPortField.setText("1080");
+        authModeCombo.setSelectedIndex(1); // SASL
+        saslMechanism.setSelectedItem("SCRAM-SHA-256");
+        saslUserField.setText("ircafe-user");
+        saslPassField.setText("sasl-secret");
+        saslContinueOnFailureBox.setSelected(true);
+      });
       onEdt(() -> backendCombo.setSelectedItem(IrcProperties.Server.Backend.QUASSEL_CORE.token()));
-      onEdt(
-          () -> {
-            assertEquals(
-                "4242",
-                portField.getText(),
-                "quassel backend should auto-select core default port when auto-port is enabled");
-            assertFalse(
-                authModeCombo.isEnabled(), "Quassel backend should disable direct auth mode");
-            assertTrue(
-                saveBtn.isEnabled(),
-                "Quassel profiles should save without pre-existing core credentials");
-            loginField.setText("core-user");
-            serverPassField.setText("core-secret");
-          });
+      onEdt(() -> {
+        assertEquals(
+            "4242",
+            portField.getText(),
+            "quassel backend should auto-select core default port when auto-port is enabled");
+        assertFalse(authModeCombo.isEnabled(), "Quassel backend should disable direct auth mode");
+        assertTrue(
+            saveBtn.isEnabled(),
+            "Quassel profiles should save without pre-existing core credentials");
+        loginField.setText("core-user");
+        serverPassField.setText("core-secret");
+      });
       waitFor(() -> onEdtBoolean(saveBtn::isEnabled), Duration.ofSeconds(2));
 
       onEdt(saveBtn::doClick);
@@ -233,12 +222,11 @@ class ServerEditorDialogFunctionalTest {
     JTextField portField = readField(dialog, "portField", JTextField.class);
     JComboBox<?> backendCombo = readField(dialog, "backendCombo", JComboBox.class);
     try {
-      onEdt(
-          () -> {
-            portField.setText("7000");
-            backendCombo.setSelectedItem(IrcProperties.Server.Backend.QUASSEL_CORE.token());
-            assertEquals("7000", portField.getText(), "a typed port should not be replaced");
-          });
+      onEdt(() -> {
+        portField.setText("7000");
+        backendCombo.setSelectedItem(IrcProperties.Server.Backend.QUASSEL_CORE.token());
+        assertEquals("7000", portField.getText(), "a typed port should not be replaced");
+      });
     } finally {
       onEdt(dialog::dispose);
       flushEdt();
@@ -278,23 +266,20 @@ class ServerEditorDialogFunctionalTest {
     JButton saveBtn = readField(dialog, "saveBtn", JButton.class);
 
     try {
-      onEdt(
-          () -> {
-            idField.setText("matrix");
-            hostField.setText("https://matrix.example.org");
-            backendCombo.setSelectedItem(IrcProperties.Server.Backend.MATRIX.token());
-          });
-      onEdt(
-          () -> {
-            assertEquals("Homeserver", hostLabel.getText());
-            assertEquals("Access token", serverPasswordLabel.getText());
-            assertEquals(0, matrixAuthModeCombo.getSelectedIndex());
-            assertEquals("443", portField.getText(), "matrix backend should default to TLS 443");
-            assertFalse(authModeCombo.isEnabled(), "Matrix backend should disable IRC auth mode");
-            assertFalse(
-                authModeCombo.isVisible(), "Matrix backend should hide IRC auth method row");
-            assertFalse(saveBtn.isEnabled(), "matrix backend should require access token");
-          });
+      onEdt(() -> {
+        idField.setText("matrix");
+        hostField.setText("https://matrix.example.org");
+        backendCombo.setSelectedItem(IrcProperties.Server.Backend.MATRIX.token());
+      });
+      onEdt(() -> {
+        assertEquals("Homeserver", hostLabel.getText());
+        assertEquals("Access token", serverPasswordLabel.getText());
+        assertEquals(0, matrixAuthModeCombo.getSelectedIndex());
+        assertEquals("443", portField.getText(), "matrix backend should default to TLS 443");
+        assertFalse(authModeCombo.isEnabled(), "Matrix backend should disable IRC auth mode");
+        assertFalse(authModeCombo.isVisible(), "Matrix backend should hide IRC auth method row");
+        assertFalse(saveBtn.isEnabled(), "matrix backend should require access token");
+      });
 
       onEdt(tlsBox::doClick);
       onEdt(() -> assertEquals("80", portField.getText(), "matrix plain mode should use 80"));
@@ -345,13 +330,12 @@ class ServerEditorDialogFunctionalTest {
     JButton saveBtn = readField(dialog, "saveBtn", JButton.class);
 
     try {
-      onEdt(
-          () -> {
-            idField.setText("matrix");
-            hostField.setText("https://matrix.example.org");
-            backendCombo.setSelectedItem(IrcProperties.Server.Backend.MATRIX.token());
-            matrixAuthModeCombo.setSelectedIndex(1);
-          });
+      onEdt(() -> {
+        idField.setText("matrix");
+        hostField.setText("https://matrix.example.org");
+        backendCombo.setSelectedItem(IrcProperties.Server.Backend.MATRIX.token());
+        matrixAuthModeCombo.setSelectedIndex(1);
+      });
 
       onEdt(() -> assertEquals("Password", serverPasswordLabel.getText()));
       onEdt(() -> assertFalse(saveBtn.isEnabled(), "matrix password mode requires both fields"));
@@ -469,14 +453,13 @@ class ServerEditorDialogFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -484,14 +467,13 @@ class ServerEditorDialogFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

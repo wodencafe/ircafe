@@ -218,13 +218,12 @@ final class MatrixRoomStateClient {
       return out;
     }
     node.fields()
-        .forEachRemaining(
-            entry -> {
-              if (entry == null) return;
-              String key = normalize(entry.getKey());
-              if (key.isEmpty()) return;
-              out.put(key, jsonToValue(entry.getValue()));
-            });
+        .forEachRemaining(entry -> {
+          if (entry == null) return;
+          String key = normalize(entry.getKey());
+          if (key.isEmpty()) return;
+          out.put(key, jsonToValue(entry.getValue()));
+        });
     return out;
   }
 

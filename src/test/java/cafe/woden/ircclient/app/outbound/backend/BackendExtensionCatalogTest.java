@@ -257,107 +257,107 @@ class BackendExtensionCatalogTest {
 
   private static String pluginMessageMutationProviderSource() {
     return """
-        package plugin.ircv3;
+    package plugin.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationOperation;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationRequest;
-        import java.util.Set;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationOperation;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationRequest;
+    import java.util.Set;
 
-        public final class PluginReplyRuntimeProvider
-            implements Ircv3MessageMutationProvider {
+    public final class PluginReplyRuntimeProvider
+        implements Ircv3MessageMutationProvider {
 
-          @Override
-          public String providerId() {
-            return "plugin-reply-runtime";
-          }
+      @Override
+      public String providerId() {
+        return "plugin-reply-runtime";
+      }
 
-          @Override
-          public int priority() {
-            return 100;
-          }
+      @Override
+      public int priority() {
+        return 100;
+      }
 
-          @Override
-          public Set<Ircv3MessageMutationOperation> operations() {
-            return Set.of(Ircv3MessageMutationOperation.REPLY);
-          }
+      @Override
+      public Set<Ircv3MessageMutationOperation> operations() {
+        return Set.of(Ircv3MessageMutationOperation.REPLY);
+      }
 
-          @Override
-          public String build(
-              Ircv3MessageMutationOperation operation,
-              Ircv3MessageMutationRequest request) {
-            if (operation != Ircv3MessageMutationOperation.REPLY || request == null) {
-              return "";
-            }
-            return "@draft/reply="
-                + request.messageId()
-                + " privmsg "
-                + request.target()
-                + " :"
-                + request.payload();
-          }
+      @Override
+      public String build(
+          Ircv3MessageMutationOperation operation,
+          Ircv3MessageMutationRequest request) {
+        if (operation != Ircv3MessageMutationOperation.REPLY || request == null) {
+          return "";
         }
-        """;
+        return "@draft/reply="
+            + request.messageId()
+            + " privmsg "
+            + request.target()
+            + " :"
+            + request.payload();
+      }
+    }
+    """;
   }
 
   private static String pluginBackendExtensionSource() {
     return """
-        package plugin.backend;
+    package plugin.backend;
 
-        import cafe.woden.ircclient.app.outbound.backend.spi.BackendEditorProfile;
-        import cafe.woden.ircclient.app.outbound.backend.spi.BackendExtension;
-        import cafe.woden.ircclient.app.outbound.backend.spi.OutboundBackendFeatureAdapter;
+    import cafe.woden.ircclient.app.outbound.backend.spi.BackendEditorProfile;
+    import cafe.woden.ircclient.app.outbound.backend.spi.BackendExtension;
+    import cafe.woden.ircclient.app.outbound.backend.spi.OutboundBackendFeatureAdapter;
 
-        public final class PluginBackendExtension implements BackendExtension {
+    public final class PluginBackendExtension implements BackendExtension {
+      @Override
+      public String backendId() {
+        return "plugin-backend";
+      }
+
+      @Override
+      public OutboundBackendFeatureAdapter featureAdapter() {
+        return new OutboundBackendFeatureAdapter() {
           @Override
           public String backendId() {
             return "plugin-backend";
           }
 
           @Override
-          public OutboundBackendFeatureAdapter featureAdapter() {
-            return new OutboundBackendFeatureAdapter() {
-              @Override
-              public String backendId() {
-                return "plugin-backend";
-              }
-
-              @Override
-              public boolean supportsSemanticUpload() {
-                return true;
-              }
-            };
+          public boolean supportsSemanticUpload() {
+            return true;
           }
+        };
+      }
 
-          @Override
-          public BackendEditorProfile editorProfile() {
-            return new BackendEditorProfile(
-                "plugin-backend",
-                "Plugin Backend",
-                7000,
-                7443,
-                true,
-                false,
-                true,
-                true,
-                false,
-                "plugin-user",
-                "Host",
-                "Server password",
-                "Nick",
-                "Login",
-                "Real name",
-                "Use TLS",
-                "Plugin backend connection.",
-                "Plugin backend auth is configured directly.",
-                "(optional)",
-                "plugin.example.net",
-                "plugin-user",
-                "PluginUser",
-                "Plugin User");
-          }
-        }
-        """;
+      @Override
+      public BackendEditorProfile editorProfile() {
+        return new BackendEditorProfile(
+            "plugin-backend",
+            "Plugin Backend",
+            7000,
+            7443,
+            true,
+            false,
+            true,
+            true,
+            false,
+            "plugin-user",
+            "Host",
+            "Server password",
+            "Nick",
+            "Login",
+            "Real name",
+            "Use TLS",
+            "Plugin backend connection.",
+            "Plugin backend auth is configured directly.",
+            "(optional)",
+            "plugin.example.net",
+            "plugin-user",
+            "PluginUser",
+            "Plugin User");
+      }
+    }
+    """;
   }
 
   private static final class DuplicateIrcBackendExtension implements BackendExtension {

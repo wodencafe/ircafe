@@ -39,14 +39,13 @@ public final class IgnoresPanel extends JPanel {
     openButton.setIcon(SvgIcons.action("ban", 16));
     openButton.setDisabledIcon(SvgIcons.actionDisabled("ban", 16));
     openButton.setEnabled(false);
-    openButton.addActionListener(
-        e -> {
-          TargetRef ref = targetRef;
-          if (ref == null) return;
-          String sid = Objects.toString(ref.serverId(), "").trim();
-          if (!isValidServerId(sid)) return;
-          openIgnoreDialogHandler.accept(ref);
-        });
+    openButton.addActionListener(e -> {
+      TargetRef ref = targetRef;
+      if (ref == null) return;
+      String sid = Objects.toString(ref.serverId(), "").trim();
+      if (!isValidServerId(sid)) return;
+      openIgnoreDialogHandler.accept(ref);
+    });
 
     JPanel stack = new JPanel();
     stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));

@@ -48,37 +48,35 @@ final class FilterOverrideControlsSupport {
         () -> remove.setEnabled(SettingsTableSupport.selectedModelRow(table) >= 0);
     SettingsTableSupport.refreshOnSelectionChange(table, refreshRemoveButton);
 
-    add.addActionListener(
-        e -> {
-          String scope =
-              JOptionPane.showInputDialog(
-                  owner,
-                  messages.text("preferences.filters.overrides.prompt.scope"),
-                  messages.text("preferences.filters.overrides.prompt.title"),
-                  JOptionPane.PLAIN_MESSAGE);
-          if (scope == null) return;
-          scope = scope.trim();
-          if (scope.isEmpty()) return;
-          model.addEmpty(scope);
-          int idx = model.getRowCount() - 1;
-          if (idx >= 0) {
-            SettingsTableSupport.selectModelRow(table, idx);
-          }
-        });
-
-    remove.addActionListener(
-        e -> {
-          int row = SettingsTableSupport.selectedModelRow(table);
-          if (row < 0) return;
-          if (!PreferencesUiSupport.confirmOkCancel(
+    add.addActionListener(e -> {
+      String scope =
+          JOptionPane.showInputDialog(
               owner,
-              messages.text("preferences.filters.overrides.remove.confirm"),
-              messages.text("preferences.filters.overrides.remove.title"))) {
-            return;
-          }
-          model.removeAt(row);
-          SwingUtilities.invokeLater(refreshRemoveButton);
-        });
+              messages.text("preferences.filters.overrides.prompt.scope"),
+              messages.text("preferences.filters.overrides.prompt.title"),
+              JOptionPane.PLAIN_MESSAGE);
+      if (scope == null) return;
+      scope = scope.trim();
+      if (scope.isEmpty()) return;
+      model.addEmpty(scope);
+      int idx = model.getRowCount() - 1;
+      if (idx >= 0) {
+        SettingsTableSupport.selectModelRow(table, idx);
+      }
+    });
+
+    remove.addActionListener(e -> {
+      int row = SettingsTableSupport.selectedModelRow(table);
+      if (row < 0) return;
+      if (!PreferencesUiSupport.confirmOkCancel(
+          owner,
+          messages.text("preferences.filters.overrides.remove.confirm"),
+          messages.text("preferences.filters.overrides.remove.title"))) {
+        return;
+      }
+      model.removeAt(row);
+      SwingUtilities.invokeLater(refreshRemoveButton);
+    });
 
     return new FilterOverrideControls(model, table, add, remove);
   }

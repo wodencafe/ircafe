@@ -62,29 +62,27 @@ class LogTableFunctionalTest {
                 3,
                 false,
                 false));
-    onEdt(
-        () -> {
-          panel = new LogViewerPanel(service, server -> List.of());
-          table = find(panel, JTable.class, t -> true);
-          JFrame frame = new JFrame("Log table test");
-          frame.add(panel);
-          frame.setSize(1100, 800);
-          frame.setVisible(true);
-          panel.setServerId("libera");
-          return null;
-        });
+    onEdt(() -> {
+      panel = new LogViewerPanel(service, server -> List.of());
+      table = find(panel, JTable.class, t -> true);
+      JFrame frame = new JFrame("Log table test");
+      frame.add(panel);
+      frame.setSize(1100, 800);
+      frame.setVisible(true);
+      panel.setServerId("libera");
+      return null;
+    });
     await(() -> table.getRowCount() == 3 && byTooltip(panel, "Choose visible columns").isEnabled());
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          if (panel != null) panel.close();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      if (panel != null) panel.close();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -150,11 +148,10 @@ class LogTableFunctionalTest {
     assertEquals("newer", onEdt(() -> find(dialog, JTextArea.class, a -> true).getText()));
     assertEquals(1, onEdt(table::getSelectedRow));
 
-    onEdt(
-        () -> {
-          dialog.getRootPane().getDefaultButton().doClick();
-          return null;
-        });
+    onEdt(() -> {
+      dialog.getRootPane().getDefaultButton().doClick();
+      return null;
+    });
     assertFalse(onEdt(dialog::isShowing));
   }
 
@@ -184,23 +181,21 @@ class LogTableFunctionalTest {
   }
 
   private JPopupMenu openColumns() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          byTooltip(panel, "Choose visible columns").doClick();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      byTooltip(panel, "Choose visible columns").doClick();
+      return null;
+    });
     await(() -> MenuSelectionManager.defaultManager().getSelectedPath().length > 0);
     return onEdt(() -> (JPopupMenu) MenuSelectionManager.defaultManager().getSelectedPath()[0]);
   }
 
   private void toggle(String column) throws Exception {
     JPopupMenu menu = openColumns();
-    onEdt(
-        () -> {
-          find(menu, JCheckBoxMenuItem.class, item -> column.equals(item.getText())).doClick();
-          return null;
-        });
+    onEdt(() -> {
+      find(menu, JCheckBoxMenuItem.class, item -> column.equals(item.getText())).doClick();
+      return null;
+    });
   }
 
   private static List<String> items(JPopupMenu menu) {

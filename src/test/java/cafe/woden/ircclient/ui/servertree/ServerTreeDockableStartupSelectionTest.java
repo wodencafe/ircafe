@@ -42,11 +42,10 @@ class ServerTreeDockableStartupSelectionTest {
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -75,12 +74,11 @@ class ServerTreeDockableStartupSelectionTest {
     openTreeAndAddServers("oftc");
     open(CHANNEL);
     TargetRef status = new TargetRef("oftc", "status");
-    onEdt(
-        () -> {
-          dockable.removeTarget(CHANNEL);
-          dockable.selectTarget(status);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.removeTarget(CHANNEL);
+      dockable.selectTarget(status);
+      return null;
+    });
 
     open(CHANNEL);
 
@@ -100,11 +98,10 @@ class ServerTreeDockableStartupSelectionTest {
   void keepsTheSelectionWhenAServerIsAddedLater() throws Exception {
     openTreeAndAddServers("libera");
     TargetRef status = new TargetRef("libera", "status");
-    onEdt(
-        () -> {
-          dockable.selectTarget(status);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.selectTarget(status);
+      return null;
+    });
 
     addServers("libera", "oftc");
 
@@ -116,11 +113,10 @@ class ServerTreeDockableStartupSelectionTest {
   }
 
   private void open(TargetRef ref) throws Exception {
-    onEdt(
-        () -> {
-          dockable.ensureNode(ref);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.ensureNode(ref);
+      return null;
+    });
   }
 
   private void openTreeAndAddServers(String... serverIds) throws Exception {
@@ -128,20 +124,19 @@ class ServerTreeDockableStartupSelectionTest {
     when(catalog.entries()).thenReturn(List.of());
     when(catalog.updates()).thenReturn(catalogUpdates);
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    new RuntimeConfigServerTreeAdapter(config),
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                new RuntimeConfigServerTreeAdapter(config),
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
     onEdt(() -> null);
     addServers(serverIds);
   }

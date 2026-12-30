@@ -84,12 +84,11 @@ class QuasselCoreConnectionRequestsTest {
         .when(reconnects)
         .reset("core");
     when(catalog.require("core"))
-        .thenAnswer(
-            invocation -> {
-              assertEquals("Quassel transport is connecting", reasons.get("core"));
-              trace.add("lookup");
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          assertEquals("Quassel transport is connecting", reasons.get("core"));
+          trace.add("lookup");
+          return server;
+        });
   }
 
   @ParameterizedTest

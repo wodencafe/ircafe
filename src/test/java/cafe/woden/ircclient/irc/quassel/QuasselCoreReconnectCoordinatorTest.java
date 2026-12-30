@@ -44,11 +44,10 @@ class QuasselCoreReconnectCoordinatorTest {
       assertEquals("Reconnect aborted (max attempts reached)", lastError());
       assertTrue(
           events.stream()
-              .anyMatch(
-                  event ->
-                      event.event() instanceof IrcEvent.Error error
-                          && error.message().equals("Reconnect attempt failed: unavailable")
-                          && error.cause() instanceof IOException));
+              .anyMatch(event ->
+                  event.event() instanceof IrcEvent.Error error
+                      && error.message().equals("Reconnect attempt failed: unavailable")
+                      && error.cause() instanceof IOException));
     }
     assertEquals(500L, QuasselCoreReconnectCoordinator.computeDelayMs(policy(100, 500, 0), 4));
   }
@@ -179,11 +178,10 @@ class QuasselCoreReconnectCoordinatorTest {
   }
 
   private Completable failedConnection() {
-    return Completable.defer(
-        () -> {
-          connections.incrementAndGet();
-          return Completable.error(new IOException("unavailable"));
-        });
+    return Completable.defer(() -> {
+      connections.incrementAndGet();
+      return Completable.error(new IOException("unavailable"));
+    });
   }
 
   private Completable successfulConnection() {

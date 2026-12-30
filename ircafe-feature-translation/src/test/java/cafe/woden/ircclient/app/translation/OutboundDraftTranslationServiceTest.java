@@ -30,12 +30,11 @@ class OutboundDraftTranslationServiceTest {
   @BeforeEach
   void setUp() {
     executor =
-        Executors.newSingleThreadExecutor(
-            task -> {
-              Thread thread = new Thread(task);
-              thread.setName("outbound-feature-translation-test");
-              return thread;
-            });
+        Executors.newSingleThreadExecutor(task -> {
+          Thread thread = new Thread(task);
+          thread.setName("outbound-feature-translation-test");
+          return thread;
+        });
   }
 
   @AfterEach
@@ -48,13 +47,12 @@ class OutboundDraftTranslationServiceTest {
     AtomicReference<MessageTranslationRequest> requestRef = new AtomicReference<>();
     AtomicReference<String> threadName = new AtomicReference<>();
     CapturingBackend backend =
-        new CapturingBackend(
-            request -> {
-              requestRef.set(request);
-              threadName.set(Thread.currentThread().getName());
-              return CompletableFuture.completedFuture(
-                  new MessageTranslationResult("bonjour", "en", "fr", "test"));
-            });
+        new CapturingBackend(request -> {
+          requestRef.set(request);
+          threadName.set(Thread.currentThread().getName());
+          return CompletableFuture.completedFuture(
+              new MessageTranslationResult("bonjour", "en", "fr", "test"));
+        });
     OutboundDraftTranslationService service = service(settings(true, "test", "fr"), backend);
 
     MessageTranslationResult result =
@@ -74,10 +72,9 @@ class OutboundDraftTranslationServiceTest {
   void passesRuntimeContextToBackend() throws Exception {
     AtomicReference<MessageTranslationBackendContext> contextRef = new AtomicReference<>();
     CapturingBackend backend =
-        new CapturingBackend(
-            request ->
-                CompletableFuture.completedFuture(
-                    new MessageTranslationResult("hola mundo", "en", "es", "test"))) {
+        new CapturingBackend(request ->
+            CompletableFuture.completedFuture(
+                new MessageTranslationResult("hola mundo", "en", "es", "test"))) {
           @Override
           public CompletionStage<MessageTranslationResult> translate(
               MessageTranslationRequest request, MessageTranslationBackendContext context) {

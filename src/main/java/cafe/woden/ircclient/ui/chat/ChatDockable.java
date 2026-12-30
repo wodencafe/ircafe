@@ -740,23 +740,22 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
       Function<String, String> currentNickLookup) {
     if (panel == null) return;
-    panel.setQuickReactionCommandResolver(
-        (ircTarget, messageId, reactionToken) -> {
-          TargetRef target = targetSupplier == null ? null : targetSupplier.get();
-          if (target == null) return "";
-          String expectedTarget = Objects.toString(ircTarget, "").trim();
-          if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
-            return "";
-          }
-          return MessageReactionToggleSupport.resolveCommand(
-              target,
-              messageId,
-              reactionToken,
-              false,
-              transcripts,
-              messageActionCapabilityPolicy,
-              currentNickLookup);
-        });
+    panel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
+      TargetRef target = targetSupplier == null ? null : targetSupplier.get();
+      if (target == null) return "";
+      String expectedTarget = Objects.toString(ircTarget, "").trim();
+      if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
+        return "";
+      }
+      return MessageReactionToggleSupport.resolveCommand(
+          target,
+          messageId,
+          reactionToken,
+          false,
+          transcripts,
+          messageActionCapabilityPolicy,
+          currentNickLookup);
+    });
   }
 
   private ChatTranscriptInteractionCoordinator createTranscriptInteractionCoordinator(
@@ -840,14 +839,13 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     NotificationsPanel panel =
         new NotificationsPanel(
             java.util.Objects.requireNonNull(notificationStore, "notificationStore"));
-    panel.setOnSelectTarget(
-        ref -> {
-          // Clickable channel names in the notifications list should navigate like a tree
-          // selection.
-          if (ChatDockable.this.serverTree != null) {
-            ChatDockable.this.serverTree.selectTarget(ref);
-          }
-        });
+    panel.setOnSelectTarget(ref -> {
+      // Clickable channel names in the notifications list should navigate like a tree
+      // selection.
+      if (ChatDockable.this.serverTree != null) {
+        ChatDockable.this.serverTree.selectTarget(ref);
+      }
+    });
     panel.setOnJumpToMessage(
         (target, messageId) -> navigateToInterceptorHitMessage(target, messageId));
     return panel;
@@ -908,29 +906,27 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     DccTransfersPanel panel =
         new DccTransfersPanel(
             java.util.Objects.requireNonNull(dccTransferStore, "dccTransferStore"));
-    panel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty() || t == null || !t.isDccTransfers()) return;
-          activationBus.activate(t);
-          armTailPinOnNextAppendIfAtBottom();
-          outboundBus.emit(cmd);
-        });
+    panel.setOnEmitCommand(line -> {
+      String cmd = Objects.toString(line, "").trim();
+      TargetRef t = activeTarget;
+      if (cmd.isEmpty() || t == null || !t.isDccTransfers()) return;
+      activationBus.activate(t);
+      armTailPinOnNextAppendIfAtBottom();
+      outboundBus.emit(cmd);
+    });
     return panel;
   }
 
   private void configureMonitorPanelCommandEmission(
       TargetActivationBus activationBus, OutboundLineBus outboundBus) {
-    monitorPanel.setOnEmitCommand(
-        line -> {
-          String cmd = Objects.toString(line, "").trim();
-          TargetRef t = activeTarget;
-          if (cmd.isEmpty() || t == null || !t.isMonitorGroup()) return;
-          activationBus.activate(t);
-          // Ensure activation has a chance to propagate before command handling.
-          SwingUtilities.invokeLater(() -> outboundBus.emit(cmd));
-        });
+    monitorPanel.setOnEmitCommand(line -> {
+      String cmd = Objects.toString(line, "").trim();
+      TargetRef t = activeTarget;
+      if (cmd.isEmpty() || t == null || !t.isMonitorGroup()) return;
+      activationBus.activate(t);
+      // Ensure activation has a chance to propagate before command handling.
+      SwingUtilities.invokeLater(() -> outboundBus.emit(cmd));
+    });
   }
 
   private LogViewerPanel createLogViewerPanel(
@@ -946,14 +942,13 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
   private IgnoresPanel createIgnoresPanel(IgnoreListDialog ignoreListDialog) {
     IgnoresPanel panel = new IgnoresPanel();
-    panel.setOnOpenIgnoreDialog(
-        targetRef -> {
-          if (ignoreListDialog == null) return;
-          String sid = ignoreScopeServerId(targetRef);
-          if (sid.isEmpty()) return;
-          Window owner = SwingUtilities.getWindowAncestor(this);
-          ignoreListDialog.open(owner, sid);
-        });
+    panel.setOnOpenIgnoreDialog(targetRef -> {
+      if (ignoreListDialog == null) return;
+      String sid = ignoreScopeServerId(targetRef);
+      if (sid.isEmpty()) return;
+      Window owner = SwingUtilities.getWindowAncestor(this);
+      ignoreListDialog.open(owner, sid);
+    });
     return panel;
   }
 
@@ -1017,13 +1012,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
 
     // Default active typing surface is the main chat input.
     this.activeInputRouter.activate(inputPanel);
-    inputPanel.setOnActivated(
-        () -> {
-          this.activeInputRouter.activate(inputPanel);
-          if (activeTarget != null) {
-            activationBus.activate(activeTarget);
-          }
-        });
+    inputPanel.setOnActivated(() -> {
+      this.activeInputRouter.activate(inputPanel);
+      if (activeTarget != null) {
+        activationBus.activate(activeTarget);
+      }
+    });
   }
 
   private void bindInputOutboundMessages(OutboundLineBus outboundBus) {

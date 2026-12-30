@@ -44,17 +44,15 @@ class ChatLinkPreviewThumbnailFunctionalTest {
     AtomicBoolean iconUpdatedOnEdt = new AtomicBoolean();
     AtomicReference<ChatLinkPreviewComponent> component = new AtomicReference<>();
 
-    SwingUtilities.invokeAndWait(
-        () ->
-            component.set(
-                new ChatLinkPreviewComponent(
-                    "server", url, previews, images, false, EmbedCardStyle.DEFAULT, 80, 120)));
-    SwingUtilities.invokeAndWait(
-        () -> {
-          observeIconUpdates(component.get(), icon, iconUpdatedOnEdt, iconLoaded);
-          // Cache hits can emit synchronously on the EDT; decoding must still move off it.
-          download.onSuccess(encoded.toByteArray());
-        });
+    SwingUtilities.invokeAndWait(() ->
+        component.set(
+            new ChatLinkPreviewComponent(
+                "server", url, previews, images, false, EmbedCardStyle.DEFAULT, 80, 120)));
+    SwingUtilities.invokeAndWait(() -> {
+      observeIconUpdates(component.get(), icon, iconUpdatedOnEdt, iconLoaded);
+      // Cache hits can emit synchronously on the EDT; decoding must still move off it.
+      download.onSuccess(encoded.toByteArray());
+    });
 
     assertTrue(iconLoaded.await(5, TimeUnit.SECONDS), "thumbnail did not finish loading");
     assertTrue(iconUpdatedOnEdt.get(), "Swing component updates must return to the EDT");

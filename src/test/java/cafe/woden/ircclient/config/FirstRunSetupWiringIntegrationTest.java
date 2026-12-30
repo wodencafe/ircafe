@@ -28,16 +28,15 @@ class FirstRunSetupWiringIntegrationTest {
             ServerRegistry.class,
             RuntimeConfigFirstRunSetupAdapter.class,
             FirstRunSetupCoordinator.class)
-        .run(
-            context -> {
-              assertThat(context).hasNotFailed();
-              assertThat(context).hasSingleBean(FirstRunSetupCoordinator.class);
-              assertThat(context).hasSingleBean(FirstRunSetupConfigPort.class);
-              var setup = context.getBean(FirstRunSetupConfigPort.class);
-              assertThat(setup.shouldOfferSetup()).isTrue();
-              setup.finishSetup(IrcPropertiesTestFixtures.server("new-network"));
-              assertThat(context.getBean(ServerRegistry.class).containsId("new-network")).isTrue();
-              assertThat(setup.shouldOfferSetup()).isFalse();
-            });
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(context).hasSingleBean(FirstRunSetupCoordinator.class);
+          assertThat(context).hasSingleBean(FirstRunSetupConfigPort.class);
+          var setup = context.getBean(FirstRunSetupConfigPort.class);
+          assertThat(setup.shouldOfferSetup()).isTrue();
+          setup.finishSetup(IrcPropertiesTestFixtures.server("new-network"));
+          assertThat(context.getBean(ServerRegistry.class).containsId("new-network")).isTrue();
+          assertThat(setup.shouldOfferSetup()).isFalse();
+        });
   }
 }

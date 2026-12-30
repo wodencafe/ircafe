@@ -60,30 +60,28 @@ class ServerTreeDockableQuasselNetworksTest {
     when(catalog.updates()).thenReturn(catalogUpdates);
     when(catalog.findEntry(any())).thenReturn(Optional.of(CORE));
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    null,
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                null,
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
     onEdt(() -> null);
   }
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -102,11 +100,10 @@ class ServerTreeDockableQuasselNetworksTest {
   @Test
   void syncsRightAwayOnTheEventThread() throws Exception {
     List<String> labels =
-        onEdt(
-            () -> {
-              dockable.syncQuasselNetworks("core", List.of(LIBERA));
-              return labelsOf(allNodes());
-            });
+        onEdt(() -> {
+          dockable.syncQuasselNetworks("core", List.of(LIBERA));
+          return labelsOf(allNodes());
+        });
 
     assertEquals(List.of("Libera"), labels);
   }
@@ -151,18 +148,15 @@ class ServerTreeDockableQuasselNetworksTest {
   void putsChannelsBelowTheirNetwork() throws Exception {
     dockable.syncQuasselNetworks("core", List.of(LIBERA, OFTC));
     TargetRef channel = new TargetRef("core", "#java{net:oftc}");
-    onEdt(
-        () -> {
-          dockable.ensureNode(channel);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.ensureNode(channel);
+      return null;
+    });
 
     DefaultMutableTreeNode channelNode =
         nodes().stream()
-            .filter(
-                node ->
-                    node.getUserObject() instanceof ServerTreeNodeData data
-                        && channel.equals(data.ref))
+            .filter(node ->
+                node.getUserObject() instanceof ServerTreeNodeData data && channel.equals(data.ref))
             .findFirst()
             .orElseThrow();
     assertTrue(networkNode("oftc").isNodeDescendant(channelNode));
@@ -173,12 +167,11 @@ class ServerTreeDockableQuasselNetworksTest {
     dockable.syncQuasselNetworks("core", List.of(LIBERA, OFTC));
     String before = tooltip(networkNode("oftc"));
 
-    onEdt(
-        () -> {
-          dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
-          dockable.ensureNode(new TargetRef("core", "alice{net:oftc}"));
-          return null;
-        });
+    onEdt(() -> {
+      dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
+      dockable.ensureNode(new TargetRef("core", "alice{net:oftc}"));
+      return null;
+    });
 
     assertEquals(List.of("Libera", "OFTC"), networkLabels());
     assertEquals(before, tooltip(networkNode("oftc")));
@@ -186,11 +179,10 @@ class ServerTreeDockableQuasselNetworksTest {
 
   @Test
   void takesNameAndStateFromASyncAfterAConversationWasOpened() throws Exception {
-    onEdt(
-        () -> {
-          dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
-          return null;
-        });
+    onEdt(() -> {
+      dockable.ensureNode(new TargetRef("core", "#java{net:oftc}"));
+      return null;
+    });
     assertEquals(List.of("Oftc"), networkLabels());
 
     dockable.syncQuasselNetworks("core", List.of(OFTC));
@@ -202,11 +194,10 @@ class ServerTreeDockableQuasselNetworksTest {
   @Test
   void showsTheProvidedTooltip() throws Exception {
     List<String> asked = new ArrayList<>();
-    dockable.setQuasselNetworkTooltipProvider(
-        (serverId, token) -> {
-          asked.add(serverId + "/" + token);
-          return "  Lag 20 ms ";
-        });
+    dockable.setQuasselNetworkTooltipProvider((serverId, token) -> {
+      asked.add(serverId + "/" + token);
+      return "  Lag 20 ms ";
+    });
     dockable.syncQuasselNetworks("core", List.of(LIBERA));
 
     assertEquals("Lag 20 ms", tooltip(networkNode("libera")));
@@ -228,11 +219,10 @@ class ServerTreeDockableQuasselNetworksTest {
   }
 
   private void setConnected() throws Exception {
-    onEdt(
-        () -> {
-          dockable.setServerConnectionState("core", ConnectionState.CONNECTED);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.setServerConnectionState("core", ConnectionState.CONNECTED);
+      return null;
+    });
   }
 
   private void updateCatalog(List<ServerEntry> entries) throws Exception {
@@ -254,26 +244,24 @@ class ServerTreeDockableQuasselNetworksTest {
 
   private DefaultMutableTreeNode networkNode(String token) throws Exception {
     return nodes().stream()
-        .filter(
-            node ->
-                node.getUserObject() instanceof ServerTreeQuasselNetworkNodeData data
-                    && token.equals(data.networkToken()))
+        .filter(node ->
+            node.getUserObject() instanceof ServerTreeQuasselNetworkNodeData data
+                && token.equals(data.networkToken()))
         .findFirst()
         .orElseThrow();
   }
 
   private String tooltip(DefaultMutableTreeNode node) throws Exception {
-    return onEdt(
-        () -> {
-          JTree tree = tree(dockable);
-          TreePath path = new TreePath(node.getPath());
-          tree.makeVisible(path);
-          tree.setSize(tree.getPreferredSize());
-          Rectangle row = tree.getPathBounds(path);
-          return tree.getToolTipText(
-              new MouseEvent(
-                  tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
-        });
+    return onEdt(() -> {
+      JTree tree = tree(dockable);
+      TreePath path = new TreePath(node.getPath());
+      tree.makeVisible(path);
+      tree.setSize(tree.getPreferredSize());
+      Rectangle row = tree.getPathBounds(path);
+      return tree.getToolTipText(
+          new MouseEvent(
+              tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
+    });
   }
 
   private List<DefaultMutableTreeNode> nodes() throws Exception {

@@ -71,18 +71,16 @@ class ChannelListPanelManagedOrderTest {
     ChannelListPanel panel = new ChannelListPanel();
     ChannelListActions actions = mock(ChannelListActions.class);
 
-    onEdt(
-        () -> {
-          panel.setBackendUiProfile(
-              new BackendUiProfile(
-                  "",
-                  BackendUiContext.fromMatrixServerPredicate(
-                      sid -> "matrix".equalsIgnoreCase(sid))));
-          panel.setServerId("matrix");
-          panel.setActions(actions);
-          panel.beginList("matrix", "Loading channel list (rust limit 30)...");
-          panel.endList("matrix", "Listed 30 Matrix room(s). next_batch=nxt-42");
-        });
+    onEdt(() -> {
+      panel.setBackendUiProfile(
+          new BackendUiProfile(
+              "",
+              BackendUiContext.fromMatrixServerPredicate(sid -> "matrix".equalsIgnoreCase(sid))));
+      panel.setServerId("matrix");
+      panel.setActions(actions);
+      panel.beginList("matrix", "Loading channel list (rust limit 30)...");
+      panel.endList("matrix", "Listed 30 Matrix room(s). next_batch=nxt-42");
+    });
 
     JButton nextPageButton = button(panel, "Run next Matrix list page");
     onEdt(() -> assertTrue(nextPageButton.isVisible()));
@@ -100,284 +98,271 @@ class ChannelListPanelManagedOrderTest {
     JButton runAlisButton = button(panel, "Run ALIS search");
     JButton runMatrixNextButton = button(panel, "Run next page");
 
-    onEdt(
-        () -> {
-          panel.setBackendUiProfile(
-              new BackendUiProfile(
-                  "",
-                  BackendUiContext.fromMatrixServerPredicate(
-                      sid -> "matrix".equalsIgnoreCase(sid))));
-          panel.setServerId("libera");
-          assertFalse(runMatrixNextButton.isVisible());
-          assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("alis"));
-        });
+    onEdt(() -> {
+      panel.setBackendUiProfile(
+          new BackendUiProfile(
+              "",
+              BackendUiContext.fromMatrixServerPredicate(sid -> "matrix".equalsIgnoreCase(sid))));
+      panel.setServerId("libera");
+      assertFalse(runMatrixNextButton.isVisible());
+      assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("alis"));
+    });
 
-    onEdt(
-        () -> {
-          panel.setServerId("matrix");
-          assertTrue(runMatrixNextButton.isVisible());
-          assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("matrix"));
-        });
+    onEdt(() -> {
+      panel.setServerId("matrix");
+      assertTrue(runMatrixNextButton.isVisible());
+      assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("matrix"));
+    });
 
-    onEdt(
-        () -> {
-          panel.setServerId("libera");
-          assertFalse(runMatrixNextButton.isVisible());
-          assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("alis"));
-        });
+    onEdt(() -> {
+      panel.setServerId("libera");
+      assertFalse(runMatrixNextButton.isVisible());
+      assertTrue(runAlisButton.getToolTipText().toLowerCase(Locale.ROOT).contains("alis"));
+    });
   }
 
   @Test
   void managedSortModeIsScopedPerServer() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            List<ChannelListPanel.ManagedChannelRow> rows =
-                List.of(
-                    new ChannelListPanel.ManagedChannelRow("#beta", false, true),
-                    new ChannelListPanel.ManagedChannelRow("#alpha", true, false));
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        List<ChannelListPanel.ManagedChannelRow> rows =
+            List.of(
+                new ChannelListPanel.ManagedChannelRow("#beta", false, true),
+                new ChannelListPanel.ManagedChannelRow("#alpha", true, false));
 
-            panel.setManagedChannels("libera", rows, ChannelListPanel.ManagedSortMode.CUSTOM);
-            panel.setManagedChannels("oftc", rows, ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+        panel.setManagedChannels("libera", rows, ChannelListPanel.ManagedSortMode.CUSTOM);
+        panel.setManagedChannels("oftc", rows, ChannelListPanel.ManagedSortMode.ALPHABETICAL);
 
-            JComboBox<?> sortModeCombo = sortModeCombo(panel);
-            panel.setServerId("libera");
-            assertEquals(ChannelListPanel.ManagedSortMode.CUSTOM, sortModeCombo.getSelectedItem());
+        JComboBox<?> sortModeCombo = sortModeCombo(panel);
+        panel.setServerId("libera");
+        assertEquals(ChannelListPanel.ManagedSortMode.CUSTOM, sortModeCombo.getSelectedItem());
 
-            panel.setServerId("oftc");
-            assertEquals(
-                ChannelListPanel.ManagedSortMode.ALPHABETICAL, sortModeCombo.getSelectedItem());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        panel.setServerId("oftc");
+        assertEquals(
+            ChannelListPanel.ManagedSortMode.ALPHABETICAL, sortModeCombo.getSelectedItem());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void customOrderSupportsMoveButtonsAndDragDropInManagedTable() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ManagedChannelRow("#alpha", false, true),
-                    new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(
+                new ChannelListPanel.ManagedChannelRow("#alpha", false, true),
+                new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
+            ChannelListPanel.ManagedSortMode.CUSTOM);
 
-            ChannelListActions actions = mock(ChannelListActions.class);
-            panel.setActions(actions);
+        ChannelListActions actions = mock(ChannelListActions.class);
+        panel.setActions(actions);
 
-            JTable managedTable = managedTable(panel);
-            JButton moveDownButton = button(panel, "Move down");
+        JTable managedTable = managedTable(panel);
+        JButton moveDownButton = button(panel, "Move down");
 
-            managedTable.getSelectionModel().setSelectionInterval(0, 0);
-            assertTrue(moveDownButton.isEnabled());
-            moveDownButton.doClick();
+        managedTable.getSelectionModel().setSelectionInterval(0, 0);
+        assertTrue(moveDownButton.isEnabled());
+        moveDownButton.doClick();
 
-            verify(actions).setCustomOrder(List.of("#beta", "#alpha"));
-            assertNotNull(managedTable.getToolTipText());
-            assertTrue(managedTable.getToolTipText().toLowerCase(Locale.ROOT).contains("drag"));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        verify(actions).setCustomOrder(List.of("#beta", "#alpha"));
+        assertNotNull(managedTable.getToolTipText());
+        assertTrue(managedTable.getToolTipText().toLowerCase(Locale.ROOT).contains("drag"));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void managedChannelControlsReportToTheirOwner() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            ChannelListActions actions = mock(ChannelListActions.class);
-            panel.setActions(actions);
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ManagedChannelRow("#joined", false, true),
-                    new ChannelListPanel.ManagedChannelRow("#left", true, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
-            JTable table = managedTable(panel);
-            JButton connect = button(panel, "Disconnect");
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        ChannelListActions actions = mock(ChannelListActions.class);
+        panel.setActions(actions);
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(
+                new ChannelListPanel.ManagedChannelRow("#joined", false, true),
+                new ChannelListPanel.ManagedChannelRow("#left", true, true)),
+            ChannelListPanel.ManagedSortMode.CUSTOM);
+        JTable table = managedTable(panel);
+        JButton connect = button(panel, "Disconnect");
 
-            table.getSelectionModel().setSelectionInterval(0, 0);
-            verify(actions, atLeastOnce()).managedChannelSelected("#joined");
-            connect.doClick();
-            verify(actions).disconnectChannel("#joined");
+        table.getSelectionModel().setSelectionInterval(0, 0);
+        verify(actions, atLeastOnce()).managedChannelSelected("#joined");
+        connect.doClick();
+        verify(actions).disconnectChannel("#joined");
 
-            table.getSelectionModel().setSelectionInterval(1, 1);
-            connect.doClick();
-            verify(actions).reconnectChannel("#left");
+        table.getSelectionModel().setSelectionInterval(1, 1);
+        connect.doClick();
+        verify(actions).reconnectChannel("#left");
 
-            table.getModel().setValueAt(false, 1, table.getColumnCount() - 1);
-            verify(actions).setAutoReattach("#left", false);
+        table.getModel().setValueAt(false, 1, table.getColumnCount() - 1);
+        verify(actions).setAutoReattach("#left", false);
 
-            sortModeCombo(panel).setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
-            verify(actions).setSortMode(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        sortModeCombo(panel).setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+        verify(actions).setSortMode(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void mostRecentActivityModeDisablesManualMoveButtons() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ManagedChannelRow("#alpha", false, true),
-                    new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
-                ChannelListPanel.ManagedSortMode.MOST_RECENT_ACTIVITY);
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(
+                new ChannelListPanel.ManagedChannelRow("#alpha", false, true),
+                new ChannelListPanel.ManagedChannelRow("#beta", false, true)),
+            ChannelListPanel.ManagedSortMode.MOST_RECENT_ACTIVITY);
 
-            JTable managedTable = managedTable(panel);
-            JButton moveUpButton = button(panel, "Move up");
-            JButton moveDownButton = button(panel, "Move down");
-            managedTable.getSelectionModel().setSelectionInterval(1, 1);
+        JTable managedTable = managedTable(panel);
+        JButton moveUpButton = button(panel, "Move up");
+        JButton moveDownButton = button(panel, "Move down");
+        managedTable.getSelectionModel().setSelectionInterval(1, 1);
 
-            assertFalse(moveUpButton.isEnabled());
-            assertFalse(moveDownButton.isEnabled());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertFalse(moveUpButton.isEnabled());
+        assertFalse(moveDownButton.isEnabled());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void appendEntriesPopulatesServerListTable() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.beginList("libera", "Loading channel list...");
-            panel.appendEntries(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ListEntryRow("#alpha", 12, "Alpha topic"),
-                    new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.beginList("libera", "Loading channel list...");
+        panel.appendEntries(
+            "libera",
+            List.of(
+                new ChannelListPanel.ListEntryRow("#alpha", 12, "Alpha topic"),
+                new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
 
-            JTable listTable = listTable(panel);
-            assertEquals(2, listTable.getRowCount());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JTable listTable = listTable(panel);
+        assertEquals(2, listTable.getRowCount());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void clearListButtonClearsCurrentServerRows() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.beginList("libera", "Loaded channel list.");
-            panel.appendEntries(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ListEntryRow("#alpha", 12, "Alpha topic"),
-                    new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
-            panel.endList("libera", "Loaded channel list.");
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.beginList("libera", "Loaded channel list.");
+        panel.appendEntries(
+            "libera",
+            List.of(
+                new ChannelListPanel.ListEntryRow("#alpha", 12, "Alpha topic"),
+                new ChannelListPanel.ListEntryRow("#beta", 4, "Beta topic")));
+        panel.endList("libera", "Loaded channel list.");
 
-            JButton clearListButton = button(panel, "Clear /list");
-            JTable listTable = listTable(panel);
-            assertTrue(clearListButton.getToolTipText().toLowerCase(Locale.ROOT).contains("clear"));
-            assertEquals(2, listTable.getRowCount());
+        JButton clearListButton = button(panel, "Clear /list");
+        JTable listTable = listTable(panel);
+        assertTrue(clearListButton.getToolTipText().toLowerCase(Locale.ROOT).contains("clear"));
+        assertEquals(2, listTable.getRowCount());
 
-            clearListButton.doClick();
+        clearListButton.doClick();
 
-            assertEquals(0, listTable.getRowCount());
-            assertFalse(clearListButton.isEnabled());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertEquals(0, listTable.getRowCount());
+        assertFalse(clearListButton.isEnabled());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void managedModesFallbackUsesUnknownLabel() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(new ChannelListPanel.ManagedChannelRow("#alpha", true, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(new ChannelListPanel.ManagedChannelRow("#alpha", true, true)),
+            ChannelListPanel.ManagedSortMode.CUSTOM);
 
-            JTable managedTable = managedTable(panel);
-            assertEquals("(Unknown)", managedTable.getValueAt(0, 4));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JTable managedTable = managedTable(panel);
+        assertEquals("(Unknown)", managedTable.getValueAt(0, 4));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void managedModesPreferLatestChannelModeSnapshot() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(new ChannelListPanel.ManagedChannelRow("#alpha", true, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
-            panel.setChannelModeSnapshot(
-                "libera", "#alpha", "+nt", "Channel modes: topic locked, no outside messages");
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(new ChannelListPanel.ManagedChannelRow("#alpha", true, true)),
+            ChannelListPanel.ManagedSortMode.CUSTOM);
+        panel.setChannelModeSnapshot(
+            "libera", "#alpha", "+nt", "Channel modes: topic locked, no outside messages");
 
-            JTable managedTable = managedTable(panel);
-            assertEquals("+nt", managedTable.getValueAt(0, 4));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        JTable managedTable = managedTable(panel);
+        assertEquals("+nt", managedTable.getValueAt(0, 4));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void managedModesStayCurrentAfterReorderingAndChangingSortMode() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ChannelListPanel panel = new ChannelListPanel();
-            panel.setServerId("libera");
-            panel.setManagedChannels(
-                "libera",
-                List.of(
-                    new ChannelListPanel.ManagedChannelRow("#beta", false, true),
-                    new ChannelListPanel.ManagedChannelRow("#alpha", false, true)),
-                ChannelListPanel.ManagedSortMode.CUSTOM);
-            panel.setChannelModeSnapshot("libera", "#beta", "+n", "");
-            JTable managedTable = managedTable(panel);
-            JComboBox<?> sortModeCombo = sortModeCombo(panel);
+    onEdt(() -> {
+      try {
+        ChannelListPanel panel = new ChannelListPanel();
+        panel.setServerId("libera");
+        panel.setManagedChannels(
+            "libera",
+            List.of(
+                new ChannelListPanel.ManagedChannelRow("#beta", false, true),
+                new ChannelListPanel.ManagedChannelRow("#alpha", false, true)),
+            ChannelListPanel.ManagedSortMode.CUSTOM);
+        panel.setChannelModeSnapshot("libera", "#beta", "+n", "");
+        JTable managedTable = managedTable(panel);
+        JComboBox<?> sortModeCombo = sortModeCombo(panel);
 
-            managedTable.getSelectionModel().setSelectionInterval(0, 0);
-            button(panel, "Move down").doClick();
-            assertEquals("#beta", managedTable.getValueAt(1, 0));
-            panel.setChannelModeSnapshot("libera", "#beta", "+m", "");
-            assertEquals("+m", managedTable.getValueAt(1, 4));
+        managedTable.getSelectionModel().setSelectionInterval(0, 0);
+        button(panel, "Move down").doClick();
+        assertEquals("#beta", managedTable.getValueAt(1, 0));
+        panel.setChannelModeSnapshot("libera", "#beta", "+m", "");
+        assertEquals("+m", managedTable.getValueAt(1, 4));
 
-            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
-            assertEquals("+m", managedTable.getValueAt(1, 4));
-            panel.setChannelModeSnapshot("libera", "#beta", "+s", "");
-            sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.CUSTOM);
-            assertEquals("+s", managedTable.getValueAt(1, 4));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+        assertEquals("+m", managedTable.getValueAt(1, 4));
+        panel.setChannelModeSnapshot("libera", "#beta", "+s", "");
+        sortModeCombo.setSelectedItem(ChannelListPanel.ManagedSortMode.CUSTOM);
+        assertEquals("+s", managedTable.getValueAt(1, 4));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
@@ -403,22 +388,20 @@ class ChannelListPanelManagedOrderTest {
     Icon defaultAlisIcon = onEdtCall(runAlisButton::getIcon);
 
     onEdt(() -> panel.beginList("libera", "Loading ALIS search results..."));
-    onEdt(
-        () -> {
-          assertFalse(runListButton.isEnabled());
-          assertFalse(runAlisButton.isEnabled());
-          assertNotEquals(defaultAlisIcon, runAlisButton.getIcon());
-          assertEquals(Cursor.WAIT_CURSOR, listTable.getCursor().getType());
-        });
+    onEdt(() -> {
+      assertFalse(runListButton.isEnabled());
+      assertFalse(runAlisButton.isEnabled());
+      assertNotEquals(defaultAlisIcon, runAlisButton.getIcon());
+      assertEquals(Cursor.WAIT_CURSOR, listTable.getCursor().getType());
+    });
 
     onEdt(() -> panel.endList("libera", "End of output."));
-    onEdt(
-        () -> {
-          assertTrue(runListButton.isEnabled());
-          assertTrue(runAlisButton.isEnabled());
-          assertNotEquals(defaultAlisIcon, runAlisButton.getIcon());
-          assertEquals(Cursor.DEFAULT_CURSOR, listTable.getCursor().getType());
-        });
+    onEdt(() -> {
+      assertTrue(runListButton.isEnabled());
+      assertTrue(runAlisButton.isEnabled());
+      assertNotEquals(defaultAlisIcon, runAlisButton.getIcon());
+      assertEquals(Cursor.DEFAULT_CURSOR, listTable.getCursor().getType());
+    });
 
     waitFor(
         () -> onEdtCall(() -> runAlisButton.getIcon() == defaultAlisIcon), Duration.ofSeconds(3));
@@ -427,80 +410,78 @@ class ChannelListPanelManagedOrderTest {
 
   @Test
   void managedChannelsDropInvalidAndDuplicateNamesAndCountStates() throws Exception {
-    onEdt(
-        () -> {
-          ChannelListPanel panel = new ChannelListPanel();
-          panel.setServerId("libera");
-          panel.setManagedChannels(
-              "libera",
-              List.of(
-                  new ChannelListPanel.ManagedChannelRow("#beta", false, true, 5, 2),
-                  new ChannelListPanel.ManagedChannelRow("nickname", false, true),
-                  new ChannelListPanel.ManagedChannelRow("#BETA", true, true),
-                  new ChannelListPanel.ManagedChannelRow("&alpha", true, false, 7, 0)),
-              null);
+    onEdt(() -> {
+      ChannelListPanel panel = new ChannelListPanel();
+      panel.setServerId("libera");
+      panel.setManagedChannels(
+          "libera",
+          List.of(
+              new ChannelListPanel.ManagedChannelRow("#beta", false, true, 5, 2),
+              new ChannelListPanel.ManagedChannelRow("nickname", false, true),
+              new ChannelListPanel.ManagedChannelRow("#BETA", true, true),
+              new ChannelListPanel.ManagedChannelRow("&alpha", true, false, 7, 0)),
+          null);
 
-          JTable table = managedTable(panel);
-          assertEquals(2, table.getRowCount());
-          assertRow(table, 0, "#beta", "Connected", "5", "2", "(Unknown)", true);
-          assertRow(table, 1, "&alpha", "Disconnected", "-", "0", "(Unknown)", false);
-          assertNotNull(
-              find(
-                  panel,
-                  JLabel.class,
-                  l ->
-                      "libera - Managed: 2 channels (1 connected, 1 disconnected)"
-                          .equals(l.getText())));
+      JTable table = managedTable(panel);
+      assertEquals(2, table.getRowCount());
+      assertRow(table, 0, "#beta", "Connected", "5", "2", "(Unknown)", true);
+      assertRow(table, 1, "&alpha", "Disconnected", "-", "0", "(Unknown)", false);
+      assertNotNull(
+          find(
+              panel,
+              JLabel.class,
+              l ->
+                  "libera - Managed: 2 channels (1 connected, 1 disconnected)"
+                      .equals(l.getText())));
 
-          panel.setManagedChannels(
-              "oftc",
-              List.of(new ChannelListPanel.ManagedChannelRow("#other", false, true)),
-              ChannelListPanel.ManagedSortMode.ALPHABETICAL);
-          assertEquals("#beta", table.getValueAt(0, 0));
+      panel.setManagedChannels(
+          "oftc",
+          List.of(new ChannelListPanel.ManagedChannelRow("#other", false, true)),
+          ChannelListPanel.ManagedSortMode.ALPHABETICAL);
+      assertEquals("#beta", table.getValueAt(0, 0));
 
-          panel.setServerId("");
-          assertEquals(0, table.getRowCount());
-          assertFalse(button(panel, "Add").isEnabled());
-        });
+      panel.setServerId("");
+      assertEquals(0, table.getRowCount());
+      assertFalse(button(panel, "Add").isEnabled());
+    });
   }
 
   @Test
   void listFilterMatchesEveryTermAndSummarisesWhatIsShown() throws Exception {
-    onEdt(
-        () -> {
-          ChannelListPanel panel = new ChannelListPanel();
-          panel.setServerId("libera");
-          panel.beginList("libera", "");
-          panel.appendEntries(
-              "libera",
-              List.of(
-                  new ChannelListPanel.ListEntryRow(" #java ", 12, " Java help "),
-                  new ChannelListPanel.ListEntryRow("#java-games", 4, "Games"),
-                  new ChannelListPanel.ListEntryRow("", 9, "No name"),
-                  new ChannelListPanel.ListEntryRow("#rust", -3, null)));
-          JTable table = listTable(panel);
-          assertRow(table, 0, "#java", 12, "Java help");
-          assertRow(table, 2, "#rust", 0, "");
-          assertTrue(hasArea(panel, "libera - Loading channel list... (3 channels)"));
+    onEdt(() -> {
+      ChannelListPanel panel = new ChannelListPanel();
+      panel.setServerId("libera");
+      panel.beginList("libera", "");
+      panel.appendEntries(
+          "libera",
+          List.of(
+              new ChannelListPanel.ListEntryRow(" #java ", 12, " Java help "),
+              new ChannelListPanel.ListEntryRow("#java-games", 4, "Games"),
+              new ChannelListPanel.ListEntryRow("", 9, "No name"),
+              new ChannelListPanel.ListEntryRow("#rust", -3, null)));
+      JTable table = listTable(panel);
+      assertRow(table, 0, "#java", 12, "Java help");
+      assertRow(table, 2, "#rust", 0, "");
+      assertTrue(hasArea(panel, "libera - Loading channel list... (3 channels)"));
 
-          panel.endList("libera", "");
-          assertTrue(hasArea(panel, "libera - End of /LIST (3 channels)"));
+      panel.endList("libera", "");
+      assertTrue(hasArea(panel, "libera - End of /LIST (3 channels)"));
 
-          JTextField filter = find(panel, JTextField.class, f -> true);
-          filter.setText("JAVA help");
-          assertEquals(1, table.getRowCount());
-          assertEquals("#java", table.getValueAt(0, 0));
-          assertTrue(hasArea(panel, "libera - End of /LIST (1 of 3 shown)"));
-          filter.setText("");
-          assertEquals(3, table.getRowCount());
+      JTextField filter = find(panel, JTextField.class, f -> true);
+      filter.setText("JAVA help");
+      assertEquals(1, table.getRowCount());
+      assertEquals("#java", table.getValueAt(0, 0));
+      assertTrue(hasArea(panel, "libera - End of /LIST (1 of 3 shown)"));
+      filter.setText("");
+      assertEquals(3, table.getRowCount());
 
-          panel.beginList("oftc", "Loading channel list...");
-          panel.appendEntry("oftc", "#other", 1, "");
-          assertEquals(3, table.getRowCount());
-          panel.setServerId("oftc");
-          assertEquals(1, table.getRowCount());
-          assertEquals("#other", table.getValueAt(0, 0));
-        });
+      panel.beginList("oftc", "Loading channel list...");
+      panel.appendEntry("oftc", "#other", 1, "");
+      assertEquals(3, table.getRowCount());
+      panel.setServerId("oftc");
+      assertEquals(1, table.getRowCount());
+      assertEquals("#other", table.getValueAt(0, 0));
+    });
   }
 
   private static boolean hasArea(ChannelListPanel panel, String text) {
@@ -579,14 +560,13 @@ class ChannelListPanelManagedOrderTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

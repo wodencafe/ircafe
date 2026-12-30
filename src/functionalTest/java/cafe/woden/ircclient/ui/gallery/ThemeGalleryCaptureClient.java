@@ -135,11 +135,10 @@ public final class ThemeGalleryCaptureClient {
     ui = context.getBean(UiPort.class);
     themeManager = context.getBean(ThemeManager.class);
     settingsBus = context.getBean(UiSettingsBus.class);
-    onEdt(
-        () -> {
-          frame.setSize(1280, 820);
-          frame.validate();
-        });
+    onEdt(() -> {
+      frame.setSize(1280, 820);
+      frame.validate();
+    });
     onEdt(this::stageScene);
     settle(600);
   }
@@ -147,13 +146,12 @@ public final class ThemeGalleryCaptureClient {
   private void captureTheme(String themeId) throws Exception {
     String theme = ThemeIdUtils.normalizeThemeId(themeId);
     System.out.println("== " + theme);
-    onEdt(
-        () -> {
-          UiSettings current = settingsBus.get();
-          // Dialogs restore the committed theme when they close, so commit it first.
-          if (current != null) settingsBus.set(current.withTheme(theme));
-          themeManager.applyTheme(theme);
-        });
+    onEdt(() -> {
+      UiSettings current = settingsBus.get();
+      // Dialogs restore the committed theme when they close, so commit it first.
+      if (current != null) settingsBus.set(current.withTheme(theme));
+      themeManager.applyTheme(theme);
+    });
     settle(900);
 
     runAudit(theme);
@@ -205,23 +203,22 @@ public final class ThemeGalleryCaptureClient {
   private void showChannel() throws Exception {
     TargetRef channel = new TargetRef(SERVER_ID, CHANNEL);
     selectTarget(channel);
-    onEdt(
-        () -> {
-          ui.setUsersChannel(channel);
-          ui.setUsersNicks(
-              List.of(
-                  new NickInfo("alice", "@", "alice@user/alice"),
-                  new NickInfo("bob_away", "+", "bob@example.invalid", AwayState.AWAY),
-                  new NickInfo("carol", "+", "carol@example.invalid"),
-                  new NickInfo("dave", "", "dave@example.invalid"),
-                  new NickInfo("erin", "", "erin@example.invalid"),
-                  new NickInfo("frank", "", "frank@example.invalid", AwayState.AWAY),
-                  new NickInfo("grace", "", "grace@example.invalid"),
-                  new NickInfo(NICK, "", "gallery@example.invalid")));
-          ui.setStatusBarChannel(CHANNEL);
-          ui.setStatusBarCounts(8, 1);
-          ui.setStatusBarServer("gallery (staged)");
-        });
+    onEdt(() -> {
+      ui.setUsersChannel(channel);
+      ui.setUsersNicks(
+          List.of(
+              new NickInfo("alice", "@", "alice@user/alice"),
+              new NickInfo("bob_away", "+", "bob@example.invalid", AwayState.AWAY),
+              new NickInfo("carol", "+", "carol@example.invalid"),
+              new NickInfo("dave", "", "dave@example.invalid"),
+              new NickInfo("erin", "", "erin@example.invalid"),
+              new NickInfo("frank", "", "frank@example.invalid", AwayState.AWAY),
+              new NickInfo("grace", "", "grace@example.invalid"),
+              new NickInfo(NICK, "", "gallery@example.invalid")));
+      ui.setStatusBarChannel(CHANNEL);
+      ui.setStatusBarCounts(8, 1);
+      ui.setStatusBarServer("gallery (staged)");
+    });
     settle(250);
   }
 
@@ -348,11 +345,10 @@ public final class ThemeGalleryCaptureClient {
   }
 
   private void selectTarget(TargetRef target) throws Exception {
-    onEdt(
-        () -> {
-          ui.ensureTargetExists(target);
-          ui.selectTarget(target);
-        });
+    onEdt(() -> {
+      ui.ensureTargetExists(target);
+      ui.selectTarget(target);
+    });
     settle(250);
   }
 
@@ -366,14 +362,13 @@ public final class ThemeGalleryCaptureClient {
     Set<Window> before = onEdtCall(ThemeGalleryCaptureClient::showingWindows);
     AtomicReference<Throwable> openFailure = new AtomicReference<>();
     // Modal dialogs block their opener, so never wait on this task.
-    SwingUtilities.invokeLater(
-        () -> {
-          try {
-            opener.run();
-          } catch (Throwable failure) {
-            openFailure.set(failure);
-          }
-        });
+    SwingUtilities.invokeLater(() -> {
+      try {
+        opener.run();
+      } catch (Throwable failure) {
+        openFailure.set(failure);
+      }
+    });
     try {
       Window opened = awaitNewWindow(before, openFailure);
       if (opened == null) {
@@ -388,14 +383,13 @@ public final class ThemeGalleryCaptureClient {
         capture(theme, scene, root);
       }
     } finally {
-      onEdt(
-          () -> {
-            List<Window> extras = new ArrayList<>(showingWindows());
-            extras.removeAll(before);
-            for (Window extra : extras.reversed()) {
-              extra.dispose();
-            }
-          });
+      onEdt(() -> {
+        List<Window> extras = new ArrayList<>(showingWindows());
+        extras.removeAll(before);
+        for (Window extra : extras.reversed()) {
+          extra.dispose();
+        }
+      });
       settle(300);
     }
   }
@@ -436,21 +430,20 @@ public final class ThemeGalleryCaptureClient {
   /** Pages taller than their viewport get a second, full-height capture of the scrolled view. */
   private void captureScrollOverflow(String theme, String scene, Container scope) throws Exception {
     Component view =
-        onEdtCall(
-            () -> {
-              Component tallest = null;
-              int overflow = SCROLL_OVERFLOW_SLACK_PX;
-              for (JScrollPane pane : allShowing(scope, JScrollPane.class)) {
-                Component candidate = pane.getViewport().getView();
-                if (candidate == null) continue;
-                int extra = candidate.getHeight() - pane.getViewport().getHeight();
-                if (extra > overflow) {
-                  overflow = extra;
-                  tallest = candidate;
-                }
-              }
-              return tallest;
-            });
+        onEdtCall(() -> {
+          Component tallest = null;
+          int overflow = SCROLL_OVERFLOW_SLACK_PX;
+          for (JScrollPane pane : allShowing(scope, JScrollPane.class)) {
+            Component candidate = pane.getViewport().getView();
+            if (candidate == null) continue;
+            int extra = candidate.getHeight() - pane.getViewport().getHeight();
+            if (extra > overflow) {
+              overflow = extra;
+              tallest = candidate;
+            }
+          }
+          return tallest;
+        });
     if (view != null) {
       capture(theme, scene + "__full", view);
     }
@@ -502,16 +495,11 @@ public final class ThemeGalleryCaptureClient {
   private void writeAuditSummary() throws IOException {
     if (auditFindings.isEmpty()) return;
     StringBuilder out = new StringBuilder();
-    auditFindings.forEach(
-        (theme, findings) -> {
-          out.append("# ")
-              .append(theme)
-              .append(": ")
-              .append(findings.size())
-              .append(" finding(s)\n");
-          for (String finding : findings) out.append(finding).append('\n');
-          out.append('\n');
-        });
+    auditFindings.forEach((theme, findings) -> {
+      out.append("# ").append(theme).append(": ").append(findings.size()).append(" finding(s)\n");
+      for (String finding : findings) out.append(finding).append('\n');
+      out.append('\n');
+    });
     Files.writeString(outputDir.resolve("audit-summary.txt"), out.toString());
   }
 
@@ -530,24 +518,23 @@ public final class ThemeGalleryCaptureClient {
       html.append("<a href=\"#").append(theme).append("\">").append(theme).append("</a>");
     }
     html.append("</nav>\n");
-    manifest.forEach(
-        (theme, scenes) -> {
-          html.append("<h2 id=\"").append(theme).append("\">").append(theme).append("</h2>\n");
-          for (String scene : scenes) {
-            String src = theme + "/" + scene + ".png";
-            html.append("<figure><figcaption>")
-                .append(scene)
-                .append("</figcaption><a href=\"")
-                .append(src)
-                .append("\"><img loading=\"lazy\" src=\"")
-                .append(src)
-                .append("\" alt=\"")
-                .append(theme)
-                .append(' ')
-                .append(scene)
-                .append("\"></a></figure>\n");
-          }
-        });
+    manifest.forEach((theme, scenes) -> {
+      html.append("<h2 id=\"").append(theme).append("\">").append(theme).append("</h2>\n");
+      for (String scene : scenes) {
+        String src = theme + "/" + scene + ".png";
+        html.append("<figure><figcaption>")
+            .append(scene)
+            .append("</figcaption><a href=\"")
+            .append(src)
+            .append("\"><img loading=\"lazy\" src=\"")
+            .append(src)
+            .append("\" alt=\"")
+            .append(theme)
+            .append(' ')
+            .append(scene)
+            .append("\"></a></figure>\n");
+      }
+    });
     html.append("</body></html>\n");
     Files.writeString(outputDir.resolve("index.html"), html.toString());
   }
@@ -569,13 +556,12 @@ public final class ThemeGalleryCaptureClient {
     long deadline = System.nanoTime() + Duration.ofSeconds(120).toNanos();
     while (System.nanoTime() < deadline) {
       MainFrame found =
-          onEdtCall(
-              () -> {
-                for (Frame candidate : Frame.getFrames()) {
-                  if (candidate instanceof MainFrame main && candidate.isShowing()) return main;
-                }
-                return null;
-              });
+          onEdtCall(() -> {
+            for (Frame candidate : Frame.getFrames()) {
+              if (candidate instanceof MainFrame main && candidate.isShowing()) return main;
+            }
+            return null;
+          });
       if (found != null) return found;
       Thread.sleep(100);
     }
@@ -588,15 +574,14 @@ public final class ThemeGalleryCaptureClient {
     while (System.nanoTime() < deadline) {
       if (openFailure.get() != null) return null;
       Window found =
-          onEdtCall(
-              () -> {
-                for (Window candidate : showingWindows()) {
-                  if (!before.contains(candidate) && candidate instanceof RootPaneContainer) {
-                    return candidate;
-                  }
-                }
-                return null;
-              });
+          onEdtCall(() -> {
+            for (Window candidate : showingWindows()) {
+              if (!before.contains(candidate) && candidate instanceof RootPaneContainer) {
+                return candidate;
+              }
+            }
+            return null;
+          });
       if (found != null) return found;
       Thread.sleep(50);
     }
@@ -643,14 +628,13 @@ public final class ThemeGalleryCaptureClient {
   private static <T> T onEdtCall(Callable<T> task) throws Exception {
     AtomicReference<T> result = new AtomicReference<>();
     AtomicReference<Exception> failure = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            result.set(task.call());
-          } catch (Exception e) {
-            failure.set(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        result.set(task.call());
+      } catch (Exception e) {
+        failure.set(e);
+      }
+    });
     if (failure.get() != null) throw failure.get();
     return result.get();
   }
@@ -682,30 +666,30 @@ public final class ThemeGalleryCaptureClient {
 
   private static String runtimeConfigYaml(String theme) {
     return """
-        irc:
-          client:
-            version: "IRCafe Theme Gallery"
-          servers:
-            - id: %s
-              host: 127.0.0.1
-              port: 6667
-              tls: false
-              nick: %s
-              login: gallery
-              realName: Theme Gallery
-              autoJoin:
-                - "%s"
-        ircafe:
-          ui:
-            theme: %s
-        %s    autoConnectOnStart: false
-            layout:
-              preserveDockLayout: false
-            tray:
-              enabled: false
-            updateNotifier:
-              enabled: false
-        """
+    irc:
+      client:
+        version: "IRCafe Theme Gallery"
+      servers:
+        - id: %s
+          host: 127.0.0.1
+          port: 6667
+          tls: false
+          nick: %s
+          login: gallery
+          realName: Theme Gallery
+          autoJoin:
+            - "%s"
+    ircafe:
+      ui:
+        theme: %s
+    %s    autoConnectOnStart: false
+        layout:
+          preserveDockLayout: false
+        tray:
+          enabled: false
+        updateNotifier:
+          enabled: false
+    """
         .formatted(SERVER_ID, NICK, CHANNEL, theme, accentLine());
   }
 

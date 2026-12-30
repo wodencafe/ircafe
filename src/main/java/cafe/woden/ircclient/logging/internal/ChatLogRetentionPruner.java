@@ -94,9 +94,8 @@ public final class ChatLogRetentionPruner implements AutoCloseable {
     long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days);
 
     Integer deleted =
-        tx.execute(
-            status ->
-                repo.deleteOlderThan(cutoff) + redactionAuditRepository.deleteOlderThan(cutoff));
+        tx.execute(status ->
+            repo.deleteOlderThan(cutoff) + redactionAuditRepository.deleteOlderThan(cutoff));
     int n = deleted == null ? 0 : deleted;
 
     if (n > 0) {

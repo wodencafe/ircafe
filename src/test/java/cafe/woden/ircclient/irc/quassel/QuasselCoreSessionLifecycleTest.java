@@ -200,22 +200,20 @@ class QuasselCoreSessionLifecycleTest {
     seed();
     session.socketRef.set(socket);
     session.readiness.fallbackTask.set(
-        Disposable.fromRunnable(
-            () -> {
-              assertTrue(session.closeRequested.get());
-              assertEquals("user close", session.closeReason.get());
-              assertSame(socket, session.socketRef.get());
-              assertNotNull(session.readLoopTask.get());
-              trace.add("readiness");
-            }));
+        Disposable.fromRunnable(() -> {
+          assertTrue(session.closeRequested.get());
+          assertEquals("user close", session.closeReason.get());
+          assertSame(socket, session.socketRef.get());
+          assertNotNull(session.readLoopTask.get());
+          trace.add("readiness");
+        }));
     session.readLoopTask.set(
-        Disposable.fromRunnable(
-            () -> {
-              assertNull(session.readiness.fallbackTask.get());
-              assertSame(socket, session.socketRef.get());
-              assertFalse(session.buffers.values().isEmpty());
-              trace.add("read task");
-            }));
+        Disposable.fromRunnable(() -> {
+          assertNull(session.readiness.fallbackTask.get());
+          assertSame(socket, session.socketRef.get());
+          assertFalse(session.buffers.values().isEmpty());
+          trace.add("read task");
+        }));
     doAnswer(
             invocation -> {
               assertNull(session.socketRef.get());
@@ -257,15 +255,13 @@ class QuasselCoreSessionLifecycleTest {
     seed();
     session.socketRef.set(socket);
     session.readiness.fallbackTask.set(
-        Disposable.fromRunnable(
-            () -> {
-              throw new IllegalStateException("readiness cancellation failed");
-            }));
+        Disposable.fromRunnable(() -> {
+          throw new IllegalStateException("readiness cancellation failed");
+        }));
     var task =
-        Disposable.fromRunnable(
-            () -> {
-              throw new IllegalStateException("read cancellation failed");
-            });
+        Disposable.fromRunnable(() -> {
+          throw new IllegalStateException("read cancellation failed");
+        });
     session.readLoopTask.set(task);
     doThrow(new IOException("socket close failed")).when(socket).close();
     assertDoesNotThrow(() -> lifecycle.closeSession(session, "close", true));
@@ -430,13 +426,12 @@ class QuasselCoreSessionLifecycleTest {
       throws Exception {
     sessions.put("core", session);
     session.readiness.fallbackTask.set(
-        Disposable.fromRunnable(
-            () -> {
-              assertFalse(sessions.containsKey("core"));
-              assertEquals(1, events.size());
-              assertEquals("Connect failed: bad credentials", reasons.get("core"));
-              trace.add("readiness");
-            }));
+        Disposable.fromRunnable(() -> {
+          assertFalse(sessions.containsKey("core"));
+          assertEquals(1, events.size());
+          assertEquals("Connect failed: bad credentials", reasons.get("core"));
+          trace.add("readiness");
+        }));
     doAnswer(
             invocation -> {
               assertSame(session, sessions.get("core"));

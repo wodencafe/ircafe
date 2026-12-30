@@ -454,10 +454,8 @@ class OutboundIgnoreCommandServiceTest {
             eq("*!*@bad.host"),
             eq(List.of("MSGS")),
             eq(List.of()),
-            longThat(
-                v ->
-                    v >= before + (90L * 60_000L) - 2_000L
-                        && v <= after + (90L * 60_000L) + 2_000L),
+            longThat(v ->
+                v >= before + (90L * 60_000L) - 2_000L && v <= after + (90L * 60_000L) + 2_000L),
             eq(""),
             eq(IgnoreTextPatternMode.GLOB),
             eq(false));

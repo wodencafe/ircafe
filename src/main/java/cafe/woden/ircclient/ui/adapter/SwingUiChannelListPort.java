@@ -30,14 +30,13 @@ final class SwingUiChannelListPort implements UiChannelListPort {
 
   @Override
   public void beginChannelList(String serverId, String banner) {
-    edt.run(
-        () -> {
-          flushPendingChannelListEntriesOnEdt();
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isEmpty()) return;
-          serverTree.ensureNode(TargetRef.channelList(sid));
-          chat.beginChannelList(sid, banner);
-        });
+    edt.run(() -> {
+      flushPendingChannelListEntriesOnEdt();
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isEmpty()) return;
+      serverTree.ensureNode(TargetRef.channelList(sid));
+      chat.beginChannelList(sid, banner);
+    });
   }
 
   @Override
@@ -48,14 +47,13 @@ final class SwingUiChannelListPort implements UiChannelListPort {
 
   @Override
   public void endChannelList(String serverId, String summary) {
-    edt.run(
-        () -> {
-          flushPendingChannelListEntriesOnEdt();
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isEmpty()) return;
-          serverTree.ensureNode(TargetRef.channelList(sid));
-          chat.endChannelList(sid, summary);
-        });
+    edt.run(() -> {
+      flushPendingChannelListEntriesOnEdt();
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isEmpty()) return;
+      serverTree.ensureNode(TargetRef.channelList(sid));
+      chat.endChannelList(sid, summary);
+    });
   }
 
   @Override

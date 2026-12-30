@@ -67,39 +67,39 @@ class ThemeContributionProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.theme;
+    package example.theme;
 
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
-        import java.util.List;
-        import java.util.Map;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
+    import java.util.List;
+    import java.util.Map;
 
-        public final class ExampleThemeProvider implements ThemeContributionProvider {
-          @Override
-          public List<ThemeOption> themeOptions() {
-            return List.of(
-                new ThemeOption(
-                    "plugin-guide-night",
-                    "Plugin Guide Night",
-                    ThemeTone.DARK,
-                    ThemePack.PLUGIN,
-                    true));
-          }
+    public final class ExampleThemeProvider implements ThemeContributionProvider {
+      @Override
+      public List<ThemeOption> themeOptions() {
+        return List.of(
+            new ThemeOption(
+                "plugin-guide-night",
+                "Plugin Guide Night",
+                ThemeTone.DARK,
+                ThemePack.PLUGIN,
+                true));
+      }
 
-          @Override
-          public List<ThemePresetContribution> themePresets() {
-            return List.of(
-                new ThemePresetContribution(
-                    "plugin-guide-night",
-                    true,
-                    Map.of(
-                        "@accentColor", "#5F7ADB",
-                        "@background", "#151821")));
-          }
-        }
-        """;
+      @Override
+      public List<ThemePresetContribution> themePresets() {
+        return List.of(
+            new ThemePresetContribution(
+                "plugin-guide-night",
+                true,
+                Map.of(
+                    "@accentColor", "#5F7ADB",
+                    "@background", "#151821")));
+      }
+    }
+    """;
   }
 }

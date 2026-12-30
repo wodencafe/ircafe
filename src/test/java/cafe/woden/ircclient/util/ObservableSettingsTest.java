@@ -28,11 +28,10 @@ class ObservableSettingsTest {
   @Test
   void listenersRunOnTheCallingThreadAfterTheValueIsVisible() {
     List<Thread> threads = new ArrayList<>();
-    settings.addListener(
-        value -> {
-          threads.add(Thread.currentThread());
-          seen.add(settings.get());
-        });
+    settings.addListener(value -> {
+      threads.add(Thread.currentThread());
+      seen.add(settings.get());
+    });
 
     settings.set("changed");
 
@@ -82,11 +81,10 @@ class ObservableSettingsTest {
 
   @Test
   void aThrowingListenerStaysRegistered() {
-    settings.addListener(
-        value -> {
-          seen.add(value);
-          throw new IllegalStateException(value);
-        });
+    settings.addListener(value -> {
+      seen.add(value);
+      throw new IllegalStateException(value);
+    });
 
     assertThrows(IllegalStateException.class, () -> settings.set("one"));
     assertThrows(IllegalStateException.class, () -> settings.set("two"));

@@ -69,78 +69,76 @@ final class FilterRuleControlsSupport {
         fs -> {
           if (fs == null) return;
 
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  java.util.UUID selectedId = null;
-                  int selectedRow = rulesTable.getSelectedRow();
-                  if (selectedRow >= 0) {
-                    FilterRule selected = rulesModel.ruleAt(selectedRow);
-                    if (selected != null) selectedId = selected.id();
-                  }
+          SwingUtilities.invokeLater(() -> {
+            try {
+              java.util.UUID selectedId = null;
+              int selectedRow = rulesTable.getSelectedRow();
+              if (selectedRow >= 0) {
+                FilterRule selected = rulesModel.ruleAt(selectedRow);
+                if (selected != null) selectedId = selected.id();
+              }
 
-                  rulesModel.setRules(fs.rules());
+              rulesModel.setRules(fs.rules());
 
-                  if (selectedId != null) {
-                    for (int i = 0; i < rulesModel.getRowCount(); i++) {
-                      FilterRule r = rulesModel.ruleAt(i);
-                      if (r != null && selectedId.equals(r.id())) {
-                        SettingsTableSupport.selectModelRow(rulesTable, i);
-                        break;
-                      }
-                    }
+              if (selectedId != null) {
+                for (int i = 0; i < rulesModel.getRowCount(); i++) {
+                  FilterRule r = rulesModel.ruleAt(i);
+                  if (r != null && selectedId.equals(r.id())) {
+                    SettingsTableSupport.selectModelRow(rulesTable, i);
+                    break;
                   }
-                } catch (Exception ignored) {
                 }
-              });
+              }
+            } catch (Exception ignored) {
+            }
+          });
         };
     filterSettingsBus.addListener(rulesListener);
     if (closeables != null) {
       closeables.add(() -> filterSettingsBus.removeListener(rulesListener));
     }
 
-    rulesModel.addTableModelListener(
-        ev -> {
-          try {
-            if (ev.getColumn() != 0) return;
-            int row = ev.getFirstRow();
-            if (row < 0) return;
-            FilterRule edited = rulesModel.ruleAt(row);
-            if (edited == null) return;
+    rulesModel.addTableModelListener(ev -> {
+      try {
+        if (ev.getColumn() != 0) return;
+        int row = ev.getFirstRow();
+        if (row < 0) return;
+        FilterRule edited = rulesModel.ruleAt(row);
+        if (edited == null) return;
 
-            FilterSettings snap = filterSettingsBus.get();
-            if (snap == null) return;
+        FilterSettings snap = filterSettingsBus.get();
+        if (snap == null) return;
 
-            List<FilterRule> nextRules = new ArrayList<>();
-            boolean replaced = false;
-            if (snap.rules() != null) {
-              for (FilterRule r : snap.rules()) {
-                if (!replaced && r != null && edited.id() != null && edited.id().equals(r.id())) {
-                  nextRules.add(edited);
-                  replaced = true;
-                } else {
-                  nextRules.add(r);
-                }
-              }
-            }
-
-            if (!replaced && row >= 0 && row < nextRules.size()) {
-              nextRules.set(row, edited);
-              replaced = true;
-            }
-            if (!replaced) {
+        List<FilterRule> nextRules = new ArrayList<>();
+        boolean replaced = false;
+        if (snap.rules() != null) {
+          for (FilterRule r : snap.rules()) {
+            if (!replaced && r != null && edited.id() != null && edited.id().equals(r.id())) {
               nextRules.add(edited);
+              replaced = true;
+            } else {
+              nextRules.add(r);
             }
-
-            applyRules(
-                withRules(snap, nextRules),
-                filterSettingsBus,
-                runtimeConfig,
-                targetCoordinator,
-                transcriptRebuildService);
-          } catch (Exception ignored) {
           }
-        });
+        }
+
+        if (!replaced && row >= 0 && row < nextRules.size()) {
+          nextRules.set(row, edited);
+          replaced = true;
+        }
+        if (!replaced) {
+          nextRules.add(edited);
+        }
+
+        applyRules(
+            withRules(snap, nextRules),
+            filterSettingsBus,
+            runtimeConfig,
+            targetCoordinator,
+            transcriptRebuildService);
+      } catch (Exception ignored) {
+      }
+    });
 
     JButton addRule =
         PreferencesUiSupport.iconOnlyButton(
@@ -282,17 +280,16 @@ final class FilterRuleControlsSupport {
               next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
 
           final int newRow = dropModelRow;
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  if (newRow >= 0 && newRow < rulesModel.getRowCount()) {
-                    SettingsTableSupport.selectModelRow(rulesTable, newRow);
-                  }
-                  refreshRuleButtons.run();
-                } catch (Exception ignored) {
-                }
-              });
+          SwingUtilities.invokeLater(() -> {
+            try {
+              rulesModel.setRules(next.rules());
+              if (newRow >= 0 && newRow < rulesModel.getRowCount()) {
+                SettingsTableSupport.selectModelRow(rulesTable, newRow);
+              }
+              refreshRuleButtons.run();
+            } catch (Exception ignored) {
+            }
+          });
 
           return true;
         }
@@ -319,15 +316,14 @@ final class FilterRuleControlsSupport {
           applyRules(
               next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
 
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  SettingsTableSupport.selectModelRow(rulesTable, newRow);
-                  refreshRuleButtons.run();
-                } catch (Exception ignored) {
-                }
-              });
+          SwingUtilities.invokeLater(() -> {
+            try {
+              rulesModel.setRules(next.rules());
+              SettingsTableSupport.selectModelRow(rulesTable, newRow);
+              refreshRuleButtons.run();
+            } catch (Exception ignored) {
+            }
+          });
         };
 
     Runnable moveSelectedRuleDown =
@@ -347,15 +343,14 @@ final class FilterRuleControlsSupport {
           applyRules(
               next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
 
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  SettingsTableSupport.selectModelRow(rulesTable, newRow);
-                  refreshRuleButtons.run();
-                } catch (Exception ignored) {
-                }
-              });
+          SwingUtilities.invokeLater(() -> {
+            try {
+              rulesModel.setRules(next.rules());
+              SettingsTableSupport.selectModelRow(rulesTable, newRow);
+              refreshRuleButtons.run();
+            } catch (Exception ignored) {
+            }
+          });
         };
 
     moveRuleUp.addActionListener(e -> moveSelectedRuleUp.run());
@@ -410,135 +405,128 @@ final class FilterRuleControlsSupport {
           applyRules(
               next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
 
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  int idx = -1;
-                  for (int i = 0; i < next.rules().size(); i++) {
-                    FilterRule r = next.rules().get(i);
-                    if (r != null
-                        && edited.get().id() != null
-                        && edited.get().id().equals(r.id())) {
-                      idx = i;
-                      break;
-                    }
-                  }
-                  if (idx < 0) idx = Math.max(0, Math.min(row, rulesModel.getRowCount() - 1));
-                  if (idx >= 0 && idx < rulesModel.getRowCount()) {
-                    SettingsTableSupport.selectModelRow(rulesTable, idx);
-                  }
-                  refreshRuleButtons.run();
-                } catch (Exception ignored) {
+          SwingUtilities.invokeLater(() -> {
+            try {
+              rulesModel.setRules(next.rules());
+              int idx = -1;
+              for (int i = 0; i < next.rules().size(); i++) {
+                FilterRule r = next.rules().get(i);
+                if (r != null && edited.get().id() != null && edited.get().id().equals(r.id())) {
+                  idx = i;
+                  break;
                 }
-              });
+              }
+              if (idx < 0) idx = Math.max(0, Math.min(row, rulesModel.getRowCount() - 1));
+              if (idx >= 0 && idx < rulesModel.getRowCount()) {
+                SettingsTableSupport.selectModelRow(rulesTable, idx);
+              }
+              refreshRuleButtons.run();
+            } catch (Exception ignored) {
+            }
+          });
         };
 
     editRule.addActionListener(e -> openEditRule.run());
 
-    deleteRule.addActionListener(
-        e -> {
-          int row = rulesTable.getSelectedRow();
-          if (row < 0) return;
-          FilterRule seed = rulesModel.ruleAt(row);
-          if (seed == null) return;
+    deleteRule.addActionListener(e -> {
+      int row = rulesTable.getSelectedRow();
+      if (row < 0) return;
+      FilterRule seed = rulesModel.ruleAt(row);
+      if (seed == null) return;
 
-          if (!PreferencesUiSupport.confirmOkCancel(
-              owner,
-              messages.text("filter.rules.delete.confirm", seed.name()),
-              messages.text("filter.rules.delete.title"))) {
-            return;
-          }
+      if (!PreferencesUiSupport.confirmOkCancel(
+          owner,
+          messages.text("filter.rules.delete.confirm", seed.name()),
+          messages.text("filter.rules.delete.title"))) {
+        return;
+      }
 
-          FilterSettings snap = filterSettingsBus.get();
-          List<FilterRule> nextRules = new ArrayList<>();
-          boolean removed = false;
-          if (snap != null && snap.rules() != null) {
-            for (FilterRule r : snap.rules()) {
-              if (!removed && r != null && seed.id() != null && seed.id().equals(r.id())) {
-                removed = true;
-                continue;
-              }
-              nextRules.add(r);
-            }
-          }
-
-          if (!removed && row >= 0 && row < nextRules.size()) {
-            nextRules.remove(row);
+      FilterSettings snap = filterSettingsBus.get();
+      List<FilterRule> nextRules = new ArrayList<>();
+      boolean removed = false;
+      if (snap != null && snap.rules() != null) {
+        for (FilterRule r : snap.rules()) {
+          if (!removed && r != null && seed.id() != null && seed.id().equals(r.id())) {
             removed = true;
+            continue;
           }
-          if (!removed) return;
+          nextRules.add(r);
+        }
+      }
 
-          FilterSettings next = withRules(snap, nextRules);
-          applyRules(
-              next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
+      if (!removed && row >= 0 && row < nextRules.size()) {
+        nextRules.remove(row);
+        removed = true;
+      }
+      if (!removed) return;
 
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  SettingsTableSupport.selectAfterModelRowRemoval(rulesTable, row);
-                  refreshRuleButtons.run();
-                } catch (Exception ignored) {
-                }
-              });
-        });
+      FilterSettings next = withRules(snap, nextRules);
+      applyRules(
+          next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
+
+      SwingUtilities.invokeLater(() -> {
+        try {
+          rulesModel.setRules(next.rules());
+          SettingsTableSupport.selectAfterModelRowRemoval(rulesTable, row);
+          refreshRuleButtons.run();
+        } catch (Exception ignored) {
+        }
+      });
+    });
 
     SettingsTableSupport.editOnDoubleClick(rulesTable, openEditRule);
 
-    addRule.addActionListener(
-        e -> {
-          FilterSettings snap = filterSettingsBus.get();
+    addRule.addActionListener(e -> {
+      FilterSettings snap = filterSettingsBus.get();
 
-          String suggestedScope = "*";
-          try {
-            TargetRef active = targetCoordinator.getActiveTarget();
-            if (active != null && !active.isUiOnly()) {
-              suggestedScope =
-                  active.isStatus() ? "*/status" : active.serverId() + "/" + active.target();
-            }
-          } catch (Exception ignored) {
+      String suggestedScope = "*";
+      try {
+        TargetRef active = targetCoordinator.getActiveTarget();
+        if (active != null && !active.isUiOnly()) {
+          suggestedScope =
+              active.isStatus() ? "*/status" : active.serverId() + "/" + active.target();
+        }
+      } catch (Exception ignored) {
+      }
+
+      Set<String> reserved = new HashSet<>();
+      if (snap != null && snap.rules() != null) {
+        for (FilterRule r : snap.rules()) {
+          if (r != null) reserved.add(r.nameKey());
+        }
+      }
+
+      var created =
+          FilterRuleEntryDialog.open(
+              owner,
+              messages.text("filter.rules.dialog.addTitle"),
+              null,
+              reserved,
+              suggestedScope,
+              messages);
+      if (created.isEmpty()) return;
+
+      List<FilterRule> nextRules = new ArrayList<>();
+      if (snap != null && snap.rules() != null) {
+        nextRules.addAll(snap.rules());
+      }
+      nextRules.add(created.get());
+
+      FilterSettings next = withRules(snap, nextRules);
+      applyRules(
+          next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
+
+      SwingUtilities.invokeLater(() -> {
+        try {
+          rulesModel.setRules(next.rules());
+          int row = rulesModel.getRowCount() - 1;
+          if (row >= 0) {
+            SettingsTableSupport.selectModelRow(rulesTable, row);
           }
-
-          Set<String> reserved = new HashSet<>();
-          if (snap != null && snap.rules() != null) {
-            for (FilterRule r : snap.rules()) {
-              if (r != null) reserved.add(r.nameKey());
-            }
-          }
-
-          var created =
-              FilterRuleEntryDialog.open(
-                  owner,
-                  messages.text("filter.rules.dialog.addTitle"),
-                  null,
-                  reserved,
-                  suggestedScope,
-                  messages);
-          if (created.isEmpty()) return;
-
-          List<FilterRule> nextRules = new ArrayList<>();
-          if (snap != null && snap.rules() != null) {
-            nextRules.addAll(snap.rules());
-          }
-          nextRules.add(created.get());
-
-          FilterSettings next = withRules(snap, nextRules);
-          applyRules(
-              next, filterSettingsBus, runtimeConfig, targetCoordinator, transcriptRebuildService);
-
-          SwingUtilities.invokeLater(
-              () -> {
-                try {
-                  rulesModel.setRules(next.rules());
-                  int row = rulesModel.getRowCount() - 1;
-                  if (row >= 0) {
-                    SettingsTableSupport.selectModelRow(rulesTable, row);
-                  }
-                } catch (Exception ignored) {
-                }
-              });
-        });
+        } catch (Exception ignored) {
+        }
+      });
+    });
 
     return new FilterRuleControls(
         rulesTable, addRule, editRule, deleteRule, moveRuleUp, moveRuleDown);

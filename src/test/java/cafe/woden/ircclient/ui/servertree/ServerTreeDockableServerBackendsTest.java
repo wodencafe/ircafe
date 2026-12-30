@@ -45,11 +45,10 @@ class ServerTreeDockableServerBackendsTest {
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -116,32 +115,30 @@ class ServerTreeDockableServerBackendsTest {
 
   private void openTree(BackendUiProfileProvider profiles, ServerCatalog catalog) throws Exception {
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    profiles));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null,
+                profiles));
     onEdt(() -> null);
   }
 
   private void syncNetworks() throws Exception {
-    onEdt(
-        () -> {
-          dockable.syncQuasselNetworks("core", NETWORKS);
-          dockable.syncQuasselNetworks("libera", NETWORKS);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.syncQuasselNetworks("core", NETWORKS);
+      dockable.syncQuasselNetworks("libera", NETWORKS);
+      return null;
+    });
   }
 
   private List<String> serversWithNetworks() throws Exception {
@@ -162,28 +159,25 @@ class ServerTreeDockableServerBackendsTest {
   }
 
   private String tooltip(DefaultMutableTreeNode node) throws Exception {
-    return onEdt(
-        () -> {
-          JTree tree = tree(dockable);
-          TreePath path = new TreePath(node.getPath());
-          tree.makeVisible(path);
-          tree.setSize(tree.getPreferredSize());
-          Rectangle row = tree.getPathBounds(path);
-          return tree.getToolTipText(
-              new MouseEvent(
-                  tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
-        });
+    return onEdt(() -> {
+      JTree tree = tree(dockable);
+      TreePath path = new TreePath(node.getPath());
+      tree.makeVisible(path);
+      tree.setSize(tree.getPreferredSize());
+      Rectangle row = tree.getPathBounds(path);
+      return tree.getToolTipText(
+          new MouseEvent(
+              tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
+    });
   }
 
   private List<DefaultMutableTreeNode> nodes() throws Exception {
-    return onEdt(
-        () -> {
-          DefaultMutableTreeNode root =
-              (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
-          return Collections.list(root.preorderEnumeration()).stream()
-              .map(DefaultMutableTreeNode.class::cast)
-              .toList();
-        });
+    return onEdt(() -> {
+      DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
+      return Collections.list(root.preorderEnumeration()).stream()
+          .map(DefaultMutableTreeNode.class::cast)
+          .toList();
+    });
   }
 
   private static JTree tree(Container parent) {

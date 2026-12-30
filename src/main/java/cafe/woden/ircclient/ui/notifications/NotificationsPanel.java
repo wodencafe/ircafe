@@ -268,9 +268,8 @@ public class NotificationsPanel extends JPanel implements AutoCloseable {
       }
     }
 
-    rows.sort(
-        (left, right) ->
-            NotificationPanelEventRowPlanner.compareNewestFirst(left.at(), right.at()));
+    rows.sort((left, right) ->
+        NotificationPanelEventRowPlanner.compareNewestFirst(left.at(), right.at()));
     model.setRows(rows);
     updateActionState();
   }

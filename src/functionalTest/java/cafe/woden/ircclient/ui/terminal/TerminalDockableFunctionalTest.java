@@ -31,11 +31,10 @@ class TerminalDockableFunctionalTest {
     AtomicReference<Consumer<String>> listenerRef = new AtomicReference<>();
     AtomicBoolean closed = new AtomicBoolean(false);
     when(console.addListener(any()))
-        .thenAnswer(
-            inv -> {
-              listenerRef.set(inv.getArgument(0));
-              return (AutoCloseable) () -> closed.set(true);
-            });
+        .thenAnswer(inv -> {
+          listenerRef.set(inv.getArgument(0));
+          return (AutoCloseable) () -> closed.set(true);
+        });
 
     TerminalDockable dockable = onEdtCall(() -> new TerminalDockable(console));
     JTextArea area = readField(dockable, "area", JTextArea.class);
@@ -57,11 +56,10 @@ class TerminalDockableFunctionalTest {
           () -> onEdtBoolean(() -> area.getText().contains("next line")), Duration.ofSeconds(2));
       assertTrue(onEdtCall(() -> area.getCaretPosition() == area.getDocument().getLength()));
 
-      onEdt(
-          () -> {
-            followTail.setSelected(false);
-            area.setCaretPosition(0);
-          });
+      onEdt(() -> {
+        followTail.setSelected(false);
+        area.setCaretPosition(0);
+      });
       listener.accept("third line\n");
       waitFor(
           () -> onEdtBoolean(() -> area.getText().contains("third line")), Duration.ofSeconds(2));
@@ -124,14 +122,13 @@ class TerminalDockableFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -139,14 +136,13 @@ class TerminalDockableFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

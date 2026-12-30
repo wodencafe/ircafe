@@ -76,56 +76,54 @@ class ChatChannelListCoordinatorTest {
     verify(channelListPanel)
         .setManagedChannels(
             eq("libera"),
-            argThat(
-                rows -> {
-                  assertEquals(1, rows.size());
-                  ChannelListPanel.ManagedChannelRow row = rows.getFirst();
-                  assertEquals("#ircafe", row.channel());
-                  assertEquals(false, row.detached());
-                  assertEquals(true, row.autoReattach());
-                  assertEquals(2, row.users());
-                  assertEquals(3, row.notifications());
-                  return true;
-                }),
+            argThat(rows -> {
+              assertEquals(1, rows.size());
+              ChannelListPanel.ManagedChannelRow row = rows.getFirst();
+              assertEquals("#ircafe", row.channel());
+              assertEquals(false, row.detached());
+              assertEquals(true, row.autoReattach());
+              assertEquals(2, row.users());
+              assertEquals(3, row.notifications());
+              return true;
+            }),
             eq(ChannelListPanel.ManagedSortMode.ALPHABETICAL));
   }
 
   @Test
   void managedChannelsTableFollowsModeChangesAfterTheListLoads() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          ChannelListPanel panel = new ChannelListPanel();
-          panel.setServerId("libera");
-          ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
-          when(serverTree.managedChannelsForServer("libera"))
-              .thenReturn(
-                  List.of(new ServerTreeDockable.ManagedChannelEntry("#ircafe", false, true, 0)));
-          ChatChannelListCoordinator coordinator =
-              new ChatChannelListCoordinator(
-                  panel,
-                  serverTree,
-                  new OutboundLineBus(),
-                  mock(UserListStore.class),
-                  mock(UserListDockable.class),
-                  () -> TargetRef.channelList("libera"),
-                  sid -> "",
-                  (sid, channel) -> "",
-                  ChatChannelListCoordinatorTest::emptyBanListSnapshot);
+    SwingUtilities.invokeAndWait(() -> {
+      ChannelListPanel panel = new ChannelListPanel();
+      panel.setServerId("libera");
+      ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
+      when(serverTree.managedChannelsForServer("libera"))
+          .thenReturn(
+              List.of(new ServerTreeDockable.ManagedChannelEntry("#ircafe", false, true, 0)));
+      ChatChannelListCoordinator coordinator =
+          new ChatChannelListCoordinator(
+              panel,
+              serverTree,
+              new OutboundLineBus(),
+              mock(UserListStore.class),
+              mock(UserListDockable.class),
+              () -> TargetRef.channelList("libera"),
+              sid -> "",
+              (sid, channel) -> "",
+              ChatChannelListCoordinatorTest::emptyBanListSnapshot);
 
-          coordinator.refreshManagedChannelsCard("libera");
-          assertEquals("(Unknown)", shownModes(panel));
+      coordinator.refreshManagedChannelsCard("libera");
+      assertEquals("(Unknown)", shownModes(panel));
 
-          panel.setChannelModeSnapshot("libera", "#ircafe", "+nt", "");
-          assertEquals("+nt", shownModes(panel));
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+nt", "");
+      assertEquals("+nt", shownModes(panel));
 
-          coordinator.refreshManagedChannelsCard("libera");
-          panel.setChannelModeSnapshot("libera", "#ircafe", "+ntm", "");
-          assertEquals("+ntm", shownModes(panel));
+      coordinator.refreshManagedChannelsCard("libera");
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+ntm", "");
+      assertEquals("+ntm", shownModes(panel));
 
-          coordinator.refreshManagedChannelsCard("libera");
-          panel.setChannelModeSnapshot("libera", "#ircafe", "", "");
-          assertEquals("(Unknown)", shownModes(panel));
-        });
+      coordinator.refreshManagedChannelsCard("libera");
+      panel.setChannelModeSnapshot("libera", "#ircafe", "", "");
+      assertEquals("(Unknown)", shownModes(panel));
+    });
   }
 
   @Test

@@ -43,11 +43,10 @@ class ServerTreeDockableJfrNodeTest {
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -71,11 +70,10 @@ class ServerTreeDockableJfrNodeTest {
   void refreshesOnlyItsOwnNodeWhenTheRecorderChanges() throws Exception {
     openTree(recorder());
     List<Object> changed = new ArrayList<>();
-    onEdt(
-        () -> {
-          tree(dockable).getModel().addTreeModelListener(recordChanges(changed));
-          return null;
-        });
+    onEdt(() -> {
+      tree(dockable).getModel().addTreeModelListener(recordChanges(changed));
+      return null;
+    });
 
     stateListener.get().propertyChange(new PropertyChangeEvent(this, "other", null, null));
     assertEquals(List.of(), onEdt(() -> List.copyOf(changed)));
@@ -101,55 +99,50 @@ class ServerTreeDockableJfrNodeTest {
 
   private void openTree(JfrRuntimeEventsPort recorder) throws Exception {
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    recorder));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                recorder));
     onEdt(() -> null);
   }
 
   private DefaultMutableTreeNode jfrNode() throws Exception {
-    return onEdt(
-        () -> {
-          DefaultMutableTreeNode root =
-              (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
-          return Collections.list(root.preorderEnumeration()).stream()
-              .map(DefaultMutableTreeNode.class::cast)
-              .filter(
-                  node ->
-                      node.getUserObject() instanceof ServerTreeNodeData data
-                          && TargetRef.applicationJfr().equals(data.ref))
-              .findFirst()
-              .orElseThrow();
-        });
+    return onEdt(() -> {
+      DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
+      return Collections.list(root.preorderEnumeration()).stream()
+          .map(DefaultMutableTreeNode.class::cast)
+          .filter(node ->
+              node.getUserObject() instanceof ServerTreeNodeData data
+                  && TargetRef.applicationJfr().equals(data.ref))
+          .findFirst()
+          .orElseThrow();
+    });
   }
 
   private String tooltip() throws Exception {
     DefaultMutableTreeNode node = jfrNode();
-    return onEdt(
-        () -> {
-          JTree tree = tree(dockable);
-          TreePath path = new TreePath(node.getPath());
-          tree.makeVisible(path);
-          tree.setSize(tree.getPreferredSize());
-          Rectangle row = tree.getPathBounds(path);
-          return tree.getToolTipText(
-              new MouseEvent(
-                  tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
-        });
+    return onEdt(() -> {
+      JTree tree = tree(dockable);
+      TreePath path = new TreePath(node.getPath());
+      tree.makeVisible(path);
+      tree.setSize(tree.getPreferredSize());
+      Rectangle row = tree.getPathBounds(path);
+      return tree.getToolTipText(
+          new MouseEvent(
+              tree, MouseEvent.MOUSE_MOVED, 0, 0, row.x + 2, row.y + row.height / 2, 0, false));
+    });
   }
 
   private static TreeModelListener recordChanges(List<Object> changed) {

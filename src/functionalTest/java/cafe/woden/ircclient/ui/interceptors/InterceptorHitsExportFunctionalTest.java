@@ -61,47 +61,43 @@ class InterceptorHitsExportFunctionalTest {
     when(store.interceptor("libera", "int-1")).thenReturn(definition());
     when(store.listHits(anyString(), anyString(), anyInt()))
         .thenReturn(List.of(hit(1, "bob", "first, with \"quotes\""), hit(2, "alice", "second")));
-    onEdt(
-        () -> {
-          panel = new InterceptorPanel(store);
-          hits = find(panel, JTable.class, t -> "Time".equals(t.getColumnName(0)));
-          JFrame frame = new JFrame("Interceptor export test");
-          frame.add(panel);
-          frame.setSize(1000, 700);
-          frame.setVisible(true);
-          panel.setInterceptorTarget("libera", "int-1");
-          return null;
-        });
+    onEdt(() -> {
+      panel = new InterceptorPanel(store);
+      hits = find(panel, JTable.class, t -> "Time".equals(t.getColumnName(0)));
+      JFrame frame = new JFrame("Interceptor export test");
+      frame.add(panel);
+      frame.setSize(1000, 700);
+      frame.setVisible(true);
+      panel.setInterceptorTarget("libera", "int-1");
+      return null;
+    });
     await(() -> hits.getRowCount() == 2 && hits.isEnabled());
-    onEdt(
-        () -> {
-          JTabbedPane tabs = find(panel, JTabbedPane.class, t -> true);
-          for (int i = 0; i < tabs.getTabCount() && !hits.isShowing(); i++) {
-            tabs.setSelectedIndex(i);
-          }
-          hits.getRowSorter().toggleSortOrder(2);
-          return null;
-        });
+    onEdt(() -> {
+      JTabbedPane tabs = find(panel, JTabbedPane.class, t -> true);
+      for (int i = 0; i < tabs.getTabCount() && !hits.isShowing(); i++) {
+        tabs.setSelectedIndex(i);
+      }
+      hits.getRowSorter().toggleSortOrder(2);
+      return null;
+    });
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          if (panel != null) panel.close();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      if (panel != null) panel.close();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
   void exportsEveryHitInTheOrderShown() throws Exception {
-    onEdt(
-        () -> {
-          hits.moveColumn(7, 0);
-          return null;
-        });
+    onEdt(() -> {
+      hits.moveColumn(7, 0);
+      return null;
+    });
     AbstractButton export = onEdt(() -> byTooltip(panel, "Export all interceptor hits"));
 
     save(export, "Export Interceptor Hits", folder.resolve("hits"));
@@ -118,26 +114,24 @@ class InterceptorHitsExportFunctionalTest {
   @Test
   void exportsOnlyTheSelectedHits() throws Exception {
     AbstractButton export =
-        onEdt(
-            () -> {
-              hits.setRowSelectionInterval(1, 1);
-              Rectangle cell = hits.getCellRect(1, 0, true);
-              hits.dispatchEvent(
-                  new MouseEvent(
-                      hits,
-                      MouseEvent.MOUSE_PRESSED,
-                      0L,
-                      0,
-                      cell.x + 5,
-                      cell.y + 5,
-                      1,
-                      true,
-                      MouseEvent.BUTTON3));
-              JPopupMenu menu =
-                  (JPopupMenu) MenuSelectionManager.defaultManager().getSelectedPath()[0];
-              return find(
-                  menu, AbstractButton.class, b -> "Export selected to CSV".equals(b.getText()));
-            });
+        onEdt(() -> {
+          hits.setRowSelectionInterval(1, 1);
+          Rectangle cell = hits.getCellRect(1, 0, true);
+          hits.dispatchEvent(
+              new MouseEvent(
+                  hits,
+                  MouseEvent.MOUSE_PRESSED,
+                  0L,
+                  0,
+                  cell.x + 5,
+                  cell.y + 5,
+                  1,
+                  true,
+                  MouseEvent.BUTTON3));
+          JPopupMenu menu = (JPopupMenu) MenuSelectionManager.defaultManager().getSelectedPath()[0];
+          return find(
+              menu, AbstractButton.class, b -> "Export selected to CSV".equals(b.getText()));
+        });
 
     save(export, "Export Selected Interceptor Hits", folder.resolve("one.csv"));
 
@@ -185,13 +179,12 @@ class InterceptorHitsExportFunctionalTest {
   }
 
   private static void choose(JDialog dialog, Path path) throws Exception {
-    onEdt(
-        () -> {
-          JFileChooser chooser = find(dialog, JFileChooser.class, c -> true);
-          chooser.setSelectedFile(path.toFile());
-          chooser.approveSelection();
-          return null;
-        });
+    onEdt(() -> {
+      JFileChooser chooser = find(dialog, JFileChooser.class, c -> true);
+      chooser.setSelectedFile(path.toFile());
+      chooser.approveSelection();
+      return null;
+    });
     await(() -> !dialog.isDisplayable());
     // Whatever opened the window carries on in its own event, which ends before this one runs.
     onEdt(() -> null);
@@ -251,16 +244,15 @@ class InterceptorHitsExportFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

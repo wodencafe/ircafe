@@ -59,34 +59,34 @@ class RedditLinkPreviewResolverTest {
 
   private static String redditListingJson() {
     return """
-        [
-          {
-            "data": {
-              "children": [
-                {
-                  "data": {
-                    "title": "Feature-owned Reddit previews",
-                    "subreddit_name_prefixed": "r/java",
-                    "author": "alice",
-                    "selftext": "This is the post body. It has enough detail for a preview.",
-                    "permalink": "/r/java/comments/abc123/title_slug/",
-                    "preview": {
-                      "images": [
-                        {
-                          "source": {
-                            "url": "https://preview.redd.it/image.jpg?width=640&amp;crop=smart"
-                          }
-                        }
-                      ]
-                    },
-                    "thumbnail": "self"
-                  }
-                }
-              ]
+    [
+      {
+        "data": {
+          "children": [
+            {
+              "data": {
+                "title": "Feature-owned Reddit previews",
+                "subreddit_name_prefixed": "r/java",
+                "author": "alice",
+                "selftext": "This is the post body. It has enough detail for a preview.",
+                "permalink": "/r/java/comments/abc123/title_slug/",
+                "preview": {
+                  "images": [
+                    {
+                      "source": {
+                        "url": "https://preview.redd.it/image.jpg?width=640&amp;crop=smart"
+                      }
+                    }
+                  ]
+                },
+                "thumbnail": "self"
+              }
             }
-          }
-        ]
-        """;
+          ]
+        }
+      }
+    ]
+    """;
   }
 
   private record FakeLinkPreviewHttp(URI expectedUri, String expectedAccept, String body)

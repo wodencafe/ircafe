@@ -98,11 +98,10 @@ public final class Ircv3BatchExtensionProvider
       return List.of();
     }
     return Ircv3BatchTag.fromTags(request.tags())
-        .map(
-            batchId ->
-                List.of(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.HISTORY_BATCH_REFERENCE, batchId)))
+        .map(batchId ->
+            List.of(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.HISTORY_BATCH_REFERENCE, batchId)))
         .orElseGet(List::of);
   }
 }

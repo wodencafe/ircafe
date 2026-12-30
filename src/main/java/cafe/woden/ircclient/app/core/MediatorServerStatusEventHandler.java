@@ -47,17 +47,16 @@ public class MediatorServerStatusEventHandler {
 
   public void handleNickChanged(String sid, TargetRef status, IrcEvent.NickChanged event) {
     irc.currentNick(sid)
-        .ifPresent(
-            currentNick -> {
-              if (!Objects.equals(currentNick, event.oldNick())
-                  && !Objects.equals(currentNick, event.newNick())) {
-                ui.appendNotice(
-                    status, "(nick)", event.oldNick() + " is now known as " + event.newNick());
-              } else {
-                ui.appendStatus(status, "(nick)", "Now known as " + event.newNick());
-                ui.setChatCurrentNick(sid, event.newNick());
-              }
-            });
+        .ifPresent(currentNick -> {
+          if (!Objects.equals(currentNick, event.oldNick())
+              && !Objects.equals(currentNick, event.newNick())) {
+            ui.appendNotice(
+                status, "(nick)", event.oldNick() + " is now known as " + event.newNick());
+          } else {
+            ui.appendStatus(status, "(nick)", "Now known as " + event.newNick());
+            ui.setChatCurrentNick(sid, event.newNick());
+          }
+        });
   }
 
   public void handleWallopsReceived(String sid, TargetRef status, IrcEvent.WallopsReceived event) {

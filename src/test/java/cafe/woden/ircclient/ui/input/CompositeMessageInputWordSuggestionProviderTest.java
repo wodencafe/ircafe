@@ -109,7 +109,7 @@ class CompositeMessageInputWordSuggestionProviderTest {
             return List.of("plugin-alpha", "plugin-beta");
           }
         }
-        """;
+    """;
   }
 
   private record BuiltInSuggestions(List<String> suggestions)

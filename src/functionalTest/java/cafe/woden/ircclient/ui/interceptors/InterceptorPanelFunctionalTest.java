@@ -63,12 +63,11 @@ class InterceptorPanelFunctionalTest {
     when(store.interceptor(serverId, interceptorId)).thenAnswer(inv -> current.get());
     when(store.listHits(serverId, interceptorId, 2_000)).thenReturn(List.of());
     when(store.saveInterceptor(eq(serverId), any()))
-        .thenAnswer(
-            inv -> {
-              InterceptorDefinition updated = inv.getArgument(1);
-              current.set(updated);
-              return true;
-            });
+        .thenAnswer(inv -> {
+          InterceptorDefinition updated = inv.getArgument(1);
+          current.set(updated);
+          return true;
+        });
 
     InterceptorPanel panel = onEdtCall(() -> new InterceptorPanel(store));
     JComboBox<?> includeMode = readField(panel, "includeMode", JComboBox.class);
@@ -80,27 +79,24 @@ class InterceptorPanelFunctionalTest {
       onEdt(() -> panel.setInterceptorTarget(serverId, interceptorId));
       waitFor(
           () ->
-              onEdtBoolean(
-                  () ->
-                      InterceptorRuleMode.ALL.equals(includeMode.getSelectedItem())
-                          && !includes.isEnabled()
-                          && InterceptorRuleMode.NONE.equals(excludeMode.getSelectedItem())
-                          && !excludes.isEnabled()),
+              onEdtBoolean(() ->
+                  InterceptorRuleMode.ALL.equals(includeMode.getSelectedItem())
+                      && !includes.isEnabled()
+                      && InterceptorRuleMode.NONE.equals(excludeMode.getSelectedItem())
+                      && !excludes.isEnabled()),
           Duration.ofSeconds(3));
 
-      onEdt(
-          () -> {
-            includeMode.setSelectedItem(InterceptorRuleMode.GLOB);
-            excludeMode.setSelectedItem(InterceptorRuleMode.REGEX);
-          });
+      onEdt(() -> {
+        includeMode.setSelectedItem(InterceptorRuleMode.GLOB);
+        excludeMode.setSelectedItem(InterceptorRuleMode.REGEX);
+      });
       waitFor(
           () ->
-              onEdtBoolean(
-                  () ->
-                      includes.isEnabled()
-                          && excludes.isEnabled()
-                          && InterceptorRuleMode.GLOB.equals(current.get().channelIncludeMode())
-                          && InterceptorRuleMode.REGEX.equals(current.get().channelExcludeMode())),
+              onEdtBoolean(() ->
+                  includes.isEnabled()
+                      && excludes.isEnabled()
+                      && InterceptorRuleMode.GLOB.equals(current.get().channelIncludeMode())
+                      && InterceptorRuleMode.REGEX.equals(current.get().channelExcludeMode())),
           Duration.ofSeconds(2));
     } finally {
       onEdt(panel::close);
@@ -124,25 +120,22 @@ class InterceptorPanelFunctionalTest {
     AtomicInteger interceptorReads = new AtomicInteger();
     AtomicInteger hitReads = new AtomicInteger();
     when(store.interceptor(serverId, interceptorId))
-        .thenAnswer(
-            inv -> {
-              interceptorReads.incrementAndGet();
-              return current.get();
-            });
+        .thenAnswer(inv -> {
+          interceptorReads.incrementAndGet();
+          return current.get();
+        });
     when(store.listHits(serverId, interceptorId, 2_000))
-        .thenAnswer(
-            inv -> {
-              hitReads.incrementAndGet();
-              return List.of();
-            });
+        .thenAnswer(inv -> {
+          hitReads.incrementAndGet();
+          return List.of();
+        });
     when(store.saveInterceptor(eq(serverId), any()))
-        .thenAnswer(
-            inv -> {
-              InterceptorDefinition updated = inv.getArgument(1);
-              current.set(updated);
-              changes.onNext(new InterceptorStore.Change(serverId, interceptorId));
-              return true;
-            });
+        .thenAnswer(inv -> {
+          InterceptorDefinition updated = inv.getArgument(1);
+          current.set(updated);
+          changes.onNext(new InterceptorStore.Change(serverId, interceptorId));
+          return true;
+        });
 
     ImmediateExecutorService refreshExecutor = new ImmediateExecutorService();
     InterceptorPanel panel = onEdtCall(() -> new InterceptorPanel(store, refreshExecutor));
@@ -195,12 +188,11 @@ class InterceptorPanelFunctionalTest {
                     "newer line",
                     "msg-2")));
     when(store.saveInterceptor(eq(serverId), any()))
-        .thenAnswer(
-            inv -> {
-              InterceptorDefinition updated = inv.getArgument(1);
-              current.set(updated);
-              return true;
-            });
+        .thenAnswer(inv -> {
+          InterceptorDefinition updated = inv.getArgument(1);
+          current.set(updated);
+          return true;
+        });
 
     InterceptorPanel panel = onEdtCall(() -> new InterceptorPanel(store));
     JTable rulesTable = readField(panel, "rulesTable", JTable.class);
@@ -214,24 +206,21 @@ class InterceptorPanelFunctionalTest {
     AtomicReference<String> jumpedMessageId = new AtomicReference<>();
 
     try {
-      onEdt(
-          () ->
-              panel.setOnJumpToMessage(
-                  (target, messageId) -> {
-                    jumpedTarget.set(target);
-                    jumpedMessageId.set(messageId);
-                  }));
+      onEdt(() ->
+          panel.setOnJumpToMessage((target, messageId) -> {
+            jumpedTarget.set(target);
+            jumpedMessageId.set(messageId);
+          }));
       onEdt(() -> panel.setInterceptorTarget(serverId, interceptorId));
       waitFor(
           () -> onEdtBoolean(() -> rulesTable.getRowCount() == 1 && hitsTable.getRowCount() == 2),
           Duration.ofSeconds(3));
 
-      onEdt(
-          () ->
-              assertEquals(
-                  "newer line",
-                  String.valueOf(hitsTable.getValueAt(0, 7)),
-                  "hit list should be sorted newest-first"));
+      onEdt(() ->
+          assertEquals(
+              "newer line",
+              String.valueOf(hitsTable.getValueAt(0, 7)),
+              "hit list should be sorted newest-first"));
 
       InterceptorRule created =
           new InterceptorRule(
@@ -244,11 +233,10 @@ class InterceptorPanelFunctionalTest {
               "",
               InterceptorRuleMode.GLOB,
               "");
-      onEdt(
-          () -> {
-            rulesModelAddRule(rulesModel, created);
-            saveCurrentDefinition(panel);
-          });
+      onEdt(() -> {
+        rulesModelAddRule(rulesModel, created);
+        saveCurrentDefinition(panel);
+      });
       waitFor(() -> current.get().rules().size() == 2, Duration.ofSeconds(2));
 
       InterceptorRule edited =
@@ -262,20 +250,18 @@ class InterceptorPanelFunctionalTest {
               "",
               InterceptorRuleMode.GLOB,
               "");
-      onEdt(
-          () -> {
-            rulesModelSetRule(rulesModel, 1, edited);
-            saveCurrentDefinition(panel);
-          });
+      onEdt(() -> {
+        rulesModelSetRule(rulesModel, 1, edited);
+        saveCurrentDefinition(panel);
+      });
       waitFor(
           () -> "Rule 2 edited".equals(current.get().rules().get(1).label()),
           Duration.ofSeconds(2));
 
-      onEdt(
-          () -> {
-            rulesModelRemoveRow(rulesModel, 1);
-            saveCurrentDefinition(panel);
-          });
+      onEdt(() -> {
+        rulesModelRemoveRow(rulesModel, 1);
+        saveCurrentDefinition(panel);
+      });
       waitFor(() -> current.get().rules().size() == 1, Duration.ofSeconds(2));
 
       onEdt(() -> hitsTable.setRowSelectionInterval(0, 0));
@@ -288,22 +274,20 @@ class InterceptorPanelFunctionalTest {
           .clearHits(
               eq(serverId),
               eq(interceptorId),
-              argThat(
-                  hits ->
-                      hits != null
-                          && hits.size() == 1
-                          && "newer line".equals(hits.getFirst().message())));
+              argThat(hits ->
+                  hits != null
+                      && hits.size() == 1
+                      && "newer line".equals(hits.getFirst().message())));
 
       onEdt(hitsPopupClearSelected::doClick);
       verify(store, times(2))
           .clearHits(
               eq(serverId),
               eq(interceptorId),
-              argThat(
-                  hits ->
-                      hits != null
-                          && hits.size() == 1
-                          && "newer line".equals(hits.getFirst().message())));
+              argThat(hits ->
+                  hits != null
+                      && hits.size() == 1
+                      && "newer line".equals(hits.getFirst().message())));
 
       onEdt(clearHits::doClick);
       verify(store).clearHits(serverId, interceptorId);
@@ -465,14 +449,13 @@ class InterceptorPanelFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -480,14 +463,13 @@ class InterceptorPanelFunctionalTest {
       return supplier.get();
     }
     final AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

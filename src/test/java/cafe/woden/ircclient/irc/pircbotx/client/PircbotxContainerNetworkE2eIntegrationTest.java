@@ -1487,27 +1487,24 @@ class PircbotxContainerNetworkE2eIntegrationTest {
 
     ServerCatalog serverCatalog = mock(ServerCatalog.class);
     when(serverCatalog.require(ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              IrcProperties.Server server = serversById.get(sid);
-              if (server == null) {
-                throw new IllegalArgumentException("Unknown server id: " + sid);
-              }
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          IrcProperties.Server server = serversById.get(sid);
+          if (server == null) {
+            throw new IllegalArgumentException("Unknown server id: " + sid);
+          }
+          return server;
+        });
     when(serverCatalog.find(ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              return Optional.ofNullable(serversById.get(sid));
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          return Optional.ofNullable(serversById.get(sid));
+        });
     when(serverCatalog.containsId(ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              return serversById.containsKey(sid);
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          return serversById.containsKey(sid);
+        });
 
     IrcProperties props =
         new IrcProperties(
@@ -1726,7 +1723,7 @@ class PircbotxContainerNetworkE2eIntegrationTest {
       String serverId,
       Class<T> eventType,
       Predicate<T> predicate) {
-    Predicate<T> filter = predicate == null ? (ignored) -> true : predicate;
+    Predicate<T> filter = predicate == null ? ignored -> true : predicate;
     int count = 0;
     for (T event : matchingEvents(events, serverId, eventType)) {
       if (!filter.test(event)) continue;
@@ -1768,7 +1765,7 @@ class PircbotxContainerNetworkE2eIntegrationTest {
       int alreadySeenCount,
       Duration timeout)
       throws InterruptedException {
-    Predicate<T> filter = predicate == null ? (ignored) -> true : predicate;
+    Predicate<T> filter = predicate == null ? ignored -> true : predicate;
     long deadlineNs = System.nanoTime() + timeout.toNanos();
     while (System.nanoTime() < deadlineNs) {
       int seen = 0;

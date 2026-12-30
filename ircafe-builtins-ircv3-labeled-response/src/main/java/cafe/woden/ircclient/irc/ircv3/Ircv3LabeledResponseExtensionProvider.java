@@ -89,14 +89,13 @@ public final class Ircv3LabeledResponseExtensionProvider
     }
     return Ircv3LabeledResponseTagSignal.fromTags(request.tags())
         .or(() -> Ircv3LabeledResponseTagSignal.fromRawLine(request.rawLine()))
-        .map(
-            label ->
-                List.of(
-                    new Ircv3InboundTagSignal(
-                        Ircv3InboundTagSignalType.LABELED_RESPONSE,
-                        label,
-                        Ircv3LabeledResponseTagSignal.outcomeForStandardReply(request.command())
-                            .name())))
+        .map(label ->
+            List.of(
+                new Ircv3InboundTagSignal(
+                    Ircv3InboundTagSignalType.LABELED_RESPONSE,
+                    label,
+                    Ircv3LabeledResponseTagSignal.outcomeForStandardReply(request.command())
+                        .name())))
         .orElseGet(List::of);
   }
 }

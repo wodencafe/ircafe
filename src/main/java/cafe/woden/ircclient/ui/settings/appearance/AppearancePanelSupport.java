@@ -52,46 +52,45 @@ final class AppearancePanelSupport {
 
     JButton reset = new JButton(MESSAGES.text("preferences.appearance.button.resetDefaults"));
     reset.setToolTipText(MESSAGES.text("preferences.appearance.button.resetDefaults.tooltip"));
-    reset.addActionListener(
-        event -> {
-          theme.combo.setSelectedItem("darcula");
-          fonts.fontFamily.setSelectedItem("Monospaced");
-          fonts.fontSize.setValue(12);
-          accent.hex.setText(UiProperties.DEFAULT_ACCENT_COLOR);
-          accent.strength.setValue(UiProperties.DEFAULT_ACCENT_STRENGTH);
-          accent.preset.setSelectedItem(AccentPreset.AUTOMATIC);
+    reset.addActionListener(event -> {
+      theme.combo.setSelectedItem("darcula");
+      fonts.fontFamily.setSelectedItem("Monospaced");
+      fonts.fontSize.setValue(12);
+      accent.hex.setText(UiProperties.DEFAULT_ACCENT_COLOR);
+      accent.strength.setValue(UiProperties.DEFAULT_ACCENT_STRENGTH);
+      accent.preset.setSelectedItem(AccentPreset.AUTOMATIC);
 
-          for (int i = 0; i < tweaks.density.getItemCount(); i++) {
-            DensityOption option = tweaks.density.getItemAt(i);
-            if (option != null && "auto".equalsIgnoreCase(option.id)) {
-              tweaks.density.setSelectedIndex(i);
-              break;
-            }
-          }
-          tweaks.cornerRadius.setValue(10);
-          tweaks.uiFontOverrideEnabled.setSelected(false);
-          tweaks.uiFontFamily.setSelectedItem(ThemeTweakSettings.DEFAULT_UI_FONT_FAMILY);
-          tweaks.uiFontSize.setValue(ThemeTweakSettings.DEFAULT_UI_FONT_SIZE);
+      for (int i = 0; i < tweaks.density.getItemCount(); i++) {
+        DensityOption option = tweaks.density.getItemAt(i);
+        if (option != null && "auto".equalsIgnoreCase(option.id)) {
+          tweaks.density.setSelectedIndex(i);
+          break;
+        }
+      }
+      tweaks.cornerRadius.setValue(10);
+      tweaks.uiFontOverrideEnabled.setSelected(false);
+      tweaks.uiFontFamily.setSelectedItem(ThemeTweakSettings.DEFAULT_UI_FONT_FAMILY);
+      tweaks.uiFontSize.setValue(ThemeTweakSettings.DEFAULT_UI_FONT_SIZE);
 
-          chatTheme.preset.setSelectedItem(ChatThemeSettings.Preset.DEFAULT);
-          clearColorField(chatTheme.timestamp);
-          clearColorField(chatTheme.system);
-          clearColorField(chatTheme.mention);
-          clearColorField(chatTheme.message);
-          clearColorField(chatTheme.notice);
-          clearColorField(chatTheme.action);
-          clearColorField(chatTheme.error);
-          clearColorField(chatTheme.presence);
-          chatTheme.mentionStrength.setValue(35);
+      chatTheme.preset.setSelectedItem(ChatThemeSettings.Preset.DEFAULT);
+      clearColorField(chatTheme.timestamp);
+      clearColorField(chatTheme.system);
+      clearColorField(chatTheme.mention);
+      clearColorField(chatTheme.message);
+      clearColorField(chatTheme.notice);
+      clearColorField(chatTheme.action);
+      clearColorField(chatTheme.error);
+      clearColorField(chatTheme.presence);
+      chatTheme.mentionStrength.setValue(35);
 
-          clearColorField(serverTree.unreadChannelColor);
-          clearColorField(serverTree.highlightChannelColor);
-          serverTree.preserveDockLayoutBetweenSessions.setSelected(false);
+      clearColorField(serverTree.unreadChannelColor);
+      clearColorField(serverTree.highlightChannelColor);
+      serverTree.preserveDockLayoutBetweenSessions.setSelected(false);
 
-          accent.applyEnabledState.run();
-          accent.syncPresetFromHex.run();
-          tweaks.applyUiFontEnabledState.run();
-        });
+      accent.applyEnabledState.run();
+      accent.syncPresetFromHex.run();
+      tweaks.applyUiFontEnabledState.run();
+    });
     form.add(reset, MigConstraints.splitAlignXLeft(2));
     form.add(
         PreferencesUiSupport.helpText(MESSAGES.text("preferences.appearance.help.livePreview")),

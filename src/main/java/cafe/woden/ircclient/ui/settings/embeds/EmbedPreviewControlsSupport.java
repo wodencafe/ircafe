@@ -51,14 +51,13 @@ public final class EmbedPreviewControlsSupport {
     animateGifs.setToolTipText(MESSAGES.text("preferences.embeds.image.animateGifs.tooltip"));
     animateGifs.setEnabled(imageEmbeds.isSelected());
 
-    imageEmbeds.addActionListener(
-        e -> {
-          boolean enabled = imageEmbeds.isSelected();
-          imageEmbedsCollapsed.setEnabled(enabled);
-          imageMaxWidth.setEnabled(enabled);
-          imageMaxHeight.setEnabled(enabled);
-          animateGifs.setEnabled(enabled);
-        });
+    imageEmbeds.addActionListener(e -> {
+      boolean enabled = imageEmbeds.isSelected();
+      imageEmbedsCollapsed.setEnabled(enabled);
+      imageMaxWidth.setEnabled(enabled);
+      imageMaxHeight.setEnabled(enabled);
+      animateGifs.setEnabled(enabled);
+    });
 
     JPanel imagePanel =
         new JPanel(MigLayouts.fillXWrap(0, 2, "[grow,fill]8[nogrid]", MigLayouts.rows(5, 4)));

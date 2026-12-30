@@ -187,27 +187,23 @@ public final class Ircv3MessageMutationRuntimeSupport implements Ircv3MessageMut
     if (request == null) return List.of();
     ArrayList<Ircv3InboundTagSignal> signals = new ArrayList<>(3);
     replyFromTags(request)
-        .ifPresent(
-            observed ->
-                signals.add(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.REPLY, observed.messageId())));
+        .ifPresent(observed ->
+            signals.add(
+                Ircv3InboundTagSignal.of(Ircv3InboundTagSignalType.REPLY, observed.messageId())));
     reactionFromTags(request)
-        .ifPresent(
-            observed ->
-                signals.add(
-                    new Ircv3InboundTagSignal(
-                        observed.operation() == ReactionOperation.REACT
-                            ? Ircv3InboundTagSignalType.REACT
-                            : Ircv3InboundTagSignalType.UNREACT,
-                        observed.reaction(),
-                        observed.messageId())));
+        .ifPresent(observed ->
+            signals.add(
+                new Ircv3InboundTagSignal(
+                    observed.operation() == ReactionOperation.REACT
+                        ? Ircv3InboundTagSignalType.REACT
+                        : Ircv3InboundTagSignalType.UNREACT,
+                    observed.reaction(),
+                    observed.messageId())));
     redactionFromTags(request)
-        .ifPresent(
-            observed ->
-                signals.add(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.MESSAGE_REDACTION, observed.messageId())));
+        .ifPresent(observed ->
+            signals.add(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.MESSAGE_REDACTION, observed.messageId())));
     return List.copyOf(signals);
   }
 

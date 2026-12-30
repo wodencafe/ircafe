@@ -100,14 +100,13 @@ public final class ServerTreeServerStateCleaner {
     in.clearPrivateMessageOnlineStates(sid);
     in.leaves().entrySet().removeIf(entry -> Objects.equals(entry.getKey().serverId(), sid));
     in.typingActivityNodes()
-        .removeIf(
-            node -> {
-              if (node == null || node.getParent() == null) return true;
-              Object userObject = node.getUserObject();
-              if (!(userObject instanceof ServerTreeNodeData nodeData) || nodeData.ref == null) {
-                return false;
-              }
-              return Objects.equals(nodeData.ref.serverId(), sid);
-            });
+        .removeIf(node -> {
+          if (node == null || node.getParent() == null) return true;
+          Object userObject = node.getUserObject();
+          if (!(userObject instanceof ServerTreeNodeData nodeData) || nodeData.ref == null) {
+            return false;
+          }
+          return Objects.equals(nodeData.ref.serverId(), sid);
+        });
   }
 }

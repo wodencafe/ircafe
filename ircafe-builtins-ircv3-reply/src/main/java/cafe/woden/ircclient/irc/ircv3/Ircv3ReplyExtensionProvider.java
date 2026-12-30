@@ -88,11 +88,10 @@ public final class Ircv3ReplyExtensionProvider
       return List.of();
     }
     return Ircv3ReplyTagSignal.fromTags(request.tags())
-        .map(
-            signal ->
-                List.of(
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.REPLY, signal.replyToMessageId())))
+        .map(signal ->
+            List.of(
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.REPLY, signal.replyToMessageId())))
         .orElseGet(List::of);
   }
 

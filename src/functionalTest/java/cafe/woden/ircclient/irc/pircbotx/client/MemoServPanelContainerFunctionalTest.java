@@ -207,11 +207,10 @@ class MemoServPanelContainerFunctionalTest {
               CONNECT_TIMEOUT);
 
           TargetRef memoServTarget = TargetRef.memoServ(appCfg.serverId());
-          onEdt(
-              () -> {
-                chat.chat().setActiveTarget(memoServTarget);
-                chat.chat().setInputEnabled(true);
-              });
+          onEdt(() -> {
+            chat.chat().setActiveTarget(memoServTarget);
+            chat.chat().setInputEnabled(true);
+          });
           flushEdt();
 
           JTable table = requireComponent(chat.chat(), JTable.class, "memoserv.table");
@@ -228,16 +227,15 @@ class MemoServPanelContainerFunctionalTest {
           serviceThread.join(MEMOSERV_TIMEOUT.toMillis());
           assertFalseAlive(serviceThread);
 
-          onEdt(
-              () -> {
-                assertEquals(2, table.getRowCount());
-                assertEquals("1", table.getValueAt(0, 2));
-                assertEquals("alice", table.getValueAt(0, 3));
-                assertEquals("container memo one", table.getValueAt(0, 5));
-                assertEquals("2", table.getValueAt(1, 2));
-                assertEquals("bob", table.getValueAt(1, 3));
-                assertEquals("container memo two", table.getValueAt(1, 5));
-              });
+          onEdt(() -> {
+            assertEquals(2, table.getRowCount());
+            assertEquals("1", table.getValueAt(0, 2));
+            assertEquals("alice", table.getValueAt(0, 3));
+            assertEquals("container memo one", table.getValueAt(0, 5));
+            assertEquals("2", table.getValueAt(1, 2));
+            assertEquals("bob", table.getValueAt(1, 3));
+            assertEquals("container memo two", table.getValueAt(1, 5));
+          });
         } finally {
           try {
             runtime.service().disconnect(appCfg.serverId(), "MemoServ functional shutdown");
@@ -272,9 +270,8 @@ class MemoServPanelContainerFunctionalTest {
     BackendUiProfileProvider backendUiProfileProvider = mock(BackendUiProfileProvider.class);
     when(backendUiProfileProvider.backendUiContext()).thenReturn(BackendUiContext.ircOnly());
     when(backendUiProfileProvider.profileForServer(anyString()))
-        .thenAnswer(
-            invocation ->
-                BackendUiProfile.ircOnly(Objects.toString(invocation.getArgument(0), "")));
+        .thenAnswer(invocation ->
+            BackendUiProfile.ircOnly(Objects.toString(invocation.getArgument(0), "")));
     MessageActionCapabilityPolicy messageActionCapabilityPolicy =
         mock(MessageActionCapabilityPolicy.class);
     ActiveInputRouter activeInputRouter = new ActiveInputRouter();
@@ -312,43 +309,42 @@ class MemoServPanelContainerFunctionalTest {
         VirtualThreads.newSingleThreadExecutor("test-memoserv-interceptor");
 
     AtomicReference<ChatDockable> chatRef = new AtomicReference<>();
-    onEdt(
-        () ->
-            chatRef.set(
-                FunctionalTestWiringSupport.newChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    irc,
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    usersDock,
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    channelMetadata,
-                    chatLogViewerService,
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    applicationDiagnosticsService,
-                    jfrRuntimeEventsService,
-                    springRuntimeEventsService,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    logViewerExecutor,
-                    interceptorRefreshExecutor)));
+    onEdt(() ->
+        chatRef.set(
+            FunctionalTestWiringSupport.newChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                irc,
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                usersDock,
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                channelMetadata,
+                chatLogViewerService,
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                applicationDiagnosticsService,
+                jfrRuntimeEventsService,
+                springRuntimeEventsService,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                logViewerExecutor,
+                interceptorRefreshExecutor)));
 
     ChatDockable chat = chatRef.get();
     SwingUiPort ui =
@@ -532,24 +528,21 @@ class MemoServPanelContainerFunctionalTest {
     serversById.put(cfg.serverId(), cfg.toServer());
     ServerCatalog serverCatalog = mock(ServerCatalog.class);
     when(serverCatalog.require(anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              IrcProperties.Server server = serversById.get(sid);
-              if (server == null) {
-                throw new IllegalArgumentException("Unknown server id: " + sid);
-              }
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          IrcProperties.Server server = serversById.get(sid);
+          if (server == null) {
+            throw new IllegalArgumentException("Unknown server id: " + sid);
+          }
+          return server;
+        });
     when(serverCatalog.find(anyString()))
-        .thenAnswer(
-            invocation ->
-                Optional.ofNullable(
-                    serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
+        .thenAnswer(invocation ->
+            Optional.ofNullable(
+                serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
     when(serverCatalog.containsId(anyString()))
-        .thenAnswer(
-            invocation ->
-                serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
+        .thenAnswer(invocation ->
+            serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
 
     IrcProperties props =
         new IrcProperties(
@@ -672,14 +665,13 @@ class MemoServPanelContainerFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -692,14 +684,13 @@ class MemoServPanelContainerFunctionalTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

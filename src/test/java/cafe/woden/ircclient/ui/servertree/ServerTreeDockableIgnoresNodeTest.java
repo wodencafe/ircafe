@@ -23,64 +23,61 @@ class ServerTreeDockableIgnoresNodeTest {
 
   @Test
   void serverRootIncludesIgnoresLeafAfterFilters() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            invokeAddServerRoot(dockable, "libera");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        invokeAddServerRoot(dockable, "libera");
 
-            TargetRef filtersRef = TargetRef.weechatFilters("libera");
-            TargetRef ignoresRef = TargetRef.ignores("libera");
+        TargetRef filtersRef = TargetRef.weechatFilters("libera");
+        TargetRef ignoresRef = TargetRef.ignores("libera");
 
-            DefaultMutableTreeNode filtersNode = findLeafNode(dockable, filtersRef);
-            DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
+        DefaultMutableTreeNode filtersNode = findLeafNode(dockable, filtersRef);
+        DefaultMutableTreeNode ignoresNode = findLeafNode(dockable, ignoresRef);
 
-            assertNotNull(filtersNode);
-            assertNotNull(ignoresNode);
-            assertEquals(filtersNode.getParent(), ignoresNode.getParent());
+        assertNotNull(filtersNode);
+        assertNotNull(ignoresNode);
+        assertEquals(filtersNode.getParent(), ignoresNode.getParent());
 
-            DefaultMutableTreeNode parent = (DefaultMutableTreeNode) ignoresNode.getParent();
-            int filtersIdx = parent.getIndex(filtersNode);
-            int ignoresIdx = parent.getIndex(ignoresNode);
-            assertEquals(filtersIdx + 1, ignoresIdx);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        DefaultMutableTreeNode parent = (DefaultMutableTreeNode) ignoresNode.getParent();
+        int filtersIdx = parent.getIndex(filtersNode);
+        int ignoresIdx = parent.getIndex(ignoresNode);
+        assertEquals(filtersIdx + 1, ignoresIdx);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void removingServerWhileIgnoresIsSelectedFallsBackToRemainingServerStatus() throws Exception {
     AtomicReference<ServerTreeDockable> dockableRef = new AtomicReference<>();
 
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            dockableRef.set(dockable);
-            invokeAddServerRoot(dockable, "libera");
-            invokeAddServerRoot(dockable, "oftc");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        dockableRef.set(dockable);
+        invokeAddServerRoot(dockable, "libera");
+        invokeAddServerRoot(dockable, "oftc");
 
-            TargetRef selectedIgnores = TargetRef.ignores("libera");
-            dockable.selectTarget(selectedIgnores);
-            assertEquals(selectedIgnores, selectedTargetRef(dockable));
+        TargetRef selectedIgnores = TargetRef.ignores("libera");
+        dockable.selectTarget(selectedIgnores);
+        assertEquals(selectedIgnores, selectedTargetRef(dockable));
 
-            invokeSyncServers(dockable, List.of(serverEntry("oftc")));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        invokeSyncServers(dockable, List.of(serverEntry("oftc")));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
 
     // Let syncServers()'s invokeLater fallback run.
-    onEdt(
-        () -> {
-          try {
-            TargetRef selected = selectedTargetRef(dockableRef.get());
-            assertEquals(new TargetRef("oftc", "status"), selected);
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    onEdt(() -> {
+      try {
+        TargetRef selected = selectedTargetRef(dockableRef.get());
+        assertEquals(new TargetRef("oftc", "status"), selected);
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable() {

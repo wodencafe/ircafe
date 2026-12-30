@@ -62,12 +62,11 @@ class LogViewerPanelFunctionalTest {
       onEdt(() -> panel.setServerId("libera"));
       waitFor(() -> onEdtBoolean(() -> table.getRowCount() == 1), Duration.ofSeconds(3));
 
-      onEdt(
-          () -> {
-            nickField.setText("alice");
-            messageField.setText("hello");
-            searchButton.doClick();
-          });
+      onEdt(() -> {
+        nickField.setText("alice");
+        messageField.setText("hello");
+        searchButton.doClick();
+      });
       verify(service, timeout(3_000).atLeast(2)).search(any(ChatLogViewerQuery.class));
 
       onEdt(resetButton::doClick);
@@ -85,11 +84,10 @@ class LogViewerPanelFunctionalTest {
       ChatLogViewerQuery last = queries.getLast();
       assertEquals("", last.nickPattern());
       assertEquals("", last.messagePattern());
-      onEdt(
-          () -> {
-            assertEquals("", nickField.getText());
-            assertEquals("", messageField.getText());
-          });
+      onEdt(() -> {
+        assertEquals("", nickField.getText());
+        assertEquals("", messageField.getText());
+      });
     } finally {
       onEdt(panel::close);
       flushEdt();
@@ -207,14 +205,13 @@ class LogViewerPanelFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -222,14 +219,13 @@ class LogViewerPanelFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

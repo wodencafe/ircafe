@@ -45,41 +45,39 @@ class ServerChannelListFunctionalTest {
   @BeforeEach
   void setUp() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    onEdt(
-        () -> {
-          panel = new ChannelListPanel();
-          panel.setActions(actions);
-          panel.setServerId("libera");
-          panel.setManagedChannels(
-              "libera",
-              List.of(
-                  new ChannelListPanel.ManagedChannelRow("#joined", false, true),
-                  new ChannelListPanel.ManagedChannelRow("#left", true, true)),
-              ChannelListPanel.ManagedSortMode.CUSTOM);
-          panel.beginList("libera", "");
-          panel.appendEntry("libera", "#joined", 3, "");
-          panel.appendEntry("libera", "#left", 2, "");
-          panel.appendEntry("libera", "#new", 1, "Fresh");
-          panel.endList("libera", "");
-          table = find(panel, JTable.class, t -> t.getColumnCount() == 3);
-          find(panel, JTabbedPane.class, t -> true).setSelectedIndex(1);
-          JFrame frame = new JFrame("Channel list test");
-          frame.add(panel);
-          frame.setSize(900, 500);
-          frame.setVisible(true);
-          return null;
-        });
+    onEdt(() -> {
+      panel = new ChannelListPanel();
+      panel.setActions(actions);
+      panel.setServerId("libera");
+      panel.setManagedChannels(
+          "libera",
+          List.of(
+              new ChannelListPanel.ManagedChannelRow("#joined", false, true),
+              new ChannelListPanel.ManagedChannelRow("#left", true, true)),
+          ChannelListPanel.ManagedSortMode.CUSTOM);
+      panel.beginList("libera", "");
+      panel.appendEntry("libera", "#joined", 3, "");
+      panel.appendEntry("libera", "#left", 2, "");
+      panel.appendEntry("libera", "#new", 1, "Fresh");
+      panel.endList("libera", "");
+      table = find(panel, JTable.class, t -> t.getColumnCount() == 3);
+      find(panel, JTabbedPane.class, t -> true).setSelectedIndex(1);
+      JFrame frame = new JFrame("Channel list test");
+      frame.add(panel);
+      frame.setSize(900, 500);
+      frame.setVisible(true);
+      return null;
+    });
     await(table::isShowing);
   }
 
   @AfterEach
   void closeWindows() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -116,11 +114,10 @@ class ServerChannelListFunctionalTest {
   void searchingRunsTheCommandAndMarksTheListAsLoading() throws Exception {
     AbstractButton search = onEdt(() -> button(panel, "Run ALIS search"));
     JDialog dialog = open("Run ALIS search", "Run ALIS Search");
-    onEdt(
-        () -> {
-          find(dialog, JTextField.class, JTextField::isEditable).setText("java");
-          return click(button(dialog, "OK"));
-        });
+    onEdt(() -> {
+      find(dialog, JTextField.class, JTextField::isEditable).setText("java");
+      return click(button(dialog, "OK"));
+    });
     awaitClosed(dialog);
 
     verify(actions, timeout(TIMEOUT_MS))
@@ -131,22 +128,20 @@ class ServerChannelListFunctionalTest {
 
   @Test
   void showsDetailsOfTheSelectedChannel() throws Exception {
-    onEdt(
-        () -> {
-          table.setRowSelectionInterval(2, 2);
-          return null;
-        });
+    onEdt(() -> {
+      table.setRowSelectionInterval(2, 2);
+      return null;
+    });
     open("Channel details", "Channel Details - #new");
   }
 
   private JMenuItem firstMenuItem(int row) throws Exception {
-    return onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          mouse(row, MouseEvent.MOUSE_PRESSED, 1, true, MouseEvent.BUTTON3);
-          MenuElement[] path = MenuSelectionManager.defaultManager().getSelectedPath();
-          return (JMenuItem) ((JPopupMenu) path[0]).getComponent(0);
-        });
+    return onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      mouse(row, MouseEvent.MOUSE_PRESSED, 1, true, MouseEvent.BUTTON3);
+      MenuElement[] path = MenuSelectionManager.defaultManager().getSelectedPath();
+      return (JMenuItem) ((JPopupMenu) path[0]).getComponent(0);
+    });
   }
 
   private Object mouse(int row, int id, int clicks, boolean popup, int mouseButton) {
@@ -168,12 +163,11 @@ class ServerChannelListFunctionalTest {
   private JDialog open(String buttonName, String title) throws Exception {
     // The window is modal, so opening it blocks this event until the window closes.
     AbstractButton opener =
-        onEdt(
-            () ->
-                find(
-                    panel,
-                    AbstractButton.class,
-                    b -> isNamed(b, buttonName) && b.isEnabled() && b.isShowing()));
+        onEdt(() ->
+            find(
+                panel,
+                AbstractButton.class,
+                b -> isNamed(b, buttonName) && b.isEnabled() && b.isShowing()));
     SwingUtilities.invokeLater(opener::doClick);
     return awaitDialog(d -> title.equals(d.getTitle()));
   }
@@ -191,16 +185,15 @@ class ServerChannelListFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

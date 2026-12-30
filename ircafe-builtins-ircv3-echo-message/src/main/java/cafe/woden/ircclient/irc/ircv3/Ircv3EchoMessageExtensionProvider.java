@@ -69,17 +69,15 @@ public final class Ircv3EchoMessageExtensionProvider
             request.parameters(),
             request.tags(),
             request.selfNickAliases())
-        .map(
-            hint ->
-                List.of(
-                    new Ircv3InboundTagSignal(
-                        Ircv3InboundTagSignalType.ECHO_MESSAGE_TARGET_HINT,
-                        hint.target(),
-                        hint.messageId()),
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.ECHO_MESSAGE_KIND, hint.kind()),
-                    Ircv3InboundTagSignal.of(
-                        Ircv3InboundTagSignalType.ECHO_MESSAGE_PAYLOAD, hint.payload())))
+        .map(hint ->
+            List.of(
+                new Ircv3InboundTagSignal(
+                    Ircv3InboundTagSignalType.ECHO_MESSAGE_TARGET_HINT,
+                    hint.target(),
+                    hint.messageId()),
+                Ircv3InboundTagSignal.of(Ircv3InboundTagSignalType.ECHO_MESSAGE_KIND, hint.kind()),
+                Ircv3InboundTagSignal.of(
+                    Ircv3InboundTagSignalType.ECHO_MESSAGE_PAYLOAD, hint.payload())))
         .orElseGet(List::of);
   }
 }

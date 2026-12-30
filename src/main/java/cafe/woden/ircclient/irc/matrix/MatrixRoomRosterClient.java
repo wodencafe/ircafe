@@ -75,18 +75,17 @@ final class MatrixRoomRosterClient {
       List<JoinedMember> members = new ArrayList<>();
       joined
           .fields()
-          .forEachRemaining(
-              entry -> {
-                if (entry == null) return;
-                String userId = normalize(entry.getKey());
-                if (!looksLikeMatrixUserId(userId)) return;
-                JsonNode member = entry.getValue();
-                String displayName =
-                    member == null || member.isNull()
-                        ? ""
-                        : normalize(member.path("display_name").asText(""));
-                members.add(new JoinedMember(userId, displayName));
-              });
+          .forEachRemaining(entry -> {
+            if (entry == null) return;
+            String userId = normalize(entry.getKey());
+            if (!looksLikeMatrixUserId(userId)) return;
+            JsonNode member = entry.getValue();
+            String displayName =
+                member == null || member.isNull()
+                    ? ""
+                    : normalize(member.path("display_name").asText(""));
+            members.add(new JoinedMember(userId, displayName));
+          });
       return List.copyOf(members);
     } catch (Exception ignored) {
       return List.of();

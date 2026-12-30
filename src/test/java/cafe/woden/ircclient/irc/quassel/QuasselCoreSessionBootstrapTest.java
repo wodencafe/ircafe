@@ -160,14 +160,13 @@ class QuasselCoreSessionBootstrapTest {
     session.buffers.merge(new BufferInfoValue(99, 9, 0x02, -1, "#old"));
     session.networks.observe(9, "old");
     session.features.observeCapabilities(9, Map.of("capsEnabled", List.of("message-tags")));
-    availabilityCleared.set(
-        serverId -> {
-          assertSame(auth, session.authResult.get());
-          assertNull(session.buffers.get(99));
-          assertSame(buffer, session.buffers.get(30));
-          assertFalse(session.features.hasObservedCapabilities());
-          verifyNoInteractions(setups, reconnects, codec, networks, reader);
-        });
+    availabilityCleared.set(serverId -> {
+      assertSame(auth, session.authResult.get());
+      assertNull(session.buffers.get(99));
+      assertSame(buffer, session.buffers.get(30));
+      assertFalse(session.features.hasObservedCapabilities());
+      verifyNoInteractions(setups, reconnects, codec, networks, reader);
+    });
     bootstrap.complete(session, auth);
     assertEquals(
         List.of(
@@ -243,10 +242,9 @@ class QuasselCoreSessionBootstrapTest {
   @Test
   void bookkeepingFailureKeepsEstablishedPhaseAndStopsBeforeInitRequests() {
     var failure = new IllegalStateException("bookkeeping failed");
-    availabilityCleared.set(
-        serverId -> {
-          throw failure;
-        });
+    availabilityCleared.set(serverId -> {
+      throw failure;
+    });
     assertSame(
         failure,
         assertThrows(IllegalStateException.class, () -> bootstrap.complete(session, auth())));

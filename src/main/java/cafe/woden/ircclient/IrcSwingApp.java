@@ -90,42 +90,41 @@ public class IrcSwingApp {
       String startupTheme = determineStartupTheme(settingsBus, runtimeConfig);
       runtimeConfig.rememberStartupThemePending(startupTheme);
 
-      SwingUtilities.invokeLater(
-          () -> {
-            boolean startupCompleted = false;
-            try {
-              reconcileThemeSettingIfNeeded(startupTheme, settingsBus, runtimeConfig);
+      SwingUtilities.invokeLater(() -> {
+        boolean startupCompleted = false;
+        try {
+          reconcileThemeSettingIfNeeded(startupTheme, settingsBus, runtimeConfig);
 
-              // Install theme before showing UI.
-              themeManager.installLookAndFeel(startupTheme);
+          // Install theme before showing UI.
+          themeManager.installLookAndFeel(startupTheme);
 
-              MainFrame frame = frames.getObject();
-              SwingUtilities.updateComponentTreeUI(frame);
-              frame.invalidate();
-              frame.validate();
-              frame.repaint();
+          MainFrame frame = frames.getObject();
+          SwingUtilities.updateComponentTreeUI(frame);
+          frame.invalidate();
+          frame.validate();
+          frame.repaint();
 
-              installDesktopHandlers(frame, ui);
-              // Show the window before any optional native integrations that may block.
-              frame.setVisible(true);
+          installDesktopHandlers(frame, ui);
+          // Show the window before any optional native integrations that may block.
+          frame.setVisible(true);
 
-              boolean setupShown = firstRunSetup.showIfNeeded(frame);
+          boolean setupShown = firstRunSetup.showIfNeeded(frame);
 
-              boolean startMinimizedRequested =
-                  !setupShown && trayService.isEnabled() && trayService.startMinimized();
-              installTrayAsync(frame, trayService, startMinimizedRequested);
+          boolean startMinimizedRequested =
+              !setupShown && trayService.isEnabled() && trayService.startMinimized();
+          installTrayAsync(frame, trayService, startMinimizedRequested);
 
-              MediatorControlPort mediator = mediatorProvider.getObject();
-              if (!setupShown && settingsBus.get().autoConnectOnStart()) {
-                mediator.connectAutoConnectOnStartServers();
-              }
-              startupCompleted = true;
-            } finally {
-              if (startupCompleted) {
-                runtimeConfig.clearStartupThemePending();
-              }
-            }
-          });
+          MediatorControlPort mediator = mediatorProvider.getObject();
+          if (!setupShown && settingsBus.get().autoConnectOnStart()) {
+            mediator.connectAutoConnectOnStartServers();
+          }
+          startupCompleted = true;
+        } finally {
+          if (startupCompleted) {
+            runtimeConfig.clearStartupThemePending();
+          }
+        }
+      });
     };
   }
 
@@ -142,17 +141,16 @@ public class IrcSwingApp {
 
           if (!startMinimizedRequested) return;
 
-          SwingUtilities.invokeLater(
-              () -> {
-                // Honor start-minimized only when tray is truly active.
-                if (trayService.isEnabled() && trayService.isTrayActive()) {
-                  frame.setVisible(false);
-                } else {
-                  log.warn(
-                      "[ircafe] start-minimized requested but tray is unavailable; "
-                          + "keeping main window visible");
-                }
-              });
+          SwingUtilities.invokeLater(() -> {
+            // Honor start-minimized only when tray is truly active.
+            if (trayService.isEnabled() && trayService.isTrayActive()) {
+              frame.setVisible(false);
+            } else {
+              log.warn(
+                  "[ircafe] start-minimized requested but tray is unavailable; "
+                      + "keeping main window visible");
+            }
+          });
         });
   }
 

@@ -38,34 +38,32 @@ class ServerTreeDockableDisplaySettingsTest {
 
   @BeforeEach
   void openTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable =
-              ServerTreeDockableTestSupport.newDockable(
-                  null,
-                  null,
-                  null,
-                  null,
-                  null,
-                  new ConnectButton(),
-                  new DisconnectButton(),
-                  null,
-                  null,
-                  bus,
-                  null);
-          dockable.ensureNode(CHANNEL);
-          dockable.markUnread(CHANNEL);
-          return null;
-        });
+    onEdt(() -> {
+      dockable =
+          ServerTreeDockableTestSupport.newDockable(
+              null,
+              null,
+              null,
+              null,
+              null,
+              new ConnectButton(),
+              new DisconnectButton(),
+              null,
+              null,
+              bus,
+              null);
+      dockable.ensureNode(CHANNEL);
+      dockable.markUnread(CHANNEL);
+      return null;
+    });
   }
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -77,11 +75,10 @@ class ServerTreeDockableDisplaySettingsTest {
 
     change(UiSettingsTestFixtures.builder().serverTreeHighlightChannelColor("#778899"));
     assertNotEquals(new Color(0x778899), onEdt(() -> channel().getForeground()));
-    onEdt(
-        () -> {
-          dockable.markHighlight(CHANNEL);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.markHighlight(CHANNEL);
+      return null;
+    });
     assertEquals(new Color(0x778899), onEdt(() -> channel().getForeground()));
   }
 
@@ -101,11 +98,10 @@ class ServerTreeDockableDisplaySettingsTest {
   void resizesBadgesWhenOnlyTheirSizeChanges() throws Exception {
     int normal = onEdt(() -> channel().getPreferredSize().width);
 
-    onEdt(
-        () -> {
-          bus.setServerTreeBadgeScalePercent(150);
-          return null;
-        });
+    onEdt(() -> {
+      bus.setServerTreeBadgeScalePercent(150);
+      return null;
+    });
 
     int larger = onEdt(() -> channel().getPreferredSize().width);
     assertTrue(larger > normal, larger + " > " + normal);
@@ -113,32 +109,29 @@ class ServerTreeDockableDisplaySettingsTest {
 
   @Test
   void stopsShowingTypingWhenItIsTurnedOff() throws Exception {
-    onEdt(
-        () -> {
-          dockable.markTypingActivity(CHANNEL, "active");
-          return null;
-        });
+    onEdt(() -> {
+      dockable.markTypingActivity(CHANNEL, "active");
+      return null;
+    });
     assertTrue(onEdt(this::typing));
 
     change(UiSettingsTestFixtures.builder().typingIndicatorsTreeEnabled(false));
     assertEquals(false, onEdt(this::typing));
 
-    onEdt(
-        () -> {
-          dockable.markTypingActivity(CHANNEL, "active");
-          return null;
-        });
+    onEdt(() -> {
+      dockable.markTypingActivity(CHANNEL, "active");
+      return null;
+    });
     assertEquals(false, onEdt(this::typing));
   }
 
   @Test
   void keepsTheSelectionWithoutAnnouncingItAgain() throws Exception {
     List<TargetRef> announced = new CopyOnWriteArrayList<>();
-    onEdt(
-        () -> {
-          dockable.selectTarget(CHANNEL);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.selectTarget(CHANNEL);
+      return null;
+    });
     onEdt(() -> null);
     Disposable subscription = dockable.selectionStream().subscribe(announced::add);
     try {
@@ -146,11 +139,10 @@ class ServerTreeDockableDisplaySettingsTest {
       onEdt(() -> null);
       assertEquals(CHANNEL, onEdt(this::selected));
 
-      onEdt(
-          () -> {
-            bus.setServerTreeBadgeScalePercent(150);
-            return null;
-          });
+      onEdt(() -> {
+        bus.setServerTreeBadgeScalePercent(150);
+        return null;
+      });
       onEdt(() -> null);
       onEdt(() -> null);
       assertEquals(CHANNEL, onEdt(this::selected));
@@ -161,11 +153,10 @@ class ServerTreeDockableDisplaySettingsTest {
   }
 
   private void change(UiSettingsTestFixtures.Builder settings) throws Exception {
-    onEdt(
-        () -> {
-          bus.set(settings.build());
-          return null;
-        });
+    onEdt(() -> {
+      bus.set(settings.build());
+      return null;
+    });
     onEdt(() -> null);
   }
 
@@ -190,9 +181,8 @@ class ServerTreeDockableDisplaySettingsTest {
     DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
     return Collections.list(root.depthFirstEnumeration()).stream()
         .map(DefaultMutableTreeNode.class::cast)
-        .filter(
-            node ->
-                node.getUserObject() instanceof ServerTreeNodeData data && CHANNEL.equals(data.ref))
+        .filter(node ->
+            node.getUserObject() instanceof ServerTreeNodeData data && CHANNEL.equals(data.ref))
         .findFirst()
         .orElseThrow();
   }

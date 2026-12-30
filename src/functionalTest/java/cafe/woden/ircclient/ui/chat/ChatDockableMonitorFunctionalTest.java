@@ -72,14 +72,13 @@ class ChatDockableMonitorFunctionalTest {
       onEdt(() -> fixture.chat.setActiveTarget(TargetRef.monitorGroup("libera")));
       flushEdt();
 
-      onEdt(
-          () -> {
-            assertEquals("Monitor", fixture.chat.getTabText());
-            assertEquals("Monitor - libera", fixture.monitorTitle.getText());
-            assertEquals(2, fixture.monitorTable.getRowCount());
-            assertEquals("Unknown", statusForNick(fixture.monitorTable, "alice"));
-            assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
-          });
+      onEdt(() -> {
+        assertEquals("Monitor", fixture.chat.getTabText());
+        assertEquals("Monitor - libera", fixture.monitorTitle.getText());
+        assertEquals(2, fixture.monitorTable.getRowCount());
+        assertEquals("Unknown", statusForNick(fixture.monitorTable, "alice"));
+        assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
+      });
 
       Thread updater =
           new Thread(
@@ -89,21 +88,19 @@ class ChatDockableMonitorFunctionalTest {
       updater.join();
       flushEdt();
 
-      onEdt(
-          () -> {
-            assertEquals(3, fixture.monitorTable.getRowCount());
-            assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
-          });
+      onEdt(() -> {
+        assertEquals(3, fixture.monitorTable.getRowCount());
+        assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
+      });
 
       onEdt(() -> fixture.chat.setPrivateMessageOnlineState("libera", "alice", true));
       flushEdt();
 
-      onEdt(
-          () -> {
-            assertEquals("Online", statusForNick(fixture.monitorTable, "alice"));
-            assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
-            assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
-          });
+      onEdt(() -> {
+        assertEquals("Online", statusForNick(fixture.monitorTable, "alice"));
+        assertEquals("Unknown", statusForNick(fixture.monitorTable, "bob"));
+        assertEquals("Unknown", statusForNick(fixture.monitorTable, "carol"));
+      });
     } finally {
       onEdt(fixture.chat::shutdown);
       flushEdt();
@@ -158,43 +155,42 @@ class ChatDockableMonitorFunctionalTest {
     CommandHistoryStore commandHistoryStore = mock(CommandHistoryStore.class);
 
     Holder holder = new Holder();
-    onEdt(
-        () ->
-            holder.chat =
-                FunctionalTestWiringSupport.newChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    irc,
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    usersDock,
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    channelMetadataStore,
-                    chatLogViewerService,
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    applicationDiagnosticsService,
-                    jfrRuntimeEventsService,
-                    springRuntimeEventsService,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    VirtualThreads.newSingleThreadExecutor("test-chat-monitor-log-viewer"),
-                    VirtualThreads.newSingleThreadExecutor("test-chat-monitor-interceptor")));
+    onEdt(() ->
+        holder.chat =
+            FunctionalTestWiringSupport.newChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                irc,
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                usersDock,
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                channelMetadataStore,
+                chatLogViewerService,
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                applicationDiagnosticsService,
+                jfrRuntimeEventsService,
+                springRuntimeEventsService,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                VirtualThreads.newSingleThreadExecutor("test-chat-monitor-log-viewer"),
+                VirtualThreads.newSingleThreadExecutor("test-chat-monitor-interceptor")));
 
     ChatDockable chat = holder.chat;
     MonitorPanel monitorPanel = findFirst(chat, MonitorPanel.class);
@@ -257,14 +253,13 @@ class ChatDockableMonitorFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static void flushEdt() throws InvocationTargetException, InterruptedException {

@@ -200,64 +200,62 @@ public class NotificationSoundService implements NotificationSoundPort {
   }
 
   private void playResource(String resourcePath, boolean bypassLimiter, long previewSeq) {
-    executor.submit(
-        () -> {
-          if (!shouldStartPlayback(bypassLimiter, previewSeq)) {
+    executor.submit(() -> {
+      if (!shouldStartPlayback(bypassLimiter, previewSeq)) {
+        return;
+      }
+
+      try {
+        URL resource = getClass().getClassLoader().getResource(resourcePath);
+
+        if (resource == null) {
+          log.debug("Sound resource not found: {}", resourcePath);
+          return;
+        }
+
+        try (AudioInputStream originalStream =
+            AudioSystem.getAudioInputStream(new BufferedInputStream(resource.openStream()))) {
+
+          if (isStalePreview(previewSeq)) {
             return;
           }
+          NotificationSoundClipPlayback.play(originalStream);
+          lastPlayed.set(Instant.now());
+        }
 
-          try {
-            URL resource = getClass().getClassLoader().getResource(resourcePath);
-
-            if (resource == null) {
-              log.debug("Sound resource not found: {}", resourcePath);
-              return;
-            }
-
-            try (AudioInputStream originalStream =
-                AudioSystem.getAudioInputStream(new BufferedInputStream(resource.openStream()))) {
-
-              if (isStalePreview(previewSeq)) {
-                return;
-              }
-              NotificationSoundClipPlayback.play(originalStream);
-              lastPlayed.set(Instant.now());
-            }
-
-          } catch (Exception e) {
-            // Don't let audio failures crash or spam logs; debug is enough.
-            log.debug("Failed to play notification sound: {}", resourcePath, e);
-          }
-        });
+      } catch (Exception e) {
+        // Don't let audio failures crash or spam logs; debug is enough.
+        log.debug("Failed to play notification sound: {}", resourcePath, e);
+      }
+    });
   }
 
   private void playFile(Path path, boolean bypassLimiter, long previewSeq) {
-    executor.submit(
-        () -> {
-          if (!shouldStartPlayback(bypassLimiter, previewSeq)) {
-            return;
-          }
+    executor.submit(() -> {
+      if (!shouldStartPlayback(bypassLimiter, previewSeq)) {
+        return;
+      }
 
-          if (path == null || !Files.exists(path)) {
-            return;
-          }
+      if (path == null || !Files.exists(path)) {
+        return;
+      }
 
-          if (tryPluginPlayback(path, previewSeq)) {
-            return;
-          }
+      if (tryPluginPlayback(path, previewSeq)) {
+        return;
+      }
 
-          try (AudioInputStream originalStream = AudioSystem.getAudioInputStream(path.toFile())) {
+      try (AudioInputStream originalStream = AudioSystem.getAudioInputStream(path.toFile())) {
 
-            if (isStalePreview(previewSeq)) {
-              return;
-            }
-            NotificationSoundClipPlayback.play(originalStream);
-            lastPlayed.set(Instant.now());
+        if (isStalePreview(previewSeq)) {
+          return;
+        }
+        NotificationSoundClipPlayback.play(originalStream);
+        lastPlayed.set(Instant.now());
 
-          } catch (Exception e) {
-            log.debug("Failed to play custom notification sound: {}", path, e);
-          }
-        });
+      } catch (Exception e) {
+        log.debug("Failed to play custom notification sound: {}", path, e);
+      }
+    });
   }
 
   private boolean tryPluginPlayback(Path path, long previewSeq) {

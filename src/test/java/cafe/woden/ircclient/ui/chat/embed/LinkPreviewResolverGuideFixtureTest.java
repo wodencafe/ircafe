@@ -47,10 +47,8 @@ class LinkPreviewResolverGuideFixtureTest {
       assertTrue(
           resolvers.stream()
               .filter(resolver -> GUIDE_PROVIDER_CLASS.equals(resolver.getClass().getName()))
-              .allMatch(
-                  resolver ->
-                      resolver.sortOrder()
-                          == BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 50));
+              .allMatch(resolver ->
+                  resolver.sortOrder() == BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 50));
 
       LinkPreviewFetchService service =
           new LinkPreviewFetchService(null, List.of(), installedPlugins);
@@ -68,34 +66,34 @@ class LinkPreviewResolverGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.preview;
+    package example.preview;
 
-        import cafe.woden.ircclient.ui.chat.embed.spi.BuiltInLinkPreviewResolverOrders;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreview;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewHttp;
-        import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewResolver;
-        import java.net.URI;
+    import cafe.woden.ircclient.ui.chat.embed.spi.BuiltInLinkPreviewResolverOrders;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreview;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewHttp;
+    import cafe.woden.ircclient.ui.chat.embed.spi.LinkPreviewResolver;
+    import java.net.URI;
 
-        public final class ExampleLinkPreviewResolver implements LinkPreviewResolver {
-          @Override
-          public int sortOrder() {
-            return BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 50;
-          }
+    public final class ExampleLinkPreviewResolver implements LinkPreviewResolver {
+      @Override
+      public int sortOrder() {
+        return BuiltInLinkPreviewResolverOrders.PLUGIN_DEFAULT + 50;
+      }
 
-          @Override
-          public LinkPreview tryResolve(URI uri, String originalUrl, LinkPreviewHttp http) {
-            if (uri == null || !"guide-preview.example".equals(uri.getHost())) {
-              return null;
-            }
-            return new LinkPreview(
-                originalUrl,
-                "Guide preview",
-                "Resolved by an external LinkPreviewResolver plugin.",
-                "Plugin Guide",
-                null,
-                0);
-          }
+      @Override
+      public LinkPreview tryResolve(URI uri, String originalUrl, LinkPreviewHttp http) {
+        if (uri == null || !"guide-preview.example".equals(uri.getHost())) {
+          return null;
         }
-        """;
+        return new LinkPreview(
+            originalUrl,
+            "Guide preview",
+            "Resolved by an external LinkPreviewResolver plugin.",
+            "Plugin Guide",
+            null,
+            0);
+      }
+    }
+    """;
   }
 }

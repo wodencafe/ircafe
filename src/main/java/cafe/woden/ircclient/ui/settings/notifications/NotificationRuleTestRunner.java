@@ -30,18 +30,16 @@ final class NotificationRuleTestRunner implements AutoCloseable {
         MESSAGES.text("preferences.notifications.rules.test.status.testing"));
 
     final String sampleFinal = sample;
-    exec.submit(
-        () -> {
-          String report =
-              NotificationRuleTestReportSupport.buildRuleTestReport(rules, errors, sampleFinal);
-          SwingUtilities.invokeLater(
-              () -> {
-                if (seq.get() != token) return;
-                controls.testOutput.setText(report);
-                controls.testOutput.setCaretPosition(0);
-                controls.testStatus.setText(" ");
-              });
-        });
+    exec.submit(() -> {
+      String report =
+          NotificationRuleTestReportSupport.buildRuleTestReport(rules, errors, sampleFinal);
+      SwingUtilities.invokeLater(() -> {
+        if (seq.get() != token) return;
+        controls.testOutput.setText(report);
+        controls.testOutput.setCaretPosition(0);
+        controls.testStatus.setText(" ");
+      });
+    });
   }
 
   @Override

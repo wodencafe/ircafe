@@ -288,9 +288,8 @@ public final class ChatTranscriptActionFlowSupport {
     ChatTranscriptOutgoingFollowUpSupport.Plan followUp =
         ChatTranscriptOutgoingFollowUpSupport.plan(messageId, safeTags);
     if (allowEmbeds) {
-      followUp.runReplyContext(
-          replyToMsgId ->
-              context.appendReplyContextLine().append(ref, from, replyToMsgId, tsEpochMs));
+      followUp.runReplyContext(replyToMsgId ->
+          context.appendReplyContextLine().append(ref, from, replyToMsgId, tsEpochMs));
     }
 
     ChatTranscriptState state = context.state(ref);

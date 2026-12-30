@@ -840,13 +840,12 @@ class SpringModulithIncrementalAdoptionTest {
         module
             .getNamedInterfaces()
             .getByName(namedInterface)
-            .orElseThrow(
-                () ->
-                    new AssertionError(
-                        "Missing named interface "
-                            + namedInterface
-                            + " in module "
-                            + module.getBasePackage().getName()));
+            .orElseThrow(() ->
+                new AssertionError(
+                    "Missing named interface "
+                        + namedInterface
+                        + " in module "
+                        + module.getBasePackage().getName()));
     for (Class<?> type : requiredTypes) {
       assertThat(diagnosticsInterface.contains(type))
           .as(

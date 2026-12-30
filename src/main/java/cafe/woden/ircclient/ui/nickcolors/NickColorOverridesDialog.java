@@ -128,11 +128,10 @@ public class NickColorOverridesDialog {
           NickColorOverrideEntryDialog.Entry seed = null;
           NickColorOverrideEntryDialog.open(
                   owner, messages, messages.text("nickColors.overrides.entry.addTitle"), seed)
-              .ifPresent(
-                  entry -> {
-                    model.upsert(entry.nickLower(), entry.hex());
-                    clear.setEnabled(model.getRowCount() > 0);
-                  });
+              .ifPresent(entry -> {
+                model.upsert(entry.nickLower(), entry.hex());
+                clear.setEnabled(model.getRowCount() > 0);
+              });
         };
 
     Runnable doEdit =
@@ -143,12 +142,11 @@ public class NickColorOverridesDialog {
           NickColorOverrideEntryDialog.Entry cur = model.getEntry(row);
           NickColorOverrideEntryDialog.open(
                   owner, messages, messages.text("nickColors.overrides.entry.editTitle"), cur)
-              .ifPresent(
-                  entry -> {
-                    model.remove(row);
-                    model.upsert(entry.nickLower(), entry.hex());
-                    clear.setEnabled(model.getRowCount() > 0);
-                  });
+              .ifPresent(entry -> {
+                model.remove(row);
+                model.upsert(entry.nickLower(), entry.hex());
+                clear.setEnabled(model.getRowCount() > 0);
+              });
         };
 
     Runnable doRemove =
@@ -170,19 +168,18 @@ public class NickColorOverridesDialog {
     add.addActionListener(e -> doAdd.run());
     edit.addActionListener(e -> doEdit.run());
     remove.addActionListener(e -> doRemove.run());
-    clear.addActionListener(
-        e -> {
-          if (JOptionPane.showConfirmDialog(
-                  dialog,
-                  messages.text("nickColors.overrides.clear.confirm.message"),
-                  messages.text("nickColors.overrides.clear.confirm.title"),
-                  JOptionPane.OK_CANCEL_OPTION,
-                  JOptionPane.WARNING_MESSAGE)
-              == JOptionPane.OK_OPTION) {
-            model.clear();
-            clear.setEnabled(false);
-          }
-        });
+    clear.addActionListener(e -> {
+      if (JOptionPane.showConfirmDialog(
+              dialog,
+              messages.text("nickColors.overrides.clear.confirm.message"),
+              messages.text("nickColors.overrides.clear.confirm.title"),
+              JOptionPane.OK_CANCEL_OPTION,
+              JOptionPane.WARNING_MESSAGE)
+          == JOptionPane.OK_OPTION) {
+        model.clear();
+        clear.setEnabled(false);
+      }
+    });
 
     table.addMouseListener(
         new java.awt.event.MouseAdapter() {
@@ -237,11 +234,10 @@ public class NickColorOverridesDialog {
         };
 
     apply.addActionListener(e -> doApply.run());
-    ok.addActionListener(
-        e -> {
-          doApply.run();
-          dialog.dispose();
-        });
+    ok.addActionListener(e -> {
+      doApply.run();
+      dialog.dispose();
+    });
     cancel.addActionListener(e -> dialog.dispose());
 
     JPanel rightButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT));

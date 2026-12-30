@@ -370,11 +370,10 @@ public final class ChatTopicCoordinator {
 
     JMenuItem clearChannel = new JMenuItem(message("common.button.clear"));
     clearChannel.setEnabled(summary.totalCount() > 0);
-    clearChannel.addActionListener(
-        e -> {
-          notificationStore.clearChannel(target);
-          updateTopicPanelForActiveTarget(activeTarget);
-        });
+    clearChannel.addActionListener(e -> {
+      notificationStore.clearChannel(target);
+      updateTopicPanelForActiveTarget(activeTarget);
+    });
     menu.add(clearChannel);
 
     JButton anchor = topicPanel.notificationsButton();
@@ -579,12 +578,11 @@ public final class ChatTopicCoordinator {
       notificationsButton.setMargin(new java.awt.Insets(1, 4, 1, 4));
       notificationsButton.setPreferredSize(new Dimension(26, 20));
       notificationsButton.setToolTipText(message("chatTopic.notifications.none"));
-      notificationsButton.addActionListener(
-          e -> {
-            if (onNotificationsClick != null) {
-              onNotificationsClick.run();
-            }
-          });
+      notificationsButton.addActionListener(e -> {
+        if (onNotificationsClick != null) {
+          onNotificationsClick.run();
+        }
+      });
 
       JPanel top = new JPanel(new BorderLayout());
       top.setOpaque(false);

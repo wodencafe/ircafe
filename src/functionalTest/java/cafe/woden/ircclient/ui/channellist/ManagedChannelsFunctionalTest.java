@@ -37,40 +37,37 @@ class ManagedChannelsFunctionalTest {
   @BeforeEach
   void setUp() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    onEdt(
-        () -> {
-          panel = new ChannelListPanel();
-          panel.setActions(actions);
-          panel.setServerId("libera");
-          panel.setManagedChannels(
-              "libera",
-              List.of(new ChannelListPanel.ManagedChannelRow("#ircafe", false, true)),
-              ChannelListPanel.ManagedSortMode.CUSTOM);
-          table = find(panel, JTable.class, t -> t.getColumnCount() == 6);
-          table.setRowSelectionInterval(0, 0);
-          return null;
-        });
+    onEdt(() -> {
+      panel = new ChannelListPanel();
+      panel.setActions(actions);
+      panel.setServerId("libera");
+      panel.setManagedChannels(
+          "libera",
+          List.of(new ChannelListPanel.ManagedChannelRow("#ircafe", false, true)),
+          ChannelListPanel.ManagedSortMode.CUSTOM);
+      table = find(panel, JTable.class, t -> t.getColumnCount() == 6);
+      table.setRowSelectionInterval(0, 0);
+      return null;
+    });
   }
 
   @AfterEach
   void closeWindows() throws Exception {
-    onEdt(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog) window.dispose();
-          }
-          return null;
-        });
+    onEdt(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog) window.dispose();
+      }
+      return null;
+    });
   }
 
   @Test
   void addsTheChannelThatWasEntered() throws Exception {
     JDialog prompt = open("Add", "Add Channel");
-    onEdt(
-        () -> {
-          find(prompt, JTextField.class, f -> true).setText(" #new ");
-          return click(button(prompt, "OK"));
-        });
+    onEdt(() -> {
+      find(prompt, JTextField.class, f -> true).setText(" #new ");
+      return click(button(prompt, "OK"));
+    });
     awaitClosed(prompt);
     verify(actions).addChannel("#new");
   }
@@ -78,11 +75,10 @@ class ManagedChannelsFunctionalTest {
   @Test
   void ignoresAnEntryThatIsNotAChannel() throws Exception {
     JDialog prompt = open("Add", "Add Channel");
-    onEdt(
-        () -> {
-          find(prompt, JTextField.class, f -> true).setText("nickname");
-          return click(button(prompt, "OK"));
-        });
+    onEdt(() -> {
+      find(prompt, JTextField.class, f -> true).setText("nickname");
+      return click(button(prompt, "OK"));
+    });
     awaitClosed(prompt);
     verify(actions, never()).addChannel(any());
   }
@@ -103,25 +99,23 @@ class ManagedChannelsFunctionalTest {
   @Test
   void showsDetailsFromTheButtonAndByDoubleClicking() throws Exception {
     JDialog first = open("Channel details", "Channel Details - #ircafe");
-    onEdt(
-        () -> {
-          first.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      first.dispose();
+      return null;
+    });
 
-    SwingUtilities.invokeLater(
-        () ->
-            table.dispatchEvent(
-                new MouseEvent(
-                    table,
-                    MouseEvent.MOUSE_CLICKED,
-                    System.currentTimeMillis(),
-                    0,
-                    1,
-                    1,
-                    2,
-                    false,
-                    MouseEvent.BUTTON1)));
+    SwingUtilities.invokeLater(() ->
+        table.dispatchEvent(
+            new MouseEvent(
+                table,
+                MouseEvent.MOUSE_CLICKED,
+                System.currentTimeMillis(),
+                0,
+                1,
+                1,
+                2,
+                false,
+                MouseEvent.BUTTON1)));
     awaitDialog(d -> d != first && "Channel Details - #ircafe".equals(d.getTitle()));
   }
 
@@ -147,16 +141,15 @@ class ManagedChannelsFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

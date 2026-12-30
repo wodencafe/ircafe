@@ -50,38 +50,37 @@ class RuntimeConfigFilterSettingsAdapterTest {
             "ircafe.ui.filters.overrides[0].scope=libera/#java",
             "ircafe.ui.filters.overrides[0].filtersEnabled=false",
             "ircafe.ui.filters.overrides[0].placeholdersEnabled=true")
-        .run(
-            ctx -> {
-              FilterSettingsConfigPort.FilterSettingsSnapshot snapshot =
-                  ctx.getBean(FilterSettingsConfigPort.class).readFilterSettings();
+        .run(ctx -> {
+          FilterSettingsConfigPort.FilterSettingsSnapshot snapshot =
+              ctx.getBean(FilterSettingsConfigPort.class).readFilterSettings();
 
-              assertFalse(snapshot.filtersEnabledByDefault());
-              assertTrue(snapshot.placeholdersEnabledByDefault());
-              assertFalse(snapshot.placeholdersCollapsedByDefault());
-              assertEquals(7, snapshot.placeholderMaxPreviewLines());
-              assertEquals(300, snapshot.placeholderMaxLinesPerRun());
-              assertEquals(12, snapshot.placeholderTooltipMaxTags());
-              assertEquals(80, snapshot.historyPlaceholderMaxRunsPerBatch());
-              assertFalse(snapshot.historyPlaceholdersEnabledByDefault());
+          assertFalse(snapshot.filtersEnabledByDefault());
+          assertTrue(snapshot.placeholdersEnabledByDefault());
+          assertFalse(snapshot.placeholdersCollapsedByDefault());
+          assertEquals(7, snapshot.placeholderMaxPreviewLines());
+          assertEquals(300, snapshot.placeholderMaxLinesPerRun());
+          assertEquals(12, snapshot.placeholderTooltipMaxTags());
+          assertEquals(80, snapshot.historyPlaceholderMaxRunsPerBatch());
+          assertFalse(snapshot.historyPlaceholdersEnabledByDefault());
 
-              assertEquals(1, snapshot.rules().size());
-              var rule = snapshot.rules().getFirst();
-              assertEquals("noise", rule.name());
-              assertFalse(rule.enabled());
-              assertEquals("libera/#java", rule.scopePattern());
-              assertEquals(FilterAction.DIM, rule.action());
-              assertEquals(FilterDirection.IN, rule.direction());
-              assertEquals(EnumSet.of(LogKind.CHAT), rule.kinds());
-              assertEquals("spammer", rule.fromNickGlobs().getFirst());
-              assertEquals("buy now", rule.textRegex().pattern());
-              assertEquals(EnumSet.of(RegexFlag.I, RegexFlag.M), rule.textRegex().flags());
+          assertEquals(1, snapshot.rules().size());
+          var rule = snapshot.rules().getFirst();
+          assertEquals("noise", rule.name());
+          assertFalse(rule.enabled());
+          assertEquals("libera/#java", rule.scopePattern());
+          assertEquals(FilterAction.DIM, rule.action());
+          assertEquals(FilterDirection.IN, rule.direction());
+          assertEquals(EnumSet.of(LogKind.CHAT), rule.kinds());
+          assertEquals("spammer", rule.fromNickGlobs().getFirst());
+          assertEquals("buy now", rule.textRegex().pattern());
+          assertEquals(EnumSet.of(RegexFlag.I, RegexFlag.M), rule.textRegex().flags());
 
-              assertEquals(1, snapshot.overrides().size());
-              var override = snapshot.overrides().getFirst();
-              assertEquals("libera/#java", override.scopePattern());
-              assertEquals(Boolean.FALSE, override.filtersEnabled());
-              assertEquals(Boolean.TRUE, override.placeholdersEnabled());
-            });
+          assertEquals(1, snapshot.overrides().size());
+          var override = snapshot.overrides().getFirst();
+          assertEquals("libera/#java", override.scopePattern());
+          assertEquals(Boolean.FALSE, override.filtersEnabled());
+          assertEquals(Boolean.TRUE, override.placeholdersEnabled());
+        });
   }
 
   @Configuration(proxyBeanMethods = false)

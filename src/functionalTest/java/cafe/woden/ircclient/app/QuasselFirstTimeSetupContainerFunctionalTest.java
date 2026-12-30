@@ -525,18 +525,16 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
     while (running.get()) {
       JDialog dialog = findVisibleDialog(title);
       if (dialog != null && seen.add(dialog)) {
-        onEdt(
-            () -> {
-              JTextField userField =
-                  findComponentNextToLabel(dialog, "Admin user", JTextField.class, c -> true);
-              JPasswordField passField =
-                  findComponentNextToLabel(
-                      dialog, "Admin password", JPasswordField.class, c -> true);
-              if (userField != null) userField.setText(adminUser);
-              if (passField != null) passField.setText(adminPassword);
-              clickButton(dialog, "OK");
-              handledDialogs.incrementAndGet();
-            });
+        onEdt(() -> {
+          JTextField userField =
+              findComponentNextToLabel(dialog, "Admin user", JTextField.class, c -> true);
+          JPasswordField passField =
+              findComponentNextToLabel(dialog, "Admin password", JPasswordField.class, c -> true);
+          if (userField != null) userField.setText(adminUser);
+          if (passField != null) passField.setText(adminPassword);
+          clickButton(dialog, "OK");
+          handledDialogs.incrementAndGet();
+        });
       }
       try {
         Thread.sleep(DIALOG_POLL_MS);
@@ -575,21 +573,20 @@ class QuasselFirstTimeSetupContainerFunctionalTest {
     onEdt(() -> clickButton(manager, "Add..."));
 
     JDialog addDialog = waitForDialog("Add Quassel Network", UI_DIALOG_TIMEOUT);
-    onEdt(
-        () -> {
-          JTextField nameField =
-              findComponentNextToLabel(addDialog, "Network name", JTextField.class, c -> true);
-          JTextField hostField =
-              findComponentNextToLabel(addDialog, "Server host", JTextField.class, c -> true);
-          JTextField portField =
-              findComponentNextToLabel(addDialog, "Server port", JTextField.class, c -> true);
-          if (nameField != null) nameField.setText(networkName);
-          if (hostField != null) hostField.setText(ircHost);
-          if (portField != null) portField.setText(Integer.toString(ircPort));
-          // The test IRC server is plaintext, but the dialog selects TLS by default.
-          findCheckBox(addDialog, "Use TLS").setSelected(false);
-          clickButton(addDialog, "OK");
-        });
+    onEdt(() -> {
+      JTextField nameField =
+          findComponentNextToLabel(addDialog, "Network name", JTextField.class, c -> true);
+      JTextField hostField =
+          findComponentNextToLabel(addDialog, "Server host", JTextField.class, c -> true);
+      JTextField portField =
+          findComponentNextToLabel(addDialog, "Server port", JTextField.class, c -> true);
+      if (nameField != null) nameField.setText(networkName);
+      if (hostField != null) hostField.setText(ircHost);
+      if (portField != null) portField.setText(Integer.toString(ircPort));
+      // The test IRC server is plaintext, but the dialog selects TLS by default.
+      findCheckBox(addDialog, "Use TLS").setSelected(false);
+      clickButton(addDialog, "OK");
+    });
 
     joinCaller(caller, error, Duration.ofSeconds(20));
     Optional<cafe.woden.ircclient.app.api.QuasselNetworkManagerAction> action = result.get();

@@ -568,11 +568,10 @@ public class StatusBar extends JPanel {
     noticeHistoryTable.getColumnModel().getColumn(2).setMaxWidth(90);
     noticeHistoryTable
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (e != null && e.getValueIsAdjusting()) return;
-              updateHistoryDialogButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (e != null && e.getValueIsAdjusting()) return;
+          updateHistoryDialogButtons();
+        });
     noticeHistoryTable.addMouseListener(
         new MouseAdapter() {
           @Override

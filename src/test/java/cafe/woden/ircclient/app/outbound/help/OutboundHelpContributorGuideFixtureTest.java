@@ -65,35 +65,35 @@ class OutboundHelpContributorGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.help;
+    package example.help;
 
-        import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpContributor;
-        import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpSink;
-        import java.util.Map;
-        import java.util.function.Consumer;
+    import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpContributor;
+    import cafe.woden.ircclient.app.outbound.help.spi.OutboundHelpSink;
+    import java.util.Map;
+    import java.util.function.Consumer;
 
-        public final class ExampleHelpContributor implements OutboundHelpContributor {
-          @Override
-          public void appendGeneralHelp(OutboundHelpSink help) {
-            help.appendLine(
-                "/guidehelp <thing> - plugin help for "
-                    + help.target().serverId()
-                    + "/"
-                    + help.target().target());
-          }
+    public final class ExampleHelpContributor implements OutboundHelpContributor {
+      @Override
+      public void appendGeneralHelp(OutboundHelpSink help) {
+        help.appendLine(
+            "/guidehelp <thing> - plugin help for "
+                + help.target().serverId()
+                + "/"
+                + help.target().target());
+      }
 
-          @Override
-          public Map<String, Consumer<OutboundHelpSink>> topicHelpHandlers() {
-            return Map.of(
-                "guidehelp",
-                help ->
-                    help.appendLine(
-                        "Guide help topic for "
-                            + help.target().serverId()
-                            + "/"
-                            + help.target().target()));
-          }
-        }
-        """;
+      @Override
+      public Map<String, Consumer<OutboundHelpSink>> topicHelpHandlers() {
+        return Map.of(
+            "guidehelp",
+            help ->
+                help.appendLine(
+                    "Guide help topic for "
+                        + help.target().serverId()
+                        + "/"
+                        + help.target().target()));
+      }
+    }
+    """;
   }
 }

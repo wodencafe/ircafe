@@ -90,10 +90,9 @@ class ChannelModeSnapshotsTest {
     snapshots.setVocabularyProvider(server -> null);
     assertEquals(OWNER_ALICE, snapshots.describe("libera", "+q alice"));
 
-    snapshots.setVocabularyProvider(
-        server -> {
-          throw new IllegalStateException("not connected");
-        });
+    snapshots.setVocabularyProvider(server -> {
+      throw new IllegalStateException("not connected");
+    });
     assertEquals(OWNER_ALICE, snapshots.describe("libera", "+q alice"));
   }
 }

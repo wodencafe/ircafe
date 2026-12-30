@@ -158,10 +158,9 @@ public final class ChatTranslationCoordinator {
 
   public List<ChatTranscriptContextMenuDecorator.TranslationLanguageChoice> languageChoices() {
     return targetLanguages(settings()).stream()
-        .map(
-            language ->
-                new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
-                    language.code(), language.label() + " (" + language.code() + ")"))
+        .map(language ->
+            new ChatTranscriptContextMenuDecorator.TranslationLanguageChoice(
+                language.code(), language.label() + " (" + language.code() + ")"))
         .toList();
   }
 

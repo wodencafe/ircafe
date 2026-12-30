@@ -253,17 +253,16 @@ final class PircbotxIrcv3InputParser extends PircbotxJoinInputParser {
       Instant at, String command, ImmutableMap<String, String> tags) {
     labeledResponseRuntimeSupport
         .fromTags(command, tags)
-        .ifPresent(
-            observed ->
-                sink.accept(
-                    new ServerIrcEvent(
-                        serverId,
-                        new IrcEvent.LabeledResponseObserved(
-                            at,
-                            command,
-                            observed.label(),
-                            observed.outcome()
-                                == Ircv3LabeledResponseRuntimeSupport.Outcome.FAILURE))));
+        .ifPresent(observed ->
+            sink.accept(
+                new ServerIrcEvent(
+                    serverId,
+                    new IrcEvent.LabeledResponseObserved(
+                        at,
+                        command,
+                        observed.label(),
+                        observed.outcome()
+                            == Ircv3LabeledResponseRuntimeSupport.Outcome.FAILURE))));
   }
 
   private void emitLabeledNumericObservation(String rawLine) {
@@ -275,18 +274,17 @@ final class PircbotxIrcv3InputParser extends PircbotxJoinInputParser {
     Instant at = serverTimeRuntimeSupport.resolveRawLineOrNow(rawLine);
     labeledResponseRuntimeSupport
         .fromRawLine(parsed.command(), rawLine)
-        .ifPresent(
-            observed ->
-                sink.accept(
-                    new ServerIrcEvent(
-                        serverId,
-                        new IrcEvent.LabeledResponseObserved(
-                            at,
-                            parsed.command(),
-                            observed.label(),
-                            isFailureNumeric(parsed.command())
-                                || observed.outcome()
-                                    == Ircv3LabeledResponseRuntimeSupport.Outcome.FAILURE))));
+        .ifPresent(observed ->
+            sink.accept(
+                new ServerIrcEvent(
+                    serverId,
+                    new IrcEvent.LabeledResponseObserved(
+                        at,
+                        parsed.command(),
+                        observed.label(),
+                        isFailureNumeric(parsed.command())
+                            || observed.outcome()
+                                == Ircv3LabeledResponseRuntimeSupport.Outcome.FAILURE))));
   }
 
   private static boolean isFailureNumeric(String command) {
@@ -307,16 +305,15 @@ final class PircbotxIrcv3InputParser extends PircbotxJoinInputParser {
       ImmutableMap<String, String> tags) {
     return readMarkerRuntimeSupport
         .fromCommand(new Ircv3InboundCommandRequest(sourceNick, command, rawLine, parsedLine, tags))
-        .map(
-            readMarker -> {
-              String from = sourceNick.isBlank() ? "server" : sourceNick;
-              sink.accept(
-                  new ServerIrcEvent(
-                      serverId,
-                      new IrcEvent.ReadMarkerObserved(
-                          at, from, readMarker.target(), readMarker.marker())));
-              return true;
-            })
+        .map(readMarker -> {
+          String from = sourceNick.isBlank() ? "server" : sourceNick;
+          sink.accept(
+              new ServerIrcEvent(
+                  serverId,
+                  new IrcEvent.ReadMarkerObserved(
+                      at, from, readMarker.target(), readMarker.marker())));
+          return true;
+        })
         .orElse(false);
   }
 
@@ -330,19 +327,17 @@ final class PircbotxIrcv3InputParser extends PircbotxJoinInputParser {
     return messageMutationRuntimeSupport
         .redactionFromCommand(
             new Ircv3InboundCommandRequest(sourceNick, command, rawLine, parsedLine, tags))
-        .map(
-            redaction -> {
-              String from = sourceNick.isBlank() ? "server" : sourceNick;
-              String conversationTarget =
-                  Ircv3ChannelContextPolicy.resolveConversationTarget(
-                      redaction.target(), sourceNick);
-              sink.accept(
-                  new ServerIrcEvent(
-                      serverId,
-                      new IrcEvent.MessageRedactionObserved(
-                          at, from, conversationTarget, redaction.messageId())));
-              return true;
-            })
+        .map(redaction -> {
+          String from = sourceNick.isBlank() ? "server" : sourceNick;
+          String conversationTarget =
+              Ircv3ChannelContextPolicy.resolveConversationTarget(redaction.target(), sourceNick);
+          sink.accept(
+              new ServerIrcEvent(
+                  serverId,
+                  new IrcEvent.MessageRedactionObserved(
+                      at, from, conversationTarget, redaction.messageId())));
+          return true;
+        })
         .orElse(false);
   }
 
@@ -524,15 +519,14 @@ final class PircbotxIrcv3InputParser extends PircbotxJoinInputParser {
             selfNickAliases());
     echoMessageRuntimeSupport
         .targetHint(request)
-        .ifPresent(
-            hint ->
-                conn.rememberPrivateTargetHint(
-                    fromNick,
-                    hint.target(),
-                    hint.kind(),
-                    hint.payload(),
-                    hint.messageId(),
-                    at == null ? System.currentTimeMillis() : at.toEpochMilli()));
+        .ifPresent(hint ->
+            conn.rememberPrivateTargetHint(
+                fromNick,
+                hint.target(),
+                hint.kind(),
+                hint.payload(),
+                hint.messageId(),
+                at == null ? System.currentTimeMillis() : at.toEpochMilli()));
   }
 
   private List<String> selfNickAliases() {

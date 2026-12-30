@@ -100,20 +100,19 @@ public final class SettingsColorPickerDialogSupport {
 
     hex.getDocument()
         .addDocumentListener(
-            new SettingsDocumentListener(
-                () -> {
-                  if (internalUpdate[0]) return;
+            new SettingsDocumentListener(() -> {
+              if (internalUpdate[0]) return;
 
-                  Color parsed = SettingsColorSupport.parseHexColorLenient(hex.getText());
-                  if (parsed == null) {
-                    hexStatus.setText(MESSAGES.text("settings.colorPicker.invalidHex"));
-                    ok.setEnabled(false);
-                    return;
-                  }
-                  current[0] = parsed;
-                  hexStatus.setText(" ");
-                  updatePreview.run();
-                }));
+              Color parsed = SettingsColorSupport.parseHexColorLenient(hex.getText());
+              if (parsed == null) {
+                hexStatus.setText(MESSAGES.text("settings.colorPicker.invalidHex"));
+                ok.setEnabled(false);
+                return;
+              }
+              current[0] = parsed;
+              hexStatus.setText(" ");
+              updatePreview.run();
+            }));
 
     JPanel palette = new JPanel(MigLayouts.wrapWithGap(0, 8, 6, "[]", "[]"));
     Color[] colors =
@@ -150,29 +149,26 @@ public final class SettingsColorPickerDialogSupport {
         };
     refreshRecent.run();
 
-    more.addActionListener(
-        e -> {
-          Color picked =
-              JColorChooser.showDialog(
-                  d,
-                  MESSAGES.text("settings.colorPicker.moreColors.title"),
-                  current[0] != null ? current[0] : init);
-          if (picked != null) setColor.accept(picked);
-        });
+    more.addActionListener(e -> {
+      Color picked =
+          JColorChooser.showDialog(
+              d,
+              MESSAGES.text("settings.colorPicker.moreColors.title"),
+              current[0] != null ? current[0] : init);
+      if (picked != null) setColor.accept(picked);
+    });
 
-    ok.addActionListener(
-        e -> {
-          if (current[0] == null) return;
-          result[0] = current[0];
-          rememberRecentColorHex(SettingsColorSupport.toHex(current[0]));
-          d.dispose();
-        });
+    ok.addActionListener(e -> {
+      if (current[0] == null) return;
+      result[0] = current[0];
+      rememberRecentColorHex(SettingsColorSupport.toHex(current[0]));
+      d.dispose();
+    });
 
-    cancel.addActionListener(
-        e -> {
-          result[0] = null;
-          d.dispose();
-        });
+    cancel.addActionListener(e -> {
+      result[0] = null;
+      d.dispose();
+    });
 
     JPanel content =
         new JPanel(
@@ -263,10 +259,9 @@ public final class SettingsColorPickerDialogSupport {
     b.setContentAreaFilled(false);
     b.setIcon(new ColorSwatch(c, 18, 18));
     b.setToolTipText(SettingsColorSupport.toHex(c));
-    b.addActionListener(
-        e -> {
-          if (onPick != null) onPick.accept(c);
-        });
+    b.addActionListener(e -> {
+      if (onPick != null) onPick.accept(c);
+    });
     return b;
   }
 }

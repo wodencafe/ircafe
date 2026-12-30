@@ -95,11 +95,10 @@ public final class FirstRunSetupDialog extends JDialog {
     content.add(footer, BorderLayout.SOUTH);
     setContentPane(content);
 
-    back.addActionListener(
-        e -> {
-          page--;
-          updatePage();
-        });
+    back.addActionListener(e -> {
+      page--;
+      updatePage();
+    });
     next.addActionListener(e -> advance(false));
     skip.addActionListener(e -> advance(true));
     skipAll.addActionListener(e -> finish(null));
@@ -123,11 +122,10 @@ public final class FirstRunSetupDialog extends JDialog {
                 finish(null);
               }
             });
-    tls.addActionListener(
-        e -> {
-          if (tls.isSelected() && port.getText().equals("6667")) port.setText("6697");
-          else if (!tls.isSelected() && port.getText().equals("6697")) port.setText("6667");
-        });
+    tls.addActionListener(e -> {
+      if (tls.isSelected() && port.getText().equals("6667")) port.setText("6697");
+      else if (!tls.isSelected() && port.getText().equals("6697")) port.setText("6667");
+    });
     updatePage();
     setMinimumSize(new Dimension(640, 410));
     pack();

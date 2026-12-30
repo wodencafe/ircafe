@@ -59,9 +59,8 @@ public class DbChatHistoryIngestor implements ChatHistoryIngestor {
     final String hint = safe(targetHint);
     final String bid = safe(batchId);
 
-    return Single.create(
-        emitter ->
-            exec.execute(() -> emitter.onSuccess(ingestSafely(sid, hint, bid, safeEntries))));
+    return Single.create(emitter ->
+        exec.execute(() -> emitter.onSuccess(ingestSafely(sid, hint, bid, safeEntries))));
   }
 
   private ChatHistoryIngestResult ingestSafely(

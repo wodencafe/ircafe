@@ -114,20 +114,19 @@ class ThemeValidatorTest {
     assertNotNull(darklaf, "darklaf theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(darklaf.id()));
-    onEdt(
-        () -> {
-          Color bg =
-              firstNonNullColor(
-                  UiColorKeys.PANEL_BACKGROUND,
-                  UiColorKeys.TEXT_COMPONENT_BACKGROUND,
-                  UiColorKeys.CONTROL);
-          assertNotNull(bg, "darklaf: missing background color");
-          assertTrue(
-              relativeLuminance(bg) < 0.45,
-              () ->
-                  "darklaf should be dark-toned, but background luminance was "
-                      + String.format("%.3f", relativeLuminance(bg)));
-        });
+    onEdt(() -> {
+      Color bg =
+          firstNonNullColor(
+              UiColorKeys.PANEL_BACKGROUND,
+              UiColorKeys.TEXT_COMPONENT_BACKGROUND,
+              UiColorKeys.CONTROL);
+      assertNotNull(bg, "darklaf: missing background color");
+      assertTrue(
+          relativeLuminance(bg) < 0.45,
+          () ->
+              "darklaf should be dark-toned, but background luminance was "
+                  + String.format("%.3f", relativeLuminance(bg)));
+    });
   }
 
   @Test
@@ -142,41 +141,39 @@ class ThemeValidatorTest {
     final Color[] nimbusFocus = new Color[1];
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDark.id()));
-    onEdt(
-        () -> {
-          nimbusMenuBg[0] = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
-          nimbusSelectionBg[0] = UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND);
-          nimbusFocus[0] = UIManager.getColor(UiColorKeys.NIMBUS_FOCUS);
+    onEdt(() -> {
+      nimbusMenuBg[0] = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
+      nimbusSelectionBg[0] = UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND);
+      nimbusFocus[0] = UIManager.getColor(UiColorKeys.NIMBUS_FOCUS);
 
-          assertNotNull(nimbusMenuBg[0], "nimbus-dark: expected menu background");
-          assertNotNull(nimbusSelectionBg[0], "nimbus-dark: expected selection background");
-          assertNotNull(nimbusFocus[0], "nimbus-dark: expected focus color");
-        });
+      assertNotNull(nimbusMenuBg[0], "nimbus-dark: expected menu background");
+      assertNotNull(nimbusSelectionBg[0], "nimbus-dark: expected selection background");
+      assertNotNull(nimbusFocus[0], "nimbus-dark: expected focus color");
+    });
 
     onEdt(() -> themeManager.installLookAndFeel(darcula.id()));
-    onEdt(
-        () -> {
-          Color menuBgAfter = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
-          Color selectionAfter = UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND);
-          Color focusAfter = UIManager.getColor(UiColorKeys.NIMBUS_FOCUS);
+    onEdt(() -> {
+      Color menuBgAfter = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
+      Color selectionAfter = UIManager.getColor(UiColorKeys.NIMBUS_SELECTION_BACKGROUND);
+      Color focusAfter = UIManager.getColor(UiColorKeys.NIMBUS_FOCUS);
 
-          if (menuBgAfter != null) {
-            assertNotEquals(
-                nimbusMenuBg[0],
-                menuBgAfter,
-                "MenuBar.background leaked from nimbus-dark into darcula");
-          }
-          if (selectionAfter != null) {
-            assertNotEquals(
-                nimbusSelectionBg[0],
-                selectionAfter,
-                "nimbusSelectionBackground leaked from nimbus-dark into darcula");
-          }
-          if (focusAfter != null) {
-            assertNotEquals(
-                nimbusFocus[0], focusAfter, "nimbusFocus leaked from nimbus-dark into darcula");
-          }
-        });
+      if (menuBgAfter != null) {
+        assertNotEquals(
+            nimbusMenuBg[0],
+            menuBgAfter,
+            "MenuBar.background leaked from nimbus-dark into darcula");
+      }
+      if (selectionAfter != null) {
+        assertNotEquals(
+            nimbusSelectionBg[0],
+            selectionAfter,
+            "nimbusSelectionBackground leaked from nimbus-dark into darcula");
+      }
+      if (focusAfter != null) {
+        assertNotEquals(
+            nimbusFocus[0], focusAfter, "nimbusFocus leaked from nimbus-dark into darcula");
+      }
+    });
   }
 
   @Test
@@ -185,38 +182,34 @@ class ThemeValidatorTest {
     assertNotNull(nimbusDark, "nimbus-dark theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDark.id()));
-    onEdt(
-        () -> {
-          Color menuBg = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
-          Color menuFg = UIManager.getColor(UiColorKeys.MENU_FOREGROUND);
-          Color buttonBg = UIManager.getColor(UiColorKeys.BUTTON_BACKGROUND);
-          Color comboBg = UIManager.getColor(UiColorKeys.COMBO_BOX_BACKGROUND);
+    onEdt(() -> {
+      Color menuBg = UIManager.getColor(UiColorKeys.MENU_BAR_BACKGROUND);
+      Color menuFg = UIManager.getColor(UiColorKeys.MENU_FOREGROUND);
+      Color buttonBg = UIManager.getColor(UiColorKeys.BUTTON_BACKGROUND);
+      Color comboBg = UIManager.getColor(UiColorKeys.COMBO_BOX_BACKGROUND);
 
-          assertNotNull(menuBg, "nimbus-dark: MenuBar.background should be set");
-          assertNotNull(menuFg, "nimbus-dark: Menu.foreground should be set");
-          assertNotNull(buttonBg, "nimbus-dark: Button.background should be set");
-          assertNotNull(comboBg, "nimbus-dark: ComboBox.background should be set");
+      assertNotNull(menuBg, "nimbus-dark: MenuBar.background should be set");
+      assertNotNull(menuFg, "nimbus-dark: Menu.foreground should be set");
+      assertNotNull(buttonBg, "nimbus-dark: Button.background should be set");
+      assertNotNull(comboBg, "nimbus-dark: ComboBox.background should be set");
 
-          assertContrastAtLeast(
-              "nimbus-dark",
-              "Menu foreground vs MenuBar background",
-              menuFg,
-              menuBg,
-              MIN_TEXT_CONTRAST);
+      assertContrastAtLeast(
+          "nimbus-dark",
+          "Menu foreground vs MenuBar background",
+          menuFg,
+          menuBg,
+          MIN_TEXT_CONTRAST);
 
-          assertTrue(
-              relativeLuminance(menuBg) < 0.35, "nimbus-dark: menu background should stay dark");
-          assertTrue(
-              relativeLuminance(buttonBg) < 0.45,
-              "nimbus-dark: button background should stay dark");
-          assertTrue(
-              relativeLuminance(comboBg) < 0.40, "nimbus-dark: combo background should stay dark");
+      assertTrue(relativeLuminance(menuBg) < 0.35, "nimbus-dark: menu background should stay dark");
+      assertTrue(
+          relativeLuminance(buttonBg) < 0.45, "nimbus-dark: button background should stay dark");
+      assertTrue(
+          relativeLuminance(comboBg) < 0.40, "nimbus-dark: combo background should stay dark");
 
-          assertNotEquals(
-              menuBg, buttonBg, "nimbus-dark: menu and button should use different shades");
-          assertNotEquals(
-              buttonBg, comboBg, "nimbus-dark: button and combo should use different shades");
-        });
+      assertNotEquals(menuBg, buttonBg, "nimbus-dark: menu and button should use different shades");
+      assertNotEquals(
+          buttonBg, comboBg, "nimbus-dark: button and combo should use different shades");
+    });
   }
 
   @Test
@@ -225,46 +218,45 @@ class ThemeValidatorTest {
     assertNotNull(nimbusDark, "nimbus-dark theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDark.id()));
-    onEdt(
-        () -> {
-          JMenuBar menuBar = new JMenuBar();
-          JMenu menu = new JMenu("File");
-          JMenuItem item = new JMenuItem("Open");
-          menu.add(item);
-          menuBar.add(menu);
+    onEdt(() -> {
+      JMenuBar menuBar = new JMenuBar();
+      JMenu menu = new JMenu("File");
+      JMenuItem item = new JMenuItem("Open");
+      menu.add(item);
+      menuBar.add(menu);
 
-          JButton button = new JButton("Send");
-          JComboBox<String> combo = new JComboBox<>(new String[] {"All", "Dark"});
+      JButton button = new JButton("Send");
+      JComboBox<String> combo = new JComboBox<>(new String[] {"All", "Dark"});
 
-          Color menuBarBg = menuBar.getBackground();
-          Color menuFg = menu.getForeground();
-          Color menuItemEnabledFg =
-              firstNonNullColor(
-                  UiColorKeys.MENU_ITEM_ENABLED_TEXT_FOREGROUND,
-                  UiColorKeys.MENU_ITEM_FOREGROUND,
-                  UiColorKeys.LABEL_FOREGROUND);
-          Color buttonBg = button.getBackground();
-          Color comboBg = combo.getBackground();
+      Color menuBarBg = menuBar.getBackground();
+      Color menuFg = menu.getForeground();
+      Color menuItemEnabledFg =
+          firstNonNullColor(
+              UiColorKeys.MENU_ITEM_ENABLED_TEXT_FOREGROUND,
+              UiColorKeys.MENU_ITEM_FOREGROUND,
+              UiColorKeys.LABEL_FOREGROUND);
+      Color buttonBg = button.getBackground();
+      Color comboBg = combo.getBackground();
 
-          assertContrastAtLeast(
-              "nimbus-dark",
-              "JMenu foreground vs JMenuBar background",
-              menuFg,
-              menuBarBg,
-              MIN_TEXT_CONTRAST);
-          assertContrastAtLeast(
-              "nimbus-dark",
-              "MenuItem enabled text vs JMenuBar background",
-              menuItemEnabledFg,
-              menuBarBg,
-              MIN_TEXT_CONTRAST);
-          assertTrue(
-              relativeLuminance(buttonBg) < 0.35,
-              () -> "nimbus-dark: JButton idle background is too bright: " + buttonBg);
-          assertTrue(
-              relativeLuminance(comboBg) < 0.35,
-              () -> "nimbus-dark: JComboBox idle background is too bright: " + comboBg);
-        });
+      assertContrastAtLeast(
+          "nimbus-dark",
+          "JMenu foreground vs JMenuBar background",
+          menuFg,
+          menuBarBg,
+          MIN_TEXT_CONTRAST);
+      assertContrastAtLeast(
+          "nimbus-dark",
+          "MenuItem enabled text vs JMenuBar background",
+          menuItemEnabledFg,
+          menuBarBg,
+          MIN_TEXT_CONTRAST);
+      assertTrue(
+          relativeLuminance(buttonBg) < 0.35,
+          () -> "nimbus-dark: JButton idle background is too bright: " + buttonBg);
+      assertTrue(
+          relativeLuminance(comboBg) < 0.35,
+          () -> "nimbus-dark: JComboBox idle background is too bright: " + comboBg);
+    });
   }
 
   @Test
@@ -280,39 +272,37 @@ class ThemeValidatorTest {
     // previously applied dark-variant-specific keys.
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkBlue.id()));
     onEdt(() -> themeManager.installLookAndFeel(nimbusDark.id()));
-    onEdt(
-        () -> {
-          JTextField field = new JTextField("base");
-          baseFieldBg[0] = field.getBackground();
-        });
+    onEdt(() -> {
+      JTextField field = new JTextField("base");
+      baseFieldBg[0] = field.getBackground();
+    });
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkBlue.id()));
-    onEdt(
-        () -> {
-          JTextField tintedField = new JTextField("tinted");
-          JTextPane tintedPane = new JTextPane();
+    onEdt(() -> {
+      JTextField tintedField = new JTextField("tinted");
+      JTextPane tintedPane = new JTextPane();
 
-          Color tintedFieldBg = tintedField.getBackground();
-          Color tintedPaneBg = tintedPane.getBackground();
+      Color tintedFieldBg = tintedField.getBackground();
+      Color tintedPaneBg = tintedPane.getBackground();
 
-          assertNotNull(tintedFieldBg, "nimbus-dark-blue: JTextField background should be set");
-          assertNotNull(tintedPaneBg, "nimbus-dark-blue: JTextPane background should be set");
-          assertNotEquals(
-              baseFieldBg[0],
-              tintedFieldBg,
-              "nimbus-dark-blue: JTextField background should differ from base nimbus-dark");
+      assertNotNull(tintedFieldBg, "nimbus-dark-blue: JTextField background should be set");
+      assertNotNull(tintedPaneBg, "nimbus-dark-blue: JTextPane background should be set");
+      assertNotEquals(
+          baseFieldBg[0],
+          tintedFieldBg,
+          "nimbus-dark-blue: JTextField background should differ from base nimbus-dark");
 
-          assertTrue(
-              tintedFieldBg.getBlue() > tintedFieldBg.getRed() + 6,
-              () ->
-                  "nimbus-dark-blue: JTextField background should keep a blue tint, got "
-                      + tintedFieldBg);
-          assertTrue(
-              tintedPaneBg.getBlue() > tintedPaneBg.getRed() + 4,
-              () ->
-                  "nimbus-dark-blue: JTextPane background should keep a blue tint, got "
-                      + tintedPaneBg);
-        });
+      assertTrue(
+          tintedFieldBg.getBlue() > tintedFieldBg.getRed() + 6,
+          () ->
+              "nimbus-dark-blue: JTextField background should keep a blue tint, got "
+                  + tintedFieldBg);
+      assertTrue(
+          tintedPaneBg.getBlue() > tintedPaneBg.getRed() + 4,
+          () ->
+              "nimbus-dark-blue: JTextPane background should keep a blue tint, got "
+                  + tintedPaneBg);
+    });
   }
 
   @RepeatedTest(5)
@@ -326,21 +316,20 @@ class ThemeValidatorTest {
     onEdt(() -> themeManager.installLookAndFeel(nimbusDark.id()));
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkBlue.id()));
-    onEdt(
-        () -> {
-          Color blueField = new JTextField("blue").getBackground();
-          Color bluePane = new JTextPane().getBackground();
-          assertTrue(
-              blueField.getBlue() > blueField.getRed() + 6,
-              () ->
-                  "nimbus-dark-blue: repeated-cycle JTextField background should stay blue-tinted, got "
-                      + blueField);
-          assertTrue(
-              bluePane.getBlue() > bluePane.getRed() + 4,
-              () ->
-                  "nimbus-dark-blue: repeated-cycle JTextPane background should stay blue-tinted, got "
-                      + bluePane);
-        });
+    onEdt(() -> {
+      Color blueField = new JTextField("blue").getBackground();
+      Color bluePane = new JTextPane().getBackground();
+      assertTrue(
+          blueField.getBlue() > blueField.getRed() + 6,
+          () ->
+              "nimbus-dark-blue: repeated-cycle JTextField background should stay blue-tinted, got "
+                  + blueField);
+      assertTrue(
+          bluePane.getBlue() > bluePane.getRed() + 4,
+          () ->
+              "nimbus-dark-blue: repeated-cycle JTextPane background should stay blue-tinted, got "
+                  + bluePane);
+    });
   }
 
   @Test
@@ -349,51 +338,50 @@ class ThemeValidatorTest {
     assertNotNull(nimbusDarkOrange, "nimbus-dark-orange theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkOrange.id()));
-    onEdt(
-        () -> {
-          JPopupMenu menu = new JPopupMenu();
-          JMenuItem copy = new JMenuItem("Copy");
-          JMenuItem disabled = new JMenuItem("Disabled");
-          disabled.setEnabled(false);
-          menu.add(copy);
-          menu.add(disabled);
+    onEdt(() -> {
+      JPopupMenu menu = new JPopupMenu();
+      JMenuItem copy = new JMenuItem("Copy");
+      JMenuItem disabled = new JMenuItem("Disabled");
+      disabled.setEnabled(false);
+      menu.add(copy);
+      menu.add(disabled);
 
-          PopupMenuThemeSupport.prepareForDisplay(menu);
+      PopupMenuThemeSupport.prepareForDisplay(menu);
 
-          Color popupBg = menu.getBackground();
-          Color popupFg =
-              firstNonNullColor(
-                  UiColorKeys.POPUP_MENU_FOREGROUND,
-                  UiColorKeys.MENU_ITEM_FOREGROUND,
-                  UiColorKeys.LABEL_FOREGROUND);
-          Color itemBg = copy.getBackground();
-          Color itemFg = copy.getForeground();
+      Color popupBg = menu.getBackground();
+      Color popupFg =
+          firstNonNullColor(
+              UiColorKeys.POPUP_MENU_FOREGROUND,
+              UiColorKeys.MENU_ITEM_FOREGROUND,
+              UiColorKeys.LABEL_FOREGROUND);
+      Color itemBg = copy.getBackground();
+      Color itemFg = copy.getForeground();
 
-          assertNotNull(popupBg, "nimbus-dark-orange: popup background should be set");
-          assertNotNull(itemBg, "nimbus-dark-orange: menu item background should be set");
-          assertNotNull(itemFg, "nimbus-dark-orange: menu item foreground should be set");
-          assertNotNull(popupFg, "nimbus-dark-orange: popup foreground should be set");
+      assertNotNull(popupBg, "nimbus-dark-orange: popup background should be set");
+      assertNotNull(itemBg, "nimbus-dark-orange: menu item background should be set");
+      assertNotNull(itemFg, "nimbus-dark-orange: menu item foreground should be set");
+      assertNotNull(popupFg, "nimbus-dark-orange: popup foreground should be set");
 
-          assertTrue(
-              relativeLuminance(popupBg) < 0.40,
-              () -> "nimbus-dark-orange: popup background should stay dark, got " + popupBg);
-          assertTrue(
-              popupBg.getRed() >= popupBg.getBlue(),
-              () -> "nimbus-dark-orange: popup background should keep warm tint, got " + popupBg);
+      assertTrue(
+          relativeLuminance(popupBg) < 0.40,
+          () -> "nimbus-dark-orange: popup background should stay dark, got " + popupBg);
+      assertTrue(
+          popupBg.getRed() >= popupBg.getBlue(),
+          () -> "nimbus-dark-orange: popup background should keep warm tint, got " + popupBg);
 
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "Popup foreground vs popup background",
-              popupFg,
-              popupBg,
-              MIN_TEXT_CONTRAST);
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "Menu item foreground vs menu item background",
-              itemFg,
-              itemBg,
-              MIN_TEXT_CONTRAST);
-        });
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "Popup foreground vs popup background",
+          popupFg,
+          popupBg,
+          MIN_TEXT_CONTRAST);
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "Menu item foreground vs menu item background",
+          itemFg,
+          itemBg,
+          MIN_TEXT_CONTRAST);
+    });
   }
 
   @Test
@@ -402,59 +390,56 @@ class ThemeValidatorTest {
     assertNotNull(nimbusDarkOrange, "nimbus-dark-orange theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkOrange.id()));
-    onEdt(
-        () -> {
-          JTabbedPane tabs = new JTabbedPane();
-          tabs.addTab("Servers", new JTextPane());
-          tabs.addTab("Channels", new JTextPane());
-          tabs.setSelectedIndex(0);
+    onEdt(() -> {
+      JTabbedPane tabs = new JTabbedPane();
+      tabs.addTab("Servers", new JTextPane());
+      tabs.addTab("Channels", new JTextPane());
+      tabs.setSelectedIndex(0);
 
-          Color tabPaneBg = UIManager.getColor(UiColorKeys.TABBED_PANE_BACKGROUND);
-          Color idleFg =
-              firstNonNullColor(
-                  UiColorKeys.TABBED_PANE_TAB_ENABLED_TEXT_FOREGROUND,
-                  UiColorKeys.TABBED_PANE_FOREGROUND,
-                  UiColorKeys.LABEL_FOREGROUND);
-          Color selectedFg =
-              firstNonNullColor(
-                  UiColorKeys.TABBED_PANE_TAB_SELECTED_TEXT_FOREGROUND,
-                  UiColorKeys.TABBED_PANE_FOREGROUND,
-                  UiColorKeys.LABEL_FOREGROUND);
-          Color idlePaint = samplePainter(UiDefaultKeys.TABBED_PANE_TAB_ENABLED_BACKGROUND_PAINTER);
-          Color selectedPaint =
-              samplePainter(UiDefaultKeys.TABBED_PANE_TAB_SELECTED_BACKGROUND_PAINTER);
+      Color tabPaneBg = UIManager.getColor(UiColorKeys.TABBED_PANE_BACKGROUND);
+      Color idleFg =
+          firstNonNullColor(
+              UiColorKeys.TABBED_PANE_TAB_ENABLED_TEXT_FOREGROUND,
+              UiColorKeys.TABBED_PANE_FOREGROUND,
+              UiColorKeys.LABEL_FOREGROUND);
+      Color selectedFg =
+          firstNonNullColor(
+              UiColorKeys.TABBED_PANE_TAB_SELECTED_TEXT_FOREGROUND,
+              UiColorKeys.TABBED_PANE_FOREGROUND,
+              UiColorKeys.LABEL_FOREGROUND);
+      Color idlePaint = samplePainter(UiDefaultKeys.TABBED_PANE_TAB_ENABLED_BACKGROUND_PAINTER);
+      Color selectedPaint =
+          samplePainter(UiDefaultKeys.TABBED_PANE_TAB_SELECTED_BACKGROUND_PAINTER);
 
-          assertNotNull(tabPaneBg, "nimbus-dark-orange: TabbedPane.background should be set");
-          assertTrue(
-              relativeLuminance(tabPaneBg) < 0.35,
-              () -> "nimbus-dark-orange: tab pane background should stay dark, got " + tabPaneBg);
-          assertTrue(
-              relativeLuminance(idlePaint) < 0.45,
-              () -> "nimbus-dark-orange: idle tab painter should stay dark, got " + idlePaint);
-          assertTrue(
-              relativeLuminance(selectedPaint) < 0.45,
-              () ->
-                  "nimbus-dark-orange: selected tab painter should stay dark, got "
-                      + selectedPaint);
-          assertTrue(
-              selectedPaint.getRed() >= selectedPaint.getBlue(),
-              () ->
-                  "nimbus-dark-orange: selected tab painter should keep warm tint, got "
-                      + selectedPaint);
+      assertNotNull(tabPaneBg, "nimbus-dark-orange: TabbedPane.background should be set");
+      assertTrue(
+          relativeLuminance(tabPaneBg) < 0.35,
+          () -> "nimbus-dark-orange: tab pane background should stay dark, got " + tabPaneBg);
+      assertTrue(
+          relativeLuminance(idlePaint) < 0.45,
+          () -> "nimbus-dark-orange: idle tab painter should stay dark, got " + idlePaint);
+      assertTrue(
+          relativeLuminance(selectedPaint) < 0.45,
+          () -> "nimbus-dark-orange: selected tab painter should stay dark, got " + selectedPaint);
+      assertTrue(
+          selectedPaint.getRed() >= selectedPaint.getBlue(),
+          () ->
+              "nimbus-dark-orange: selected tab painter should keep warm tint, got "
+                  + selectedPaint);
 
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "TabbedPane idle text vs idle tab painter",
-              idleFg,
-              idlePaint,
-              MIN_TEXT_CONTRAST);
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "TabbedPane selected text vs selected tab painter",
-              selectedFg,
-              selectedPaint,
-              MIN_TEXT_CONTRAST);
-        });
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "TabbedPane idle text vs idle tab painter",
+          idleFg,
+          idlePaint,
+          MIN_TEXT_CONTRAST);
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "TabbedPane selected text vs selected tab painter",
+          selectedFg,
+          selectedPaint,
+          MIN_TEXT_CONTRAST);
+    });
   }
 
   @Test
@@ -463,64 +448,60 @@ class ThemeValidatorTest {
     assertNotNull(nimbusDarkOrange, "nimbus-dark-orange theme must be present");
 
     onEdt(() -> themeManager.installLookAndFeel(nimbusDarkOrange.id()));
-    onEdt(
-        () -> {
-          JComboBox<String> combo = new JComboBox<>(new String[] {"All networks", "Current"});
-          combo.setSelectedIndex(0);
+    onEdt(() -> {
+      JComboBox<String> combo = new JComboBox<>(new String[] {"All networks", "Current"});
+      combo.setSelectedIndex(0);
 
-          Color comboFg =
-              firstNonNullColor(
-                  UiColorKeys.COMBO_BOX_FOREGROUND,
-                  UiColorKeys.COMBO_BOX_RENDERER_TEXT_FOREGROUND,
-                  UiColorKeys.LABEL_FOREGROUND);
-          Color comboPaint = samplePainter(UiDefaultKeys.COMBO_BOX_ENABLED_BACKGROUND_PAINTER);
-          Color arrowPaint =
-              samplePainter(
-                  UiDefaultKeys.COMBO_BOX_ARROW_BUTTON_EDITABLE_ENABLED_BACKGROUND_PAINTER);
-          Color textFieldPaint =
-              samplePainter(UiDefaultKeys.COMBO_BOX_TEXT_FIELD_ENABLED_BACKGROUND_PAINTER);
-          Color arrowGlyph =
-              samplePainter(UiDefaultKeys.COMBO_BOX_ARROW_BUTTON_ENABLED_FOREGROUND_PAINTER);
+      Color comboFg =
+          firstNonNullColor(
+              UiColorKeys.COMBO_BOX_FOREGROUND,
+              UiColorKeys.COMBO_BOX_RENDERER_TEXT_FOREGROUND,
+              UiColorKeys.LABEL_FOREGROUND);
+      Color comboPaint = samplePainter(UiDefaultKeys.COMBO_BOX_ENABLED_BACKGROUND_PAINTER);
+      Color arrowPaint =
+          samplePainter(UiDefaultKeys.COMBO_BOX_ARROW_BUTTON_EDITABLE_ENABLED_BACKGROUND_PAINTER);
+      Color textFieldPaint =
+          samplePainter(UiDefaultKeys.COMBO_BOX_TEXT_FIELD_ENABLED_BACKGROUND_PAINTER);
+      Color arrowGlyph =
+          samplePainter(UiDefaultKeys.COMBO_BOX_ARROW_BUTTON_ENABLED_FOREGROUND_PAINTER);
 
-          assertTrue(
-              relativeLuminance(comboPaint) < 0.45,
-              () -> "nimbus-dark-orange: combo painter should stay dark, got " + comboPaint);
-          assertTrue(
-              relativeLuminance(arrowPaint) < 0.45,
-              () ->
-                  "nimbus-dark-orange: combo arrow-button painter should stay dark, got "
-                      + arrowPaint);
-          assertTrue(
-              relativeLuminance(textFieldPaint) < 0.45,
-              () ->
-                  "nimbus-dark-orange: combo text-field painter should stay dark, got "
-                      + textFieldPaint);
+      assertTrue(
+          relativeLuminance(comboPaint) < 0.45,
+          () -> "nimbus-dark-orange: combo painter should stay dark, got " + comboPaint);
+      assertTrue(
+          relativeLuminance(arrowPaint) < 0.45,
+          () ->
+              "nimbus-dark-orange: combo arrow-button painter should stay dark, got " + arrowPaint);
+      assertTrue(
+          relativeLuminance(textFieldPaint) < 0.45,
+          () ->
+              "nimbus-dark-orange: combo text-field painter should stay dark, got "
+                  + textFieldPaint);
 
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "ComboBox text vs combo painter",
-              comboFg,
-              comboPaint,
-              MIN_TEXT_CONTRAST);
-          assertContrastAtLeast(
-              "nimbus-dark-orange",
-              "ComboBox arrow glyph vs arrow-button painter",
-              arrowGlyph,
-              arrowPaint,
-              MIN_TEXT_CONTRAST);
-        });
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "ComboBox text vs combo painter",
+          comboFg,
+          comboPaint,
+          MIN_TEXT_CONTRAST);
+      assertContrastAtLeast(
+          "nimbus-dark-orange",
+          "ComboBox arrow glyph vs arrow-button painter",
+          arrowGlyph,
+          arrowPaint,
+          MIN_TEXT_CONTRAST);
+    });
   }
 
   @AfterAll
   void restoreLookAndFeel() throws Exception {
     if (initialLookAndFeelClassName == null || initialLookAndFeelClassName.isBlank()) return;
-    onEdt(
-        () -> {
-          try {
-            UIManager.setLookAndFeel(initialLookAndFeelClassName);
-          } catch (Exception ignored) {
-          }
-        });
+    onEdt(() -> {
+      try {
+        UIManager.setLookAndFeel(initialLookAndFeelClassName);
+      } catch (Exception ignored) {
+      }
+    });
   }
 
   private static void assertCoreReadability(ThemeOption theme) {

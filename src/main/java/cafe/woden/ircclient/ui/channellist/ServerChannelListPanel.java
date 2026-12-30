@@ -174,10 +174,9 @@ final class ServerChannelListPanel extends JPanel {
 
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateButtons();
+        });
 
     filterField.setToolTipText(message("channelList.filter.tooltip"));
     filterField

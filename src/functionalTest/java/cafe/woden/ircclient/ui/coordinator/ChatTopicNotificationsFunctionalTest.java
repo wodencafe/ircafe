@@ -31,51 +31,50 @@ class ChatTopicNotificationsFunctionalTest {
   @ParameterizedTest
   @ValueSource(strings = {"nimbus-dark-orange", "nimbus-orange", "darcula"})
   void notificationBellStaysReadableAndResetsAfterClearing(String theme) throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var originalLaf = UIManager.getLookAndFeel();
-          ThemeManager themes =
-              new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
-          try {
-            themes.installLookAndFeel(theme);
-            NotificationStore store = new NotificationStore();
-            ChatTopicCoordinator coordinator =
-                new ChatTopicCoordinator(
-                    new JScrollPane(), mock(ChannelListPanel.class), store, target -> {}, () -> {});
-            TargetRef channel = new TargetRef("libera", "#ircafe");
-            coordinator.setTopic(channel, "visible topic", channel);
-            coordinator.updateTopicPanelForActiveTarget(channel);
-            JButton button =
-                findButton((Container) ((JSplitPane) coordinator.topicSplit()).getTopComponent());
-            assertNotNull(button);
-            assertBell(button);
-            assertFalse(button.isContentAreaFilled());
+    SwingUtilities.invokeAndWait(() -> {
+      var originalLaf = UIManager.getLookAndFeel();
+      ThemeManager themes =
+          new ThemeManager(mock(ChatStyles.class), mock(ChatTranscriptStore.class), null, null);
+      try {
+        themes.installLookAndFeel(theme);
+        NotificationStore store = new NotificationStore();
+        ChatTopicCoordinator coordinator =
+            new ChatTopicCoordinator(
+                new JScrollPane(), mock(ChannelListPanel.class), store, target -> {}, () -> {});
+        TargetRef channel = new TargetRef("libera", "#ircafe");
+        coordinator.setTopic(channel, "visible topic", channel);
+        coordinator.updateTopicPanelForActiveTarget(channel);
+        JButton button =
+            findButton((Container) ((JSplitPane) coordinator.topicSplit()).getTopComponent());
+        assertNotNull(button);
+        assertBell(button);
+        assertFalse(button.isContentAreaFilled());
 
-            store.recordHighlight(channel, "alice", "hello", "message-1");
-            coordinator.updateTopicPanelForActiveTarget(channel);
-            assertBell(button);
-            assertTrue(button.isContentAreaFilled());
-            assertTrue(button.getToolTipText().contains("hello"));
-            assertReadableBell(button, theme);
+        store.recordHighlight(channel, "alice", "hello", "message-1");
+        coordinator.updateTopicPanelForActiveTarget(channel);
+        assertBell(button);
+        assertTrue(button.isContentAreaFilled());
+        assertTrue(button.getToolTipText().contains("hello"));
+        assertReadableBell(button, theme);
 
-            store.clearChannel(channel);
-            coordinator.updateTopicPanelForActiveTarget(channel);
-            assertBell(button);
-            assertFalse(button.isContentAreaFilled());
-            assertFalse(button.isBorderPainted());
-            assertFalse(button.isOpaque());
+        store.clearChannel(channel);
+        coordinator.updateTopicPanelForActiveTarget(channel);
+        assertBell(button);
+        assertFalse(button.isContentAreaFilled());
+        assertFalse(button.isBorderPainted());
+        assertFalse(button.isOpaque());
 
-            coordinator.updateTopicPanelForActiveTarget(new TargetRef("libera", "status"));
-            assertFalse(button.isVisible());
-          } finally {
-            themes.installLookAndFeel("nimbus");
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (javax.swing.UnsupportedLookAndFeelException e) {
-              throw new IllegalStateException(e);
-            }
-          }
-        });
+        coordinator.updateTopicPanelForActiveTarget(new TargetRef("libera", "status"));
+        assertFalse(button.isVisible());
+      } finally {
+        themes.installLookAndFeel("nimbus");
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (javax.swing.UnsupportedLookAndFeelException e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    });
   }
 
   private static void assertBell(JButton button) {

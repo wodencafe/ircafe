@@ -57,24 +57,24 @@ class SharedEmbedHttpHeaderProviderPreviewTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.net.URI;
-        import java.util.Map;
+    import %s;
+    import java.net.URI;
+    import java.util.Map;
 
-        public final class PluginSharedPreviewHeaders implements EmbedHttpHeaderProvider {
-          @Override
-          public Map<String, String> embedHttpHeaders(URI uri) {
-            if (uri == null || !\"cards.example.test\".equals(uri.getHost())) {
-              return Map.of();
-            }
-            return Map.of(
-                \"Referer\", \"https://cards.example.test/\",
-                \"X-Embed-Plugin\", \"IRCafe Shared Preview Plugin\");
-          }
+    public final class PluginSharedPreviewHeaders implements EmbedHttpHeaderProvider {
+      @Override
+      public Map<String, String> embedHttpHeaders(URI uri) {
+        if (uri == null || !\"cards.example.test\".equals(uri.getHost())) {
+          return Map.of();
         }
-        """
+        return Map.of(
+            \"Referer\", \"https://cards.example.test/\",
+            \"X-Embed-Plugin\", \"IRCafe Shared Preview Plugin\");
+      }
+    }
+    """
         .formatted(providerImport);
   }
 }

@@ -410,29 +410,28 @@ public final class ServerTreeNetworkInfoDialogBuilder {
             return String.class;
           }
         };
-    model.addTableModelListener(
-        event -> {
-          if (event == null || event.getType() != TableModelEvent.UPDATE) {
-            return;
-          }
-          if (event.getColumn() != 2 && event.getColumn() != TableModelEvent.ALL_COLUMNS) {
-            return;
-          }
-          int from = Math.max(0, event.getFirstRow());
-          int to = Math.max(from, event.getLastRow());
-          for (int row = from; row <= to; row++) {
-            String cap =
-                Objects.toString(model.getValueAt(row, 0), "")
-                    .trim()
-                    .toLowerCase(java.util.Locale.ROOT);
-            String requestToken = requestTokenForCapabilityFromCatalog(cap);
-            if (requestToken.isEmpty()) {
-              continue;
-            }
-            boolean enable = Boolean.TRUE.equals(model.getValueAt(row, 2));
-            context.requestCapabilityToggle(serverId, requestToken, enable);
-          }
-        });
+    model.addTableModelListener(event -> {
+      if (event == null || event.getType() != TableModelEvent.UPDATE) {
+        return;
+      }
+      if (event.getColumn() != 2 && event.getColumn() != TableModelEvent.ALL_COLUMNS) {
+        return;
+      }
+      int from = Math.max(0, event.getFirstRow());
+      int to = Math.max(from, event.getLastRow());
+      for (int row = from; row <= to; row++) {
+        String cap =
+            Objects.toString(model.getValueAt(row, 0), "")
+                .trim()
+                .toLowerCase(java.util.Locale.ROOT);
+        String requestToken = requestTokenForCapabilityFromCatalog(cap);
+        if (requestToken.isEmpty()) {
+          continue;
+        }
+        boolean enable = Boolean.TRUE.equals(model.getValueAt(row, 2));
+        context.requestCapabilityToggle(serverId, requestToken, enable);
+      }
+    });
 
     JTable table = new JTable(model);
     table.setFillsViewportHeight(true);

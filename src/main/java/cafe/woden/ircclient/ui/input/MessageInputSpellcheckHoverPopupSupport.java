@@ -434,14 +434,13 @@ final class MessageInputSpellcheckHoverPopupSupport {
       button.setFocusable(false);
       button.setFocusPainted(false);
       button.setMargin(new Insets(2, 8, 2, 8));
-      button.addActionListener(
-          e -> {
-            boolean replaced = spellcheckSupport.replaceMisspelledWord(word, suggestion);
-            hidePopup();
-            if (replaced) {
-              input.requestFocusInWindow();
-            }
-          });
+      button.addActionListener(e -> {
+        boolean replaced = spellcheckSupport.replaceMisspelledWord(word, suggestion);
+        hidePopup();
+        if (replaced) {
+          input.requestFocusInWindow();
+        }
+      });
       popupPanel.add(button);
     }
     applyTheme();

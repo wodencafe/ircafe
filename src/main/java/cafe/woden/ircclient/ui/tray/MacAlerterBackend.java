@@ -130,10 +130,9 @@ final class MacAlerterBackend implements AutoCloseable {
       onFailure.run();
     } else if (onClick != null
         && (OPEN_ACTION.equals(result) || "@CONTENTCLICKED".equals(result))) {
-      SwingUtilities.invokeLater(
-          () -> {
-            if (!closed) onClick.run();
-          });
+      SwingUtilities.invokeLater(() -> {
+        if (!closed) onClick.run();
+      });
     }
   }
 

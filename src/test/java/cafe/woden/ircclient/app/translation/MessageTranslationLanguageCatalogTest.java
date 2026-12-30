@@ -140,19 +140,19 @@ class MessageTranslationLanguageCatalogTest {
 
   private static String pluginLanguageProviderSource() {
     return """
-        package plugin.translation;
+    package plugin.translation;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
+    import java.util.List;
 
-        public final class PluginLanguageProvider implements MessageTranslationLanguageProvider {
-          @Override
-          public List<MessageTranslationLanguage> languages() {
-            return List.of(new MessageTranslationLanguage("tlh", "Klingon"));
-          }
-        }
-        """;
+    public final class PluginLanguageProvider implements MessageTranslationLanguageProvider {
+      @Override
+      public List<MessageTranslationLanguage> languages() {
+        return List.of(new MessageTranslationLanguage("tlh", "Klingon"));
+      }
+    }
+    """;
   }
 
   private record RecordingLanguageProvider(List<MessageTranslationLanguage> languages)

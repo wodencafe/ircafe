@@ -97,10 +97,9 @@ class DiagnosticsModuleIntegrationTest extends AbstractApplicationModuleIntegrat
 
     assertTrue(
         springRuntimeEventsService.recentEvents(30).stream()
-            .anyMatch(
-                event ->
-                    "ERROR".equals(event.level())
-                        && event.summary().contains("IllegalStateException")));
+            .anyMatch(event ->
+                "ERROR".equals(event.level())
+                    && event.summary().contains("IllegalStateException")));
   }
 
   @Test

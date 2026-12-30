@@ -143,17 +143,16 @@ public class ChatLinkPreviewEmbedder {
     EmbedCardStyle cardStyle =
         embedCardStyleBus != null ? embedCardStyleBus.get() : EmbedCardStyle.DEFAULT;
     DocumentComponentFactory comp =
-        new DocumentComponentFactory(
-            () ->
-                new ChatLinkPreviewComponent(
-                    request.serverId(),
-                    request.url(),
-                    fetch,
-                    imageFetch,
-                    request.collapsedByDefault(),
-                    cardStyle,
-                    request.imageEmbedsMaxWidthPx(),
-                    request.imageEmbedsMaxHeightPx()));
+        new DocumentComponentFactory(() ->
+            new ChatLinkPreviewComponent(
+                request.serverId(),
+                request.url(),
+                fetch,
+                imageFetch,
+                request.collapsedByDefault(),
+                cardStyle,
+                request.imageEmbedsMaxWidthPx(),
+                request.imageEmbedsMaxHeightPx()));
 
     EmbedDocumentApplicationService.InsertResult result =
         documentApplication.insertComponent(doc, request.url(), comp, insertAt);

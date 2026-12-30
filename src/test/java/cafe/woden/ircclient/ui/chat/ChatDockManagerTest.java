@@ -93,11 +93,10 @@ class ChatDockManagerTest {
     AtomicBoolean topicLookupOnEdt = new AtomicBoolean(false);
     when(mainChat.topicPanelHeightPxFor(target)).thenReturn(144);
     when(mainChat.topicFor(target))
-        .thenAnswer(
-            ignored -> {
-              topicLookupOnEdt.set(SwingUtilities.isEventDispatchThread());
-              return "Topic restored";
-            });
+        .thenAnswer(ignored -> {
+          topicLookupOnEdt.set(SwingUtilities.isEventDispatchThread());
+          return "Topic restored";
+        });
 
     Dockable restored = manager.dynamicDockableForPersistentId(persistentId(target));
 

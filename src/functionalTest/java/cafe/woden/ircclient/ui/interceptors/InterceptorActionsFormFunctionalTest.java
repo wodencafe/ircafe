@@ -64,27 +64,24 @@ class InterceptorActionsFormFunctionalTest {
     when(store.listHits(anyString(), anyString(), anyInt())).thenReturn(List.of());
     when(store.soundFileExtensionProviders()).thenReturn(List.of());
     when(store.saveInterceptor(anyString(), any()))
-        .thenAnswer(
-            call -> {
-              saved = call.getArgument(1);
-              return true;
-            });
+        .thenAnswer(call -> {
+          saved = call.getArgument(1);
+          return true;
+        });
     when(store.importInterceptorCustomSoundFile(any()))
-        .thenAnswer(
-            call -> {
-              if (importedPath == null) throw new IllegalStateException("not a sound");
-              return importedPath;
-            });
+        .thenAnswer(call -> {
+          if (importedPath == null) throw new IllegalStateException("not a sound");
+          return importedPath;
+        });
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          if (panel != null) panel.close();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      if (panel != null) panel.close();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -99,15 +96,14 @@ class InterceptorActionsFormFunctionalTest {
     assertEquals("-x", onEdt(() -> field("Optional script arguments").getText()));
     assertEquals("/w", onEdt(() -> field("Optional working directory").getText()));
 
-    onEdt(
-        () -> {
-          checkbox("Status bar notice").doClick();
-          checkbox("Desktop toast").doClick();
-          sounds().setSelectedItem(BuiltInSound.USER_JOINED);
-          field("Executable script").setText("/other");
-          field("Executable script").postActionEvent();
-          return null;
-        });
+    onEdt(() -> {
+      checkbox("Status bar notice").doClick();
+      checkbox("Desktop toast").doClick();
+      sounds().setSelectedItem(BuiltInSound.USER_JOINED);
+      field("Executable script").setText("/other");
+      field("Executable script").postActionEvent();
+      return null;
+    });
 
     InterceptorDefinition expected =
         definition(true, BuiltInSound.USER_JOINED, false, "a.wav", true, "/other", "-x", "/w");
@@ -137,11 +133,10 @@ class InterceptorActionsFormFunctionalTest {
     onEdt(() -> click(checkbox("Run script")));
     assertEquals("script args cwd browse-script browse-cwd", onEdt(this::enabledControls));
 
-    onEdt(
-        () -> {
-          panel.setInterceptorTarget("libera", "");
-          return null;
-        });
+    onEdt(() -> {
+      panel.setInterceptorTarget("libera", "");
+      return null;
+    });
     assertEquals("", onEdt(this::enabledControls));
     assertFalse(onEdt(() -> checkbox("Run script").isEnabled()));
   }
@@ -175,11 +170,10 @@ class InterceptorActionsFormFunctionalTest {
     importedPath = null;
     choose("Browse/import custom sound file", sound);
     JDialog error = awaitDialog("Import failed");
-    onEdt(
-        () -> {
-          error.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      error.dispose();
+      return null;
+    });
     assertEquals("sounds/ping.wav", saved.actionSoundCustomPath());
   }
 
@@ -208,16 +202,15 @@ class InterceptorActionsFormFunctionalTest {
   }
 
   private void open() throws Exception {
-    onEdt(
-        () -> {
-          panel = new InterceptorPanel(store);
-          JFrame frame = new JFrame("Interceptor actions test");
-          frame.add(panel);
-          frame.setSize(1000, 700);
-          frame.setVisible(true);
-          panel.setInterceptorTarget("libera", "int-1");
-          return null;
-        });
+    onEdt(() -> {
+      panel = new InterceptorPanel(store);
+      JFrame frame = new JFrame("Interceptor actions test");
+      frame.add(panel);
+      frame.setSize(1000, 700);
+      frame.setVisible(true);
+      panel.setInterceptorTarget("libera", "int-1");
+      return null;
+    });
     await(() -> checkbox("Play sound").isEnabled());
   }
 
@@ -270,26 +263,24 @@ class InterceptorActionsFormFunctionalTest {
   private JFileChooser openChooser(String tooltip) throws Exception {
     SwingUtilities.invokeLater(onEdt(() -> byTooltip(tooltip))::doClick);
     JFileChooser[] found = new JFileChooser[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing()) {
-              found[0] = search(dialog, JFileChooser.class, c -> true);
-              if (found[0] != null) return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing()) {
+          found[0] = search(dialog, JFileChooser.class, c -> true);
+          if (found[0] != null) return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 
   private static void approve(JFileChooser chooser, File file) throws Exception {
     Window dialog = onEdt(() -> SwingUtilities.getWindowAncestor(chooser));
-    SwingUtilities.invokeLater(
-        () -> {
-          chooser.setSelectedFile(file);
-          chooser.approveSelection();
-        });
+    SwingUtilities.invokeLater(() -> {
+      chooser.setSelectedFile(file);
+      chooser.approveSelection();
+    });
     await(() -> !dialog.isShowing());
     // Whatever opened the window carries on in its own event, which ends before this one runs.
     onEdt(() -> null);
@@ -297,18 +288,17 @@ class InterceptorActionsFormFunctionalTest {
 
   private static JDialog awaitDialog(String title) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog
-                && dialog.isShowing()
-                && title.equals(dialog.getTitle())) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog
+            && dialog.isShowing()
+            && title.equals(dialog.getTitle())) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

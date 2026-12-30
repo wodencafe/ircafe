@@ -22,10 +22,9 @@ class IgnoresPanelFunctionalTest {
   void panelRoutesOpenActionForValidServerAndRejectsMalformedInput() throws Exception {
     IgnoresPanel panel = onEdtCall(IgnoresPanel::new);
     List<String> opened = new ArrayList<>();
-    onEdt(
-        () ->
-            panel.setOnOpenIgnoreDialog(
-                ref -> opened.add(ref == null ? "" : Objects.toString(ref.serverId(), ""))));
+    onEdt(() ->
+        panel.setOnOpenIgnoreDialog(
+            ref -> opened.add(ref == null ? "" : Objects.toString(ref.serverId(), ""))));
 
     JButton openButton = onEdtCall(() -> findButtonByText(panel, "Open Ignore Lists..."));
     assertNotNull(openButton);
@@ -95,14 +94,13 @@ class IgnoresPanelFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -116,14 +114,13 @@ class IgnoresPanelFunctionalTest {
     }
     java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

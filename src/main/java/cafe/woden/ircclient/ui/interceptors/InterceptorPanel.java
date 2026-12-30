@@ -439,34 +439,31 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
     enabled.addActionListener(e -> saveCurrentDefinition());
     serverScope.addActionListener(e -> saveCurrentDefinition());
 
-    includeMode.addActionListener(
-        e -> {
-          refreshChannelFilterControlEnabledState();
-          saveCurrentDefinition();
-        });
-    excludeMode.addActionListener(
-        e -> {
-          refreshChannelFilterControlEnabledState();
-          saveCurrentDefinition();
-        });
+    includeMode.addActionListener(e -> {
+      refreshChannelFilterControlEnabledState();
+      saveCurrentDefinition();
+    });
+    excludeMode.addActionListener(e -> {
+      refreshChannelFilterControlEnabledState();
+      saveCurrentDefinition();
+    });
     InterceptorActionsForm.onEnterAndBlur(includes, this::saveCurrentDefinition);
     InterceptorActionsForm.onEnterAndBlur(excludes, this::saveCurrentDefinition);
 
-    addRule.addActionListener(
-        e -> {
-          InterceptorRule next =
-              InterceptorRuleForm.prompt(
-                  SwingUtilities.getWindowAncestor(this),
-                  message("interceptors.rule.dialog.addTitle"),
-                  InterceptorRuleForm.newRule(rulesModel.getRowCount() + 1));
-          if (next == null) return;
-          int row = rulesModel.addRule(next);
-          if (row >= 0) {
-            int viewRow = rulesTable.convertRowIndexToView(row);
-            rulesTable.getSelectionModel().setSelectionInterval(viewRow, viewRow);
-          }
-          saveCurrentDefinition();
-        });
+    addRule.addActionListener(e -> {
+      InterceptorRule next =
+          InterceptorRuleForm.prompt(
+              SwingUtilities.getWindowAncestor(this),
+              message("interceptors.rule.dialog.addTitle"),
+              InterceptorRuleForm.newRule(rulesModel.getRowCount() + 1));
+      if (next == null) return;
+      int row = rulesModel.addRule(next);
+      if (row >= 0) {
+        int viewRow = rulesTable.convertRowIndexToView(row);
+        rulesTable.getSelectionModel().setSelectionInterval(viewRow, viewRow);
+      }
+      saveCurrentDefinition();
+    });
 
     editRule.addActionListener(e -> editSelectedRule());
     rulesTable.addMouseListener(
@@ -900,15 +897,14 @@ public final class InterceptorPanel extends JPanel implements AutoCloseable {
 
       List<InterceptorHit> hits = store.listHits(sid, iid, 2_000);
       ArrayList<InterceptorHit> tmp = new ArrayList<>(hits);
-      tmp.sort(
-          (a, b) -> {
-            Instant aa = a == null ? null : a.at();
-            Instant bb = b == null ? null : b.at();
-            if (aa == null && bb == null) return 0;
-            if (aa == null) return 1;
-            if (bb == null) return -1;
-            return bb.compareTo(aa);
-          });
+      tmp.sort((a, b) -> {
+        Instant aa = a == null ? null : a.at();
+        Instant bb = b == null ? null : b.at();
+        if (aa == null && bb == null) return 0;
+        if (aa == null) return 1;
+        if (bb == null) return -1;
+        return bb.compareTo(aa);
+      });
       sorted = List.copyOf(tmp);
     } catch (Exception ignored) {
       SwingUtilities.invokeLater(() -> applyMissingInterceptorState(req));

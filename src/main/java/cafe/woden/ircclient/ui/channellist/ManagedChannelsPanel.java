@@ -155,13 +155,12 @@ final class ManagedChannelsPanel extends JPanel {
         .setPreferredWidth(120);
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) {
-                updateButtons();
-                notifySelectionChanged();
-              }
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) {
+            updateButtons();
+            notifySelectionChanged();
+          }
+        });
     table.addMouseListener(
         new MouseAdapter() {
           @Override
@@ -171,11 +170,10 @@ final class ManagedChannelsPanel extends JPanel {
           }
         });
 
-    model.setOnAutoReattachChanged(
-        (channel, enabled) -> {
-          ChannelListActions owner = actions.get();
-          if (owner != null) owner.setAutoReattach(channel, enabled);
-        });
+    model.setOnAutoReattachChanged((channel, enabled) -> {
+      ChannelListActions owner = actions.get();
+      if (owner != null) owner.setAutoReattach(channel, enabled);
+    });
 
     installRowReorderDnD();
 
@@ -547,14 +545,13 @@ final class ManagedChannelsPanel extends JPanel {
         if (newRow < 0) return false;
 
         notifyCustomOrderChanged();
-        SwingUtilities.invokeLater(
-            () -> {
-              if (newRow >= 0 && newRow < model.getRowCount()) {
-                table.getSelectionModel().setSelectionInterval(newRow, newRow);
-                table.scrollRectToVisible(table.getCellRect(newRow, 0, true));
-              }
-              updateButtons();
-            });
+        SwingUtilities.invokeLater(() -> {
+          if (newRow >= 0 && newRow < model.getRowCount()) {
+            table.getSelectionModel().setSelectionInterval(newRow, newRow);
+            table.scrollRectToVisible(table.getCellRect(newRow, 0, true));
+          }
+          updateButtons();
+        });
         return true;
       }
     }

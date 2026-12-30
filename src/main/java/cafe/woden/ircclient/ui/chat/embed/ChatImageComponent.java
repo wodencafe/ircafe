@@ -194,14 +194,13 @@ final class ChatImageComponent extends JPanel {
     collapseBtn.setBorderPainted(false);
     collapseBtn.setContentAreaFilled(false);
     collapseBtn.setMargin(new Insets(0, 0, 0, 0));
-    collapseBtn.addActionListener(
-        e -> {
-          collapsed = !collapsed;
-          applyCollapsedState();
-          if (!collapsed) {
-            renderForCurrentWidth();
-          }
-        });
+    collapseBtn.addActionListener(e -> {
+      collapsed = !collapsed;
+      applyCollapsedState();
+      if (!collapsed) {
+        renderForCurrentWidth();
+      }
+    });
 
     headerTitle = new JLabel(displayTitle(url));
     headerTitle.setToolTipText(url);
@@ -556,12 +555,9 @@ final class ChatImageComponent extends JPanel {
     openBrowser.addActionListener(e -> openInBrowser());
 
     JMenuItem copyUrl = new JMenuItem(message("chatImage.context.copyUrl"));
-    copyUrl.addActionListener(
-        e -> {
-          Toolkit.getDefaultToolkit()
-              .getSystemClipboard()
-              .setContents(new StringSelection(url), null);
-        });
+    copyUrl.addActionListener(e -> {
+      Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(url), null);
+    });
 
     menu.add(view);
     menu.add(openBrowser);

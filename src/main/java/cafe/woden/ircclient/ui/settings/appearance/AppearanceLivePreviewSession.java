@@ -131,12 +131,11 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
     updateTweakCapabilityUi();
 
     final boolean[] ignoreThemeComboEvents = new boolean[] {true};
-    theme.combo.addActionListener(
-        e -> {
-          if (ignoreThemeComboEvents[0]) return;
-          updateTweakCapabilityUi();
-          scheduleLafPreview();
-        });
+    theme.combo.addActionListener(e -> {
+      if (ignoreThemeComboEvents[0]) return;
+      updateTweakCapabilityUi();
+      scheduleLafPreview();
+    });
     ignoreThemeComboEvents[0] = false;
 
     accent.enabled.addActionListener(e -> scheduleLafPreview());
@@ -146,18 +145,16 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
 
     tweaks.density.addActionListener(e -> scheduleLafPreview());
     tweaks.cornerRadius.addChangeListener(e -> scheduleLafPreview());
-    tweaks.uiFontOverrideEnabled.addActionListener(
-        e -> {
-          tweaks.applyUiFontEnabledState.run();
-          scheduleLafPreview();
-        });
+    tweaks.uiFontOverrideEnabled.addActionListener(e -> {
+      tweaks.applyUiFontEnabledState.run();
+      scheduleLafPreview();
+    });
     tweaks.uiFontFamily.addActionListener(e -> scheduleLafPreview());
-    tweaks.uiFontFamily.addItemListener(
-        e -> {
-          if (e != null && e.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
-            scheduleLafPreview();
-          }
-        });
+    tweaks.uiFontFamily.addItemListener(e -> {
+      if (e != null && e.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
+        scheduleLafPreview();
+      }
+    });
     Component uiFontFamilyEditor =
         tweaks.uiFontFamily.getEditor() != null
             ? tweaks.uiFontFamily.getEditor().getEditorComponent()
@@ -179,12 +176,11 @@ public final class AppearanceLivePreviewSession implements AutoCloseable {
     lastValidChatPresenceHex.attachTo(chatTheme.presence.hex, this::scheduleChatPreview);
 
     fonts.fontFamily.addActionListener(e -> scheduleFontPreview());
-    fonts.fontFamily.addItemListener(
-        e -> {
-          if (e != null && e.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
-            scheduleFontPreview();
-          }
-        });
+    fonts.fontFamily.addItemListener(e -> {
+      if (e != null && e.getStateChange() == java.awt.event.ItemEvent.SELECTED) {
+        scheduleFontPreview();
+      }
+    });
     Component fontFamilyEditor =
         fonts.fontFamily.getEditor() != null
             ? fonts.fontFamily.getEditor().getEditorComponent()

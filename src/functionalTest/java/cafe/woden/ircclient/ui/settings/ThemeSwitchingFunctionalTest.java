@@ -65,58 +65,55 @@ class ThemeSwitchingFunctionalTest {
 
   @Test
   void orangeThemeSwitchingRefreshesExistingFieldsAndPopupSelections() throws Exception {
-    onEdt(
-        () -> {
-          themeManager.installLookAndFeel("nimbus-dark-orange");
-          JPanel panel = new JPanel();
-          JTextField field = new JTextField("Selected input", 20);
-          JComboBox<String> combo = new JComboBox<>(new String[] {"Orange", "Blue"});
-          panel.add(field);
-          panel.add(combo);
-          for (String theme :
-              new String[] {
-                "nimbus-orange",
-                "nimbus-dark-blue",
-                "nimbus-amber",
-                "nimbus-dark-orange",
-                "nimbus-orange"
-              }) {
-            themeManager.installLookAndFeel(theme);
-            SwingUtilities.updateComponentTreeUI(panel);
-            assertEquals(UIManager.getColor("TextField.background"), field.getBackground(), theme);
-            field.selectAll();
-            assertTrue(
-                SettingsColorSupport.contrastRatio(
-                        field.getSelectedTextColor(), field.getSelectionColor())
-                    >= 4.5,
-                theme + " selected input");
-            JList<String> popup = new JList<>(new String[] {"Orange", "Blue"});
-            var selected =
-                combo.getRenderer().getListCellRendererComponent(popup, "Orange", 0, true, false);
-            assertTrue(
-                SettingsColorSupport.contrastRatio(
-                        selected.getForeground(), selected.getBackground())
-                    >= 4.5,
-                theme
-                    + " popup selection: "
-                    + selected.getForeground()
-                    + " on "
-                    + selected.getBackground());
-          }
-        });
+    onEdt(() -> {
+      themeManager.installLookAndFeel("nimbus-dark-orange");
+      JPanel panel = new JPanel();
+      JTextField field = new JTextField("Selected input", 20);
+      JComboBox<String> combo = new JComboBox<>(new String[] {"Orange", "Blue"});
+      panel.add(field);
+      panel.add(combo);
+      for (String theme :
+          new String[] {
+            "nimbus-orange",
+            "nimbus-dark-blue",
+            "nimbus-amber",
+            "nimbus-dark-orange",
+            "nimbus-orange"
+          }) {
+        themeManager.installLookAndFeel(theme);
+        SwingUtilities.updateComponentTreeUI(panel);
+        assertEquals(UIManager.getColor("TextField.background"), field.getBackground(), theme);
+        field.selectAll();
+        assertTrue(
+            SettingsColorSupport.contrastRatio(
+                    field.getSelectedTextColor(), field.getSelectionColor())
+                >= 4.5,
+            theme + " selected input");
+        JList<String> popup = new JList<>(new String[] {"Orange", "Blue"});
+        var selected =
+            combo.getRenderer().getListCellRendererComponent(popup, "Orange", 0, true, false);
+        assertTrue(
+            SettingsColorSupport.contrastRatio(selected.getForeground(), selected.getBackground())
+                >= 4.5,
+            theme
+                + " popup selection: "
+                + selected.getForeground()
+                + " on "
+                + selected.getBackground());
+      }
+    });
   }
 
   @AfterAll
   void restoreLookAndFeel() throws Exception {
     if (initialLookAndFeelClassName == null || initialLookAndFeelClassName.isBlank()) return;
-    onEdt(
-        () -> {
-          try {
-            themeManager.installLookAndFeel("nimbus");
-            UIManager.setLookAndFeel(initialLookAndFeelClassName);
-          } catch (Exception ignored) {
-          }
-        });
+    onEdt(() -> {
+      try {
+        themeManager.installLookAndFeel("nimbus");
+        UIManager.setLookAndFeel(initialLookAndFeelClassName);
+      } catch (Exception ignored) {
+      }
+    });
   }
 
   private ThemeOption findThemeById(String id) {
@@ -147,14 +144,13 @@ class ThemeSwitchingFunctionalTest {
     }
     java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

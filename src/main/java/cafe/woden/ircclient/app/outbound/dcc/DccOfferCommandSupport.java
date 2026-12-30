@@ -254,10 +254,9 @@ final class DccOfferCommandSupport {
                         fileName + " (" + DccCommandSupport.formatBytes(size) + ")",
                         0,
                         DccActionHint.NONE);
-                    io.execute(
-                        () ->
-                            awaitOutgoingSendConnection(
-                                sid, normalizedNick, key, listener, source, fileName, size));
+                    io.execute(() ->
+                        awaitOutgoingSendConnection(
+                            sid, normalizedNick, key, listener, source, fileName, size));
                   },
                   err -> {
                     removeListener(outgoingSendListeners(), key, listener);
@@ -315,28 +314,26 @@ final class DccOfferCommandSupport {
         null,
         DccActionHint.NONE);
 
-    io.execute(
-        () -> {
-          Socket socket = new Socket();
-          try {
-            socket.connect(new InetSocketAddress(offer.host(), offer.port()), CONNECT_TIMEOUT_MS);
-            socket.setSoTimeout(IO_TIMEOUT_MS);
-            dccChatSessionSupport.startChatSession(
-                sid, normalizedNick, socket, "connected (incoming)");
-          } catch (Exception e) {
-            closeQuietly(socket);
-            ui.appendError(pm, DCC_ERR_TAG, "DCC CHAT connect failed: " + e.getMessage());
-            dccCommandSupport.upsertTransfer(
-                sid,
-                normalizedNick,
-                DccCommandSupport.transferEntryId(sid, normalizedNick, "chat-in"),
-                "Chat (incoming)",
-                "Failed",
-                e.getMessage(),
-                null,
-                DccActionHint.NONE);
-          }
-        });
+    io.execute(() -> {
+      Socket socket = new Socket();
+      try {
+        socket.connect(new InetSocketAddress(offer.host(), offer.port()), CONNECT_TIMEOUT_MS);
+        socket.setSoTimeout(IO_TIMEOUT_MS);
+        dccChatSessionSupport.startChatSession(sid, normalizedNick, socket, "connected (incoming)");
+      } catch (Exception e) {
+        closeQuietly(socket);
+        ui.appendError(pm, DCC_ERR_TAG, "DCC CHAT connect failed: " + e.getMessage());
+        dccCommandSupport.upsertTransfer(
+            sid,
+            normalizedNick,
+            DccCommandSupport.transferEntryId(sid, normalizedNick, "chat-in"),
+            "Chat (incoming)",
+            "Failed",
+            e.getMessage(),
+            null,
+            DccActionHint.NONE);
+      }
+    });
   }
 
   void acceptSendOffer(String sid, TargetRef out, String nick, String saveArg) {
@@ -379,70 +376,66 @@ final class DccOfferCommandSupport {
         0,
         DccActionHint.NONE);
 
-    io.execute(
-        () -> {
-          boolean completed = false;
+    io.execute(() -> {
+      boolean completed = false;
+      try {
+        Path parent = destination.toAbsolutePath().getParent();
+        if (parent != null) {
+          Files.createDirectories(parent);
+        }
+        dccFileTransferIoSupport.receiveFileFromOffer(
+            sid, normalizedNick, pm, offer, destination, localPath);
+        completed = true;
+        ui.appendStatus(
+            pm,
+            DCC_TAG,
+            "DCC GET complete: "
+                + destination.getFileName()
+                + " ("
+                + DccCommandSupport.formatBytes(offer.size())
+                + ")");
+        dccCommandSupport.upsertTransfer(
+            sid,
+            normalizedNick,
+            DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
+            "Receive file (incoming)",
+            "Completed",
+            destination.getFileName() + " (" + DccCommandSupport.formatBytes(offer.size()) + ")",
+            localPath,
+            100,
+            DccActionHint.NONE);
+      } catch (Exception e) {
+        ui.appendError(pm, DCC_ERR_TAG, "DCC GET failed: " + e.getMessage());
+        dccCommandSupport.upsertTransfer(
+            sid,
+            normalizedNick,
+            DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
+            "Receive file (incoming)",
+            "Failed",
+            e.getMessage(),
+            localPath,
+            null,
+            DccActionHint.NONE);
+      } finally {
+        if (!completed) {
           try {
-            Path parent = destination.toAbsolutePath().getParent();
-            if (parent != null) {
-              Files.createDirectories(parent);
-            }
-            dccFileTransferIoSupport.receiveFileFromOffer(
-                sid, normalizedNick, pm, offer, destination, localPath);
-            completed = true;
-            ui.appendStatus(
-                pm,
-                DCC_TAG,
-                "DCC GET complete: "
-                    + destination.getFileName()
-                    + " ("
-                    + DccCommandSupport.formatBytes(offer.size())
-                    + ")");
-            dccCommandSupport.upsertTransfer(
-                sid,
-                normalizedNick,
-                DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
-                "Receive file (incoming)",
-                "Completed",
-                destination.getFileName()
-                    + " ("
-                    + DccCommandSupport.formatBytes(offer.size())
-                    + ")",
-                localPath,
-                100,
-                DccActionHint.NONE);
-          } catch (Exception e) {
-            ui.appendError(pm, DCC_ERR_TAG, "DCC GET failed: " + e.getMessage());
-            dccCommandSupport.upsertTransfer(
-                sid,
-                normalizedNick,
-                DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
-                "Receive file (incoming)",
-                "Failed",
-                e.getMessage(),
-                localPath,
-                null,
-                DccActionHint.NONE);
-          } finally {
-            if (!completed) {
-              try {
-                Files.deleteIfExists(destination);
-              } catch (Exception ignored) {
-              }
-              pendingSendOffers().putIfAbsent(key, offer);
-              dccCommandSupport.upsertTransfer(
-                  sid,
-                  normalizedNick,
-                  DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
-                  "Receive file (incoming)",
-                  "Offer pending",
-                  offer.fileName() + " (" + DccCommandSupport.formatBytes(offer.size()) + ")",
-                  localPath,
-                  0,
-                  DccActionHint.GET_FILE);
-            }
+            Files.deleteIfExists(destination);
+          } catch (Exception ignored) {
           }
-        });
+          pendingSendOffers().putIfAbsent(key, offer);
+          dccCommandSupport.upsertTransfer(
+              sid,
+              normalizedNick,
+              DccCommandSupport.transferEntryId(sid, normalizedNick, "send-in"),
+              "Receive file (incoming)",
+              "Offer pending",
+              offer.fileName() + " (" + DccCommandSupport.formatBytes(offer.size()) + ")",
+              localPath,
+              0,
+              DccActionHint.GET_FILE);
+        }
+      }
+    });
   }
 
   void listDccState(String sid, TargetRef out) {

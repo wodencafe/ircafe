@@ -75,10 +75,8 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
       String messageId,
       Map<String, String> ircv3Tags) {
     long ts = (at != null) ? at.toEpochMilli() : System.currentTimeMillis();
-    edt.run(
-        () ->
-            transcripts.appendChatAt(
-                target, from, text, outgoingLocalEcho, ts, messageId, ircv3Tags));
+    edt.run(() ->
+        transcripts.appendChatAt(target, from, text, outgoingLocalEcho, ts, messageId, ircv3Tags));
   }
 
   @Override
@@ -92,17 +90,16 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
       Map<String, String> ircv3Tags,
       String notificationRuleHighlightColor) {
     long ts = (at != null) ? at.toEpochMilli() : System.currentTimeMillis();
-    edt.run(
-        () ->
-            transcripts.appendChatAt(
-                target,
-                from,
-                text,
-                outgoingLocalEcho,
-                ts,
-                messageId,
-                ircv3Tags,
-                notificationRuleHighlightColor));
+    edt.run(() ->
+        transcripts.appendChatAt(
+            target,
+            from,
+            text,
+            outgoingLocalEcho,
+            ts,
+            messageId,
+            ircv3Tags,
+            notificationRuleHighlightColor));
   }
 
   @Override
@@ -206,10 +203,9 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
       String messageId,
       Map<String, String> ircv3Tags) {
     long ts = (at != null) ? at.toEpochMilli() : System.currentTimeMillis();
-    edt.run(
-        () ->
-            transcripts.appendActionAt(
-                target, from, action, outgoingLocalEcho, ts, messageId, ircv3Tags));
+    edt.run(() ->
+        transcripts.appendActionAt(
+            target, from, action, outgoingLocalEcho, ts, messageId, ircv3Tags));
   }
 
   @Override
@@ -223,17 +219,16 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
       Map<String, String> ircv3Tags,
       String notificationRuleHighlightColor) {
     long ts = (at != null) ? at.toEpochMilli() : System.currentTimeMillis();
-    edt.run(
-        () ->
-            transcripts.appendActionAt(
-                target,
-                from,
-                action,
-                outgoingLocalEcho,
-                ts,
-                messageId,
-                ircv3Tags,
-                notificationRuleHighlightColor));
+    edt.run(() ->
+        transcripts.appendActionAt(
+            target,
+            from,
+            action,
+            outgoingLocalEcho,
+            ts,
+            messageId,
+            ircv3Tags,
+            notificationRuleHighlightColor));
   }
 
   @Override
@@ -300,35 +295,32 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
 
   @Override
   public void showTypingIndicator(TargetRef target, String nick, String state) {
-    edt.run(
-        () -> {
-          if (chat != null) {
-            chat.showTypingIndicator(target, nick, state);
-          }
-          if (chatDockManager != null) {
-            chatDockManager.showTypingIndicator(target, nick, state);
-          }
-        });
+    edt.run(() -> {
+      if (chat != null) {
+        chat.showTypingIndicator(target, nick, state);
+      }
+      if (chatDockManager != null) {
+        chatDockManager.showTypingIndicator(target, nick, state);
+      }
+    });
   }
 
   @Override
   public void showTypingActivity(TargetRef target, String state) {
-    edt.run(
-        () -> {
-          if (serverTree != null) {
-            serverTree.markTypingActivity(target, state);
-          }
-        });
+    edt.run(() -> {
+      if (serverTree != null) {
+        serverTree.markTypingActivity(target, state);
+      }
+    });
   }
 
   @Override
   public void showUsersTypingIndicator(TargetRef target, String nick, String state) {
-    edt.run(
-        () -> {
-          if (users != null) {
-            users.showTypingIndicator(target, nick, state);
-          }
-        });
+    edt.run(() -> {
+      if (users != null) {
+        users.showTypingIndicator(target, nick, state);
+      }
+    });
   }
 
   @Override
@@ -405,14 +397,13 @@ final class SwingUiTranscriptPort implements UiTranscriptPort {
 
   @Override
   public void normalizeIrcv3CapabilityUiState(String serverId, String capability) {
-    edt.run(
-        () -> {
-          if (chat != null) {
-            chat.normalizeIrcv3CapabilityUiState(serverId, capability);
-          }
-          if (chatDockManager != null) {
-            chatDockManager.normalizeIrcv3CapabilityUiState(serverId, capability);
-          }
-        });
+    edt.run(() -> {
+      if (chat != null) {
+        chat.normalizeIrcv3CapabilityUiState(serverId, capability);
+      }
+      if (chatDockManager != null) {
+        chatDockManager.normalizeIrcv3CapabilityUiState(serverId, capability);
+      }
+    });
   }
 }

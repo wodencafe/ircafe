@@ -188,10 +188,9 @@ class ChatDockableWiringSmokeTest {
 
     assertTrue(
         logs.list.stream()
-            .anyMatch(
-                event ->
-                    event.getLevel() == Level.WARN
-                        && event.getFormattedMessage().contains("command send failed")));
+            .anyMatch(event ->
+                event.getLevel() == Level.WARN
+                    && event.getFormattedMessage().contains("command send failed")));
     assertEquals(
         Set.of(Level.DEBUG),
         logs.list.stream()
@@ -276,13 +275,12 @@ class ChatDockableWiringSmokeTest {
 
       AtomicReference<Boolean> channelHandled = new AtomicReference<>(false);
       AtomicReference<Boolean> nickHandled = new AtomicReference<>(false);
-      onEdt(
-          () -> {
-            fixture.chat.setActiveTarget(channelTarget);
-            fixture.chat.onTranscriptClicked();
-            channelHandled.set(fixture.chat.onChannelClicked("#kotlin"));
-            nickHandled.set(fixture.chat.onNickClicked("alice"));
-          });
+      onEdt(() -> {
+        fixture.chat.setActiveTarget(channelTarget);
+        fixture.chat.onTranscriptClicked();
+        channelHandled.set(fixture.chat.onChannelClicked("#kotlin"));
+        nickHandled.set(fixture.chat.onNickClicked("alice"));
+      });
       flushEdt();
 
       assertTrue(Boolean.TRUE.equals(channelHandled.get()));
@@ -332,11 +330,10 @@ class ChatDockableWiringSmokeTest {
       when(fixture.transcripts.document(second)).thenReturn(new DefaultStyledDocument());
       when(fixture.transcripts.readMarkerJumpOffset(second)).thenReturn(-1);
 
-      onEdt(
-          () -> {
-            fixture.chat.setActiveTarget(first);
-            fixture.chat.setActiveTarget(second);
-          });
+      onEdt(() -> {
+        fixture.chat.setActiveTarget(first);
+        fixture.chat.setActiveTarget(second);
+      });
       flushEdt();
 
       Map<?, ?> before = onEdtCall(() -> draftMapSnapshot(fixture.chat));
@@ -476,13 +473,12 @@ class ChatDockableWiringSmokeTest {
                     interceptorRefreshExecutor));
     if (constructOffEdt) {
       when(backendUiProfileProvider.profileForServer(""))
-          .thenAnswer(
-              invocation -> {
-                // Spring builds this bean off the EDT. Drain callbacks midway through construction
-                // so this test exercises startup ordering without relying on a timing race.
-                flushEdt();
-                return null;
-              });
+          .thenAnswer(invocation -> {
+            // Spring builds this bean off the EDT. Drain callbacks midway through construction
+            // so this test exercises startup ordering without relying on a timing race.
+            flushEdt();
+            return null;
+          });
       createChat.run();
     } else {
       onEdt(createChat);
@@ -512,14 +508,13 @@ class ChatDockableWiringSmokeTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -532,14 +527,13 @@ class ChatDockableWiringSmokeTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

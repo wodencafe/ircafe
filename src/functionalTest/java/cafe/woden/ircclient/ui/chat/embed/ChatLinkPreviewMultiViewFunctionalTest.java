@@ -59,67 +59,64 @@ class ChatLinkPreviewMultiViewFunctionalTest {
             null);
     DefaultStyledDocument doc = new DefaultStyledDocument();
     AtomicReference<DockViews> views = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () ->
-            views.set(
-                new DockViews(
-                    new JPanel(new GridLayout(1, 2)), new WrapTextPane(), new WrapTextPane())));
+    SwingUtilities.invokeAndWait(() ->
+        views.set(
+            new DockViews(
+                new JPanel(new GridLayout(1, 2)), new WrapTextPane(), new WrapTextPane())));
     JPanel docks = views.get().docks();
     WrapTextPane main = views.get().main();
     WrapTextPane extra = views.get().extra();
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            main.setDocument(doc);
-            docks.add(main);
-            docks.setSize(1000, 600);
-            docks.addNotify();
-            if (openExtraDockFirst) {
-              extra.setDocument(doc);
-              docks.add(extra);
-            }
-            TargetRef target = new TargetRef("server", "#news");
-            if (manualPreview) {
-              assertTrue(embedder.insertPreviewForUrlAt(target, doc, URL, 0));
-            } else {
-              assertEquals(
-                  1, embedder.appendPreviews(target, doc, URL, "alice", Map.of()).appendedCount());
-            }
-            paint(docks);
-            if (!openExtraDockFirst) {
-              extra.setDocument(doc);
-              docks.add(extra);
-              paint(docks);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        main.setDocument(doc);
+        docks.add(main);
+        docks.setSize(1000, 600);
+        docks.addNotify();
+        if (openExtraDockFirst) {
+          extra.setDocument(doc);
+          docks.add(extra);
+        }
+        TargetRef target = new TargetRef("server", "#news");
+        if (manualPreview) {
+          assertTrue(embedder.insertPreviewForUrlAt(target, doc, URL, 0));
+        } else {
+          assertEquals(
+              1, embedder.appendPreviews(target, doc, URL, "alice", Map.of()).appendedCount());
+        }
+        paint(docks);
+        if (!openExtraDockFirst) {
+          extra.setDocument(doc);
+          docks.add(extra);
+          paint(docks);
+        }
+      });
       download.onSuccess(new LinkPreview(URL, TITLE, "Article summary", "BBC News", null, 1));
-      SwingUtilities.invokeAndWait(
-          () -> {
-            paint(docks);
-            assertEquals(1, previewsIn(main).size(), "main dock must retain its preview");
-            assertEquals(1, previewsIn(extra).size(), "extra dock must have its own preview");
-            assertNotSame(previewsIn(main).getFirst(), previewsIn(extra).getFirst());
-            assertTrue(hasTitle(main));
-            assertTrue(hasTitle(extra));
+      SwingUtilities.invokeAndWait(() -> {
+        paint(docks);
+        assertEquals(1, previewsIn(main).size(), "main dock must retain its preview");
+        assertEquals(1, previewsIn(extra).size(), "extra dock must have its own preview");
+        assertNotSame(previewsIn(main).getFirst(), previewsIn(extra).getFirst());
+        assertTrue(hasTitle(main));
+        assertTrue(hasTitle(extra));
 
-            // Rebuilding one pane's views must not take the other pane's component.
-            extra.setDocument(new DefaultStyledDocument());
-            paint(docks);
-            assertEquals(1, previewsIn(main).size());
-            extra.setDocument(doc);
-            paint(docks);
-            assertEquals(1, previewsIn(main).size());
-            assertEquals(1, previewsIn(extra).size());
+        // Rebuilding one pane's views must not take the other pane's component.
+        extra.setDocument(new DefaultStyledDocument());
+        paint(docks);
+        assertEquals(1, previewsIn(main).size());
+        extra.setDocument(doc);
+        paint(docks);
+        assertEquals(1, previewsIn(main).size());
+        assertEquals(1, previewsIn(extra).size());
 
-            ChatTranscriptRestyleSupport.restyleDocument(
-                new ChatTranscriptRestyleSupport.Context(styles, null, (fresh, action) -> {}),
-                doc,
-                false,
-                null);
-            paint(docks);
-            assertEquals(1, previewsIn(main).size(), "restyling must preserve the main preview");
-            assertEquals(1, previewsIn(extra).size(), "restyling must preserve the extra preview");
-          });
+        ChatTranscriptRestyleSupport.restyleDocument(
+            new ChatTranscriptRestyleSupport.Context(styles, null, (fresh, action) -> {}),
+            doc,
+            false,
+            null);
+        paint(docks);
+        assertEquals(1, previewsIn(main).size(), "restyling must preserve the main preview");
+        assertEquals(1, previewsIn(extra).size(), "restyling must preserve the extra preview");
+      });
     } finally {
       SwingUtilities.invokeAndWait(docks::removeNotify);
     }

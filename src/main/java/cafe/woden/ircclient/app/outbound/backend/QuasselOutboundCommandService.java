@@ -559,16 +559,15 @@ public final class QuasselOutboundCommandService {
         .map(ignored -> true)
         .onErrorReturnItem(false)
         .defaultIfEmpty(false)
-        .doOnSuccess(
-            observed -> {
-              if (observed) return;
-              List<QuasselCoreControlPort.QuasselCoreNetworkSummary> finalSnapshot =
-                  quasselControl.quasselCoreNetworks(sid);
-              appendQnetDebug(
-                  status,
-                  "Network not observed after create; final snapshot: "
-                      + summarizeNetworkSnapshot(finalSnapshot));
-            });
+        .doOnSuccess(observed -> {
+          if (observed) return;
+          List<QuasselCoreControlPort.QuasselCoreNetworkSummary> finalSnapshot =
+              quasselControl.quasselCoreNetworks(sid);
+          appendQnetDebug(
+              status,
+              "Network not observed after create; final snapshot: "
+                  + summarizeNetworkSnapshot(finalSnapshot));
+        });
   }
 
   private Single<Boolean> awaitQuasselNetworkRemovedByEvents(
@@ -603,17 +602,16 @@ public final class QuasselOutboundCommandService {
         .map(ignored -> true)
         .onErrorReturnItem(false)
         .defaultIfEmpty(false)
-        .doOnSuccess(
-            observed -> {
-              if (observed) return;
-              appendQnetDebug(
-                  status,
-                  "Network removal not observed within timeout for target id="
-                      + targetNetworkId
-                      + ", token='"
-                      + wanted
-                      + "'.");
-            });
+        .doOnSuccess(observed -> {
+          if (observed) return;
+          appendQnetDebug(
+              status,
+              "Network removal not observed within timeout for target id="
+                  + targetNetworkId
+                  + ", token='"
+                  + wanted
+                  + "'.");
+        });
   }
 
   private static boolean isObservedNetworkSnapshot(

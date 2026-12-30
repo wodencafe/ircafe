@@ -48,40 +48,36 @@ class PircbotxTagSignalSupportTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.UserTypingObserved t
-                        && "bob".equals(t.from())
-                        && "#ircafe".equals(t.target())
-                        && "active".equals(t.state())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.UserTypingObserved t
+                    && "bob".equals(t.from())
+                    && "#ircafe".equals(t.target())
+                    && "active".equals(t.state())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageReplyObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && "abc123".equals(r.replyToMsgId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageReplyObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && "abc123".equals(r.replyToMsgId())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageReactObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && ":+1".equals(r.reaction())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageReactObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && ":+1".equals(r.reaction())
+                    && "abc123".equals(r.messageId())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageRedactionObserved r
-                        && "bob".equals(r.from())
-                        && "#ircafe".equals(r.target())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageRedactionObserved r
+                    && "bob".equals(r.from())
+                    && "#ircafe".equals(r.target())
+                    && "abc123".equals(r.messageId())));
   }
 
   @Test
@@ -159,22 +155,20 @@ class PircbotxTagSignalSupportTest {
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.MessageUnreactObserved r
-                        && "bob".equals(r.from())
-                        && (command.equals("TAGMSG") ? "bob" : "#ircafe").equals(r.target())
-                        && ":+1:".equals(r.reaction())
-                        && "abc123".equals(r.messageId())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.MessageUnreactObserved r
+                    && "bob".equals(r.from())
+                    && (command.equals("TAGMSG") ? "bob" : "#ircafe").equals(r.target())
+                    && ":+1:".equals(r.reaction())
+                    && "abc123".equals(r.messageId())));
     assertTrue(
         out.stream()
             .map(ServerIrcEvent::event)
-            .anyMatch(
-                e ->
-                    e instanceof IrcEvent.ReadMarkerObserved rm
-                        && "bob".equals(rm.from())
-                        && (command.equals("TAGMSG") ? "bob" : "#ircafe").equals(rm.target())
-                        && "timestamp=2026-03-22T12;05;00Z".equals(rm.marker())));
+            .anyMatch(e ->
+                e instanceof IrcEvent.ReadMarkerObserved rm
+                    && "bob".equals(rm.from())
+                    && (command.equals("TAGMSG") ? "bob" : "#ircafe").equals(rm.target())
+                    && "timestamp=2026-03-22T12;05;00Z".equals(rm.marker())));
     assertEquals(
         "abc123",
         PircbotxTagSignalSupport.firstTag(

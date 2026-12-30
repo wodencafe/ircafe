@@ -27,111 +27,103 @@ class TranslationPreferencesFunctionalTest {
   @Test
   void translationFieldsRemainReadableAndProperlySizedAcrossThemeChanges() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var original = UIManager.getLookAndFeel();
-          var manager =
-              new ThemeManager(
-                  Mockito.mock(ChatStyles.class),
-                  Mockito.mock(ChatTranscriptStore.class),
-                  null,
-                  null);
-          var closeables = new ArrayList<AutoCloseable>();
-          JFrame frame = new JFrame();
-          try {
-            manager.installLookAndFeel("nimbus-dark-orange");
-            var controls = TranslationControlsSupport.buildControls(null, closeables);
-            frame.setContentPane(controls.panel());
-            frame.setSize(680, 1100);
-            frame.setVisible(true);
-            for (String theme :
-                new String[] {
-                  "nimbus-dark-orange", "nimbus-orange", "nimbus-dark-blue", "nimbus-dark-orange"
+    SwingUtilities.invokeAndWait(() -> {
+      var original = UIManager.getLookAndFeel();
+      var manager =
+          new ThemeManager(
+              Mockito.mock(ChatStyles.class), Mockito.mock(ChatTranscriptStore.class), null, null);
+      var closeables = new ArrayList<AutoCloseable>();
+      JFrame frame = new JFrame();
+      try {
+        manager.installLookAndFeel("nimbus-dark-orange");
+        var controls = TranslationControlsSupport.buildControls(null, closeables);
+        frame.setContentPane(controls.panel());
+        frame.setSize(680, 1100);
+        frame.setVisible(true);
+        for (String theme :
+            new String[] {
+              "nimbus-dark-orange", "nimbus-orange", "nimbus-dark-blue", "nimbus-dark-orange"
+            }) {
+          manager.applyTheme(theme);
+          frame.validate();
+          assertTrue(controls.apiKey().getInsets().top >= 4, theme + " password padding");
+          assertEquals(
+              controls.endpoint().getHeight(),
+              controls.apiKey().getHeight(),
+              theme + " field height");
+          assertTrue(
+              controls.targetLanguage().getWidth()
+                  >= controls.targetLanguage().getPreferredSize().width,
+              theme + " language choice must not be truncated");
+          for (boolean enabled : new boolean[] {false, true}) {
+            if (controls.enabled().isSelected() != enabled) controls.enabled().doClick();
+            assertReadable(controls.endpoint());
+            assertReadable(controls.apiKey());
+            for (JSpinner spinner :
+                new JSpinner[] {
+                  controls.requestTimeoutSeconds(),
+                  controls.maxRequestChars(),
+                  controls.maxConcurrentRequests()
                 }) {
-              manager.applyTheme(theme);
-              frame.validate();
-              assertTrue(controls.apiKey().getInsets().top >= 4, theme + " password padding");
-              assertEquals(
-                  controls.endpoint().getHeight(),
-                  controls.apiKey().getHeight(),
-                  theme + " field height");
-              assertTrue(
-                  controls.targetLanguage().getWidth()
-                      >= controls.targetLanguage().getPreferredSize().width,
-                  theme + " language choice must not be truncated");
-              for (boolean enabled : new boolean[] {false, true}) {
-                if (controls.enabled().isSelected() != enabled) controls.enabled().doClick();
-                assertReadable(controls.endpoint());
-                assertReadable(controls.apiKey());
-                for (JSpinner spinner :
-                    new JSpinner[] {
-                      controls.requestTimeoutSeconds(),
-                      controls.maxRequestChars(),
-                      controls.maxConcurrentRequests()
-                    }) {
-                  assertReadable(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField());
-                }
-              }
-            }
-          } finally {
-            frame.dispose();
-            for (AutoCloseable closeable : closeables) {
-              try {
-                closeable.close();
-              } catch (Exception e) {
-                throw new IllegalStateException(e);
-              }
-            }
-            manager.installLookAndFeel("nimbus");
-            try {
-              UIManager.setLookAndFeel(original);
-            } catch (Exception e) {
-              throw new IllegalStateException(e);
+              assertReadable(((JSpinner.DefaultEditor) spinner.getEditor()).getTextField());
             }
           }
-        });
+        }
+      } finally {
+        frame.dispose();
+        for (AutoCloseable closeable : closeables) {
+          try {
+            closeable.close();
+          } catch (Exception e) {
+            throw new IllegalStateException(e);
+          }
+        }
+        manager.installLookAndFeel("nimbus");
+        try {
+          UIManager.setLookAndFeel(original);
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    });
   }
 
   @Test
   void wrappingHelpTextKeepsThePanelBackgroundAfterThemeSwitching() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var original = UIManager.getLookAndFeel();
-          var manager =
-              new ThemeManager(
-                  Mockito.mock(ChatStyles.class),
-                  Mockito.mock(ChatTranscriptStore.class),
-                  null,
-                  null);
-          JFrame frame = new JFrame();
-          try {
-            manager.installLookAndFeel("nimbus-dark-orange");
-            var help = PreferencesUiSupport.subtleInfoTextWith("Language detection help");
-            frame.add(help);
-            frame.setSize(450, 100);
-            frame.setVisible(true);
-            for (String theme : new String[] {"nimbus-orange", "nimbus-dark-orange"}) {
-              manager.applyTheme(theme);
-              frame.validate();
-              assertFalse(help.isOpaque());
-              assertEquals(0, help.getBackground().getAlpha());
-              BufferedImage rendered = paint(help, Color.MAGENTA);
-              assertEquals(
-                  Color.MAGENTA.getRGB(),
-                  rendered.getRGB(help.getWidth() - 2, help.getHeight() - 2),
-                  "Help text must not paint an editor background");
-            }
-          } finally {
-            frame.dispose();
-            manager.installLookAndFeel("nimbus");
-            try {
-              UIManager.setLookAndFeel(original);
-            } catch (Exception e) {
-              throw new IllegalStateException(e);
-            }
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      var original = UIManager.getLookAndFeel();
+      var manager =
+          new ThemeManager(
+              Mockito.mock(ChatStyles.class), Mockito.mock(ChatTranscriptStore.class), null, null);
+      JFrame frame = new JFrame();
+      try {
+        manager.installLookAndFeel("nimbus-dark-orange");
+        var help = PreferencesUiSupport.subtleInfoTextWith("Language detection help");
+        frame.add(help);
+        frame.setSize(450, 100);
+        frame.setVisible(true);
+        for (String theme : new String[] {"nimbus-orange", "nimbus-dark-orange"}) {
+          manager.applyTheme(theme);
+          frame.validate();
+          assertFalse(help.isOpaque());
+          assertEquals(0, help.getBackground().getAlpha());
+          BufferedImage rendered = paint(help, Color.MAGENTA);
+          assertEquals(
+              Color.MAGENTA.getRGB(),
+              rendered.getRGB(help.getWidth() - 2, help.getHeight() - 2),
+              "Help text must not paint an editor background");
+        }
+      } finally {
+        frame.dispose();
+        manager.installLookAndFeel("nimbus");
+        try {
+          UIManager.setLookAndFeel(original);
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    });
   }
 
   private static void assertReadable(JTextComponent field) {

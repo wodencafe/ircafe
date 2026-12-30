@@ -594,24 +594,21 @@ public final class Ircv3ErgoShowcaseManualLauncher {
 
     ServerCatalog serverCatalog = org.mockito.Mockito.mock(ServerCatalog.class);
     org.mockito.Mockito.when(serverCatalog.require(org.mockito.ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation -> {
-              String sid = Objects.toString(invocation.getArgument(0), "").trim();
-              IrcProperties.Server server = serversById.get(sid);
-              if (server == null) {
-                throw new IllegalArgumentException("Unknown server id: " + sid);
-              }
-              return server;
-            });
+        .thenAnswer(invocation -> {
+          String sid = Objects.toString(invocation.getArgument(0), "").trim();
+          IrcProperties.Server server = serversById.get(sid);
+          if (server == null) {
+            throw new IllegalArgumentException("Unknown server id: " + sid);
+          }
+          return server;
+        });
     org.mockito.Mockito.when(serverCatalog.find(org.mockito.ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation ->
-                Optional.ofNullable(
-                    serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
+        .thenAnswer(invocation ->
+            Optional.ofNullable(
+                serversById.get(Objects.toString(invocation.getArgument(0), "").trim())));
     org.mockito.Mockito.when(serverCatalog.containsId(org.mockito.ArgumentMatchers.anyString()))
-        .thenAnswer(
-            invocation ->
-                serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
+        .thenAnswer(invocation ->
+            serversById.containsKey(Objects.toString(invocation.getArgument(0), "").trim()));
 
     IrcProperties props =
         new IrcProperties(

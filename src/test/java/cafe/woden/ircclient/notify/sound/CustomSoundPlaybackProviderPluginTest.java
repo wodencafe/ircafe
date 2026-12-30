@@ -59,27 +59,27 @@ class CustomSoundPlaybackProviderPluginTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.nio.file.Files;
-        import java.nio.file.Path;
+    import %s;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
 
-        public final class PluginCustomSoundPlayback implements CustomSoundPlaybackProvider {
-          @Override
-          public boolean playCustomSound(Path path) throws Exception {
-            if (path == null || !path.toString().endsWith(".ogg")) {
-              return false;
-            }
-            String marker = System.getProperty("ircafe.test.customSoundPlaybackMarker");
-            if (marker == null || marker.isBlank()) {
-              return false;
-            }
-            Files.writeString(Path.of(marker), path.toString());
-            return true;
-          }
+    public final class PluginCustomSoundPlayback implements CustomSoundPlaybackProvider {
+      @Override
+      public boolean playCustomSound(Path path) throws Exception {
+        if (path == null || !path.toString().endsWith(".ogg")) {
+          return false;
         }
-        """
+        String marker = System.getProperty("ircafe.test.customSoundPlaybackMarker");
+        if (marker == null || marker.isBlank()) {
+          return false;
+        }
+        Files.writeString(Path.of(marker), path.toString());
+        return true;
+      }
+    }
+    """
         .formatted(providerImport);
   }
 

@@ -39,19 +39,18 @@ final class QuasselCoreObservationMediator {
 
   private static Completable whenObserved(
       Flowable<String> observations, String serverId, long timeoutMs, BooleanSupplier condition) {
-    return Completable.defer(
-        () -> {
-          if (condition == null || timeoutMs <= 0L) return Completable.complete();
-          if (condition.getAsBoolean()) return Completable.complete();
-          String sid = Objects.toString(serverId, "").trim();
-          if (sid.isEmpty()) return Completable.complete();
-          return observations
-              .filter(observed -> sid.equals(Objects.toString(observed, "").trim()))
-              .filter(ignored -> condition.getAsBoolean())
-              .firstElement()
-              .timeout(timeoutMs, TimeUnit.MILLISECONDS)
-              .ignoreElement()
-              .onErrorComplete();
-        });
+    return Completable.defer(() -> {
+      if (condition == null || timeoutMs <= 0L) return Completable.complete();
+      if (condition.getAsBoolean()) return Completable.complete();
+      String sid = Objects.toString(serverId, "").trim();
+      if (sid.isEmpty()) return Completable.complete();
+      return observations
+          .filter(observed -> sid.equals(Objects.toString(observed, "").trim()))
+          .filter(ignored -> condition.getAsBoolean())
+          .firstElement()
+          .timeout(timeoutMs, TimeUnit.MILLISECONDS)
+          .ignoreElement()
+          .onErrorComplete();
+    });
   }
 }

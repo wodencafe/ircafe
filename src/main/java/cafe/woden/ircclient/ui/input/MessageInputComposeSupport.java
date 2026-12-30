@@ -164,18 +164,17 @@ public final class MessageInputComposeSupport {
     }
     menu.addSeparator();
     JMenuItem custom = new JMenuItem(MESSAGES.text("messageInput.reaction.custom"));
-    custom.addActionListener(
-        e -> {
-          String entered =
-              JOptionPane.showInputDialog(
-                  SwingUtilities.getWindowAncestor(dialogOwner),
-                  MESSAGES.text("messageInput.reaction.dialog.prompt"),
-                  MESSAGES.text("messageInput.reaction.dialog.title"),
-                  JOptionPane.PLAIN_MESSAGE);
-          String token = normalizeReactionToken(entered);
-          if (token.isEmpty()) return;
-          emitQuickReaction(target, msgId, token);
-        });
+    custom.addActionListener(e -> {
+      String entered =
+          JOptionPane.showInputDialog(
+              SwingUtilities.getWindowAncestor(dialogOwner),
+              MESSAGES.text("messageInput.reaction.dialog.prompt"),
+              MESSAGES.text("messageInput.reaction.dialog.title"),
+              JOptionPane.PLAIN_MESSAGE);
+      String token = normalizeReactionToken(entered);
+      if (token.isEmpty()) return;
+      emitQuickReaction(target, msgId, token);
+    });
     menu.add(custom);
 
     try {
@@ -223,21 +222,20 @@ public final class MessageInputComposeSupport {
     composeBannerActions.setOpaque(false);
 
     composeBannerJump.setFocusable(false);
-    composeBannerJump.addActionListener(
-        e -> {
-          Runnable jump = replyComposeJumpAction;
-          if (jump == null) return;
-          try {
-            jump.run();
-          } catch (Exception ex) {
-            log.warn("[MessageInputComposeSupport] jump action failed", ex);
-          }
-          try {
-            hooks.focusInput();
-          } catch (Exception ex) {
-            log.warn("[MessageInputComposeSupport] hooks.focusInput failed after jump", ex);
-          }
-        });
+    composeBannerJump.addActionListener(e -> {
+      Runnable jump = replyComposeJumpAction;
+      if (jump == null) return;
+      try {
+        jump.run();
+      } catch (Exception ex) {
+        log.warn("[MessageInputComposeSupport] jump action failed", ex);
+      }
+      try {
+        hooks.focusInput();
+      } catch (Exception ex) {
+        log.warn("[MessageInputComposeSupport] hooks.focusInput failed after jump", ex);
+      }
+    });
 
     composeBannerCancel.setFocusable(false);
     composeBannerCancel.addActionListener(e -> clearReplyCompose());

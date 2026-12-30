@@ -80,25 +80,25 @@ class MessageTranslationLanguageProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.translation;
+    package example.translation;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
-        import java.util.Arrays;
-        import java.util.List;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationLanguageProvider;
+    import java.util.Arrays;
+    import java.util.List;
 
-        public final class ExampleTranslationLanguageProvider
-            implements MessageTranslationLanguageProvider {
-          @Override
-          public List<MessageTranslationLanguage> languages() {
-            return Arrays.asList(
-                new MessageTranslationLanguage(" TLH ", "Klingon"),
-                new MessageTranslationLanguage("TOK_PON", "Toki Pona"),
-                new MessageTranslationLanguage("tok-pon", "Later duplicate"),
-                new MessageTranslationLanguage(" ", "Ignored"),
-                null);
-          }
-        }
-        """;
+    public final class ExampleTranslationLanguageProvider
+        implements MessageTranslationLanguageProvider {
+      @Override
+      public List<MessageTranslationLanguage> languages() {
+        return Arrays.asList(
+            new MessageTranslationLanguage(" TLH ", "Klingon"),
+            new MessageTranslationLanguage("TOK_PON", "Toki Pona"),
+            new MessageTranslationLanguage("tok-pon", "Later duplicate"),
+            new MessageTranslationLanguage(" ", "Ignored"),
+            null);
+      }
+    }
+    """;
   }
 }

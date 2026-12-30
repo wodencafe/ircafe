@@ -161,15 +161,14 @@ public final class TrayControlsSupport {
         new JButton(MESSAGES.text("preferences.tray.controls.testNotification"));
     testNotification.setToolTipText(
         MESSAGES.text("preferences.tray.controls.testNotification.tooltip"));
-    testNotification.addActionListener(
-        e -> {
-          try {
-            if (trayNotificationService != null) {
-              trayNotificationService.notifyTest();
-            }
-          } catch (Throwable ignored) {
-          }
-        });
+    testNotification.addActionListener(e -> {
+      try {
+        if (trayNotificationService != null) {
+          trayNotificationService.notifyTest();
+        }
+      } catch (Throwable ignored) {
+      }
+    });
 
     notifyHighlights.setToolTipText(
         MESSAGES.text("preferences.tray.controls.notifyHighlights.tooltip"));
@@ -287,70 +286,66 @@ public final class TrayControlsSupport {
           pushyTest.setEnabled(availability.testEnabled());
         };
 
-    pushyTest.addActionListener(
-        e -> {
-          PushyTargetMode mode =
-              PreferencesUiSupport.selectedComboItem(
-                  pushyTargetMode, PushyTargetMode.class, PushyTargetMode.DEVICE_TOKEN);
-          String endpoint = PreferencesUiSupport.trimmedText(pushyEndpoint);
-          String apiKey = PreferencesUiSupport.trimmedPasswordText(pushyApiKey);
-          String target = PreferencesUiSupport.trimmedText(pushyTargetValue);
-          String titlePrefix = PreferencesUiSupport.trimmedText(pushyTitlePrefix);
-          int connectSeconds = PreferencesUiSupport.spinnerInt(pushyConnectTimeoutSeconds);
-          int readSeconds = PreferencesUiSupport.spinnerInt(pushyReadTimeoutSeconds);
+    pushyTest.addActionListener(e -> {
+      PushyTargetMode mode =
+          PreferencesUiSupport.selectedComboItem(
+              pushyTargetMode, PushyTargetMode.class, PushyTargetMode.DEVICE_TOKEN);
+      String endpoint = PreferencesUiSupport.trimmedText(pushyEndpoint);
+      String apiKey = PreferencesUiSupport.trimmedPasswordText(pushyApiKey);
+      String target = PreferencesUiSupport.trimmedText(pushyTargetValue);
+      String titlePrefix = PreferencesUiSupport.trimmedText(pushyTitlePrefix);
+      int connectSeconds = PreferencesUiSupport.spinnerInt(pushyConnectTimeoutSeconds);
+      int readSeconds = PreferencesUiSupport.spinnerInt(pushyReadTimeoutSeconds);
 
-          PushyNotificationSettingsValidator.Error error =
-              validatePushyError(pushyEnabled.isSelected(), endpoint, apiKey, mode, target);
-          String message = pushyValidationMessage(error);
-          if (message != null) {
-            pushyTestStatus.setText(message);
-            pushyTestStatus.setForeground(PreferencesUiSupport.errorForeground());
-            return;
-          }
+      PushyNotificationSettingsValidator.Error error =
+          validatePushyError(pushyEnabled.isSelected(), endpoint, apiKey, mode, target);
+      String message = pushyValidationMessage(error);
+      if (message != null) {
+        pushyTestStatus.setText(message);
+        pushyTestStatus.setForeground(PreferencesUiSupport.errorForeground());
+        return;
+      }
 
-          PushyNotificationSettingsSelectionPlan settingsPlan =
-              PushyNotificationSettingsSelectionPlanner.plan(
-                  pushyEnabled.isSelected(),
-                  endpoint,
-                  apiKey,
-                  toFeatureTargetMode(mode),
-                  target,
-                  titlePrefix,
-                  connectSeconds,
-                  readSeconds);
-          PushyProperties draft = toPushyProperties(settingsPlan);
+      PushyNotificationSettingsSelectionPlan settingsPlan =
+          PushyNotificationSettingsSelectionPlanner.plan(
+              pushyEnabled.isSelected(),
+              endpoint,
+              apiKey,
+              toFeatureTargetMode(mode),
+              target,
+              titlePrefix,
+              connectSeconds,
+              readSeconds);
+      PushyProperties draft = toPushyProperties(settingsPlan);
 
-          pushyTest.setEnabled(false);
-          pushyTestStatus.setText(MESSAGES.text("preferences.tray.controls.pushy.status.sending"));
-          pushyTestStatus.setForeground(UIManager.getColor(UiColorKeys.LABEL_FOREGROUND));
+      pushyTest.setEnabled(false);
+      pushyTestStatus.setText(MESSAGES.text("preferences.tray.controls.pushy.status.sending"));
+      pushyTestStatus.setForeground(UIManager.getColor(UiColorKeys.LABEL_FOREGROUND));
 
-          pushyTestExecutor.submit(
-              () -> {
-                PushyNotificationPort.PushResult result =
-                    pushyNotificationService != null
-                        ? pushyNotificationService.sendTestNotification(
-                            draft,
-                            MESSAGES.text("preferences.tray.controls.pushy.test.title"),
-                            MESSAGES.text("preferences.tray.controls.pushy.test.body"))
-                        : PushyNotificationPort.PushResult.failed(
-                            MESSAGES.text(
-                                "preferences.tray.controls.pushy.status.serviceUnavailable"));
-                SwingUtilities.invokeLater(
-                    () -> {
-                      pushyTestStatus.setText(
-                          result.message() == null || result.message().isBlank()
-                              ? (result.success()
-                                  ? MESSAGES.text("preferences.tray.controls.pushy.status.sent")
-                                  : MESSAGES.text("preferences.tray.controls.pushy.status.failed"))
-                              : result.message());
-                      pushyTestStatus.setForeground(
-                          result.success()
-                              ? UIManager.getColor(UiColorKeys.LABEL_FOREGROUND)
-                              : PreferencesUiSupport.errorForeground());
-                      refreshPushyValidation.run();
-                    });
-              });
+      pushyTestExecutor.submit(() -> {
+        PushyNotificationPort.PushResult result =
+            pushyNotificationService != null
+                ? pushyNotificationService.sendTestNotification(
+                    draft,
+                    MESSAGES.text("preferences.tray.controls.pushy.test.title"),
+                    MESSAGES.text("preferences.tray.controls.pushy.test.body"))
+                : PushyNotificationPort.PushResult.failed(
+                    MESSAGES.text("preferences.tray.controls.pushy.status.serviceUnavailable"));
+        SwingUtilities.invokeLater(() -> {
+          pushyTestStatus.setText(
+              result.message() == null || result.message().isBlank()
+                  ? (result.success()
+                      ? MESSAGES.text("preferences.tray.controls.pushy.status.sent")
+                      : MESSAGES.text("preferences.tray.controls.pushy.status.failed"))
+                  : result.message());
+          pushyTestStatus.setForeground(
+              result.success()
+                  ? UIManager.getColor(UiColorKeys.LABEL_FOREGROUND)
+                  : PreferencesUiSupport.errorForeground());
+          refreshPushyValidation.run();
         });
+      });
+    });
 
     Runnable refreshPushyDestinationState =
         () -> {

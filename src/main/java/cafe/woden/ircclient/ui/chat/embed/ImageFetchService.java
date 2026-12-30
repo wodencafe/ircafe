@@ -143,12 +143,9 @@ public class ImageFetchService {
             Single.fromCallable(() -> downloadService.download(plan.serverId(), plan.url()))
                 .subscribeOn(RxVirtualSchedulers.io())
                 .doOnSuccess(bytes -> cache.put(k, bytes))
-                .doOnError(
-                    err ->
-                        log.warn(
-                            "Image fetch failed for {}: {}",
-                            safeForLog(plan.url()),
-                            summarizeErr(err)))
+                .doOnError(err ->
+                    log.warn(
+                        "Image fetch failed for {}: {}", safeForLog(plan.url()), summarizeErr(err)))
                 .doFinally(() -> inflight.remove(k))
                 // cache() turns this into a replaying Single so late subscribers get the same
                 // outcome.

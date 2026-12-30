@@ -42,20 +42,19 @@ class IgnoreListServiceConcurrencyTest {
     for (int worker = 0; worker < workers; worker++) {
       final int workerId = worker;
       futures.add(
-          exec.submit(
-              () -> {
-                start.await();
-                for (int i = 0; i < loopsPerWorker; i++) {
-                  String mask = "nick" + ((workerId + i) % 25);
-                  commandPort.addMask("libera", mask);
-                  if (((i + workerId) % 3) == 0) {
-                    commandPort.removeMask("libera", mask);
-                  }
-                  // Exercise read path concurrently while writes are happening.
-                  queryPort.listMasks("libera");
-                }
-                return null;
-              }));
+          exec.submit(() -> {
+            start.await();
+            for (int i = 0; i < loopsPerWorker; i++) {
+              String mask = "nick" + ((workerId + i) % 25);
+              commandPort.addMask("libera", mask);
+              if (((i + workerId) % 3) == 0) {
+                commandPort.removeMask("libera", mask);
+              }
+              // Exercise read path concurrently while writes are happening.
+              queryPort.listMasks("libera");
+            }
+            return null;
+          }));
     }
 
     start.countDown();

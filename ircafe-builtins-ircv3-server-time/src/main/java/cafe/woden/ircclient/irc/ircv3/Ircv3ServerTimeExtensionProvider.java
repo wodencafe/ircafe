@@ -63,23 +63,21 @@ public final class Ircv3ServerTimeExtensionProvider
     return switch (operation) {
       case SERVER_TIME ->
           Ircv3ServerTime.fromTagsOrRawLine(request.tags(), request.rawLine())
-              .map(
-                  instant ->
-                      List.of(
-                          Ircv3InboundTagSignal.of(
-                              Ircv3InboundTagSignalType.SERVER_TIME, instant.toString())))
+              .map(instant ->
+                  List.of(
+                      Ircv3InboundTagSignal.of(
+                          Ircv3InboundTagSignalType.SERVER_TIME, instant.toString())))
               .orElseGet(List::of);
       case SERVER_TIME_LAG ->
           Ircv3ServerTime.fromTagsOrRawLine(request.tags(), request.rawLine())
               .flatMap(
                   instant -> Ircv3ServerTimeLagSample.from(instant, request.observedAtEpochMilli()))
-              .map(
-                  sample ->
-                      List.of(
-                          new Ircv3InboundTagSignal(
-                              Ircv3InboundTagSignalType.SERVER_TIME_LAG,
-                              Long.toString(sample.lagMs()),
-                              Long.toString(sample.observedAtMs()))))
+              .map(sample ->
+                  List.of(
+                      new Ircv3InboundTagSignal(
+                          Ircv3InboundTagSignalType.SERVER_TIME_LAG,
+                          Long.toString(sample.lagMs()),
+                          Long.toString(sample.observedAtMs()))))
               .orElseGet(List::of);
       default -> List.of();
     };

@@ -331,9 +331,8 @@ public final class ChatTranscriptChatFlowSupport {
     ChatTranscriptOutgoingFollowUpSupport.Plan followUp =
         ChatTranscriptOutgoingFollowUpSupport.plan(messageId, safeTags);
     if (allowEmbeds) {
-      followUp.runReplyContext(
-          replyToMsgId ->
-              context.appendReplyContextLine().append(ref, from, replyToMsgId, tsEpochMs));
+      followUp.runReplyContext(replyToMsgId ->
+          context.appendReplyContextLine().append(ref, from, replyToMsgId, tsEpochMs));
     }
 
     context.appendVisibleLine().append(ref, from, text, fromStyle, messageStyle, allowEmbeds, meta);

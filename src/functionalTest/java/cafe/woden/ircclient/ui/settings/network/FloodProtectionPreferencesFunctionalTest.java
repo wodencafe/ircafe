@@ -25,56 +25,54 @@ class FloodProtectionPreferencesFunctionalTest {
     var previousTls = NetTlsContext.settings();
     try {
       NetFloodProtectionContext.configure(null);
-      SwingUtilities.invokeAndWait(
-          () -> {
-            var closeables = new ArrayList<AutoCloseable>();
+      SwingUtilities.invokeAndWait(() -> {
+        var closeables = new ArrayList<AutoCloseable>();
+        try {
+          var controls = build(closeables);
+          assertTrue(controls.floodProtection.enabled().isSelected());
+          assertTrue(controls.floodProtection.commandIntervalMs().isEnabled());
+          assertEquals(2000, controls.floodProtection.commandIntervalMs().getValue());
+          assertEquals(5, controls.floodProtection.autoJoinDelaySeconds().getValue());
+          controls.floodProtection.commandIntervalMs().setValue(2500);
+          controls.floodProtection.autoJoinDelaySeconds().setValue(8);
+          controls.floodProtection.enabled().doClick();
+          assertFalse(controls.floodProtection.commandIntervalMs().isEnabled());
+          assertTrue(controls.floodProtection.autoJoinDelaySeconds().isEnabled());
+          var advanced =
+              new NetworkAdvancedControls(
+                  controls.proxy,
+                  null,
+                  null,
+                  controls.heartbeat,
+                  controls.floodProtection,
+                  controls.bouncer,
+                  null,
+                  controls.trustAllTlsCertificates,
+                  controls.allowLegacyRsaTls,
+                  controls.panel,
+                  null);
+          var settings = NetworkAdvancedControlsSupport.readSettings(advanced);
+          var runtime = mock(NetworkSettingsRuntimeConfigPort.class);
+          NetworkAdvancedControlsSupport.rememberSettings(runtime, null, settings);
+          verify(runtime)
+              .rememberClientFloodProtection(new IrcProperties.FloodProtection(false, 2500, 8000));
+          var reopened = build(closeables);
+          assertFalse(reopened.floodProtection.enabled().isSelected());
+          assertFalse(reopened.floodProtection.commandIntervalMs().isEnabled());
+          assertEquals(2500, reopened.floodProtection.commandIntervalMs().getValue());
+          assertEquals(8, reopened.floodProtection.autoJoinDelaySeconds().getValue());
+          reopened.floodProtection.enabled().doClick();
+          assertTrue(reopened.floodProtection.commandIntervalMs().isEnabled());
+        } finally {
+          for (var closeable : closeables) {
             try {
-              var controls = build(closeables);
-              assertTrue(controls.floodProtection.enabled().isSelected());
-              assertTrue(controls.floodProtection.commandIntervalMs().isEnabled());
-              assertEquals(2000, controls.floodProtection.commandIntervalMs().getValue());
-              assertEquals(5, controls.floodProtection.autoJoinDelaySeconds().getValue());
-              controls.floodProtection.commandIntervalMs().setValue(2500);
-              controls.floodProtection.autoJoinDelaySeconds().setValue(8);
-              controls.floodProtection.enabled().doClick();
-              assertFalse(controls.floodProtection.commandIntervalMs().isEnabled());
-              assertTrue(controls.floodProtection.autoJoinDelaySeconds().isEnabled());
-              var advanced =
-                  new NetworkAdvancedControls(
-                      controls.proxy,
-                      null,
-                      null,
-                      controls.heartbeat,
-                      controls.floodProtection,
-                      controls.bouncer,
-                      null,
-                      controls.trustAllTlsCertificates,
-                      controls.allowLegacyRsaTls,
-                      controls.panel,
-                      null);
-              var settings = NetworkAdvancedControlsSupport.readSettings(advanced);
-              var runtime = mock(NetworkSettingsRuntimeConfigPort.class);
-              NetworkAdvancedControlsSupport.rememberSettings(runtime, null, settings);
-              verify(runtime)
-                  .rememberClientFloodProtection(
-                      new IrcProperties.FloodProtection(false, 2500, 8000));
-              var reopened = build(closeables);
-              assertFalse(reopened.floodProtection.enabled().isSelected());
-              assertFalse(reopened.floodProtection.commandIntervalMs().isEnabled());
-              assertEquals(2500, reopened.floodProtection.commandIntervalMs().getValue());
-              assertEquals(8, reopened.floodProtection.autoJoinDelaySeconds().getValue());
-              reopened.floodProtection.enabled().doClick();
-              assertTrue(reopened.floodProtection.commandIntervalMs().isEnabled());
-            } finally {
-              for (var closeable : closeables) {
-                try {
-                  closeable.close();
-                } catch (Exception e) {
-                  throw new AssertionError(e);
-                }
-              }
+              closeable.close();
+            } catch (Exception e) {
+              throw new AssertionError(e);
             }
-          });
+          }
+        }
+      });
     } finally {
       NetFloodProtectionContext.configure(previous);
       NetProxyContext.configure(previousProxy);

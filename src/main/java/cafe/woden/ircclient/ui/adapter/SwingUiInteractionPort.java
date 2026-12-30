@@ -168,18 +168,16 @@ final class SwingUiInteractionPort implements UiInteractionPort {
                 backendCommandBridge.quasselNetworkManagerRequestsFromApp())
             .onBackpressureBuffer();
     return Flowable.mergeArray(
-            setupRequests.map(
-                sid -> {
-                  String normalized = normalizeBackendCommandArgs(sid);
-                  revealBackendStatusTarget(normalized);
-                  return new ParsedInput.BackendNamed(
-                      BuiltInBackendNamedCommandNames.QUASSEL_SETUP, normalized);
-                }),
-            networkManagerRequests.map(
-                sid ->
-                    new ParsedInput.BackendNamed(
-                        BuiltInBackendNamedCommandNames.QUASSEL_NETWORK_MANAGER,
-                        normalizeBackendCommandArgs(sid))))
+            setupRequests.map(sid -> {
+              String normalized = normalizeBackendCommandArgs(sid);
+              revealBackendStatusTarget(normalized);
+              return new ParsedInput.BackendNamed(
+                  BuiltInBackendNamedCommandNames.QUASSEL_SETUP, normalized);
+            }),
+            networkManagerRequests.map(sid ->
+                new ParsedInput.BackendNamed(
+                    BuiltInBackendNamedCommandNames.QUASSEL_NETWORK_MANAGER,
+                    normalizeBackendCommandArgs(sid))))
         .onBackpressureBuffer();
   }
 

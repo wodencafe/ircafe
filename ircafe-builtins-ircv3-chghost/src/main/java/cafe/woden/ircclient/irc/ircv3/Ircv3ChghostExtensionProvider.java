@@ -54,14 +54,13 @@ public final class Ircv3ChghostExtensionProvider
     }
 
     return Ircv3ChghostParser.parse(request.command(), request.parameters())
-        .map(
-            change ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.HostChangedObserved(
-                        request.sourceNick(),
-                        change.user(),
-                        change.host(),
-                        change.hostmaskFor(request.sourceNick()).orElse(""))))
+        .map(change ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.HostChangedObserved(
+                    request.sourceNick(),
+                    change.user(),
+                    change.host(),
+                    change.hostmaskFor(request.sourceNick()).orElse(""))))
         .orElseGet(List::of);
   }
 

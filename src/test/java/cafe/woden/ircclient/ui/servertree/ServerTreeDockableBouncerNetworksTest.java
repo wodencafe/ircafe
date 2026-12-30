@@ -77,21 +77,20 @@ class ServerTreeDockableBouncerNetworksTest {
             })
         .when(autoConnect)
         .setEnabled(any(), any(), anyBoolean());
-    SwingUtilities.invokeAndWait(
-        () ->
-            dockable =
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    null,
-                    null,
-                    autoConnect,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+    SwingUtilities.invokeAndWait(() ->
+        dockable =
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                null,
+                null,
+                autoConnect,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
   }
 
   @AfterEach
@@ -193,17 +192,15 @@ class ServerTreeDockableBouncerNetworksTest {
   void redrawsNetworksWhenAutoConnectChangesElsewhere() throws Exception {
     update(WORK, HOME, network("soju:work:libera", null), network("znc:home:oftc", null));
     List<Object> redrawn = new ArrayList<>();
-    SwingUtilities.invokeAndWait(
-        () ->
-            tree(dockable)
-                .getModel()
-                .addTreeModelListener(
-                    new TreeModelHandler(
-                        event -> {
-                          for (Object child : event.getChildren()) {
-                            redrawn.add(((DefaultMutableTreeNode) child).getUserObject());
-                          }
-                        })));
+    SwingUtilities.invokeAndWait(() ->
+        tree(dockable)
+            .getModel()
+            .addTreeModelListener(
+                new TreeModelHandler(event -> {
+                  for (Object child : event.getChildren()) {
+                    redrawn.add(((DefaultMutableTreeNode) child).getUserObject());
+                  }
+                })));
 
     autoConnectUpdates.onNext(Map.of());
     SwingUtilities.invokeAndWait(() -> {});
@@ -217,15 +214,14 @@ class ServerTreeDockableBouncerNetworksTest {
 
   private JCheckBoxMenuItem autoConnectItem(String serverId) throws Exception {
     AtomicReference<JCheckBoxMenuItem> found = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () ->
-            found.set(
-                Arrays.stream(menu(serverId).getComponents())
-                    .filter(JCheckBoxMenuItem.class::isInstance)
-                    .map(JCheckBoxMenuItem.class::cast)
-                    .filter(item -> item.getText().contains("next time"))
-                    .findFirst()
-                    .orElseThrow()));
+    SwingUtilities.invokeAndWait(() ->
+        found.set(
+            Arrays.stream(menu(serverId).getComponents())
+                .filter(JCheckBoxMenuItem.class::isInstance)
+                .map(JCheckBoxMenuItem.class::cast)
+                .filter(item -> item.getText().contains("next time"))
+                .findFirst()
+                .orElseThrow()));
     return found.get();
   }
 
@@ -309,15 +305,14 @@ class ServerTreeDockableBouncerNetworksTest {
 
   private String shownText(String serverId) throws Exception {
     List<String> text = new ArrayList<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          JTree tree = tree(dockable);
-          Component cell =
-              tree.getCellRenderer()
-                  .getTreeCellRendererComponent(
-                      tree, serverNode(serverId), false, true, false, 0, false);
-          text.add(((JLabel) cell).getText());
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      JTree tree = tree(dockable);
+      Component cell =
+          tree.getCellRenderer()
+              .getTreeCellRendererComponent(
+                  tree, serverNode(serverId), false, true, false, 0, false);
+      text.add(((JLabel) cell).getText());
+    });
     return text.getFirst();
   }
 
@@ -337,11 +332,10 @@ class ServerTreeDockableBouncerNetworksTest {
 
   private static JTree tree(Container parent) {
     return Arrays.stream(parent.getComponents())
-        .map(
-            child ->
-                child instanceof JTree tree
-                    ? tree
-                    : child instanceof Container container ? tree(container) : null)
+        .map(child ->
+            child instanceof JTree tree
+                ? tree
+                : child instanceof Container container ? tree(container) : null)
         .filter(tree -> tree != null)
         .findFirst()
         .orElse(null);

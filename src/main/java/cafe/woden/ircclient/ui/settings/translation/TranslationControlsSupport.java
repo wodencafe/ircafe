@@ -264,55 +264,49 @@ public final class TranslationControlsSupport {
         };
 
     enabled.addActionListener(event -> refresh.run());
-    backend.addActionListener(
-        event -> {
-          TranslationServiceChoice choice =
-              PreferencesUiSupport.selectedComboItem(
-                  backend, TranslationServiceChoice.class, TranslationServiceChoice.DEEPL);
-          String currentEndpoint = PreferencesUiSupport.trimmedText(endpoint);
-          if (currentEndpoint.isBlank() || isKnownDefaultEndpoint(currentEndpoint)) {
-            endpoint.setText(choice.defaultEndpoint());
-          }
-          refresh.run();
-        });
+    backend.addActionListener(event -> {
+      TranslationServiceChoice choice =
+          PreferencesUiSupport.selectedComboItem(
+              backend, TranslationServiceChoice.class, TranslationServiceChoice.DEEPL);
+      String currentEndpoint = PreferencesUiSupport.trimmedText(endpoint);
+      if (currentEndpoint.isBlank() || isKnownDefaultEndpoint(currentEndpoint)) {
+        endpoint.setText(choice.defaultEndpoint());
+      }
+      refresh.run();
+    });
     endpoint.getDocument().addDocumentListener(new SettingsDocumentListener(refresh));
     apiKey.getDocument().addDocumentListener(new SettingsDocumentListener(refresh));
     disabledDetectionLanguages.addListSelectionListener(event -> refresh.run());
     enabledDetectionLanguages.addListSelectionListener(event -> refresh.run());
-    detectAllLanguages.addActionListener(
-        event -> {
-          if (detectAllLanguages.isSelected()) {
-            moveAllLanguages(disabledDetectionLanguageModel, enabledDetectionLanguageModel);
-          }
-          syncLanguageCombos.run();
-          refresh.run();
-        });
-    addDetectionLanguage.addActionListener(
-        event -> {
-          moveSelectedLanguages(disabledDetectionLanguages, enabledDetectionLanguageModel);
-          sortLanguageModel(enabledDetectionLanguageModel);
-          syncLanguageCombos.run();
-          refresh.run();
-        });
-    removeDetectionLanguage.addActionListener(
-        event -> {
-          moveSelectedLanguages(enabledDetectionLanguages, disabledDetectionLanguageModel);
-          sortLanguageModel(disabledDetectionLanguageModel);
-          syncLanguageCombos.run();
-          refresh.run();
-        });
-    addAllDetectionLanguages.addActionListener(
-        event -> {
-          moveAllLanguages(disabledDetectionLanguageModel, enabledDetectionLanguageModel);
-          syncLanguageCombos.run();
-          refresh.run();
-        });
-    removeAllDetectionLanguages.addActionListener(
-        event -> {
-          moveAllLanguages(enabledDetectionLanguageModel, disabledDetectionLanguageModel);
-          syncLanguageCombos.run();
-          refresh.run();
-        });
+    detectAllLanguages.addActionListener(event -> {
+      if (detectAllLanguages.isSelected()) {
+        moveAllLanguages(disabledDetectionLanguageModel, enabledDetectionLanguageModel);
+      }
+      syncLanguageCombos.run();
+      refresh.run();
+    });
+    addDetectionLanguage.addActionListener(event -> {
+      moveSelectedLanguages(disabledDetectionLanguages, enabledDetectionLanguageModel);
+      sortLanguageModel(enabledDetectionLanguageModel);
+      syncLanguageCombos.run();
+      refresh.run();
+    });
+    removeDetectionLanguage.addActionListener(event -> {
+      moveSelectedLanguages(enabledDetectionLanguages, disabledDetectionLanguageModel);
+      sortLanguageModel(disabledDetectionLanguageModel);
+      syncLanguageCombos.run();
+      refresh.run();
+    });
+    addAllDetectionLanguages.addActionListener(event -> {
+      moveAllLanguages(disabledDetectionLanguageModel, enabledDetectionLanguageModel);
+      syncLanguageCombos.run();
+      refresh.run();
+    });
+    removeAllDetectionLanguages.addActionListener(event -> {
+      moveAllLanguages(enabledDetectionLanguageModel, disabledDetectionLanguageModel);
+      syncLanguageCombos.run();
+      refresh.run();
+    });
     refresh.run();
 
     return new TranslationControls(

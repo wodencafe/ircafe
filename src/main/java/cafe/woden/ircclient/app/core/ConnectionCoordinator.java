@@ -757,11 +757,10 @@ public class ConnectionCoordinator {
         }
         try {
           irc.currentNick(id)
-              .ifPresent(
-                  nick -> {
-                    String value = Objects.toString(nick, "").trim();
-                    if (!value.isEmpty()) ui.setChatCurrentNick(id, value);
-                  });
+              .ifPresent(nick -> {
+                String value = Objects.toString(nick, "").trim();
+                if (!value.isEmpty()) ui.setChatCurrentNick(id, value);
+              });
         } catch (Exception ignoredCurrentNick) {
         }
         restorePersistedTargetsAsync(id);

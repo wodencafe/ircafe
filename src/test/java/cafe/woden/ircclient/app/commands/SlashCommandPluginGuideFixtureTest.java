@@ -92,77 +92,77 @@ class SlashCommandPluginGuideFixtureTest {
 
   private static String guideParseStrategySource() {
     return """
-        package example.commands;
+    package example.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
-        import java.util.Locale;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseResult;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandParseStrategy;
+    import java.util.Locale;
 
-        public final class ExampleAnnounceParseStrategy implements SlashCommandParseStrategy {
-          private static final String COMMAND = "/pluginannounce";
+    public final class ExampleAnnounceParseStrategy implements SlashCommandParseStrategy {
+      private static final String COMMAND = "/pluginannounce";
 
-          @Override
-          public SlashCommandParseResult tryParse(String line) {
-            if (line == null) {
-              return null;
-            }
-            String trimmed = line.trim();
-            String lower = trimmed.toLowerCase(Locale.ROOT);
-            if (!lower.equals(COMMAND) && !lower.startsWith(COMMAND + " ")) {
-              return null;
-            }
-            String args = trimmed.substring(COMMAND.length()).trim();
-            int split = args.indexOf(' ');
-            if (split <= 0 || split == args.length() - 1) {
-              return SlashCommandParseResult.unknown(line);
-            }
-            String target = args.substring(0, split).trim();
-            String text = args.substring(split + 1).trim();
-            return SlashCommandParseResult.quote("PRIVMSG " + target + " :" + text);
-          }
+      @Override
+      public SlashCommandParseResult tryParse(String line) {
+        if (line == null) {
+          return null;
         }
-        """;
+        String trimmed = line.trim();
+        String lower = trimmed.toLowerCase(Locale.ROOT);
+        if (!lower.equals(COMMAND) && !lower.startsWith(COMMAND + " ")) {
+          return null;
+        }
+        String args = trimmed.substring(COMMAND.length()).trim();
+        int split = args.indexOf(' ');
+        if (split <= 0 || split == args.length() - 1) {
+          return SlashCommandParseResult.unknown(line);
+        }
+        String target = args.substring(0, split).trim();
+        String text = args.substring(split + 1).trim();
+        return SlashCommandParseResult.quote("PRIVMSG " + target + " :" + text);
+      }
+    }
+    """;
   }
 
   private static String guidePresentationContributorSource() {
     return """
-        package example.commands;
+    package example.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
-        import java.util.List;
-        import java.util.Map;
-        import java.util.function.Consumer;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
+    import java.util.List;
+    import java.util.Map;
+    import java.util.function.Consumer;
 
-        public final class ExampleAnnouncePresentationContributor
-            implements SlashCommandPresentationContributor {
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(
-                new SlashCommandDescriptor(
-                    "/pluginannounce", "Send a plugin-formatted announcement"));
-          }
+    public final class ExampleAnnouncePresentationContributor
+        implements SlashCommandPresentationContributor {
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(
+            new SlashCommandDescriptor(
+                "/pluginannounce", "Send a plugin-formatted announcement"));
+      }
 
-          @Override
-          public void appendGeneralHelp(SlashCommandHelpSink help) {
-            help.appendLine(
-                "/pluginannounce <target> <message> - sends a plugin announcement");
-          }
+      @Override
+      public void appendGeneralHelp(SlashCommandHelpSink help) {
+        help.appendLine(
+            "/pluginannounce <target> <message> - sends a plugin announcement");
+      }
 
-          @Override
-          public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
-            return Map.of(
-                "pluginannounce",
-                help ->
-                    help.appendLine(
-                        "Target "
-                            + help.target().serverId()
-                            + "/"
-                            + help.target().target()
-                            + ": /pluginannounce <target> <message>"));
-          }
-        }
-        """;
+      @Override
+      public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
+        return Map.of(
+            "pluginannounce",
+            help ->
+                help.appendLine(
+                    "Target "
+                        + help.target().serverId()
+                        + "/"
+                        + help.target().target()
+                        + ": /pluginannounce <target> <message>"));
+      }
+    }
+    """;
   }
 }

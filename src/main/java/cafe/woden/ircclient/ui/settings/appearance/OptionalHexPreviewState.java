@@ -41,10 +41,9 @@ final class OptionalHexPreviewState {
     field
         .getDocument()
         .addDocumentListener(
-            new SettingsDocumentListener(
-                () -> {
-                  remember(field);
-                  schedulePreview.run();
-                }));
+            new SettingsDocumentListener(() -> {
+              remember(field);
+              schedulePreview.run();
+            }));
   }
 }

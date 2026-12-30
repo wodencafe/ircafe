@@ -135,23 +135,22 @@ public final class MessageTranslationDispatcher implements MessageTranslationReq
                   plan.suppressSameLanguageResult(),
                   plan.translateUnknownMessages(),
                   plan.detectionLanguageCodes()))
-          .whenComplete(
-              (result, error) -> {
-                try {
-                  if (error != null) {
-                    log.warn(
-                        "[translation] execution failed target={} msgid={} backend={} error={}",
-                        plan.request().target(),
-                        plan.request().messageId(),
-                        plan.backend().backendId(),
-                        error.toString());
-                    return;
-                  }
-                  applyTranslationResult(result);
-                } finally {
-                  releaseSlot();
-                }
-              });
+          .whenComplete((result, error) -> {
+            try {
+              if (error != null) {
+                log.warn(
+                    "[translation] execution failed target={} msgid={} backend={} error={}",
+                    plan.request().target(),
+                    plan.request().messageId(),
+                    plan.backend().backendId(),
+                    error.toString());
+                return;
+              }
+              applyTranslationResult(result);
+            } finally {
+              releaseSlot();
+            }
+          });
       completionRegistered = true;
     } catch (Throwable ex) {
       log.warn(

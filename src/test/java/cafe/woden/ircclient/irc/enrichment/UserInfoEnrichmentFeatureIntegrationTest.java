@@ -50,19 +50,18 @@ class UserInfoEnrichmentFeatureIntegrationTest {
             ExecutorConfig.USER_INFO_ENRICHMENT_SCHEDULER,
             ScheduledExecutorService.class,
             () -> executor)
-        .run(
-            context -> {
-              assertThat(context).hasSingleBean(UserInfoEnrichmentPlanner.class);
-              assertThat(context).hasSingleBean(UserInfoEnrichmentService.class);
-              assertThat(events.hasSubscribers()).isTrue();
+        .run(context -> {
+          assertThat(context).hasSingleBean(UserInfoEnrichmentPlanner.class);
+          assertThat(context).hasSingleBean(UserInfoEnrichmentService.class);
+          assertThat(events.hasSubscribers()).isTrue();
 
-              UserInfoEnrichmentPlanner planner = context.getBean(UserInfoEnrichmentPlanner.class);
-              UserInfoEnrichmentService service = context.getBean(UserInfoEnrichmentService.class);
-              planner.enqueueUserhost("libera", List.of("alice"));
-              assertThat(planner.nextReadyDelayMs("libera", now, settings)).isZero();
-              service.clearServer("libera");
-              assertThat(planner.pollNext("libera", now, settings)).isEmpty();
-            });
+          UserInfoEnrichmentPlanner planner = context.getBean(UserInfoEnrichmentPlanner.class);
+          UserInfoEnrichmentService service = context.getBean(UserInfoEnrichmentService.class);
+          planner.enqueueUserhost("libera", List.of("alice"));
+          assertThat(planner.nextReadyDelayMs("libera", now, settings)).isZero();
+          service.clearServer("libera");
+          assertThat(planner.pollNext("libera", now, settings)).isEmpty();
+        });
 
     assertThat(events.hasSubscribers()).isFalse();
   }

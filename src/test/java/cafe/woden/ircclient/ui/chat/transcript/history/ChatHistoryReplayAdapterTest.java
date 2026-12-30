@@ -45,25 +45,23 @@ class ChatHistoryReplayAdapterTest {
   void recordInsertions() {
     when(transcripts.insertChatFromHistoryAt(
             eq(TARGET), anyInt(), anyString(), anyString(), anyBoolean(), anyLong(), any(), any()))
-        .thenAnswer(
-            inv -> {
-              int insertAt = inv.getArgument(1);
-              String text = inv.getArgument(3);
-              events.add(text + "@" + insertAt);
-              insertedOnEdt.add(SwingUtilities.isEventDispatchThread());
-              // Each inserted line occupies ten document positions.
-              return insertAt + 10;
-            });
+        .thenAnswer(inv -> {
+          int insertAt = inv.getArgument(1);
+          String text = inv.getArgument(3);
+          events.add(text + "@" + insertAt);
+          insertedOnEdt.add(SwingUtilities.isEventDispatchThread());
+          // Each inserted line occupies ten document positions.
+          return insertAt + 10;
+        });
   }
 
   @Test
   void rendersAReloadedSliceOldestFirstBelowThePagingControlWithItsDivider() throws Exception {
     when(transcripts.loadOlderInsertOffset(TARGET))
-        .thenAnswer(
-            inv -> {
-              events.add("offset-read");
-              return 4;
-            });
+        .thenAnswer(inv -> {
+          events.add("offset-read");
+          return 4;
+        });
 
     replayAdapter.renderReloaded(
         TARGET, lines("a", "b"), true, "Earlier messages", () -> events.add("control-prepared"));

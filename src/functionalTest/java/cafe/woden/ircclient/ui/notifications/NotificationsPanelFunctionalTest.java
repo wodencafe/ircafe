@@ -79,22 +79,21 @@ class NotificationsPanelFunctionalTest {
     JTable table = readField(panel, "table", JTable.class);
     int[][] ascendingModelRows = {{2, 1, 0}, {1, 2, 0}, {1, 2, 0}, {0, 1, 2}, {1, 2, 0}};
     try {
-      onEdt(
-          () -> {
-            assertEquals("charlie", table.getValueAt(0, 2));
-            clickColumnHeader(table, column);
-            for (int row = 0; row < 3; row++) {
-              assertEquals(ascendingModelRows[column][row], table.convertRowIndexToModel(row));
-            }
-            clickColumnHeader(table, column);
-            for (int row = 0; row < 3; row++) {
-              assertEquals(ascendingModelRows[column][2 - row], table.convertRowIndexToModel(row));
-            }
-            panel.refresh();
-            for (int row = 0; row < 3; row++) {
-              assertEquals(ascendingModelRows[column][2 - row], table.convertRowIndexToModel(row));
-            }
-          });
+      onEdt(() -> {
+        assertEquals("charlie", table.getValueAt(0, 2));
+        clickColumnHeader(table, column);
+        for (int row = 0; row < 3; row++) {
+          assertEquals(ascendingModelRows[column][row], table.convertRowIndexToModel(row));
+        }
+        clickColumnHeader(table, column);
+        for (int row = 0; row < 3; row++) {
+          assertEquals(ascendingModelRows[column][2 - row], table.convertRowIndexToModel(row));
+        }
+        panel.refresh();
+        for (int row = 0; row < 3; row++) {
+          assertEquals(ascendingModelRows[column][2 - row], table.convertRowIndexToModel(row));
+        }
+      });
     } finally {
       onEdt(panel::close);
       flushEdt();
@@ -146,25 +145,22 @@ class NotificationsPanelFunctionalTest {
     AtomicReference<String> jumpedMessageId = new AtomicReference<>();
 
     try {
-      onEdt(
-          () ->
-              panel.setOnJumpToMessage(
-                  (target, messageId) -> {
-                    jumpedTarget.set(target);
-                    jumpedMessageId.set(messageId);
-                  }));
+      onEdt(() ->
+          panel.setOnJumpToMessage((target, messageId) -> {
+            jumpedTarget.set(target);
+            jumpedMessageId.set(messageId);
+          }));
 
       waitFor(() -> onEdtBoolean(() -> table.getRowCount() == 3), Duration.ofSeconds(2));
-      onEdt(
-          () -> {
-            assertEquals("Topic changed", String.valueOf(table.getValueAt(0, 3)));
-            assertEquals("Rule A", String.valueOf(table.getValueAt(1, 3)));
-            assertEquals("(mention)", String.valueOf(table.getValueAt(2, 3)));
-            clickColumnHeader(table, 2);
-            assertEquals("alice", table.getValueAt(0, 2));
-            assertEquals("bob", table.getValueAt(1, 2));
-            assertEquals("server", table.getValueAt(2, 2));
-          });
+      onEdt(() -> {
+        assertEquals("Topic changed", String.valueOf(table.getValueAt(0, 3)));
+        assertEquals("Rule A", String.valueOf(table.getValueAt(1, 3)));
+        assertEquals("(mention)", String.valueOf(table.getValueAt(2, 3)));
+        clickColumnHeader(table, 2);
+        assertEquals("alice", table.getValueAt(0, 2));
+        assertEquals("bob", table.getValueAt(1, 2));
+        assertEquals("server", table.getValueAt(2, 2));
+      });
 
       onEdt(() -> table.setRowSelectionInterval(2, 2));
       waitFor(() -> onEdtBoolean(() -> !jumpToMessageMenuItem.isEnabled()), Duration.ofSeconds(2));
@@ -181,12 +177,11 @@ class NotificationsPanelFunctionalTest {
       verify(store)
           .clearSelected(
               eq(serverId),
-              argThat(
-                  events ->
-                      events != null
-                          && events.size() == 2
-                          && events.contains(ruleMatch)
-                          && events.contains(highlight)));
+              argThat(events ->
+                  events != null
+                      && events.size() == 2
+                      && events.contains(ruleMatch)
+                      && events.contains(highlight)));
 
       assertTrue(onEdtBoolean(clearAllMenuItem::isEnabled));
       onEdt(clearAllMenuItem::doClick);
@@ -256,14 +251,13 @@ class NotificationsPanelFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -271,14 +265,13 @@ class NotificationsPanelFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

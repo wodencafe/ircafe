@@ -117,16 +117,15 @@ class QuasselCoreSessionOperationsTest {
     command
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error -> {
-              assertInstanceOf(BackendNotAvailableException.class, error);
-              var unavailable = (BackendNotAvailableException) error;
-              assertEquals("quassel-core", unavailable.backendId());
-              assertEquals("update network", unavailable.operation());
-              assertEquals("core", unavailable.serverId());
-              assertEquals("setup required", unavailable.detail());
-              return true;
-            });
+        .assertError(error -> {
+          assertInstanceOf(BackendNotAvailableException.class, error);
+          var unavailable = (BackendNotAvailableException) error;
+          assertEquals("quassel-core", unavailable.backendId());
+          assertEquals("update network", unavailable.operation());
+          assertEquals("core", unavailable.serverId());
+          assertEquals("setup required", unavailable.detail());
+          return true;
+        });
     verifyNoInteractions(inputs);
   }
 
@@ -211,10 +210,9 @@ class QuasselCoreSessionOperationsTest {
             () -> operations.sendPlannedInput(" ", () -> QuasselCoreUserInput.changeNick(" ")));
     command
         .test()
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "new nick is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "new nick is blank".equals(error.getMessage()));
     assertTrue(lookups.isEmpty());
     verifyNoInteractions(inputs);
   }
@@ -223,13 +221,12 @@ class QuasselCoreSessionOperationsTest {
   void onlyIllegalArgumentPlannerFailuresAreConvertedIntoCompletableErrors() {
     var invalid = new IllegalArgumentException("invalid plan");
     Completable command =
-        assertDoesNotThrow(
-            () ->
-                operations.sendPlannedInput(
-                    "core",
-                    () -> {
-                      throw invalid;
-                    }));
+        assertDoesNotThrow(() ->
+            operations.sendPlannedInput(
+                "core",
+                () -> {
+                  throw invalid;
+                }));
     command.test().assertError(invalid);
     var unexpected = new IllegalStateException("planner failed");
     assertSame(
@@ -268,10 +265,9 @@ class QuasselCoreSessionOperationsTest {
     command
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "raw line is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "raw line is blank".equals(error.getMessage()));
     assertTrue(lookups.isEmpty());
     verifyNoInteractions(inputs);
   }
@@ -283,10 +279,9 @@ class QuasselCoreSessionOperationsTest {
         .sendRaw("core", rawLine)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "raw line contains CR/LF".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "raw line contains CR/LF".equals(error.getMessage()));
     assertTrue(lookups.isEmpty());
     verifyNoInteractions(inputs);
   }

@@ -60,34 +60,31 @@ class LogChannelPickerFunctionalTest {
     when(service.enabled()).thenReturn(true);
     when(service.search(any())).thenReturn(new ChatLogViewerResult(List.of(), 0, false, false));
     when(service.listUniqueChannels(anyString(), anyInt()))
-        .thenAnswer(
-            call -> {
-              if (!logReadable) throw new IllegalStateException("database closed");
-              return List.of("#java", "#java-help", "alice");
-            });
-    onEdt(
-        () -> {
-          panel = new LogViewerPanel(service, server -> open);
-          mode = find(panel, JComboBox.class, c -> has(c, ChatLogViewerMatchMode.LIST));
-          JFrame frame = new JFrame("Channel picker test");
-          frame.add(panel);
-          frame.setSize(1100, 800);
-          frame.setVisible(true);
-          panel.setServerId("libera");
-          mode.setSelectedItem(ChatLogViewerMatchMode.LIST);
-          return null;
+        .thenAnswer(call -> {
+          if (!logReadable) throw new IllegalStateException("database closed");
+          return List.of("#java", "#java-help", "alice");
         });
+    onEdt(() -> {
+      panel = new LogViewerPanel(service, server -> open);
+      mode = find(panel, JComboBox.class, c -> has(c, ChatLogViewerMatchMode.LIST));
+      JFrame frame = new JFrame("Channel picker test");
+      frame.add(panel);
+      frame.setSize(1100, 800);
+      frame.setVisible(true);
+      panel.setServerId("libera");
+      mode.setSelectedItem(ChatLogViewerMatchMode.LIST);
+      return null;
+    });
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          if (panel != null) panel.close();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      if (panel != null) panel.close();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -140,20 +137,18 @@ class LogChannelPickerFunctionalTest {
   void closesByKeyAndWhenTheServerChanges() throws Exception {
     for (String key : List.of("ENTER", "ESCAPE")) {
       JPopupMenu picker = openPicker();
-      onEdt(
-          () -> {
-            JComponent root = (JComponent) picker.getComponent(0);
-            return press(root, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, key);
-          });
+      onEdt(() -> {
+        JComponent root = (JComponent) picker.getComponent(0);
+        return press(root, JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, key);
+      });
       assertTrue(onEdt(() -> !picker.isVisible()), key);
     }
 
     JPopupMenu picker = openPicker();
-    onEdt(
-        () -> {
-          panel.setServerId("oftc");
-          return null;
-        });
+    onEdt(() -> {
+      panel.setServerId("oftc");
+      return null;
+    });
     assertTrue(onEdt(() -> !picker.isVisible()));
   }
 
@@ -164,14 +159,10 @@ class LogChannelPickerFunctionalTest {
 
     SwingUtilities.invokeLater(onEdt(() -> byTooltip(panel, "Choose channels"))::doClick);
 
-    await(
-        () ->
-            List.of(Window.getWindows()).stream()
-                .anyMatch(
-                    w ->
-                        w instanceof JDialog d
-                            && d.isShowing()
-                            && "Choose Channels".equals(d.getTitle())));
+    await(() ->
+        List.of(Window.getWindows()).stream()
+            .anyMatch(w ->
+                w instanceof JDialog d && d.isShowing() && "Choose Channels".equals(d.getTitle())));
     assertTrue(onEdt(() -> hasLabel(panel, "No channel names available yet for this server.")));
   }
 

@@ -39,74 +39,69 @@ class ApplicationDiagnosticsPanelsTest {
   void eachPanelShowsItsOwnFeed() throws Exception {
     stubFeeds();
 
-    onEdt(
-        () -> {
-          ApplicationDiagnosticsPanels panels = create();
+    onEdt(() -> {
+      ApplicationDiagnosticsPanels panels = create();
 
-          assertPanel(panels.unhandledErrors(), "Unhandled Errors", "error");
-          assertPanel(panels.assertjSwing(), "AssertJ Swing", "assertj");
-          assertPanel(panels.jhiccup(), "jHiccup", "jhiccup");
-          assertPanel(panels.springEvents(), "Spring Events", "context refreshed", DEDUP_RECORD);
-          assertTrue(labels(panels.plugins()).contains("Plugins"));
-        });
+      assertPanel(panels.unhandledErrors(), "Unhandled Errors", "error");
+      assertPanel(panels.assertjSwing(), "AssertJ Swing", "assertj");
+      assertPanel(panels.jhiccup(), "jHiccup", "jhiccup");
+      assertPanel(panels.springEvents(), "Spring Events", "context refreshed", DEDUP_RECORD);
+      assertTrue(labels(panels.plugins()).contains("Plugins"));
+    });
   }
 
   @Test
   void inboundDedupPanelShowsOnlyDedupEvents() throws Exception {
     stubFeeds();
 
-    onEdt(
-        () ->
-            assertEquals(
-                List.of("libera #java ChannelMessage suppressed=2 (total=5) msgid=abc"),
-                summaries(create().inboundDedup())));
+    onEdt(() ->
+        assertEquals(
+            List.of("libera #java ChannelMessage suppressed=2 (total=5) msgid=abc"),
+            summaries(create().inboundDedup())));
   }
 
   @Test
   void clearButtonsClearOnlyTheirOwnFeed() throws Exception {
     stubFeeds();
 
-    onEdt(
-        () -> {
-          ApplicationDiagnosticsPanels panels = create();
+    onEdt(() -> {
+      ApplicationDiagnosticsPanels panels = create();
 
-          clearButton(panels.unhandledErrors()).doClick();
-          verify(application).clearUnhandledErrorEvents();
-          verify(application, never()).clearAssertjSwingEvents();
-          verify(application, never()).clearJhiccupEvents();
+      clearButton(panels.unhandledErrors()).doClick();
+      verify(application).clearUnhandledErrorEvents();
+      verify(application, never()).clearAssertjSwingEvents();
+      verify(application, never()).clearJhiccupEvents();
 
-          clearButton(panels.assertjSwing()).doClick();
-          verify(application).clearAssertjSwingEvents();
-          verify(application, never()).clearJhiccupEvents();
+      clearButton(panels.assertjSwing()).doClick();
+      verify(application).clearAssertjSwingEvents();
+      verify(application, never()).clearJhiccupEvents();
 
-          clearButton(panels.jhiccup()).doClick();
-          verify(application).clearJhiccupEvents();
-          verify(spring, never()).clearEvents();
+      clearButton(panels.jhiccup()).doClick();
+      verify(application).clearJhiccupEvents();
+      verify(spring, never()).clearEvents();
 
-          clearButton(panels.springEvents()).doClick();
-          verify(spring).clearEvents();
-        });
+      clearButton(panels.springEvents()).doClick();
+      verify(spring).clearEvents();
+    });
   }
 
   @Test
   void missingDiagnosticsPortsLeavePanelsEmpty() throws Exception {
-    onEdt(
-        () -> {
-          ApplicationDiagnosticsPanels panels =
-              ApplicationDiagnosticsPanels.create(
-                  null, null, null, mock(InstalledPluginsPort.class));
+    onEdt(() -> {
+      ApplicationDiagnosticsPanels panels =
+          ApplicationDiagnosticsPanels.create(null, null, null, mock(InstalledPluginsPort.class));
 
-          for (Container panel :
-              List.of(
-                  panels.unhandledErrors(),
-                  panels.assertjSwing(),
-                  panels.jhiccup(),
-                  panels.inboundDedup(),
-                  panels.springEvents())) {
-            assertEquals(List.of(), summaries(panel));
-          }
-          assertFalse(clearButton(panels.unhandledErrors()).isEnabled());
-        });
+      for (Container panel :
+          List.of(
+              panels.unhandledErrors(),
+              panels.assertjSwing(),
+              panels.jhiccup(),
+              panels.inboundDedup(),
+              panels.springEvents())) {
+        assertEquals(List.of(), summaries(panel));
+      }
+      assertFalse(clearButton(panels.unhandledErrors()).isEnabled());
+    });
   }
 
   private ApplicationDiagnosticsPanels create() {

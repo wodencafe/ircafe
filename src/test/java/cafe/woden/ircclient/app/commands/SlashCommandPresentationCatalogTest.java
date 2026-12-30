@@ -924,63 +924,63 @@ class SlashCommandPresentationCatalogTest {
 
   private static String pluginContributorSource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
-        import java.util.List;
-        import java.util.Map;
-        import java.util.function.Consumer;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
+    import java.util.List;
+    import java.util.Map;
+    import java.util.function.Consumer;
 
-        public final class PluginHelpContributor implements SlashCommandPresentationContributor {
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(new SlashCommandDescriptor("/plugin-help", "Plugin help command"));
-          }
+    public final class PluginHelpContributor implements SlashCommandPresentationContributor {
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(new SlashCommandDescriptor("/plugin-help", "Plugin help command"));
+      }
 
-          @Override
-          public void appendGeneralHelp(SlashCommandHelpSink help) {
-            help.appendLine("/plugin-help - plugin jar help");
-          }
+      @Override
+      public void appendGeneralHelp(SlashCommandHelpSink help) {
+        help.appendLine("/plugin-help - plugin jar help");
+      }
 
-          @Override
-          public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
-            return Map.of("plugin-help", help -> help.appendLine("/plugin-help <arg>"));
-          }
-        }
-        """;
+      @Override
+      public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
+        return Map.of("plugin-help", help -> help.appendLine("/plugin-help <arg>"));
+      }
+    }
+    """;
   }
 
   private static String pluginSpiContributorSource() {
     return """
-        package plugin.commands;
+    package plugin.commands;
 
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
-        import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
-        import java.util.List;
-        import java.util.Map;
-        import java.util.function.Consumer;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandDescriptor;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandHelpSink;
+    import cafe.woden.ircclient.app.commands.spi.SlashCommandPresentationContributor;
+    import java.util.List;
+    import java.util.Map;
+    import java.util.function.Consumer;
 
-        public final class PluginSpiHelpContributor
-            implements SlashCommandPresentationContributor {
-          @Override
-          public List<SlashCommandDescriptor> autocompleteCommands() {
-            return List.of(new SlashCommandDescriptor("/plugin-help", "Plugin help command"));
-          }
+    public final class PluginSpiHelpContributor
+        implements SlashCommandPresentationContributor {
+      @Override
+      public List<SlashCommandDescriptor> autocompleteCommands() {
+        return List.of(new SlashCommandDescriptor("/plugin-help", "Plugin help command"));
+      }
 
-          @Override
-          public void appendGeneralHelp(SlashCommandHelpSink help) {
-            help.appendLine("/plugin-help - plugin jar help");
-          }
+      @Override
+      public void appendGeneralHelp(SlashCommandHelpSink help) {
+        help.appendLine("/plugin-help - plugin jar help");
+      }
 
-          @Override
-          public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
-            return Map.of("plugin-help", help -> help.appendLine("/plugin-help <arg>"));
-          }
-        }
-        """;
+      @Override
+      public Map<String, Consumer<SlashCommandHelpSink>> topicHelpHandlers() {
+        return Map.of("plugin-help", help -> help.appendLine("/plugin-help <arg>"));
+      }
+    }
+    """;
   }
 
   private static final class RecordingInstalledPluginsPort implements InstalledPluginsPort {

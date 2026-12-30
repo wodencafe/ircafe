@@ -140,28 +140,23 @@ final class ChannelDetailsDialog {
 
     JButton refreshModesButton = new JButton(message("channelList.details.button.refreshModes"));
     refreshModesButton.setFocusable(false);
-    refreshModesButton.addActionListener(
-        e -> {
-          requests.refreshModes(sid, channel);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.requestedMode", channel));
-        });
+    refreshModesButton.addActionListener(e -> {
+      requests.refreshModes(sid, channel);
+      setAreaText(modeSummaryArea, message("channelList.details.status.requestedMode", channel));
+    });
 
     JButton setModesButton = new JButton(message("channelList.details.button.setModes"));
     setModesButton.setFocusable(false);
-    setModesButton.addActionListener(
-        e -> {
-          String existingModes = Objects.toString(modesField.getText(), "").trim();
-          String initial =
-              message("channelList.value.unknown").equalsIgnoreCase(existingModes)
-                  ? ""
-                  : existingModes;
-          String modeSpec = prompts.ask(message("channelList.details.prompt.setModes"), initial);
-          if (modeSpec.isEmpty()) return;
-          requests.setModes(sid, channel, modeSpec);
-          setAreaText(
-              modeSummaryArea, message("channelList.details.status.sentMode", channel, modeSpec));
-        });
+    setModesButton.addActionListener(e -> {
+      String existingModes = Objects.toString(modesField.getText(), "").trim();
+      String initial =
+          message("channelList.value.unknown").equalsIgnoreCase(existingModes) ? "" : existingModes;
+      String modeSpec = prompts.ask(message("channelList.details.prompt.setModes"), initial);
+      if (modeSpec.isEmpty()) return;
+      requests.setModes(sid, channel, modeSpec);
+      setAreaText(
+          modeSummaryArea, message("channelList.details.status.sentMode", channel, modeSpec));
+    });
 
     boolean canEditModes = requests.canEditModes(sid, channel);
     setModesButton.setEnabled(canEditModes);

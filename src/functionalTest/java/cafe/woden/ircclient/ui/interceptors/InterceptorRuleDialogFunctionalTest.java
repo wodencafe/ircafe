@@ -87,57 +87,52 @@ class InterceptorRuleDialogFunctionalTest {
     when(store.interceptor("libera", "int-1")).thenAnswer(inv -> saved.get());
     when(store.listHits(anyString(), anyString(), anyInt())).thenReturn(List.of());
     when(store.saveInterceptor(anyString(), any()))
-        .thenAnswer(
-            inv -> {
-              saved.set(inv.getArgument(1));
-              return true;
-            });
-    onEdt(
-        () -> {
-          panel = new InterceptorPanel(store);
-          rules = find(panel, JTable.class, t -> "Why".equals(t.getColumnName(1)));
-          JFrame frame = new JFrame("Interceptor rule test");
-          frame.add(panel);
-          frame.setSize(1000, 700);
-          frame.setVisible(true);
-          panel.setInterceptorTarget("libera", "int-1");
-          return null;
+        .thenAnswer(inv -> {
+          saved.set(inv.getArgument(1));
+          return true;
         });
+    onEdt(() -> {
+      panel = new InterceptorPanel(store);
+      rules = find(panel, JTable.class, t -> "Why".equals(t.getColumnName(1)));
+      JFrame frame = new JFrame("Interceptor rule test");
+      frame.add(panel);
+      frame.setSize(1000, 700);
+      frame.setVisible(true);
+      panel.setInterceptorTarget("libera", "int-1");
+      return null;
+    });
     await(() -> rules.getRowCount() == 1 && rules.isEnabled());
-    onEdt(
-        () -> {
-          JTabbedPane tabs = find(panel, JTabbedPane.class, t -> true);
-          for (int i = 0; i < tabs.getTabCount() && !rules.isShowing(); i++) {
-            tabs.setSelectedIndex(i);
-          }
-          return null;
-        });
+    onEdt(() -> {
+      JTabbedPane tabs = find(panel, JTabbedPane.class, t -> true);
+      for (int i = 0; i < tabs.getTabCount() && !rules.isShowing(); i++) {
+        tabs.setSelectedIndex(i);
+      }
+      return null;
+    });
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          if (panel != null) panel.close();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      if (panel != null) panel.close();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
   void addedRuleIsSavedAndSelected() throws Exception {
     JDialog dialog = openDialog("Add trigger rule", "Add Trigger Rule");
-    onEdt(
-        () -> {
-          find(dialog, JTextField.class, f -> "Rule 2".equals(f.getText())).setText("Greetings");
-          click(box(dialog, "Any Message"));
-          click(box(dialog, "Message"));
-          click(box(dialog, "Join"));
-          field(dialog, "Message pattern").setText("hello");
-          combo(dialog, 1).setSelectedItem(InterceptorRuleMode.GLOB);
-          field(dialog, "Nick pattern").setText("al*");
-          return null;
-        });
+    onEdt(() -> {
+      find(dialog, JTextField.class, f -> "Rule 2".equals(f.getText())).setText("Greetings");
+      click(box(dialog, "Any Message"));
+      click(box(dialog, "Message"));
+      click(box(dialog, "Join"));
+      field(dialog, "Message pattern").setText("hello");
+      combo(dialog, 1).setSelectedItem(InterceptorRuleMode.GLOB);
+      field(dialog, "Nick pattern").setText("al*");
+      return null;
+    });
     press(dialog, "OK");
 
     assertEquals(
@@ -159,23 +154,21 @@ class InterceptorRuleDialogFunctionalTest {
 
   @Test
   void ctcpHelperFillsInTheEventAndPattern() throws Exception {
-    onEdt(
-        () -> {
-          rules.setRowSelectionInterval(0, 0);
-          return null;
-        });
+    onEdt(() -> {
+      rules.setRowSelectionInterval(0, 0);
+      return null;
+    });
     JDialog dialog = openDialog("Edit selected trigger rule", "Edit Trigger Rule");
     AbstractButton apply = onEdt(() -> byTooltip(dialog, "Apply CTCP"));
     assertFalse(onEdt(apply::isEnabled));
-    onEdt(
-        () -> {
-          click(box(dialog, "Any Message"));
-          click(box(dialog, "Notice"));
-          click(box(dialog, "CTCP"));
-          field(dialog, "CTCP command").setText("version");
-          field(dialog, "Optional CTCP value").setText("x");
-          return click(apply);
-        });
+    onEdt(() -> {
+      click(box(dialog, "Any Message"));
+      click(box(dialog, "Notice"));
+      click(box(dialog, "CTCP"));
+      field(dialog, "CTCP command").setText("version");
+      field(dialog, "Optional CTCP value").setText("x");
+      return click(apply);
+    });
 
     assertEquals("VERSION x", onEdt(() -> field(dialog, "Message pattern").getText()));
     assertFalse(onEdt(() -> box(dialog, "Notice").isSelected()));
@@ -190,12 +183,11 @@ class InterceptorRuleDialogFunctionalTest {
   void ctcpHelperNeedsACommand() throws Exception {
     JDialog dialog = openDialog("Add trigger rule", "Add Trigger Rule");
     AbstractButton apply =
-        onEdt(
-            () -> {
-              click(box(dialog, "Any Message"));
-              click(box(dialog, "CTCP"));
-              return byTooltip(dialog, "Apply CTCP");
-            });
+        onEdt(() -> {
+          click(box(dialog, "Any Message"));
+          click(box(dialog, "CTCP"));
+          return byTooltip(dialog, "Apply CTCP");
+        });
     SwingUtilities.invokeLater(apply::doClick);
 
     press(awaitDialog(d -> "CTCP Helper".equals(d.getTitle())), "OK");
@@ -206,11 +198,10 @@ class InterceptorRuleDialogFunctionalTest {
   @Test
   void ruleWithoutEventTypesCanBeCorrected() throws Exception {
     JDialog dialog = openDialog("Add trigger rule", "Add Trigger Rule");
-    onEdt(
-        () -> {
-          find(dialog, JTextField.class, f -> "Rule 2".equals(f.getText())).setText("Greetings");
-          return click(box(dialog, "Any Message"));
-        });
+    onEdt(() -> {
+      find(dialog, JTextField.class, f -> "Rule 2".equals(f.getText())).setText("Greetings");
+      return click(box(dialog, "Any Message"));
+    });
     pressWithoutEventTypes(dialog);
     assertEquals(List.of(EXISTING), saved.get().rules());
 
@@ -281,16 +272,15 @@ class InterceptorRuleDialogFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

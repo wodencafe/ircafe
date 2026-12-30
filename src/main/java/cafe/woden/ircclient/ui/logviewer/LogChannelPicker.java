@@ -142,12 +142,11 @@ final class LogChannelPicker {
 
     JButton clearSelection = new JButton(message("common.button.clear"));
     clearSelection.setToolTipText(message("logViewer.channelPicker.tooltip.clearSelection"));
-    clearSelection.addActionListener(
-        e -> {
-          selectedKeys.clear();
-          applySelection();
-          onCleared.run();
-        });
+    clearSelection.addActionListener(e -> {
+      selectedKeys.clear();
+      applySelection();
+      onCleared.run();
+    });
 
     JButton done = new JButton(message("common.button.done"));
     done.setToolTipText(message("logViewer.channelPicker.tooltip.done"));

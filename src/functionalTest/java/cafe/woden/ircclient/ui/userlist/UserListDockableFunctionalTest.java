@@ -43,36 +43,34 @@ class UserListDockableFunctionalTest {
       TargetRef channel = new TargetRef("libera", "#ircafe");
       JList<?> list = readField(dockable, "list", JList.class);
 
-      onEdt(
-          () -> {
-            dockable.setChannel(channel);
-            dockable.setNicks(List.of(new NickInfo("alice", "@", "alice!u@h")));
-            list.setSize(240, 120);
-            list.doLayout();
-            list.setSelectedIndex(0);
-          });
+      onEdt(() -> {
+        dockable.setChannel(channel);
+        dockable.setNicks(List.of(new NickInfo("alice", "@", "alice!u@h")));
+        list.setSize(240, 120);
+        list.doLayout();
+        list.setSelectedIndex(0);
+      });
       flushEdt();
 
       assertEquals("alice", onEdtCall(dockable::selectedNick));
 
-      onEdt(
-          () -> {
-            Rectangle cell = list.getCellBounds(0, 0);
-            int x = cell.x + Math.max(2, cell.width / 3);
-            int y = cell.y + Math.max(2, cell.height / 2);
-            MouseEvent dblClick =
-                new MouseEvent(
-                    list,
-                    MouseEvent.MOUSE_CLICKED,
-                    System.currentTimeMillis(),
-                    0,
-                    x,
-                    y,
-                    2,
-                    false,
-                    MouseEvent.BUTTON1);
-            list.dispatchEvent(dblClick);
-          });
+      onEdt(() -> {
+        Rectangle cell = list.getCellBounds(0, 0);
+        int x = cell.x + Math.max(2, cell.width / 3);
+        int y = cell.y + Math.max(2, cell.height / 2);
+        MouseEvent dblClick =
+            new MouseEvent(
+                list,
+                MouseEvent.MOUSE_CLICKED,
+                System.currentTimeMillis(),
+                0,
+                x,
+                y,
+                2,
+                false,
+                MouseEvent.BUTTON1);
+        list.dispatchEvent(dblClick);
+      });
       waitFor(() -> !requests.isEmpty(), Duration.ofSeconds(2));
 
       assertEquals(new PrivateMessageRequest("libera", "alice"), requests.getLast());
@@ -91,34 +89,29 @@ class UserListDockableFunctionalTest {
 
     try {
       TargetRef channel = new TargetRef("libera", "#ircafe");
-      onEdt(
-          () -> {
-            dockable.setChannel(channel);
-            dockable.setNicks(List.of(new NickInfo("alice", "", "alice!u@h")));
-          });
+      onEdt(() -> {
+        dockable.setChannel(channel);
+        dockable.setNicks(List.of(new NickInfo("alice", "", "alice!u@h")));
+      });
       flushEdt();
 
       Object menuObj = readField(dockable, "nickContextMenu", Object.class);
       assertNotNull(menuObj, "nick context menu should be available");
 
       JPopupMenu menu =
-          onEdtCall(
-              () -> {
-                java.lang.reflect.Method forNick =
-                    menuObj
-                        .getClass()
-                        .getDeclaredMethod(
-                            "forNick",
-                            TargetRef.class,
-                            String.class,
-                            NickContextMenuFactory.IgnoreMark.class);
-                return (JPopupMenu)
-                    forNick.invoke(
-                        menuObj,
-                        channel,
-                        "alice",
-                        new NickContextMenuFactory.IgnoreMark(false, false));
-              });
+          onEdtCall(() -> {
+            java.lang.reflect.Method forNick =
+                menuObj
+                    .getClass()
+                    .getDeclaredMethod(
+                        "forNick",
+                        TargetRef.class,
+                        String.class,
+                        NickContextMenuFactory.IgnoreMark.class);
+            return (JPopupMenu)
+                forNick.invoke(
+                    menuObj, channel, "alice", new NickContextMenuFactory.IgnoreMark(false, false));
+          });
 
       JMenuItem whois = findMenuItem(menu, "Whois");
       assertNotNull(whois, "whois action should exist");
@@ -188,14 +181,13 @@ class UserListDockableFunctionalTest {
       runnable.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -203,14 +195,13 @@ class UserListDockableFunctionalTest {
       return supplier.get();
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

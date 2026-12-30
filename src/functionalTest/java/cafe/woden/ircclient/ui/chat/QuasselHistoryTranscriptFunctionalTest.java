@@ -42,83 +42,81 @@ class QuasselHistoryTranscriptFunctionalTest {
 
   @Test
   void overlappingBacklogPagesAndLiveMessagesRenderOnceInChronologicalOrder() throws Exception {
-    onEdt(
-        () -> {
-          try (Fixture fixture = new Fixture()) {
-            fixture.live(FIRST, 103, "live boundary");
-            List<ChatHistoryEntry> page =
-                List.of(
-                    entry(FIRST, 103, Kind.PRIVMSG, "replayed live body"),
-                    entry(FIRST, 102, Kind.NOTICE, "history notice"),
-                    entry(FIRST, 101, Kind.ACTION, "history action"),
-                    entry(FIRST, 100, Kind.PRIVMSG, "history chat"),
-                    entry(FIRST, 101, Kind.ACTION, "duplicate action body"));
-            fixture.history(FIRST, QueryMode.BEFORE, "quassel-backlog-sync-1", page);
-            fixture.live(FIRST, 104, "new live message");
-            fixture.history(
-                FIRST,
-                QueryMode.BEFORE,
-                "quassel-backlog-sync-2",
-                List.of(
-                    entry(FIRST, 100, Kind.PRIVMSG, "duplicate earlier body"),
-                    entry(FIRST, 99, Kind.PRIVMSG, "older chat"),
-                    entry(FIRST, 98, Kind.ACTION, "older action")));
-            fixture.history(FIRST, QueryMode.LATEST, "quassel-backlog-sync-3", page);
-            fixture.live(FIRST, 103, "duplicate live body");
+    onEdt(() -> {
+      try (Fixture fixture = new Fixture()) {
+        fixture.live(FIRST, 103, "live boundary");
+        List<ChatHistoryEntry> page =
+            List.of(
+                entry(FIRST, 103, Kind.PRIVMSG, "replayed live body"),
+                entry(FIRST, 102, Kind.NOTICE, "history notice"),
+                entry(FIRST, 101, Kind.ACTION, "history action"),
+                entry(FIRST, 100, Kind.PRIVMSG, "history chat"),
+                entry(FIRST, 101, Kind.ACTION, "duplicate action body"));
+        fixture.history(FIRST, QueryMode.BEFORE, "quassel-backlog-sync-1", page);
+        fixture.live(FIRST, 104, "new live message");
+        fixture.history(
+            FIRST,
+            QueryMode.BEFORE,
+            "quassel-backlog-sync-2",
+            List.of(
+                entry(FIRST, 100, Kind.PRIVMSG, "duplicate earlier body"),
+                entry(FIRST, 99, Kind.PRIVMSG, "older chat"),
+                entry(FIRST, 98, Kind.ACTION, "older action")));
+        fixture.history(FIRST, QueryMode.LATEST, "quassel-backlog-sync-3", page);
+        fixture.live(FIRST, 103, "duplicate live body");
 
-            String text = fixture.text(FIRST);
-            List<String> bodies =
-                List.of(
-                    "older action",
-                    "older chat",
-                    "history chat",
-                    "history action",
-                    "history notice",
-                    "live boundary",
-                    "new live message");
-            for (String body : bodies) {
-              assertTrue(text.contains(body), "missing transcript body: " + body);
-              assertEquals(text.indexOf(body), text.lastIndexOf(body), "duplicate body: " + body);
-            }
-            assertFalse(text.contains("duplicate"));
-            assertFalse(text.contains("replayed"), "backlog must preserve the existing live line");
-            fixture.assertVisibleOrder(FIRST, List.of(98L, 99L, 100L, 101L, 102L, 103L, 104L));
-          }
-        });
+        String text = fixture.text(FIRST);
+        List<String> bodies =
+            List.of(
+                "older action",
+                "older chat",
+                "history chat",
+                "history action",
+                "history notice",
+                "live boundary",
+                "new live message");
+        for (String body : bodies) {
+          assertTrue(text.contains(body), "missing transcript body: " + body);
+          assertEquals(text.indexOf(body), text.lastIndexOf(body), "duplicate body: " + body);
+        }
+        assertFalse(text.contains("duplicate"));
+        assertFalse(text.contains("replayed"), "backlog must preserve the existing live line");
+        fixture.assertVisibleOrder(FIRST, List.of(98L, 99L, 100L, 101L, 102L, 103L, 104L));
+      }
+    });
   }
 
   @Test
   void sameChannelNamesHaveSeparateHistoryRequestsDocumentsAndMessageIds() throws Exception {
-    onEdt(
-        () -> {
-          try (Fixture fixture = new Fixture()) {
-            fixture.live(FIRST, 203, "first live");
-            fixture.live(SECOND, 203, "second live");
-            fixture.remember(FIRST, QueryMode.BEFORE);
-            fixture.remember(SECOND, QueryMode.BEFORE);
-            fixture.receive(
-                SECOND,
-                "quassel-backlog-sync-second",
-                List.of(
-                    entry(SECOND, 202, Kind.PRIVMSG, "second history"),
-                    entry(SECOND, 203, Kind.PRIVMSG, "second duplicate")));
-            fixture.receive(
-                FIRST,
-                "quassel-backlog-sync-first",
-                List.of(
-                    entry(FIRST, 202, Kind.PRIVMSG, "first history"),
-                    entry(FIRST, 203, Kind.PRIVMSG, "first duplicate")));
+    onEdt(() -> {
+      try (Fixture fixture = new Fixture()) {
+        fixture.live(FIRST, 203, "first live");
+        fixture.live(SECOND, 203, "second live");
+        fixture.remember(FIRST, QueryMode.BEFORE);
+        fixture.remember(SECOND, QueryMode.BEFORE);
+        fixture.receive(
+            SECOND,
+            "quassel-backlog-sync-second",
+            List.of(
+                entry(SECOND, 202, Kind.PRIVMSG, "second history"),
+                entry(SECOND, 203, Kind.PRIVMSG, "second duplicate")));
+        fixture.receive(
+            FIRST,
+            "quassel-backlog-sync-first",
+            List.of(
+                entry(FIRST, 202, Kind.PRIVMSG, "first history"),
+                entry(FIRST, 203, Kind.PRIVMSG, "first duplicate")));
 
-            assertTrue(fixture.text(FIRST).contains("first history"));
-            assertTrue(fixture.text(SECOND).contains("second history"));
-            assertFalse(fixture.text(FIRST).contains("second"));
-            assertFalse(fixture.text(SECOND).contains("first"));
-            assertFalse(fixture.text(FIRST).contains("duplicate"));
-            assertFalse(fixture.text(SECOND).contains("duplicate"));
-            fixture.assertVisibleOrder(FIRST, List.of(202L, 203L));
-            fixture.assertVisibleOrder(SECOND, List.of(202L, 203L));
-          }
-        });
+        assertTrue(fixture.text(FIRST).contains("first history"));
+        assertTrue(fixture.text(SECOND).contains("second history"));
+        assertFalse(fixture.text(FIRST).contains("second"));
+        assertFalse(fixture.text(SECOND).contains("first"));
+        assertFalse(fixture.text(FIRST).contains("duplicate"));
+        assertFalse(fixture.text(SECOND).contains("duplicate"));
+        fixture.assertVisibleOrder(FIRST, List.of(202L, 203L));
+        fixture.assertVisibleOrder(SECOND, List.of(202L, 203L));
+      }
+    });
   }
 
   private static ChatHistoryEntry entry(TargetRef target, long id, Kind kind, String text) {
@@ -138,14 +136,13 @@ class QuasselHistoryTranscriptFunctionalTest {
   }
 
   private static void onEdt(ThrowingRunnable action) throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            action.run();
-          } catch (Exception failure) {
-            throw new AssertionError(failure);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        action.run();
+      } catch (Exception failure) {
+        throw new AssertionError(failure);
+      }
+    });
   }
 
   @FunctionalInterface

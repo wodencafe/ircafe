@@ -78,11 +78,10 @@ final class PircbotxPacedOutput extends OutputRaw implements AutoCloseable {
       return;
     }
     if (isWho(line)) {
-      whoRequests.send(
-          () -> {
-            pacedLine(line, logline);
-            return true;
-          });
+      whoRequests.send(() -> {
+        pacedLine(line, logline);
+        return true;
+      });
       return;
     }
     pacedLine(line, logline);
@@ -160,19 +159,17 @@ final class PircbotxPacedOutput extends OutputRaw implements AutoCloseable {
 
   private void enqueueJoinQuery(String line, String logline) {
     try {
-      joinQueries.execute(
-          () -> {
-            if (!bot.isConnected() || Thread.currentThread().isInterrupted()) return;
-            try {
-              // This worker has no reader context: queries use the same bucket as ordinary sends.
-              rawLine(line, logline);
-            } catch (RuntimeException e) {
-              if (!Thread.currentThread().isInterrupted() && bot.isConnected()) {
-                log.warn(
-                    "[bot={}] Automatic join query failed: command={}", bot.getBotId(), line, e);
-              }
-            }
-          });
+      joinQueries.execute(() -> {
+        if (!bot.isConnected() || Thread.currentThread().isInterrupted()) return;
+        try {
+          // This worker has no reader context: queries use the same bucket as ordinary sends.
+          rawLine(line, logline);
+        } catch (RuntimeException e) {
+          if (!Thread.currentThread().isInterrupted() && bot.isConnected()) {
+            log.warn("[bot={}] Automatic join query failed: command={}", bot.getBotId(), line, e);
+          }
+        }
+      });
     } catch (RejectedExecutionException e) {
       if (joinQueries.isShutdown()) return;
       long dropped = droppedJoinQueries.incrementAndGet();

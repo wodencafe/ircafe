@@ -63,11 +63,9 @@ public class InitialHistoryPrefiller {
       List<HistoryLine> linesOldestFirst,
       boolean hasMore,
       int fallbackPageSize) {
-    return Completable.create(
-        emitter ->
-            SwingUtilities.invokeLater(
-                () ->
-                    start(history, target, linesOldestFirst, hasMore, fallbackPageSize, emitter)));
+    return Completable.create(emitter ->
+        SwingUtilities.invokeLater(
+            () -> start(history, target, linesOldestFirst, hasMore, fallbackPageSize, emitter)));
   }
 
   private void start(
@@ -176,17 +174,16 @@ public class InitialHistoryPrefiller {
       long prevChunkEndNs,
       int prevPlannedDelayMs) {
     if (!SwingUtilities.isEventDispatchThread()) {
-      SwingUtilities.invokeLater(
-          () ->
-              prependInChunks(
-                  prefill,
-                  nextIndexInclusive,
-                  insertAt,
-                  insertedSoFar,
-                  newestHistoryTs,
-                  chunkNumber,
-                  prevChunkEndNs,
-                  prevPlannedDelayMs));
+      SwingUtilities.invokeLater(() ->
+          prependInChunks(
+              prefill,
+              nextIndexInclusive,
+              insertAt,
+              insertedSoFar,
+              newestHistoryTs,
+              chunkNumber,
+              prevChunkEndNs,
+              prevPlannedDelayMs));
       return;
     }
 

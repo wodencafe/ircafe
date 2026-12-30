@@ -90,11 +90,10 @@ class PircbotxSpringConstructorSelectionTest {
 
   @Test
   void createsPircbotxBeansThroughExplicitSpringConstructors() {
-    runner.run(
-        ctx -> {
-          assertNotNull(ctx.getBean(PircbotxBridgeListenerFactory.class));
-          assertNotNull(ctx.getBean(PircbotxIrcClientService.class));
-        });
+    runner.run(ctx -> {
+      assertNotNull(ctx.getBean(PircbotxBridgeListenerFactory.class));
+      assertNotNull(ctx.getBean(PircbotxIrcClientService.class));
+    });
   }
 
   @Test
@@ -119,10 +118,9 @@ class PircbotxSpringConstructorSelectionTest {
           constructor + " should not expose a classpath compatibility path");
       assertTrue(
           Arrays.stream(constructor.getParameterTypes())
-              .anyMatch(
-                  parameterType ->
-                      parameterType == Ircv3RuntimeCatalogs.class
-                          || parameterType.getSimpleName().endsWith("RuntimeCatalog")),
+              .anyMatch(parameterType ->
+                  parameterType == Ircv3RuntimeCatalogs.class
+                      || parameterType.getSimpleName().endsWith("RuntimeCatalog")),
           constructor + " should require explicit IRCv3 runtime composition");
     }
   }

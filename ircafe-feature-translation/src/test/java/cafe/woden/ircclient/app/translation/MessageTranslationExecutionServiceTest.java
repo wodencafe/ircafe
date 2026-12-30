@@ -94,10 +94,9 @@ class MessageTranslationExecutionServiceTest {
   @Test
   void suppressesEmptyBackendResult() throws Exception {
     CapturingBackend backend =
-        new CapturingBackend(
-            request ->
-                CompletableFuture.completedFuture(
-                    new MessageTranslationResult(" ", "en", "es", "test")));
+        new CapturingBackend(request ->
+            CompletableFuture.completedFuture(
+                new MessageTranslationResult(" ", "en", "es", "test")));
     MessageTranslationExecutionService service = service(Optional.of("en"));
 
     ExecutionResult result =
@@ -114,10 +113,9 @@ class MessageTranslationExecutionServiceTest {
   void capturesSynchronousBackendFailure() throws Exception {
     IllegalStateException failure = new IllegalStateException("boom");
     CapturingBackend backend =
-        new CapturingBackend(
-            request -> {
-              throw failure;
-            });
+        new CapturingBackend(request -> {
+          throw failure;
+        });
     MessageTranslationExecutionService service = service(Optional.of("en"));
 
     ExecutionResult result =

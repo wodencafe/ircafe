@@ -27,28 +27,28 @@ class ArchitectureAdvisorTest {
         Map.of(
             "example/left/Caller.java",
                 """
-          package example.left;
-          @org.springframework.stereotype.Component
-          public class Caller {
-            example.right.Service service;
-            example.right.Contract contract;
-            java.time.Instant external;
-            public Caller(example.right.Service service, example.right.Contract contract) {}
-            public void call() { service.run(); service.run(); }
-          }
-          """,
+                package example.left;
+                @org.springframework.stereotype.Component
+                public class Caller {
+                  example.right.Service service;
+                  example.right.Contract contract;
+                  java.time.Instant external;
+                  public Caller(example.right.Service service, example.right.Contract contract) {}
+                  public void call() { service.run(); service.run(); }
+                }
+                """,
             "example/right/Service.java",
                 """
-          package example.right;
-          @org.springframework.stereotype.Component
-          public class Service { public void run() {} }
-          """,
+                package example.right;
+                @org.springframework.stereotype.Component
+                public class Service { public void run() {} }
+                """,
             "example/right/Contract.java", "package example.right; public interface Contract {}",
             "example/right/Local.java",
                 """
-          package example.right;
-          public class Local { Service service; }
-          """);
+                package example.right;
+                public class Local { Service service; }
+                """);
     Path output = ArchitectureFixtureCompiler.compile(temporary, sources, Component.class);
     var project = project("root", output);
     var classes = new ClassFileImporter().importPath(output);
@@ -69,13 +69,12 @@ class ArchitectureAdvisorTest {
     var fanOut = findings(advisor, "CLASS_FAN_OUT");
     assertThat(fanOut)
         .singleElement()
-        .satisfies(
-            f -> {
-              assertThat(f.evidenceCount()).isEqualTo(2);
-              assertThat(f.evidence())
-                  .containsExactly("example.right.Contract", "example.right.Service");
-              assertThat(f.location()).isEqualTo("sources/example/left/Caller.java");
-            });
+        .satisfies(f -> {
+          assertThat(f.evidenceCount()).isEqualTo(2);
+          assertThat(f.evidence())
+              .containsExactly("example.right.Contract", "example.right.Service");
+          assertThat(f.location()).isEqualTo("sources/example/left/Caller.java");
+        });
     assertThat(findings(advisor, "LARGE_COMPONENT_CONSTRUCTOR")).hasSize(1);
     assertThat(findings(advisor, "CROSS_MODULE_CONCRETE_COMPONENT"))
         .singleElement()
@@ -91,13 +90,13 @@ class ArchitectureAdvisorTest {
             Map.of(
                 "example/Service.java",
                 """
-          package example;
-          @org.springframework.stereotype.Component
-          public class Service {
-            public Service(String first, String second) {}
-            public Service(String first, String second, String third) {}
-          }
-          """),
+                package example;
+                @org.springframework.stereotype.Component
+                public class Service {
+                  public Service(String first, String second) {}
+                  public Service(String first, String second, String third) {}
+                }
+                """),
             Component.class);
     var project = project("root", output);
     var advisor =
@@ -110,12 +109,11 @@ class ArchitectureAdvisorTest {
     advisor.analyzeDependencies(Map.of());
     assertThat(findings(advisor, "LARGE_COMPONENT_CONSTRUCTOR"))
         .singleElement()
-        .satisfies(
-            f -> {
-              assertThat(f.subject()).isEqualTo("example.Service");
-              assertThat(f.evidenceCount()).isEqualTo(3);
-              assertThat(f.recommendation()).contains("3 parameters");
-            });
+        .satisfies(f -> {
+          assertThat(f.subject()).isEqualTo("example.Service");
+          assertThat(f.evidenceCount()).isEqualTo(3);
+          assertThat(f.recommendation()).contains("3 parameters");
+        });
   }
 
   @Test
@@ -126,15 +124,15 @@ class ArchitectureAdvisorTest {
                 "package example.plain; public interface MissingPort {}",
             "example/plain/MarkedPort.java",
                 """
-          package example.plain;
-          @org.jmolecules.architecture.hexagonal.SecondaryPort
-          public interface MarkedPort {}
-          """,
+                package example.plain;
+                @org.jmolecules.architecture.hexagonal.SecondaryPort
+                public interface MarkedPort {}
+                """,
             "example/scoped/package-info.java",
                 """
-          @org.jmolecules.architecture.hexagonal.SecondaryPort
-          package example.scoped;
-          """,
+                @org.jmolecules.architecture.hexagonal.SecondaryPort
+                package example.scoped;
+                """,
             "example/scoped/child/InheritedPort.java",
                 "package example.scoped.child; public interface InheritedPort {}",
             "example/plain/Ordinary.java", "package example.plain; public interface Ordinary {}");
@@ -162,9 +160,9 @@ class ArchitectureAdvisorTest {
             "example/api/Service.java", "package example.api; public interface Service {}",
             "example/impl/Provider.java",
                 """
-          package example.impl;
-          public class Provider implements example.api.Service {}
-          """,
+                package example.impl;
+                public class Provider implements example.api.Service {}
+                """,
             "example/impl/Wrong.java", "package example.impl; public class Wrong {}",
             "example/app/Caller.java",
                 "package example.app; public class Caller { example.impl.Provider provider; }",
@@ -197,11 +195,10 @@ class ArchitectureAdvisorTest {
             f -> assertThat(f.subject()).isEqualTo("example.app.Caller -> example.impl.Provider"));
     assertThat(findings(advisor, "SPI_PROVIDER_CONTRACT"))
         .singleElement()
-        .satisfies(
-            f -> {
-              assertThat(f.kind()).isEqualTo("violation");
-              assertThat(f.location()).endsWith("example.api.Service:4");
-            });
+        .satisfies(f -> {
+          assertThat(f.kind()).isEqualTo("violation");
+          assertThat(f.location()).endsWith("example.api.Service:4");
+        });
     assertThat(findings(advisor, "SPI_PROVIDER_UNRESOLVED"))
         .singleElement()
         .satisfies(f -> assertThat(f.kind()).isEqualTo("candidate"));
@@ -212,10 +209,8 @@ class ArchitectureAdvisorTest {
     Path output =
         ArchitectureFixtureCompiler.compile(
             temporary, Map.of("example/Thing.java", "package example; public class Thing {}"));
-    assertThatThrownBy(
-            () ->
-                ArchitectureReport.classOwners(
-                    List.of(project("one", output), project("two", output))))
+    assertThatThrownBy(() ->
+            ArchitectureReport.classOwners(List.of(project("one", output), project("two", output))))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("Duplicate class example.Thing");
   }

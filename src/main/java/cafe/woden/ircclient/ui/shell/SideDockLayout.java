@@ -134,14 +134,13 @@ final class SideDockLayout {
     display(serverTree);
     display(users);
 
-    SwingUtilities.invokeLater(
-        () -> {
-          // ModernDocking may rebuild split panes over several EDT ticks.
-          if (!applyConfiguredWidths(root)) {
-            repeatUntil(110, 10, () -> applyConfiguredWidths(root));
-          }
-          refreshAppearance.accept(root);
-        });
+    SwingUtilities.invokeLater(() -> {
+      // ModernDocking may rebuild split panes over several EDT ticks.
+      if (!applyConfiguredWidths(root)) {
+        repeatUntil(110, 10, () -> applyConfiguredWidths(root));
+      }
+      refreshAppearance.accept(root);
+    });
     bringToFront(chat);
   }
 
@@ -177,13 +176,12 @@ final class SideDockLayout {
   private static void repeatUntil(int intervalMs, int maxAttempts, BooleanSupplier step) {
     int[] attempts = {0};
     Timer timer = new Timer(intervalMs, null);
-    timer.addActionListener(
-        e -> {
-          attempts[0]++;
-          if (step.getAsBoolean() || attempts[0] >= maxAttempts) {
-            timer.stop();
-          }
-        });
+    timer.addActionListener(e -> {
+      attempts[0]++;
+      if (step.getAsBoolean() || attempts[0] >= maxAttempts) {
+        timer.stop();
+      }
+    });
     timer.start();
   }
 

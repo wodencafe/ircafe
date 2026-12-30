@@ -138,11 +138,10 @@ final class NetworkConnectionPanelSupport {
           proxyPassword.putClientProperty(FlatClientProperties.OUTLINE, outline);
         };
 
-    proxyEnabled.addActionListener(
-        e -> {
-          updateProxyEnabledState.run();
-          validateProxyInputs.run();
-        });
+    proxyEnabled.addActionListener(e -> {
+      updateProxyEnabledState.run();
+      validateProxyInputs.run();
+    });
     updateProxyEnabledState.run();
 
     proxyHost.getDocument().addDocumentListener(new SettingsDocumentListener(validateProxyInputs));

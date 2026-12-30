@@ -27,36 +27,35 @@ class MessageInputPanelFocusRegressionTest {
 
   @Test
   void lookAndFeelActionMapCleanupKeepsMainInputEditing() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          MessageInputPanel main =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          MessageInputPanel separate =
-              new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-          try {
-            JTextComponent editor = findFirst(main, JTextComponent.class);
-            Action send = editor.getActionMap().get("ircafe.emit");
-            separate.setDraftText("separate draft");
-            // A dock UI refresh can clear editor-kit actions while leaving their bindings intact.
-            SwingUtilities.getUIActionMap(editor).clear();
-            main.setInputEnabled(false);
-            main.setInputEnabled(true);
-            main.setDraftText("abc");
-            editor.setCaretPosition(1);
-            invokeKeyAction(editor, KeyEvent.VK_BACK_SPACE);
-            assertEquals("bc", main.getDraftText());
-            invokeKeyAction(editor, KeyEvent.VK_DELETE);
-            assertEquals("c", main.getDraftText());
-            editor.setCaretPosition(1);
-            invokeKeyAction(editor, KeyEvent.VK_LEFT);
-            assertEquals(0, editor.getCaretPosition());
-            assertSame(send, editor.getActionMap().get("ircafe.emit"));
-            assertEquals("separate draft", separate.getDraftText());
-          } finally {
-            main.shutdownResources();
-            separate.shutdownResources();
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      MessageInputPanel main =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      MessageInputPanel separate =
+          new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+      try {
+        JTextComponent editor = findFirst(main, JTextComponent.class);
+        Action send = editor.getActionMap().get("ircafe.emit");
+        separate.setDraftText("separate draft");
+        // A dock UI refresh can clear editor-kit actions while leaving their bindings intact.
+        SwingUtilities.getUIActionMap(editor).clear();
+        main.setInputEnabled(false);
+        main.setInputEnabled(true);
+        main.setDraftText("abc");
+        editor.setCaretPosition(1);
+        invokeKeyAction(editor, KeyEvent.VK_BACK_SPACE);
+        assertEquals("bc", main.getDraftText());
+        invokeKeyAction(editor, KeyEvent.VK_DELETE);
+        assertEquals("c", main.getDraftText());
+        editor.setCaretPosition(1);
+        invokeKeyAction(editor, KeyEvent.VK_LEFT);
+        assertEquals(0, editor.getCaretPosition());
+        assertSame(send, editor.getActionMap().get("ircafe.emit"));
+        assertEquals("separate draft", separate.getDraftText());
+      } finally {
+        main.shutdownResources();
+        separate.shutdownResources();
+      }
+    });
   }
 
   private static void invokeKeyAction(JTextComponent editor, int keyCode) {
@@ -74,26 +73,25 @@ class MessageInputPanelFocusRegressionTest {
     CommandHistoryStore historyStore = mock(CommandHistoryStore.class);
     MessageInputPanel panel = new MessageInputPanel(settingsBus, historyStore);
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          panel.setSize(320, 72);
-          panel.doLayout();
+    SwingUtilities.invokeAndWait(() -> {
+      panel.setSize(320, 72);
+      panel.doLayout();
 
-          JScrollPane scroll = findFirst(panel, JScrollPane.class);
-          assertNotNull(scroll, "message input scroll pane should be present");
+      JScrollPane scroll = findFirst(panel, JScrollPane.class);
+      assertNotNull(scroll, "message input scroll pane should be present");
 
-          JViewport viewport = scroll.getViewport();
-          assertNotNull(viewport, "message input viewport should be present");
+      JViewport viewport = scroll.getViewport();
+      assertNotNull(viewport, "message input viewport should be present");
 
-          assertEquals(
-              Cursor.TEXT_CURSOR,
-              scroll.getCursor().getType(),
-              "scroll pane should keep the text cursor across the clickable input strip");
-          assertEquals(
-              Cursor.TEXT_CURSOR,
-              viewport.getCursor().getType(),
-              "viewport should keep the text cursor across the clickable input strip");
-        });
+      assertEquals(
+          Cursor.TEXT_CURSOR,
+          scroll.getCursor().getType(),
+          "scroll pane should keep the text cursor across the clickable input strip");
+      assertEquals(
+          Cursor.TEXT_CURSOR,
+          viewport.getCursor().getType(),
+          "viewport should keep the text cursor across the clickable input strip");
+    });
   }
 
   @Test
@@ -104,29 +102,28 @@ class MessageInputPanelFocusRegressionTest {
     FocusTrackingMessageInputPanel panel =
         new FocusTrackingMessageInputPanel(settingsBus, historyStore);
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          panel.setSize(320, 72);
-          panel.doLayout();
+    SwingUtilities.invokeAndWait(() -> {
+      panel.setSize(320, 72);
+      panel.doLayout();
 
-          JScrollPane scroll = findFirst(panel, JScrollPane.class);
-          assertNotNull(scroll, "message input scroll pane should be present");
+      JScrollPane scroll = findFirst(panel, JScrollPane.class);
+      assertNotNull(scroll, "message input scroll pane should be present");
 
-          JViewport viewport = scroll.getViewport();
-          assertNotNull(viewport, "message input viewport should be present");
+      JViewport viewport = scroll.getViewport();
+      assertNotNull(viewport, "message input viewport should be present");
 
-          viewport.dispatchEvent(
-              new MouseEvent(
-                  viewport,
-                  MouseEvent.MOUSE_PRESSED,
-                  System.currentTimeMillis(),
-                  0,
-                  Math.max(1, viewport.getWidth() - 2),
-                  Math.max(1, viewport.getHeight() / 2),
-                  1,
-                  false,
-                  MouseEvent.BUTTON1));
-        });
+      viewport.dispatchEvent(
+          new MouseEvent(
+              viewport,
+              MouseEvent.MOUSE_PRESSED,
+              System.currentTimeMillis(),
+              0,
+              Math.max(1, viewport.getWidth() - 2),
+              Math.max(1, viewport.getHeight() / 2),
+              1,
+              false,
+              MouseEvent.BUTTON1));
+    });
 
     assertEquals(1, panel.focusRequestCount(), "viewport clicks should hand focus to the editor");
   }
@@ -138,27 +135,26 @@ class MessageInputPanelFocusRegressionTest {
     CommandHistoryStore historyStore = mock(CommandHistoryStore.class);
     MessageInputPanel panel = new MessageInputPanel(settingsBus, historyStore);
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          panel.setSize(320, 72);
-          panel.doLayout();
-          panel.setInputEnabled(false);
+    SwingUtilities.invokeAndWait(() -> {
+      panel.setSize(320, 72);
+      panel.doLayout();
+      panel.setInputEnabled(false);
 
-          JScrollPane scroll = findFirst(panel, JScrollPane.class);
-          assertNotNull(scroll, "message input scroll pane should be present");
+      JScrollPane scroll = findFirst(panel, JScrollPane.class);
+      assertNotNull(scroll, "message input scroll pane should be present");
 
-          JViewport viewport = scroll.getViewport();
-          assertNotNull(viewport, "message input viewport should be present");
+      JViewport viewport = scroll.getViewport();
+      assertNotNull(viewport, "message input viewport should be present");
 
-          assertEquals(
-              Cursor.DEFAULT_CURSOR,
-              scroll.getCursor().getType(),
-              "disabled input should restore the default cursor on the scroll pane");
-          assertEquals(
-              Cursor.DEFAULT_CURSOR,
-              viewport.getCursor().getType(),
-              "disabled input should restore the default cursor on the viewport");
-        });
+      assertEquals(
+          Cursor.DEFAULT_CURSOR,
+          scroll.getCursor().getType(),
+          "disabled input should restore the default cursor on the scroll pane");
+      assertEquals(
+          Cursor.DEFAULT_CURSOR,
+          viewport.getCursor().getType(),
+          "disabled input should restore the default cursor on the viewport");
+    });
   }
 
   private static <T extends Component> T findFirst(Component root, Class<T> type) {

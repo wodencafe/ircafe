@@ -189,28 +189,25 @@ class BackendRoutingIrcClientServiceSpringIntegrationTest {
         @Qualifier("testServersById") Map<String, IrcProperties.Server> servers) {
       ServerCatalog catalog = mock(ServerCatalog.class);
       when(catalog.find(anyString()))
-          .thenAnswer(
-              invocation -> {
-                String sid = normalizeServerId(invocation.getArgument(0));
-                if (sid.isEmpty()) return Optional.empty();
-                return Optional.ofNullable(servers.get(sid));
-              });
+          .thenAnswer(invocation -> {
+            String sid = normalizeServerId(invocation.getArgument(0));
+            if (sid.isEmpty()) return Optional.empty();
+            return Optional.ofNullable(servers.get(sid));
+          });
       when(catalog.containsId(anyString()))
-          .thenAnswer(
-              invocation -> {
-                String sid = normalizeServerId(invocation.getArgument(0));
-                return !sid.isEmpty() && servers.containsKey(sid);
-              });
+          .thenAnswer(invocation -> {
+            String sid = normalizeServerId(invocation.getArgument(0));
+            return !sid.isEmpty() && servers.containsKey(sid);
+          });
       when(catalog.require(anyString()))
-          .thenAnswer(
-              invocation -> {
-                String sid = normalizeServerId(invocation.getArgument(0));
-                IrcProperties.Server server = sid.isEmpty() ? null : servers.get(sid);
-                if (server == null) {
-                  throw new IllegalArgumentException("Unknown server id: " + sid);
-                }
-                return server;
-              });
+          .thenAnswer(invocation -> {
+            String sid = normalizeServerId(invocation.getArgument(0));
+            IrcProperties.Server server = sid.isEmpty() ? null : servers.get(sid);
+            if (server == null) {
+              throw new IllegalArgumentException("Unknown server id: " + sid);
+            }
+            return server;
+          });
       return catalog;
     }
 

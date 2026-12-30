@@ -45,35 +45,33 @@ class SideDockLayoutFunctionalTest {
     assumeFalse(GraphicsEnvironment.isHeadless());
     UiProperties properties = mock(UiProperties.class);
     when(properties.layout()).thenReturn(new UiProperties.Layout(SERVER_WIDTH, USERS_WIDTH, false));
-    onEdt(
-        () -> {
-          frame = new JFrame("Dock layout test");
-          Docking.initialize(frame);
-          frame.add(new RootDockingPanel(frame));
-          chat = new Dock("chat");
-          servers = new Dock("servers");
-          users = new Dock("users");
-          Docking.registerDockable(chat);
-          Docking.registerDockable(servers);
-          Docking.registerDockable(users);
-          Docking.dock(chat, frame);
-          frame.setSize(1200, 600);
-          frame.setVisible(true);
-          layout = new SideDockLayout(chat, servers, users, properties, restyled::add);
-          return null;
-        });
+    onEdt(() -> {
+      frame = new JFrame("Dock layout test");
+      Docking.initialize(frame);
+      frame.add(new RootDockingPanel(frame));
+      chat = new Dock("chat");
+      servers = new Dock("servers");
+      users = new Dock("users");
+      Docking.registerDockable(chat);
+      Docking.registerDockable(servers);
+      Docking.registerDockable(users);
+      Docking.dock(chat, frame);
+      frame.setSize(1200, 600);
+      frame.setVisible(true);
+      layout = new SideDockLayout(chat, servers, users, properties, restyled::add);
+      return null;
+    });
     await(chat::isShowing);
   }
 
   @AfterEach
   void tearDown() throws Exception {
     if (frame == null) return;
-    onEdt(
-        () -> {
-          Docking.uninitialize();
-          frame.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      Docking.uninitialize();
+      frame.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -175,11 +173,10 @@ class SideDockLayoutFunctionalTest {
   }
 
   private static void run(Runnable action) throws Exception {
-    onEdt(
-        () -> {
-          action.run();
-          return null;
-        });
+    onEdt(() -> {
+      action.run();
+      return null;
+    });
   }
 
   private static void await(Callable<Boolean> condition) throws Exception {

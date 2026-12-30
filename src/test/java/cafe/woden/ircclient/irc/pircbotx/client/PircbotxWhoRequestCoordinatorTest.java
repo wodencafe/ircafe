@@ -61,11 +61,10 @@ class PircbotxWhoRequestCoordinatorTest {
       f.coordinator.enqueue("WHO #one");
       f.drain();
       for (int i = 0; i < 2; i++) {
-        f.coordinator.send(
-            () -> {
-              f.record("@label=manual WHO #one");
-              return true;
-            });
+        f.coordinator.send(() -> {
+          f.record("@label=manual WHO #one");
+          return true;
+        });
       }
       f.coordinator.enqueue("WHO #two");
       f.drain();
@@ -106,16 +105,14 @@ class PircbotxWhoRequestCoordinatorTest {
               });
       holder[0] = coordinator;
       try {
-        coordinator.send(
-            () -> {
-              f.record("WHO #one");
-              return true;
-            });
-        coordinator.send(
-            () -> {
-              f.record("WHO #two");
-              return true;
-            });
+        coordinator.send(() -> {
+          f.record("WHO #one");
+          return true;
+        });
+        coordinator.send(() -> {
+          f.record("WHO #two");
+          return true;
+        });
         assertEquals(List.of(0L, seconds(90)), f.times);
       } finally {
         coordinator.close();
@@ -163,11 +160,10 @@ class PircbotxWhoRequestCoordinatorTest {
 
     Fixture() {
       when(executor.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class)))
-          .thenAnswer(
-              invocation -> {
-                tasks.add(invocation.getArgument(0));
-                return null;
-              });
+          .thenAnswer(invocation -> {
+            tasks.add(invocation.getArgument(0));
+            return null;
+          });
       coordinator =
           new PircbotxWhoRequestCoordinator(
               () -> connected, this::record, executor, clock::get, clock::addAndGet);

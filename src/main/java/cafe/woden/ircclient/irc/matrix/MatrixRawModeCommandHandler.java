@@ -369,12 +369,11 @@ final class MatrixRawModeCommandHandler {
     if (!users.isEmpty()) {
       users.entrySet().stream()
           .sorted(Map.Entry.comparingByKey(String::compareToIgnoreCase))
-          .forEach(
-              entry ->
-                  out.append(" ")
-                      .append(entry.getKey())
-                      .append("=")
-                      .append(parseInteger(entry.getValue(), usersDefault)));
+          .forEach(entry ->
+              out.append(" ")
+                  .append(entry.getKey())
+                  .append("=")
+                  .append(parseInteger(entry.getValue(), usersDefault)));
     }
     return out.toString();
   }

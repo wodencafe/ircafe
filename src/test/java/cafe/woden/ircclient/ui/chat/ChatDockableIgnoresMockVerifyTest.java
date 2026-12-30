@@ -132,52 +132,50 @@ class ChatDockableIgnoresMockVerifyTest {
         new SlashCommandPresentationCatalog(List.of(), BackendNamedCommandCatalog.empty());
 
     AtomicReference<ChatDockable> holder = new AtomicReference<>();
-    onEdt(
-        () ->
-            holder.set(
-                new ChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    new IrcMediatorInteractionPortAdapter(irc),
-                    new IrcTypingPortAdapter(irc),
-                    mock(Ircv3ReadMarkerFeatureSupport.class),
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    usersDock,
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    mock(MessageTranslationDispatcher.class),
-                    mock(MessageTranslationSettingsBus.class),
-                    null,
-                    channelMetadataStore,
-                    chatLogViewerService,
-                    new NoOpChatRedactionAuditService(),
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    null,
-                    null,
-                    null,
-                    installedPluginsPort,
-                    slashCommandPresentationCatalog,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    VirtualThreads.newSingleThreadExecutor("test-chat-dockable-ignores-log-viewer"),
-                    VirtualThreads.newSingleThreadExecutor(
-                        "test-chat-dockable-ignores-interceptor"))));
+    onEdt(() ->
+        holder.set(
+            new ChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                new IrcMediatorInteractionPortAdapter(irc),
+                new IrcTypingPortAdapter(irc),
+                mock(Ircv3ReadMarkerFeatureSupport.class),
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                usersDock,
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                mock(MessageTranslationDispatcher.class),
+                mock(MessageTranslationSettingsBus.class),
+                null,
+                channelMetadataStore,
+                chatLogViewerService,
+                new NoOpChatRedactionAuditService(),
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                null,
+                null,
+                null,
+                installedPluginsPort,
+                slashCommandPresentationCatalog,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                VirtualThreads.newSingleThreadExecutor("test-chat-dockable-ignores-log-viewer"),
+                VirtualThreads.newSingleThreadExecutor("test-chat-dockable-ignores-interceptor"))));
 
     return new Fixture(holder.get(), transcripts, ignoreListDialog);
   }
@@ -205,14 +203,13 @@ class ChatDockableIgnoresMockVerifyTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -225,14 +222,13 @@ class ChatDockableIgnoresMockVerifyTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

@@ -15,37 +15,36 @@ class LinkPreviewFeatureWiringTest {
 
   @Test
   void wiresFeatureRuntimeServices() {
-    runner.run(
-        context -> {
-          assertThat(context).hasSingleBean(LinkPreviewProviderCatalog.class);
-          assertThat(context).hasSingleBean(LinkPreviewFetchPreflightService.class);
-          assertThat(context).hasSingleBean(LinkPreviewFetchPlanningService.class);
-          assertThat(context).hasSingleBean(LinkPreviewResolutionService.class);
-          assertThat(context).hasSingleBean(LinkPreviewUrlExtractionService.class);
-          assertThat(context).hasSingleBean(LinkPreviewHttpHeaderCatalog.class);
-          assertThat(context).hasSingleBean(LinkPreviewHttpAdapterHeaders.class);
-          assertThat(context).hasSingleBean(ImageFetchPlanningService.class);
-          assertThat(context).hasSingleBean(ImageFetchHttpHeaders.class);
-          assertThat(context).hasSingleBean(ImageFetchDownloadPolicy.class);
-          assertThat(context).hasSingleBean(ImageFetchResponseReader.class);
-          assertThat(context).hasSingleBean(ImageFetchResponsePolicy.class);
-          assertThat(context).hasSingleBean(EmbedLoadPolicyDecisionService.class);
-          assertThat(context).hasSingleBean(EmbedLoadPolicyTagFactsParser.class);
-          assertThat(context).hasSingleBean(EmbedRenderRequestService.class);
-          assertThat(context).hasSingleBean(WikipediaLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(YouTubeLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(OpenGraphLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(XLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(ImgurLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(GitHubLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(InstagramLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(NewsLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(SlashdotLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(ImdbLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(RottenTomatoesLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(RedditLinkPreviewResolver.class);
-          assertThat(context).hasSingleBean(MastodonStatusApiPreviewResolver.class);
-        });
+    runner.run(context -> {
+      assertThat(context).hasSingleBean(LinkPreviewProviderCatalog.class);
+      assertThat(context).hasSingleBean(LinkPreviewFetchPreflightService.class);
+      assertThat(context).hasSingleBean(LinkPreviewFetchPlanningService.class);
+      assertThat(context).hasSingleBean(LinkPreviewResolutionService.class);
+      assertThat(context).hasSingleBean(LinkPreviewUrlExtractionService.class);
+      assertThat(context).hasSingleBean(LinkPreviewHttpHeaderCatalog.class);
+      assertThat(context).hasSingleBean(LinkPreviewHttpAdapterHeaders.class);
+      assertThat(context).hasSingleBean(ImageFetchPlanningService.class);
+      assertThat(context).hasSingleBean(ImageFetchHttpHeaders.class);
+      assertThat(context).hasSingleBean(ImageFetchDownloadPolicy.class);
+      assertThat(context).hasSingleBean(ImageFetchResponseReader.class);
+      assertThat(context).hasSingleBean(ImageFetchResponsePolicy.class);
+      assertThat(context).hasSingleBean(EmbedLoadPolicyDecisionService.class);
+      assertThat(context).hasSingleBean(EmbedLoadPolicyTagFactsParser.class);
+      assertThat(context).hasSingleBean(EmbedRenderRequestService.class);
+      assertThat(context).hasSingleBean(WikipediaLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(YouTubeLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(OpenGraphLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(XLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(ImgurLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(GitHubLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(InstagramLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(NewsLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(SlashdotLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(ImdbLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(RottenTomatoesLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(RedditLinkPreviewResolver.class);
+      assertThat(context).hasSingleBean(MastodonStatusApiPreviewResolver.class);
+    });
   }
 
   @Configuration(proxyBeanMethods = false)

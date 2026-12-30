@@ -103,7 +103,7 @@ class ThemeLookAndFeelInstaller {
 
     nimbusOverrides
         .variantIds()
-        .forEach((id) -> out.put(id, () -> applyNimbusVariantLookAndFeelOrFallback(id)));
+        .forEach(id -> out.put(id, () -> applyNimbusVariantLookAndFeelOrFallback(id)));
 
     out.put("metal", () -> applyMetalLookAndFeelOrFallback(false));
     out.put("metal-ocean", () -> applyMetalLookAndFeelOrFallback(false));

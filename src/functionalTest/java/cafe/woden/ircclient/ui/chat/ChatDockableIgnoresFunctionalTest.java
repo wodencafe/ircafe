@@ -129,43 +129,42 @@ class ChatDockableIgnoresFunctionalTest {
     CommandHistoryStore commandHistoryStore = mock(CommandHistoryStore.class);
 
     AtomicReference<ChatDockable> holder = new AtomicReference<>();
-    onEdt(
-        () ->
-            holder.set(
-                FunctionalTestWiringSupport.newChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    irc,
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    usersDock,
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    channelMetadataStore,
-                    chatLogViewerService,
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    null,
-                    null,
-                    null,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    VirtualThreads.newSingleThreadExecutor("test-chat-ignores-log-viewer"),
-                    VirtualThreads.newSingleThreadExecutor("test-chat-ignores-interceptor"))));
+    onEdt(() ->
+        holder.set(
+            FunctionalTestWiringSupport.newChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                irc,
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                usersDock,
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                channelMetadataStore,
+                chatLogViewerService,
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                null,
+                null,
+                null,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                VirtualThreads.newSingleThreadExecutor("test-chat-ignores-log-viewer"),
+                VirtualThreads.newSingleThreadExecutor("test-chat-ignores-interceptor"))));
 
     ChatDockable chat = holder.get();
     MessageInputPanel inputPanel = onEdtCall(() -> findFirst(chat, MessageInputPanel.class));
@@ -207,14 +206,13 @@ class ChatDockableIgnoresFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -227,14 +225,13 @@ class ChatDockableIgnoresFunctionalTest {
       }
     }
     AtomicReference<T> out = new AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

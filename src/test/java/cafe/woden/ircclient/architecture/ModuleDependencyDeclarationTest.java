@@ -51,13 +51,12 @@ class ModuleDependencyDeclarationTest {
           // Inherited members are reported against the subclass's module; they are not its own
           // uses.
           .filter(dependency -> module.contains(dependency.getSourceType().getName()))
-          .forEach(
-              dependency ->
-                  recordUse(
-                      module,
-                      dependency.getSourceType().getName(),
-                      dependency.getTargetModule(),
-                      dependency.getTargetType().getName()));
+          .forEach(dependency ->
+              recordUse(
+                  module,
+                  dependency.getSourceType().getName(),
+                  dependency.getTargetModule(),
+                  dependency.getTargetType().getName()));
     }
     collectImports();
   }
@@ -68,12 +67,11 @@ class ModuleDependencyDeclarationTest {
     for (ApplicationModule module : modules) {
       List<String> declared = declaredDependencies(module);
       usesOf(module)
-          .forEach(
-              (dependency, example) -> {
-                if (!declared.contains(dependency)) {
-                  undeclared.add(module.getIdentifier() + " -> " + dependency + ": " + example);
-                }
-              });
+          .forEach((dependency, example) -> {
+            if (!declared.contains(dependency)) {
+              undeclared.add(module.getIdentifier() + " -> " + dependency + ": " + example);
+            }
+          });
     }
 
     assertThat(undeclared).as("dependencies missing from allowedDependencies").isEmpty();

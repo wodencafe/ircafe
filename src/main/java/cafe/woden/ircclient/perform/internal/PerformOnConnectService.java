@@ -221,28 +221,25 @@ public class PerformOnConnectService {
     for (int i = 0; i < lines.size(); i++) {
       String raw = lines.get(i);
       Completable step =
-          Completable.defer(
-                  () ->
-                      isRunActive(sid, runId)
-                          ? executeLine(sid, status, connectedNick, raw)
-                          : Completable.complete())
-              .onErrorComplete(
-                  err -> {
-                    // Keep going, but surface the error.
-                    ui.appendError(
-                        status, "(perform)", "Error running: " + summarize(raw) + " — " + err);
-                    return true;
-                  });
+          Completable.defer(() ->
+                  isRunActive(sid, runId)
+                      ? executeLine(sid, status, connectedNick, raw)
+                      : Completable.complete())
+              .onErrorComplete(err -> {
+                // Keep going, but surface the error.
+                ui.appendError(
+                    status, "(perform)", "Error running: " + summarize(raw) + " — " + err);
+                return true;
+              });
       chain = chain.andThen(step);
       // Small spacing between lines to reduce flood risk.
       if (i < lines.size() - 1) {
         chain =
             chain.andThen(
-                Completable.defer(
-                    () ->
-                        isRunActive(sid, runId)
-                            ? Completable.timer(DEFAULT_INTERLINE_DELAY_MS, TimeUnit.MILLISECONDS)
-                            : Completable.complete()));
+                Completable.defer(() ->
+                    isRunActive(sid, runId)
+                        ? Completable.timer(DEFAULT_INTERLINE_DELAY_MS, TimeUnit.MILLISECONDS)
+                        : Completable.complete()));
       }
     }
 

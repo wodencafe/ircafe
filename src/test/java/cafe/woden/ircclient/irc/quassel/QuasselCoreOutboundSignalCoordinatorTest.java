@@ -95,13 +95,12 @@ class QuasselCoreOutboundSignalCoordinatorTest {
         .sendTyping(" core ", "#room\r\nQUIT", "active")
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalStateException
-                    && ("Typing indicators not available (requires message-tags and server allowing +typing) ("
-                            + reason
-                            + "): core")
-                        .equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalStateException
+                && ("Typing indicators not available (requires message-tags and server allowing +typing) ("
+                        + reason
+                        + "): core")
+                    .equals(error.getMessage()));
     assertEquals(reason, coordinator.typingReason(" core "));
     assertEquals(-1, session.targetNetworkHints.networkIdForTarget("#room"));
     assertTrue(writes.isEmpty());
@@ -115,11 +114,10 @@ class QuasselCoreOutboundSignalCoordinatorTest {
         .sendReadMarker(" core ", "#room\r\nQUIT", MARKER_AT)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalStateException
-                    && "read-marker capability not negotiated (requires read-marker or draft/read-marker): core"
-                        .equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalStateException
+                && "read-marker capability not negotiated (requires read-marker or draft/read-marker): core"
+                    .equals(error.getMessage()));
     assertEquals(-1, session.targetNetworkHints.networkIdForTarget("#room"));
     assertTrue(writes.isEmpty());
     verifyNoInteractions(runtime, codec);
@@ -236,13 +234,12 @@ class QuasselCoreOutboundSignalCoordinatorTest {
         .sendTyping(" core ", TARGET, "active")
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalStateException
-                    && ("Typing indicators not available (requires message-tags and server allowing +typing)"
-                            + suffix
-                            + ": core")
-                        .equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalStateException
+                && ("Typing indicators not available (requires message-tags and server allowing +typing)"
+                        + suffix
+                        + ": core")
+                    .equals(error.getMessage()));
     verify(changingQueries, times(3)).findEstablished("core");
     verify(changingQueries).availabilityReason("core");
     verifyNoMoreInteractions(changingQueries);

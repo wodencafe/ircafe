@@ -125,10 +125,9 @@ public final class RuntimeEventsPanel extends JPanel {
     table.getColumnModel().getColumn(COL_SUMMARY).setPreferredWidth(760);
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateButtons();
+        });
     table.addMouseListener(
         new MouseAdapter() {
           @Override
@@ -167,12 +166,11 @@ public final class RuntimeEventsPanel extends JPanel {
     controls.setOpaque(false);
     refreshButton.addActionListener(e -> refreshNow());
     detailsButton.addActionListener(e -> showDetailsForSelectedRow());
-    clearButton.addActionListener(
-        e -> {
-          if (clearAllAction == null) return;
-          clearAllAction.run();
-          refreshNow();
-        });
+    clearButton.addActionListener(e -> {
+      if (clearAllAction == null) return;
+      clearAllAction.run();
+      refreshNow();
+    });
     exportButton.addActionListener(e -> exportRowsAsCsv());
     controls.add(refreshButton);
     controls.add(detailsButton);

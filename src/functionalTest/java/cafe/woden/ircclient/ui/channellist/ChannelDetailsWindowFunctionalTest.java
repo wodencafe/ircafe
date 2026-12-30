@@ -43,27 +43,25 @@ class ChannelDetailsWindowFunctionalTest {
   void setUp() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
     when(actions.topic("libera", "#ircafe")).thenReturn("Welcome");
-    onEdt(
-        () -> {
-          panel = new ChannelListPanel();
-          panel.setActions(actions);
-          panel.setCanEditChannelModes((server, channel) -> canEdit);
-          panel.setServerId("libera");
-          setManaged(false, 12, 3);
-          panel.setChannelModeSnapshot("libera", "#ircafe", "+nt", "");
-          return null;
-        });
+    onEdt(() -> {
+      panel = new ChannelListPanel();
+      panel.setActions(actions);
+      panel.setCanEditChannelModes((server, channel) -> canEdit);
+      panel.setServerId("libera");
+      setManaged(false, 12, 3);
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+nt", "");
+      return null;
+    });
   }
 
   @AfterEach
   void closeWindows() throws Exception {
-    onEdt(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog) window.dispose();
-          }
-          return null;
-        });
+    onEdt(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog) window.dispose();
+      }
+      return null;
+    });
   }
 
   @Test
@@ -85,13 +83,12 @@ class ChannelDetailsWindowFunctionalTest {
 
   @Test
   void showsAChannelFromTheServerList() throws Exception {
-    onEdt(
-        () -> {
-          panel.setManagedChannels("libera", List.of(), ChannelListPanel.ManagedSortMode.CUSTOM);
-          panel.setChannelModeSnapshot("libera", "#ircafe", "", "");
-          panel.appendEntry("libera", "#ircafe", 40, "Listed topic");
-          return null;
-        });
+    onEdt(() -> {
+      panel.setManagedChannels("libera", List.of(), ChannelListPanel.ManagedSortMode.CUSTOM);
+      panel.setChannelModeSnapshot("libera", "#ircafe", "", "");
+      panel.appendEntry("libera", "#ircafe", 40, "Listed topic");
+      return null;
+    });
     when(actions.topic("libera", "#ircafe")).thenReturn("");
 
     JDialog window = open();
@@ -108,12 +105,11 @@ class ChannelDetailsWindowFunctionalTest {
 
     when(actions.topic("libera", "#ircafe")).thenReturn("New topic");
     canEdit = true;
-    onEdt(
-        () -> {
-          panel.setChannelModeSnapshot("libera", "#IRCafe", "+m", "");
-          setManaged(true, 0, 5);
-          return null;
-        });
+    onEdt(() -> {
+      panel.setChannelModeSnapshot("libera", "#IRCafe", "+m", "");
+      setManaged(true, 0, 5);
+      return null;
+    });
 
     assertEquals("Disconnected", field(window, "State"));
     assertEquals("Unavailable while disconnected", field(window, "Users"));
@@ -156,13 +152,12 @@ class ChannelDetailsWindowFunctionalTest {
     SwingUtilities.invokeLater(() -> button(window, "Set Modes...").doClick());
     JDialog prompt =
         awaitDialog(d -> d != window && search(d, JOptionPane.class, p -> true) != null);
-    onEdt(
-        () -> {
-          JTextField input = find(prompt, JTextField.class, JTextField::isEditable);
-          assertEquals("+nt", input.getText());
-          input.setText(" +m ");
-          return click(button(prompt, "OK"));
-        });
+    onEdt(() -> {
+      JTextField input = find(prompt, JTextField.class, JTextField::isEditable);
+      assertEquals("+nt", input.getText());
+      input.setText(" +m ");
+      return click(button(prompt, "OK"));
+    });
     await(() -> hasArea(window, "Sent MODE #ircafe +m.\nWaiting for server response."));
     verify(actions).setChannelModes("libera", "#ircafe", "+m");
   }
@@ -173,11 +168,10 @@ class ChannelDetailsWindowFunctionalTest {
     onEdt(() -> click(button(first, "Close")));
     await(() -> !first.isDisplayable());
 
-    onEdt(
-        () -> {
-          panel.setChannelModeSnapshot("libera", "#ircafe", "+s", "");
-          return null;
-        });
+    onEdt(() -> {
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+s", "");
+      return null;
+    });
 
     JDialog second = open();
     assertEquals("+s", field(second, "Modes"));
@@ -190,11 +184,10 @@ class ChannelDetailsWindowFunctionalTest {
     JDialog second = awaitDialog(d -> d != first && TITLE.equals(d.getTitle()));
 
     assertFalse(onEdt(first::isDisplayable));
-    onEdt(
-        () -> {
-          panel.setChannelModeSnapshot("libera", "#ircafe", "+i", "");
-          return null;
-        });
+    onEdt(() -> {
+      panel.setChannelModeSnapshot("libera", "#ircafe", "+i", "");
+      return null;
+    });
     assertEquals("+i", field(second, "Modes"));
   }
 
@@ -220,27 +213,25 @@ class ChannelDetailsWindowFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 
   private static String field(JDialog window, String label) throws Exception {
-    return onEdt(
-        () -> {
-          JLabel found = find(window, JLabel.class, l -> label.equals(l.getText()));
-          Container row = found.getParent();
-          int next = row.getComponentZOrder(found) + 1;
-          return ((JTextField) row.getComponent(next)).getText();
-        });
+    return onEdt(() -> {
+      JLabel found = find(window, JLabel.class, l -> label.equals(l.getText()));
+      Container row = found.getParent();
+      int next = row.getComponentZOrder(found) + 1;
+      return ((JTextField) row.getComponent(next)).getText();
+    });
   }
 
   private static boolean hasArea(JDialog window, String text) throws Exception {

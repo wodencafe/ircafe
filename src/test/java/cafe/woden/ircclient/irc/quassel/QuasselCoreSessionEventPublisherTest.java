@@ -201,11 +201,10 @@ class QuasselCoreSessionEventPublisherTest {
     var attempts = new AtomicInteger();
     var failure = new IllegalStateException("observer failed");
     var rejecting =
-        new QuasselCoreSessionEventPublisher(
-            event -> {
-              attempts.incrementAndGet();
-              throw failure;
-            });
+        new QuasselCoreSessionEventPublisher(event -> {
+          attempts.incrementAndGet();
+          throw failure;
+        });
     var fallback = Disposable.empty();
     session.readiness.fallbackTask.set(fallback);
     var phase = session.phase.get();
@@ -297,21 +296,19 @@ class QuasselCoreSessionEventPublisherTest {
   void readinessFallbackIsDetachedAndDisposedBeforeDisconnectObserversRun() {
     var trace = new ArrayList<String>();
     var fallback =
-        Disposable.fromRunnable(
-            () -> {
-              assertNull(session.readiness.fallbackTask.get());
-              trace.add("cancel readiness");
-            });
+        Disposable.fromRunnable(() -> {
+          assertNull(session.readiness.fallbackTask.get());
+          trace.add("cancel readiness");
+        });
     session.readiness.fallbackTask.set(fallback);
     var observing =
-        new QuasselCoreSessionEventPublisher(
-            event -> {
-              assertTrue(fallback.isDisposed());
-              assertNull(session.readiness.fallbackTask.get());
-              assertTrue(session.disconnectedEmitted.get());
-              trace.add("disconnect");
-              events.add(event);
-            });
+        new QuasselCoreSessionEventPublisher(event -> {
+          assertTrue(fallback.isDisposed());
+          assertNull(session.readiness.fallbackTask.get());
+          assertTrue(session.disconnectedEmitted.get());
+          trace.add("disconnect");
+          events.add(event);
+        });
     observing.emitDisconnectedOnce(session, "closed");
     session.readiness.observeSync();
     session.readiness.emitIfReady();
@@ -338,11 +335,10 @@ class QuasselCoreSessionEventPublisherTest {
     var attempts = new AtomicInteger();
     var failure = new IllegalStateException("observer failed");
     var rejecting =
-        new QuasselCoreSessionEventPublisher(
-            event -> {
-              attempts.incrementAndGet();
-              throw failure;
-            });
+        new QuasselCoreSessionEventPublisher(event -> {
+          attempts.incrementAndGet();
+          throw failure;
+        });
     var fallback = Disposable.empty();
     session.readiness.fallbackTask.set(fallback);
     assertSame(
@@ -375,12 +371,11 @@ class QuasselCoreSessionEventPublisherTest {
       List<Future<?>> attempts = new ArrayList<>();
       for (int index = 0; index < 32; index++) {
         attempts.add(
-            executor.submit(
-                () -> {
-                  assertTrue(start.await(5, TimeUnit.SECONDS));
-                  publisher.emitDisconnectedOnce(session, "closed");
-                  return null;
-                }));
+            executor.submit(() -> {
+              assertTrue(start.await(5, TimeUnit.SECONDS));
+              publisher.emitDisconnectedOnce(session, "closed");
+              return null;
+            }));
       }
       start.countDown();
       for (var attempt : attempts) attempt.get(5, TimeUnit.SECONDS);

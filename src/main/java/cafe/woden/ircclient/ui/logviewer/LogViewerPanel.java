@@ -441,23 +441,21 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
         true,
         auto ? message("logViewer.status.loadingLogs") : message("logViewer.status.searchingLogs"));
     runningTask =
-        exec.submit(
-            () -> {
-              long startedNs = System.nanoTime();
-              try {
-                ChatLogViewerResult result = service.search(query);
-                long elapsedMs = Duration.ofNanos(System.nanoTime() - startedNs).toMillis();
-                SwingUtilities.invokeLater(() -> applySearchResult(req, query, result, elapsedMs));
-              } catch (IllegalArgumentException ex) {
-                SwingUtilities.invokeLater(() -> applySearchError(req, ex.getMessage()));
-              } catch (Exception ex) {
-                log.warn("[ircafe] log viewer search failed", ex);
-                SwingUtilities.invokeLater(
-                    () ->
-                        applySearchError(
-                            req, message("logViewer.status.searchFailed.detail", ex.getMessage())));
-              }
-            });
+        exec.submit(() -> {
+          long startedNs = System.nanoTime();
+          try {
+            ChatLogViewerResult result = service.search(query);
+            long elapsedMs = Duration.ofNanos(System.nanoTime() - startedNs).toMillis();
+            SwingUtilities.invokeLater(() -> applySearchResult(req, query, result, elapsedMs));
+          } catch (IllegalArgumentException ex) {
+            SwingUtilities.invokeLater(() -> applySearchError(req, ex.getMessage()));
+          } catch (Exception ex) {
+            log.warn("[ircafe] log viewer search failed", ex);
+            SwingUtilities.invokeLater(() ->
+                applySearchError(
+                    req, message("logViewer.status.searchFailed.detail", ex.getMessage())));
+          }
+        });
   }
 
   private ChatLogViewerQuery buildQuery(String sid) {
@@ -603,30 +601,26 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
 
     setBusy(true, message("logViewer.export.inProgress", rowCount));
     runningTask =
-        exec.submit(
-            () -> {
-              try {
-                CsvFile.write(path, rows);
-                SwingUtilities.invokeLater(
-                    () -> {
-                      setBusy(false, "");
-                      status.setText(
-                          message("logViewer.export.complete", rowCount, path.toAbsolutePath()));
-                    });
-              } catch (Exception ex) {
-                log.warn("[ircafe] log viewer export failed", ex);
-                SwingUtilities.invokeLater(
-                    () -> {
-                      setBusy(false, "");
-                      status.setText(message("logViewer.export.failed.status", ex.getMessage()));
-                      JOptionPane.showMessageDialog(
-                          LogViewerPanel.this,
-                          message("logViewer.export.failed.message", ex.getMessage()),
-                          message("logViewer.export.failed.title"),
-                          JOptionPane.ERROR_MESSAGE);
-                    });
-              }
+        exec.submit(() -> {
+          try {
+            CsvFile.write(path, rows);
+            SwingUtilities.invokeLater(() -> {
+              setBusy(false, "");
+              status.setText(message("logViewer.export.complete", rowCount, path.toAbsolutePath()));
             });
+          } catch (Exception ex) {
+            log.warn("[ircafe] log viewer export failed", ex);
+            SwingUtilities.invokeLater(() -> {
+              setBusy(false, "");
+              status.setText(message("logViewer.export.failed.status", ex.getMessage()));
+              JOptionPane.showMessageDialog(
+                  LogViewerPanel.this,
+                  message("logViewer.export.failed.message", ex.getMessage()),
+                  message("logViewer.export.failed.title"),
+                  JOptionPane.ERROR_MESSAGE);
+            });
+          }
+        });
   }
 
   private String defaultExportFileName() {
@@ -672,12 +666,10 @@ public final class LogViewerPanel extends JPanel implements AutoCloseable {
 
     List<String> openChannels = openChannels(sid);
     status.setText(message("logViewer.channelPicker.status.loading"));
-    exec.submit(
-        () -> {
-          List<LogChannelOption> options =
-              LogChannelOption.merge(openChannels, loggedChannels(sid));
-          SwingUtilities.invokeLater(() -> presentChannelListPicker(sid, options, openChannels));
-        });
+    exec.submit(() -> {
+      List<LogChannelOption> options = LogChannelOption.merge(openChannels, loggedChannels(sid));
+      SwingUtilities.invokeLater(() -> presentChannelListPicker(sid, options, openChannels));
+    });
   }
 
   private List<String> openChannels(String serverId) {

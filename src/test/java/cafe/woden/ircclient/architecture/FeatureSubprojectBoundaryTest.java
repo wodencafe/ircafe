@@ -42,11 +42,10 @@ class FeatureSubprojectBoundaryTest {
   void featureSubprojectsDoNotDependOnRootImplementationTypes() {
     Set<String> allowedTypes = new TreeSet<>(CompiledSubprojects.names(API));
     FEATURES.values().forEach(classes -> allowedTypes.addAll(CompiledSubprojects.names(classes)));
-    FEATURES.forEach(
-        (project, classes) ->
-            CompiledBoundaryRules.featureDependencies(allowedTypes)
-                .as(project + " must not depend on root implementation types")
-                .check(classes));
+    FEATURES.forEach((project, classes) ->
+        CompiledBoundaryRules.featureDependencies(allowedTypes)
+            .as(project + " must not depend on root implementation types")
+            .check(classes));
   }
 
   @Test
@@ -55,18 +54,14 @@ class FeatureSubprojectBoundaryTest {
     Map<String, JavaClasses> artifacts = new LinkedHashMap<>(FEATURES);
     artifacts.put("root", ROOT);
     artifacts.put("ircafe-plugin-api", API);
-    artifacts.forEach(
-        (artifact, classes) ->
-            classes.forEach(
-                type -> {
-                  // Split packages can carry module metadata in more than one artifact.
-                  if (!type.getSimpleName().equals("package-info")
-                      && !type.getName().equals("module-info")) {
-                    owners
-                        .computeIfAbsent(type.getName(), ignored -> new TreeSet<>())
-                        .add(artifact);
-                  }
-                }));
+    artifacts.forEach((artifact, classes) ->
+        classes.forEach(type -> {
+          // Split packages can carry module metadata in more than one artifact.
+          if (!type.getSimpleName().equals("package-info")
+              && !type.getName().equals("module-info")) {
+            owners.computeIfAbsent(type.getName(), ignored -> new TreeSet<>()).add(artifact);
+          }
+        }));
     assertThat(owners.entrySet().stream().filter(entry -> entry.getValue().size() > 1).toList())
         .as("each implementation class must be owned by one Gradle artifact")
         .isEmpty();
@@ -75,17 +70,15 @@ class FeatureSubprojectBoundaryTest {
   @Test
   void protocolFeaturesRemainTransportAndSwingIndependent() {
     FEATURES.entrySet().stream()
-        .filter(
-            entry ->
-                entry.getKey().startsWith("ircafe-feature-ircv3-")
-                    || entry.getKey().equals("ircafe-feature-bouncer")
-                    || entry.getKey().equals("ircafe-feature-commands")
-                    || entry.getKey().equals("ircafe-feature-user-lookup"))
-        .forEach(
-            entry ->
-                CompiledBoundaryRules.transportIndependentFeatures()
-                    .as(entry.getKey() + " must remain transport and Swing independent")
-                    .check(entry.getValue()));
+        .filter(entry ->
+            entry.getKey().startsWith("ircafe-feature-ircv3-")
+                || entry.getKey().equals("ircafe-feature-bouncer")
+                || entry.getKey().equals("ircafe-feature-commands")
+                || entry.getKey().equals("ircafe-feature-user-lookup"))
+        .forEach(entry ->
+            CompiledBoundaryRules.transportIndependentFeatures()
+                .as(entry.getKey() + " must remain transport and Swing independent")
+                .check(entry.getValue()));
   }
 
   @Test
@@ -98,11 +91,10 @@ class FeatureSubprojectBoundaryTest {
         .check(FEATURES.get("ircafe-feature-bouncer"));
     FEATURES.entrySet().stream()
         .filter(entry -> entry.getKey().startsWith("ircafe-feature-ircv3-"))
-        .forEach(
-            entry ->
-                CompiledBoundaryRules.featurePackages(
-                        "cafe.woden.ircclient.irc.ircv3..", "cafe.woden.ircclient.state..")
-                    .check(entry.getValue()));
+        .forEach(entry ->
+            CompiledBoundaryRules.featurePackages(
+                    "cafe.woden.ircclient.irc.ircv3..", "cafe.woden.ircclient.state..")
+                .check(entry.getValue()));
   }
 
   @Test
@@ -197,12 +189,11 @@ class FeatureSubprojectBoundaryTest {
     Set<String> policyTypes =
         FEATURES.values().stream()
             .flatMap(JavaClasses::stream)
-            .filter(
-                type ->
-                    providerPolicy.contains(
-                        type.getName()
-                            .substring(type.getName().lastIndexOf('.') + 1)
-                            .split("\\$", 2)[0]))
+            .filter(type ->
+                providerPolicy.contains(
+                    type.getName()
+                        .substring(type.getName().lastIndexOf('.') + 1)
+                        .split("\\$", 2)[0]))
             .map(JavaClass::getName)
             .filter(name -> !RUNTIME_VALUES.contains(name))
             .collect(Collectors.toSet());

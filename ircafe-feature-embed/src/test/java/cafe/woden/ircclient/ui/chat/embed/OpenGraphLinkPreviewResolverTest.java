@@ -54,10 +54,9 @@ class OpenGraphLinkPreviewResolverTest {
     OpenGraphLinkPreviewResolver resolver = new OpenGraphLinkPreviewResolver(4096);
     LinkPreviewHttp http = new StaticHttp(404, "text/html", "not found");
 
-    assertThatThrownBy(
-            () ->
-                resolver.tryResolve(
-                    URI.create("https://example.com/missing"), "https://example.com/missing", http))
+    assertThatThrownBy(() ->
+            resolver.tryResolve(
+                URI.create("https://example.com/missing"), "https://example.com/missing", http))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("HTTP 404");
   }
@@ -67,10 +66,9 @@ class OpenGraphLinkPreviewResolverTest {
     OpenGraphLinkPreviewResolver resolver = new OpenGraphLinkPreviewResolver(4096);
     LinkPreviewHttp http = new StaticHttp(200, "application/json", "{}");
 
-    assertThatThrownBy(
-            () ->
-                resolver.tryResolve(
-                    URI.create("https://example.com/api"), "https://example.com/api", http))
+    assertThatThrownBy(() ->
+            resolver.tryResolve(
+                URI.create("https://example.com/api"), "https://example.com/api", http))
         .isInstanceOf(IllegalStateException.class)
         .hasMessageContaining("content-type not html");
   }

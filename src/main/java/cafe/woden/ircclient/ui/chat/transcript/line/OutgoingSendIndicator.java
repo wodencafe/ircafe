@@ -65,23 +65,21 @@ public final class OutgoingSendIndicator {
       setOpaque(false);
       // ~30 FPS is plenty for a tiny inline spinner.
       this.timer = new Timer(33, null);
-      this.timer.addActionListener(
-          e -> {
-            if (frozen) return;
-            if (startedAtMs > 0L
-                && (System.currentTimeMillis() - startedAtMs) >= MAX_ANIMATION_MS) {
-              frozen = true;
-              try {
-                timer.stop();
-              } catch (Exception ignored) {
-              }
-              repaint();
-              return;
-            }
-            angleDeg += 18f;
-            if (angleDeg >= 360f) angleDeg -= 360f;
-            repaint();
-          });
+      this.timer.addActionListener(e -> {
+        if (frozen) return;
+        if (startedAtMs > 0L && (System.currentTimeMillis() - startedAtMs) >= MAX_ANIMATION_MS) {
+          frozen = true;
+          try {
+            timer.stop();
+          } catch (Exception ignored) {
+          }
+          repaint();
+          return;
+        }
+        angleDeg += 18f;
+        if (angleDeg >= 360f) angleDeg -= 360f;
+        repaint();
+      });
       this.timer.setRepeats(true);
     }
 

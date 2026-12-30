@@ -35,32 +35,31 @@ class LegacyRsaTlsPreferencesFunctionalTest {
       store.startPersistence();
       var runtime = new RuntimeConfigNetworkSettingsAdapter(store);
       for (boolean enabled : new boolean[] {true, false}) {
-        SwingUtilities.invokeAndWait(
-            () -> {
-              var closeables = new ArrayList<AutoCloseable>();
+        SwingUtilities.invokeAndWait(() -> {
+          var closeables = new ArrayList<AutoCloseable>();
+          try {
+            var controls = build(runtime, closeables);
+            assertTrue(controls.allowLegacyRsaTls().getToolTipText().contains("restart"));
+            assertFalse(controls.trustAllTlsCertificates().isSelected());
+            // Toggle the persisted value, then exercise the same read/save path as Apply.
+            assertEquals(!enabled, controls.allowLegacyRsaTls().isSelected());
+            controls.allowLegacyRsaTls().doClick();
+            NetworkAdvancedControlsSupport.rememberSettings(
+                runtime, null, NetworkAdvancedControlsSupport.readSettings(controls));
+            assertEquals(enabled, runtime.readClientTlsAllowLegacyRsa());
+            var reopened = build(runtime, closeables);
+            assertEquals(enabled, reopened.allowLegacyRsaTls().isSelected());
+            assertEquals(policyBefore, Security.getProperty("jdk.tls.disabledAlgorithms"));
+          } finally {
+            for (var closeable : closeables) {
               try {
-                var controls = build(runtime, closeables);
-                assertTrue(controls.allowLegacyRsaTls().getToolTipText().contains("restart"));
-                assertFalse(controls.trustAllTlsCertificates().isSelected());
-                // Toggle the persisted value, then exercise the same read/save path as Apply.
-                assertEquals(!enabled, controls.allowLegacyRsaTls().isSelected());
-                controls.allowLegacyRsaTls().doClick();
-                NetworkAdvancedControlsSupport.rememberSettings(
-                    runtime, null, NetworkAdvancedControlsSupport.readSettings(controls));
-                assertEquals(enabled, runtime.readClientTlsAllowLegacyRsa());
-                var reopened = build(runtime, closeables);
-                assertEquals(enabled, reopened.allowLegacyRsaTls().isSelected());
-                assertEquals(policyBefore, Security.getProperty("jdk.tls.disabledAlgorithms"));
-              } finally {
-                for (var closeable : closeables) {
-                  try {
-                    closeable.close();
-                  } catch (Exception ex) {
-                    throw new AssertionError(ex);
-                  }
-                }
+                closeable.close();
+              } catch (Exception ex) {
+                throw new AssertionError(ex);
               }
-            });
+            }
+          }
+        });
         // Durability and startup parsing run off the EDT.
         store.flushPendingWrites();
         assertEquals(enabled, StartupTlsSettings.readAllowLegacyRsa(startupArgs));

@@ -55,11 +55,10 @@ public final class MessageTranslationDispatchPlanningService {
     return backendRegistry
         .find(settings.backendId())
         .map(backend -> PlanningResult.planned(toPlan(settings, backend, request, input)))
-        .orElseGet(
-            () ->
-                PlanningResult.skipped(
-                    "configured backend is not registered (backend=%s)"
-                        .formatted(settings.backendId())));
+        .orElseGet(() ->
+            PlanningResult.skipped(
+                "configured backend is not registered (backend=%s)"
+                    .formatted(settings.backendId())));
   }
 
   private static TranslationPlan toPlan(

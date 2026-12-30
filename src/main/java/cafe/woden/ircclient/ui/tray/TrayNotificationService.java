@@ -456,19 +456,16 @@ public class TrayNotificationService implements TrayNotificationsPort {
 
     disposables.add(
         requests
-            .onBackpressureDrop(
-                req ->
-                    log.debug(
-                        "[ircafe] dropping tray notification due to backpressure: {}",
-                        req.targetKey()))
+            .onBackpressureDrop(req ->
+                log.debug(
+                    "[ircafe] dropping tray notification due to backpressure: {}", req.targetKey()))
             .filter(this::allowByContentDedupe)
             // Per-target: allow up to N per window.
             .groupBy(NotificationRequest::targetKey)
-            .flatMap(
-                group ->
-                    group
-                        .window(RATE_WINDOW.toMillis(), TimeUnit.MILLISECONDS)
-                        .flatMap(win -> win.take(PER_TARGET_MAX_PER_WINDOW)))
+            .flatMap(group ->
+                group
+                    .window(RATE_WINDOW.toMillis(), TimeUnit.MILLISECONDS)
+                    .flatMap(win -> win.take(PER_TARGET_MAX_PER_WINDOW)))
             // Global: allow up to N per window.
             .window(RATE_WINDOW.toMillis(), TimeUnit.MILLISECONDS)
             .flatMap(win -> win.take(GLOBAL_MAX_PER_WINDOW))
@@ -890,13 +887,12 @@ public class TrayNotificationService implements TrayNotificationsPort {
         builder.icon(icon);
       }
       if (onClick != null) {
-        builder.defaultAction(
-            () -> {
-              try {
-                onClick.run();
-              } catch (Throwable ignored) {
-              }
-            });
+        builder.defaultAction(() -> {
+          try {
+            onClick.run();
+          } catch (Throwable ignored) {
+          }
+        });
       }
       builder.title(sanitizeDesktopText(title));
       builder.content(sanitizeDesktopText(body));

@@ -49,18 +49,18 @@ class ExternalBrowserCommandProviderPluginTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.util.List;
+    import %s;
+    import java.util.List;
 
-        public final class PluginBrowserCommandProvider implements ExternalBrowserCommandProvider {
-          @Override
-          public List<List<String>> browserCommands(String normalizedUrl, String osName) {
-            return List.of(List.of("plugin-browser", normalizedUrl, osName));
-          }
-        }
-        """
+    public final class PluginBrowserCommandProvider implements ExternalBrowserCommandProvider {
+      @Override
+      public List<List<String>> browserCommands(String normalizedUrl, String osName) {
+        return List.of(List.of("plugin-browser", normalizedUrl, osName));
+      }
+    }
+    """
         .formatted(providerImport);
   }
 

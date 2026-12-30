@@ -93,10 +93,9 @@ class InstalledPluginServicesTest {
                   service -> REAL_PLUGIN_PROVIDER_CLASS.equals(service.getClass().getName())));
       assertTrue(
           services.stream()
-              .noneMatch(
-                  service ->
-                      "plugin.installed.MissingBackendNamedCommandHandler"
-                          .equals(service.getClass().getName())));
+              .noneMatch(service ->
+                  "plugin.installed.MissingBackendNamedCommandHandler"
+                      .equals(service.getClass().getName())));
       assertEquals(1, installedPlugins.pluginProblems().size());
       assertTrue(installedPlugins.pluginProblems().getFirst().summary().contains("broken-plugin"));
       assertTrue(
@@ -222,24 +221,24 @@ class InstalledPluginServicesTest {
 
   private static String pluginProviderSource() {
     return """
-        package plugin.installed;
+    package plugin.installed;
 
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
-        import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
-        import java.util.Set;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandHandler;
+    import cafe.woden.ircclient.app.commands.spi.BackendNamedCommandParseResult;
+    import java.util.Set;
 
-        public final class RuntimeBackendNamedCommandHandler implements BackendNamedCommandHandler {
-          @Override
-          public Set<String> supportedCommandNames() {
-            return Set.of("backendping");
-          }
+    public final class RuntimeBackendNamedCommandHandler implements BackendNamedCommandHandler {
+      @Override
+      public Set<String> supportedCommandNames() {
+        return Set.of("backendping");
+      }
 
-          @Override
-          public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
-            return new BackendNamedCommandParseResult(matchedCommandName, "");
-          }
-        }
-        """;
+      @Override
+      public BackendNamedCommandParseResult parse(String line, String matchedCommandName) {
+        return new BackendNamedCommandParseResult(matchedCommandName, "");
+      }
+    }
+    """;
   }
 
   private static void writeBrokenProviderJar(Path jarPath, String pluginId) throws IOException {

@@ -81,27 +81,23 @@ class QuasselCoreNetworkCreationCoordinatorTest {
   @BeforeEach
   void prepareObservations() {
     when(observations.whenIdentity(eq("core"), anyLong(), any()))
-        .thenAnswer(
-            invocation -> {
-              long timeout = invocation.getArgument(1);
-              BooleanSupplier condition = invocation.getArgument(2);
-              return Completable.fromAction(
-                  () -> {
-                    calls.add("identity-wait:" + timeout);
-                    onIdentityWait.accept(timeout, condition);
-                  });
-            });
+        .thenAnswer(invocation -> {
+          long timeout = invocation.getArgument(1);
+          BooleanSupplier condition = invocation.getArgument(2);
+          return Completable.fromAction(() -> {
+            calls.add("identity-wait:" + timeout);
+            onIdentityWait.accept(timeout, condition);
+          });
+        });
     when(observations.whenNetwork(eq("core"), anyLong(), any()))
-        .thenAnswer(
-            invocation -> {
-              long timeout = invocation.getArgument(1);
-              BooleanSupplier condition = invocation.getArgument(2);
-              return Completable.fromAction(
-                  () -> {
-                    calls.add("network-wait:" + timeout);
-                    onNetworkWait.accept(timeout, condition);
-                  });
-            });
+        .thenAnswer(invocation -> {
+          long timeout = invocation.getArgument(1);
+          BooleanSupplier condition = invocation.getArgument(2);
+          return Completable.fromAction(() -> {
+            calls.add("network-wait:" + timeout);
+            onNetworkWait.accept(timeout, condition);
+          });
+        });
   }
 
   @Test

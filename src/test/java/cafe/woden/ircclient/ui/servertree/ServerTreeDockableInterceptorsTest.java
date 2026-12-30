@@ -70,11 +70,10 @@ class ServerTreeDockableInterceptorsTest {
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   @Test
@@ -166,20 +165,19 @@ class ServerTreeDockableInterceptorsTest {
     when(catalog.entries()).thenReturn(entries(serverIds));
     when(catalog.updates()).thenReturn(catalogUpdates);
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    new RuntimeConfigServerTreeAdapter(config),
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    store,
-                    null,
-                    null));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                new RuntimeConfigServerTreeAdapter(config),
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                store,
+                null,
+                null));
     onEdt(() -> null);
   }
 
@@ -210,22 +208,20 @@ class ServerTreeDockableInterceptorsTest {
 
   private int[] iconPixels(TargetRef ref) throws Exception {
     DefaultMutableTreeNode node = node(ref);
-    return onEdt(
-        () -> {
-          JTree tree = tree(dockable);
-          JLabel cell =
-              (JLabel)
-                  tree.getCellRenderer()
-                      .getTreeCellRendererComponent(tree, node, false, false, true, 0, false);
-          Icon icon = cell.getIcon();
-          BufferedImage image =
-              new BufferedImage(
-                  icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
-          Graphics2D graphics = image.createGraphics();
-          icon.paintIcon(cell, graphics, 0, 0);
-          graphics.dispose();
-          return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
-        });
+    return onEdt(() -> {
+      JTree tree = tree(dockable);
+      JLabel cell =
+          (JLabel)
+              tree.getCellRenderer()
+                  .getTreeCellRendererComponent(tree, node, false, false, true, 0, false);
+      Icon icon = cell.getIcon();
+      BufferedImage image =
+          new BufferedImage(icon.getIconWidth(), icon.getIconHeight(), BufferedImage.TYPE_INT_ARGB);
+      Graphics2D graphics = image.createGraphics();
+      icon.paintIcon(cell, graphics, 0, 0);
+      graphics.dispose();
+      return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+    });
   }
 
   private DefaultMutableTreeNode node(TargetRef ref) throws Exception {
@@ -233,14 +229,12 @@ class ServerTreeDockableInterceptorsTest {
   }
 
   private List<DefaultMutableTreeNode> nodes() throws Exception {
-    return onEdt(
-        () -> {
-          DefaultMutableTreeNode root =
-              (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
-          return Collections.list(root.preorderEnumeration()).stream()
-              .map(DefaultMutableTreeNode.class::cast)
-              .toList();
-        });
+    return onEdt(() -> {
+      DefaultMutableTreeNode root = (DefaultMutableTreeNode) tree(dockable).getModel().getRoot();
+      return Collections.list(root.preorderEnumeration()).stream()
+          .map(DefaultMutableTreeNode.class::cast)
+          .toList();
+    });
   }
 
   private static boolean refersTo(DefaultMutableTreeNode node, TargetRef ref) {

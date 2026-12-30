@@ -92,11 +92,10 @@ public final class SettingsTableSupport {
     if (table == null || refresh == null) return;
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (e != null && e.getValueIsAdjusting()) return;
-              refresh.run();
-            });
+        .addListSelectionListener(e -> {
+          if (e != null && e.getValueIsAdjusting()) return;
+          refresh.run();
+        });
   }
 
   public static void editOnDoubleClick(JTable table, Runnable openEditor) {

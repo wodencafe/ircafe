@@ -40,11 +40,10 @@ class MessageInputPanelUndoTest {
     JTextPane input = findFirst(panel, JTextPane.class);
     assertNotNull(input, "message input should be present");
 
-    SwingUtilities.invokeAndWait(
-        () -> {
-          StyleConstants.setBackground(input.getInputAttributes(), Color.RED);
-          input.replaceSelection("hello");
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      StyleConstants.setBackground(input.getInputAttributes(), Color.RED);
+      input.replaceSelection("hello");
+    });
     SwingUtilities.invokeAndWait(() -> {});
 
     StyledDocument doc = input.getStyledDocument();
@@ -54,14 +53,13 @@ class MessageInputPanelUndoTest {
 
   private static void insertTextAndFlushRestyle(JTextComponent input, String text)
       throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            input.getDocument().insertString(input.getDocument().getLength(), text, null);
-          } catch (Exception ex) {
-            throw new AssertionError(ex);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        input.getDocument().insertString(input.getDocument().getLength(), text, null);
+      } catch (Exception ex) {
+        throw new AssertionError(ex);
+      }
+    });
     SwingUtilities.invokeAndWait(() -> {});
   }
 

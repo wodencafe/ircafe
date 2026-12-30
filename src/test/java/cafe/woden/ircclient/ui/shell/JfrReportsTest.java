@@ -22,11 +22,10 @@ class JfrReportsTest {
   void capturesOffTheEventDispatchThread() throws Exception {
     AtomicBoolean ranOnEdt = new AtomicBoolean(true);
     when(jfr.captureSnapshot())
-        .thenAnswer(
-            __ -> {
-              ranOnEdt.set(SwingUtilities.isEventDispatchThread());
-              return new RuntimeJfrPort.SnapshotReport(null, "snapshot ok");
-            });
+        .thenAnswer(__ -> {
+          ranOnEdt.set(SwingUtilities.isEventDispatchThread());
+          return new RuntimeJfrPort.SnapshotReport(null, "snapshot ok");
+        });
     CompletableFuture<String> report = new CompletableFuture<>();
     JfrReports reports = new JfrReports(UiMessages.bundledDefaults(), jfr);
 

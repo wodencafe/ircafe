@@ -88,71 +88,71 @@ class BouncerNetworkMappingStrategyGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.bouncer;
+    package example.bouncer;
 
-        import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
-        import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
-        import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;
-        import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
-        import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
-        import cafe.woden.ircclient.bouncer.spi.ResolvedBouncerNetwork;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.bouncer.spi.BouncerDiscoveredNetwork;
+    import cafe.woden.ircclient.bouncer.spi.BouncerEphemeralServerSpec;
+    import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingContext;
+    import cafe.woden.ircclient.bouncer.spi.BouncerNetworkMappingStrategy;
+    import cafe.woden.ircclient.bouncer.spi.BouncerServerProfile;
+    import cafe.woden.ircclient.bouncer.spi.ResolvedBouncerNetwork;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class ExampleBouncerMappingStrategy implements BouncerNetworkMappingStrategy {
-          @Override
-          public String backendId() {
-            return " Example-Bouncer ";
-          }
+    public final class ExampleBouncerMappingStrategy implements BouncerNetworkMappingStrategy {
+      @Override
+      public String backendId() {
+        return " Example-Bouncer ";
+      }
 
-          @Override
-          public String ephemeralIdPrefix() {
-            return "example:";
-          }
+      @Override
+      public String ephemeralIdPrefix() {
+        return "example:";
+      }
 
-          @Override
-          public String networksGroupLabel() {
-            return "Example Bouncer Networks";
-          }
+      @Override
+      public String networksGroupLabel() {
+        return "Example Bouncer Networks";
+      }
 
-          @Override
-          public Set<String> capabilityHints() {
-            return Set.of("example.com/bouncer-networks");
-          }
+      @Override
+      public Set<String> capabilityHints() {
+        return Set.of("example.com/bouncer-networks");
+      }
 
-          @Override
-          public ResolvedBouncerNetwork resolveNetwork(
-              BouncerServerProfile bouncer,
-              BouncerDiscoveredNetwork network,
-              BouncerNetworkMappingContext context) {
-            String baseLogin =
-                context.preferLoginHint() ? network.loginUserHint() : bouncer.preferredLoginUser();
-            if (baseLogin == null || baseLogin.isBlank()) {
-              baseLogin = "guest";
-            }
-            String loginUser =
-                context
-                    .genericLoginTemplate()
-                    .replace("{base}", baseLogin)
-                    .replace("{network}", network.networkId());
-            String serverId = "example:" + network.originServerId() + ":" + network.networkId();
-            return new ResolvedBouncerNetwork(
-                serverId, loginUser, network.displayName(), network.autoConnectName());
-          }
-
-          @Override
-          public BouncerEphemeralServerSpec buildEphemeralServer(
-              BouncerServerProfile bouncer,
-              ResolvedBouncerNetwork resolved,
-              List<String> autoJoinChannels) {
-            List<String> channels =
-                autoJoinChannels.stream()
-                    .filter(channel -> channel != null && !channel.isBlank())
-                    .toList();
-            return new BouncerEphemeralServerSpec(
-                resolved.serverId(), resolved.loginUser(), channels);
-          }
+      @Override
+      public ResolvedBouncerNetwork resolveNetwork(
+          BouncerServerProfile bouncer,
+          BouncerDiscoveredNetwork network,
+          BouncerNetworkMappingContext context) {
+        String baseLogin =
+            context.preferLoginHint() ? network.loginUserHint() : bouncer.preferredLoginUser();
+        if (baseLogin == null || baseLogin.isBlank()) {
+          baseLogin = "guest";
         }
-        """;
+        String loginUser =
+            context
+                .genericLoginTemplate()
+                .replace("{base}", baseLogin)
+                .replace("{network}", network.networkId());
+        String serverId = "example:" + network.originServerId() + ":" + network.networkId();
+        return new ResolvedBouncerNetwork(
+            serverId, loginUser, network.displayName(), network.autoConnectName());
+      }
+
+      @Override
+      public BouncerEphemeralServerSpec buildEphemeralServer(
+          BouncerServerProfile bouncer,
+          ResolvedBouncerNetwork resolved,
+          List<String> autoJoinChannels) {
+        List<String> channels =
+            autoJoinChannels.stream()
+                .filter(channel -> channel != null && !channel.isBlank())
+                .toList();
+        return new BouncerEphemeralServerSpec(
+            resolved.serverId(), resolved.loginUser(), channels);
+      }
+    }
+    """;
   }
 }

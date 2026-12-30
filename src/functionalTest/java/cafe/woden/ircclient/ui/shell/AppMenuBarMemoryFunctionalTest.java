@@ -70,26 +70,24 @@ class AppMenuBarMemoryFunctionalTest {
   @BeforeEach
   void setUp() throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless());
-    onEdt(
-        () -> {
-          menuBar = newMenuBar();
-          frame = new JFrame("Memory display test");
-          frame.setJMenuBar(menuBar);
-          frame.setSize(1100, 400);
-          frame.setVisible(true);
-          return null;
-        });
+    onEdt(() -> {
+      menuBar = newMenuBar();
+      frame = new JFrame("Memory display test");
+      frame.setJMenuBar(menuBar);
+      frame.setSize(1100, 400);
+      frame.setVisible(true);
+      return null;
+    });
     await(menuBar::isShowing);
   }
 
   @AfterEach
   void tearDown() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -126,11 +124,10 @@ class AppMenuBarMemoryFunctionalTest {
     AbstractButton custom = onEdt(() -> menuItem("Custom"));
     SwingUtilities.invokeLater(custom::doClick);
     JDialog prompt = awaitDialog(d -> search(d, JTextField.class, t -> true) != null);
-    onEdt(
-        () -> {
-          find(prompt, JTextField.class, t -> true).setText("50");
-          return click(find(prompt, AbstractButton.class, b -> "OK".equals(b.getText())));
-        });
+    onEdt(() -> {
+      find(prompt, JTextField.class, t -> true).setText("50");
+      return click(find(prompt, AbstractButton.class, b -> "OK".equals(b.getText())));
+    });
 
     verify(runtimeConfig, timeout(TIMEOUT_MS)).rememberMemoryUsageRefreshIntervalMs(250);
     assertEquals(250, onEdt(() -> settingsBus.get().memoryUsageRefreshIntervalMs()));
@@ -138,28 +135,25 @@ class AppMenuBarMemoryFunctionalTest {
 
   @Test
   void displayRefreshesOnlyWhileShowing() throws Exception {
-    onEdt(
-        () -> {
-          settingsBus.set(settingsBus.get().withMemoryUsageRefreshIntervalMs(250));
-          return null;
-        });
+    onEdt(() -> {
+      settingsBus.set(settingsBus.get().withMemoryUsageRefreshIntervalMs(250));
+      return null;
+    });
     JButton memory = onEdt(this::memoryButton);
     onEdt(() -> setText(memory, "stale"));
     await(() -> !"stale".equals(memory.getText()));
 
-    onEdt(
-        () -> {
-          frame.setVisible(false);
-          return setText(memory, "stale");
-        });
+    onEdt(() -> {
+      frame.setVisible(false);
+      return setText(memory, "stale");
+    });
     Thread.sleep(800);
     assertEquals("stale", onEdt(memory::getText));
 
-    onEdt(
-        () -> {
-          frame.setVisible(true);
-          return null;
-        });
+    onEdt(() -> {
+      frame.setVisible(true);
+      return null;
+    });
     await(() -> !"stale".equals(memory.getText()));
   }
 
@@ -170,22 +164,14 @@ class AppMenuBarMemoryFunctionalTest {
     JDialog details = openDetails();
 
     String text =
-        onEdt(
-            () ->
-                find(
-                        details,
-                        JLabel.class,
-                        l -> l.getText() != null && l.getText().contains("Used"))
-                    .getText());
+        onEdt(() ->
+            find(details, JLabel.class, l -> l.getText() != null && l.getText().contains("Used"))
+                .getText());
     assertTrue(text.matches(".*Used heap: [\\d.]+ MiB.*Usage: .*"), text);
     assertTrue(
-        onEdt(
-            () ->
-                search(
-                        details,
-                        JComponent.class,
-                        c -> "Heap usage gauge".equals(c.getToolTipText()))
-                    != null));
+        onEdt(() ->
+            search(details, JComponent.class, c -> "Heap usage gauge".equals(c.getToolTipText()))
+                != null));
 
     assertReport(details, "JFR Status", "recording is on");
     assertReport(details, "Capture JFR Snapshot", "saved it");
@@ -211,11 +197,10 @@ class AppMenuBarMemoryFunctionalTest {
   void removingTheMenuBarClosesTheDetailsWindow() throws Exception {
     JDialog details = openDetails();
 
-    onEdt(
-        () -> {
-          frame.setJMenuBar(null);
-          return null;
-        });
+    onEdt(() -> {
+      frame.setJMenuBar(null);
+      return null;
+    });
 
     assertFalse(onEdt(details::isShowing));
   }
@@ -320,16 +305,15 @@ class AppMenuBarMemoryFunctionalTest {
 
   private static JDialog awaitDialog(Predicate<JDialog> matches) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog && dialog.isShowing() && matches.test(dialog)) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

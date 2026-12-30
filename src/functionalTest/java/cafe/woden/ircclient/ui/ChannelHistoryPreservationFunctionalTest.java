@@ -149,10 +149,9 @@ class ChannelHistoryPreservationFunctionalTest {
       flushEdt();
       assertEquals("", transcriptText(fixture.transcripts.document(selectedTarget)));
 
-      onEdt(
-          () ->
-              fixture.targetCoordinator.openPrivateConversation(
-                  new PrivateMessageRequest("libera", "alice")));
+      onEdt(() ->
+          fixture.targetCoordinator.openPrivateConversation(
+              new PrivateMessageRequest("libera", "alice")));
       onEdt(() -> fixture.targetCoordinator.onTargetSelected(selectedTarget));
       waitFor(
           () ->
@@ -176,20 +175,19 @@ class ChannelHistoryPreservationFunctionalTest {
     ServerCatalog serverCatalog = new ServerCatalog(serverRegistry, new EphemeralServerRegistry());
 
     ServerTreeDockable serverTree =
-        onEdtCall(
-            () ->
-                FunctionalTestWiringSupport.newServerTreeDockable(
-                    serverCatalog,
-                    new RuntimeConfigServerTreeAdapter(runtimeConfig),
-                    new LogProperties(true, true, false, true, true, true, 0, null, null, null),
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    new NotificationStore(),
-                    null,
-                    null,
-                    null));
+        onEdtCall(() ->
+            FunctionalTestWiringSupport.newServerTreeDockable(
+                serverCatalog,
+                new RuntimeConfigServerTreeAdapter(runtimeConfig),
+                new LogProperties(true, true, false, true, true, true, 0, null, null, null),
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                new NotificationStore(),
+                null,
+                null,
+                null));
 
     ChatThemeSettingsBus chatThemeBus = new ChatThemeSettingsBus(null);
     ChatStyles chatStyles = new ChatStyles(chatThemeBus);
@@ -342,14 +340,13 @@ class ChannelHistoryPreservationFunctionalTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -358,14 +355,13 @@ class ChannelHistoryPreservationFunctionalTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

@@ -333,29 +333,28 @@ public final class ServerTreeServerCatalogSynchronizer {
       in.restoreExpandedTreePaths(expandedBeforeReload);
     }
 
-    in.runLater(
-        () -> {
-          if (in.hasValidTreeSelection()) {
-            return;
-          }
+    in.runLater(() -> {
+      if (in.hasValidTreeSelection()) {
+        return;
+      }
 
-          if (selectedRefBeforeReload != null && in.hasLeaf(selectedRefBeforeReload)) {
-            in.selectTarget(selectedRefBeforeReload);
-            return;
-          }
+      if (selectedRefBeforeReload != null && in.hasLeaf(selectedRefBeforeReload)) {
+        in.selectTarget(selectedRefBeforeReload);
+        return;
+      }
 
-          String firstServerId = normalize(in.firstServerId());
-          if (!firstServerId.isBlank()) {
-            if (!in.startupSelectionCompleted() || selectedRefBeforeReload == null) {
-              in.selectStartupDefaultForServer(firstServerId);
-              in.markStartupSelectionCompleted();
-            } else {
-              in.selectTarget(new TargetRef(firstServerId, "status"));
-            }
-          } else {
-            in.selectDefaultPath();
-          }
-        });
+      String firstServerId = normalize(in.firstServerId());
+      if (!firstServerId.isBlank()) {
+        if (!in.startupSelectionCompleted() || selectedRefBeforeReload == null) {
+          in.selectStartupDefaultForServer(firstServerId);
+          in.markStartupSelectionCompleted();
+        } else {
+          in.selectTarget(new TargetRef(firstServerId, "status"));
+        }
+      } else {
+        in.selectDefaultPath();
+      }
+    });
   }
 
   private static String computeServerDisplayName(ServerEntry entry) {

@@ -281,12 +281,11 @@ public final class DbChatLogViewerService implements ChatLogViewerService {
         TreeMap<String, String> parsed = new TreeMap<>();
         tagsNode
             .fields()
-            .forEachRemaining(
-                e -> {
-                  String key = Objects.toString(e.getKey(), "").trim();
-                  if (key.isEmpty()) return;
-                  parsed.put(key, text(e.getValue()));
-                });
+            .forEachRemaining(e -> {
+              String key = Objects.toString(e.getKey(), "").trim();
+              if (key.isEmpty()) return;
+              parsed.put(key, text(e.getValue()));
+            });
         if (!parsed.isEmpty()) tags = Map.copyOf(parsed);
       }
 

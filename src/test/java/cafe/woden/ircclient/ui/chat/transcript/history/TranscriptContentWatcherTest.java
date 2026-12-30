@@ -108,14 +108,13 @@ class TranscriptContentWatcherTest {
   }
 
   private void insert(String text) throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            doc.insertString(doc.getLength(), text, null);
-          } catch (Exception e) {
-            throw new IllegalStateException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        doc.insertString(doc.getLength(), text, null);
+      } catch (Exception e) {
+        throw new IllegalStateException(e);
+      }
+    });
   }
 
   /** Two passes: the listener defers its check to a later EDT turn. */

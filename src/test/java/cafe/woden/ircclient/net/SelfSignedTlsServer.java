@@ -40,11 +40,10 @@ public final class SelfSignedTlsServer implements AutoCloseable {
     context = serverContext();
     listener = new ServerSocket(0, 10, InetAddress.getByName("127.0.0.1"));
     worker =
-        executor.submit(
-            () -> {
-              serve(socks);
-              return null;
-            });
+        executor.submit(() -> {
+          serve(socks);
+          return null;
+        });
   }
 
   public String host() {

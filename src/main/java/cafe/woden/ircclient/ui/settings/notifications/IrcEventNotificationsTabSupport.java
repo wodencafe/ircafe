@@ -147,96 +147,83 @@ public final class IrcEventNotificationsTabSupport {
                 controls.model()::setRule,
                 refreshRuleButtons);
 
-    add.addActionListener(
-        e ->
-            NotificationRuleTableSupport.addRow(
-                controls.table(),
-                () ->
-                    ruleEditor.prompt(
-                        MESSAGES.text("preferences.notifications.ircEvents.dialog.addTitle"), null),
-                controls.model()::addRule,
-                refreshRuleButtons));
+    add.addActionListener(e ->
+        NotificationRuleTableSupport.addRow(
+            controls.table(),
+            () ->
+                ruleEditor.prompt(
+                    MESSAGES.text("preferences.notifications.ircEvents.dialog.addTitle"), null),
+            controls.model()::addRule,
+            refreshRuleButtons));
 
     edit.addActionListener(e -> openEditRuleDialog.run());
 
-    enableRule.addActionListener(
-        e ->
-            NotificationRuleTableSupport.updateSelectedRow(
-                controls.table(),
-                row -> controls.model().setEnabledAt(row, true),
-                refreshRuleButtons));
+    enableRule.addActionListener(e ->
+        NotificationRuleTableSupport.updateSelectedRow(
+            controls.table(), row -> controls.model().setEnabledAt(row, true), refreshRuleButtons));
 
-    disableRule.addActionListener(
-        e ->
-            NotificationRuleTableSupport.updateSelectedRow(
-                controls.table(),
-                row -> controls.model().setEnabledAt(row, false),
-                refreshRuleButtons));
+    disableRule.addActionListener(e ->
+        NotificationRuleTableSupport.updateSelectedRow(
+            controls.table(),
+            row -> controls.model().setEnabledAt(row, false),
+            refreshRuleButtons));
 
-    duplicate.addActionListener(
-        e ->
-            NotificationRuleTableSupport.duplicateSelectedRow(
-                controls.table(), controls.model()::duplicateRow, refreshRuleButtons));
+    duplicate.addActionListener(e ->
+        NotificationRuleTableSupport.duplicateSelectedRow(
+            controls.table(), controls.model()::duplicateRow, refreshRuleButtons));
 
-    remove.addActionListener(
-        e ->
-            NotificationRuleTableSupport.removeSelectedRow(
-                controls.table(),
-                row ->
-                    IrcEventNotificationTableModel.effectiveRuleLabel(controls.model().ruleAt(row)),
-                label ->
-                    PreferencesUiSupport.confirmOkCancel(
-                        owner,
-                        MESSAGES.text("preferences.notifications.ircEvents.remove.confirm", label),
-                        MESSAGES.text("preferences.notifications.ircEvents.remove.title")),
-                controls.model()::removeRow,
-                refreshRuleButtons));
+    remove.addActionListener(e ->
+        NotificationRuleTableSupport.removeSelectedRow(
+            controls.table(),
+            row -> IrcEventNotificationTableModel.effectiveRuleLabel(controls.model().ruleAt(row)),
+            label ->
+                PreferencesUiSupport.confirmOkCancel(
+                    owner,
+                    MESSAGES.text("preferences.notifications.ircEvents.remove.confirm", label),
+                    MESSAGES.text("preferences.notifications.ircEvents.remove.title")),
+            controls.model()::removeRow,
+            refreshRuleButtons));
 
-    up.addActionListener(
-        e ->
-            NotificationRuleTableSupport.moveSelectedRow(
-                controls.table(), -1, controls.model()::moveRow, refreshRuleButtons));
+    up.addActionListener(e ->
+        NotificationRuleTableSupport.moveSelectedRow(
+            controls.table(), -1, controls.model()::moveRow, refreshRuleButtons));
 
-    down.addActionListener(
-        e ->
-            NotificationRuleTableSupport.moveSelectedRow(
-                controls.table(), 1, controls.model()::moveRow, refreshRuleButtons));
+    down.addActionListener(e ->
+        NotificationRuleTableSupport.moveSelectedRow(
+            controls.table(), 1, controls.model()::moveRow, refreshRuleButtons));
 
-    applyDefaults.addActionListener(
-        e -> {
-          IrcEventNotificationPresetSupport.Preset preset =
-              PreferencesUiSupport.selectedComboItem(
-                  defaultsPreset, IrcEventNotificationPresetSupport.Preset.class, null);
-          if (preset == null) return;
-          List<IrcEventNotificationRule> rules =
-              IrcEventNotificationPresetSupport.buildPreset(preset);
-          if (rules.isEmpty()) return;
-          int firstAffectedRow = controls.model().applyPreset(rules);
-          IrcEventNotificationRuleListSelectionPlan selectionPlan =
-              IrcEventNotificationRuleListSelectionPlanner.afterPresetApply(
-                  controls.model().getRowCount(), firstAffectedRow);
-          applyRuleListSelectionPlan(controls.table(), selectionPlan);
-          refreshRuleButtons.run();
-        });
+    applyDefaults.addActionListener(e -> {
+      IrcEventNotificationPresetSupport.Preset preset =
+          PreferencesUiSupport.selectedComboItem(
+              defaultsPreset, IrcEventNotificationPresetSupport.Preset.class, null);
+      if (preset == null) return;
+      List<IrcEventNotificationRule> rules = IrcEventNotificationPresetSupport.buildPreset(preset);
+      if (rules.isEmpty()) return;
+      int firstAffectedRow = controls.model().applyPreset(rules);
+      IrcEventNotificationRuleListSelectionPlan selectionPlan =
+          IrcEventNotificationRuleListSelectionPlanner.afterPresetApply(
+              controls.model().getRowCount(), firstAffectedRow);
+      applyRuleListSelectionPlan(controls.table(), selectionPlan);
+      refreshRuleButtons.run();
+    });
 
-    resetToIrcafeDefaults.addActionListener(
-        e -> {
-          if (!PreferencesUiSupport.confirmOkCancel(
-              owner,
-              MESSAGES.text("preferences.notifications.ircEvents.reset.confirm"),
-              MESSAGES.text("preferences.notifications.ircEvents.reset.title"))) {
-            return;
-          }
+    resetToIrcafeDefaults.addActionListener(e -> {
+      if (!PreferencesUiSupport.confirmOkCancel(
+          owner,
+          MESSAGES.text("preferences.notifications.ircEvents.reset.confirm"),
+          MESSAGES.text("preferences.notifications.ircEvents.reset.title"))) {
+        return;
+      }
 
-          List<IrcEventNotificationRule> defaults = IrcEventNotificationRule.defaults();
-          if (defaults.isEmpty()) return;
-          controls.model().replaceAll(defaults);
-          applyRuleListSelectionPlan(
-              controls.table(),
-              IrcEventNotificationRuleListSelectionPlanner.afterDefaultReset(
-                  controls.model().getRowCount()));
-          refreshRuleButtons.run();
-        });
+      List<IrcEventNotificationRule> defaults = IrcEventNotificationRule.defaults();
+      if (defaults.isEmpty()) return;
+      controls.model().replaceAll(defaults);
+      applyRuleListSelectionPlan(
+          controls.table(),
+          IrcEventNotificationRuleListSelectionPlanner.afterDefaultReset(
+              controls.model().getRowCount()));
+      refreshRuleButtons.run();
+    });
 
     SettingsTableSupport.refreshOnSelectionChange(controls.table(), refreshRuleButtons);
     SettingsTableSupport.editOnDoubleClick(controls.table(), openEditRuleDialog);

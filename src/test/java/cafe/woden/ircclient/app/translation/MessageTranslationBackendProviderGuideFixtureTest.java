@@ -29,12 +29,11 @@ class MessageTranslationBackendProviderGuideFixtureTest {
   @TempDir Path tempDir;
 
   private final ExecutorService executor =
-      Executors.newSingleThreadExecutor(
-          task -> {
-            Thread thread = new Thread(task);
-            thread.setName("translation-guide-test");
-            return thread;
-          });
+      Executors.newSingleThreadExecutor(task -> {
+        Thread thread = new Thread(task);
+        thread.setName("translation-guide-test");
+        return thread;
+      });
 
   @AfterEach
   void tearDown() {
@@ -109,48 +108,48 @@ class MessageTranslationBackendProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.translation;
+    package example.translation;
 
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendContext;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
-        import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
-        import java.util.concurrent.CompletableFuture;
-        import java.util.concurrent.CompletionStage;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendContext;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationBackendProvider;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationRequest;
+    import cafe.woden.ircclient.app.translation.spi.MessageTranslationResult;
+    import java.util.concurrent.CompletableFuture;
+    import java.util.concurrent.CompletionStage;
 
-        public final class ExampleTranslationBackendProvider
-            implements MessageTranslationBackendProvider {
-          @Override
-          public String backendId() {
-            return " Guide-Echo ";
-          }
+    public final class ExampleTranslationBackendProvider
+        implements MessageTranslationBackendProvider {
+      @Override
+      public String backendId() {
+        return " Guide-Echo ";
+      }
 
-          @Override
-          public CompletionStage<MessageTranslationResult> translate(
-              MessageTranslationRequest request, MessageTranslationBackendContext context) {
-            String translated =
-                "["
-                    + request.target().serverId()
-                    + "/"
-                    + request.target().target()
-                    + "] "
-                    + request.targetLanguage()
-                    + ": "
-                    + request.text();
-            String provider =
-                context.endpoint()
-                    + "|"
-                    + context.apiKey()
-                    + "|"
-                    + context.requestTimeoutMs();
-            return CompletableFuture.completedFuture(
-                new MessageTranslationResult(
-                    translated,
-                    request.sourceLanguage(),
-                    request.targetLanguage(),
-                    provider));
-          }
-        }
-        """;
+      @Override
+      public CompletionStage<MessageTranslationResult> translate(
+          MessageTranslationRequest request, MessageTranslationBackendContext context) {
+        String translated =
+            "["
+                + request.target().serverId()
+                + "/"
+                + request.target().target()
+                + "] "
+                + request.targetLanguage()
+                + ": "
+                + request.text();
+        String provider =
+            context.endpoint()
+                + "|"
+                + context.apiKey()
+                + "|"
+                + context.requestTimeoutMs();
+        return CompletableFuture.completedFuture(
+            new MessageTranslationResult(
+                translated,
+                request.sourceLanguage(),
+                request.targetLanguage(),
+                provider));
+      }
+    }
+    """;
   }
 }

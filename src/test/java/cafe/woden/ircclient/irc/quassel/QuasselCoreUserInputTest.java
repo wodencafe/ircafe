@@ -104,11 +104,10 @@ class QuasselCoreUserInputTest {
         .execute(service, " core ", target, text)
         .test()
         .awaitDone(2, java.util.concurrent.TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof BackendNotAvailableException unavailable
-                    && unavailable.operation().equals(expected.operation())
-                    && unavailable.serverId().equals("core"));
+        .assertError(error ->
+            error instanceof BackendNotAvailableException unavailable
+                && unavailable.operation().equals(expected.operation())
+                && unavailable.serverId().equals("core"));
   }
 
   @ParameterizedTest

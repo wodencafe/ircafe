@@ -91,15 +91,14 @@ class DorkboxOsProcessTest {
     Set<Path> capturesBefore = captureFiles();
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       var result =
-          executor.submit(
-              () -> {
-                try {
-                  return method.invoke(instance, command, timeoutSeconds);
-                } catch (InvocationTargetException ex) {
-                  if (ex.getCause() instanceof Exception cause) throw cause;
-                  throw ex;
-                }
-              });
+          executor.submit(() -> {
+            try {
+              return method.invoke(instance, command, timeoutSeconds);
+            } catch (InvocationTargetException ex) {
+              if (ex.getCause() instanceof Exception cause) throw cause;
+              throw ex;
+            }
+          });
       boolean completed = false;
       try {
         // Old OS 1.8 waits 30s on full pipes. Fail promptly, then clean up its child too.

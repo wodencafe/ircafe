@@ -210,12 +210,11 @@ public record IrcEventNotificationRuleProperties(
   public static List<IrcEventNotificationRuleProperties> defaultRules() {
     List<IrcEventNotificationRuleProperties> out =
         Arrays.stream(EventType.values())
-            .map(
-                eventType ->
-                    defaultRule(
-                        defaultEnabledForEvent(eventType),
-                        eventType,
-                        defaultSourceModeForEvent(eventType)))
+            .map(eventType ->
+                defaultRule(
+                    defaultEnabledForEvent(eventType),
+                    eventType,
+                    defaultSourceModeForEvent(eventType)))
             .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
 
     for (EventType eventType : STATUS_BAR_ANY_COMPANION_EVENTS) {

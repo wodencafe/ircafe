@@ -149,22 +149,20 @@ class PreferencesDialogFunctionalTest {
     Object notification = readField(controls, "highlightChannelColor");
     JTextField unreadHex = (JTextField) readField(unread, "hex");
     JTextField notificationHex = (JTextField) readField(notification, "hex");
-    javax.swing.SwingUtilities.invokeAndWait(
-        () -> {
-          unreadHex.setText("123abc");
-          notificationHex.setText("#DE4567");
-        });
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      unreadHex.setText("123abc");
+      notificationHex.setText("#DE4567");
+    });
     var settings = fixture.section.readServerTreeSettings();
     assertEquals("#123ABC", settings.unreadChannelColor());
     assertEquals("#DE4567", settings.highlightChannelColor());
-    javax.swing.SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            ((JButton) readField(unread, "clear")).doClick();
-          } catch (Exception ex) {
-            throw new RuntimeException(ex);
-          }
-        });
+    javax.swing.SwingUtilities.invokeAndWait(() -> {
+      try {
+        ((JButton) readField(unread, "clear")).doClick();
+      } catch (Exception ex) {
+        throw new RuntimeException(ex);
+      }
+    });
     assertNull(fixture.section.readServerTreeSettings().unreadChannelColor());
     assertEquals("#DE4567", fixture.section.readServerTreeSettings().highlightChannelColor());
     javax.swing.SwingUtilities.invokeAndWait(

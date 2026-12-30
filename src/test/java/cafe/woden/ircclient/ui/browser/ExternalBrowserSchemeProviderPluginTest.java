@@ -81,18 +81,18 @@ class ExternalBrowserSchemeProviderPluginTest {
 
   private static String pluginProviderSource(String providerImport) {
     return """
-        package cafe.woden.ircclient.testplugins;
+    package cafe.woden.ircclient.testplugins;
 
-        import %s;
-        import java.util.Set;
+    import %s;
+    import java.util.Set;
 
-        public final class PluginBrowserSchemeProvider implements ExternalBrowserSchemeProvider {
-          @Override
-          public Set<String> allowedSchemes() {
-            return Set.of("gemini");
-          }
-        }
-        """
+    public final class PluginBrowserSchemeProvider implements ExternalBrowserSchemeProvider {
+      @Override
+      public Set<String> allowedSchemes() {
+        return Set.of("gemini");
+      }
+    }
+    """
         .formatted(providerImport);
   }
 

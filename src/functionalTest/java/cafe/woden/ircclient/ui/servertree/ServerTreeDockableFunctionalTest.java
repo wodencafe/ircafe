@@ -98,30 +98,28 @@ class ServerTreeDockableFunctionalTest {
     when(settings.serverTreeUnreadChannelColor()).thenReturn("#123ABC");
     when(settings.serverTreeHighlightChannelColor()).thenReturn("#DE4567");
     ServerTreeDockable dockable =
-        onEdtCall(
-            () ->
-                FunctionalTestWiringSupport.newServerTreeDockable(
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    settingsBus,
-                    null));
+        onEdtCall(() ->
+            FunctionalTestWiringSupport.newServerTreeDockable(
+                null,
+                null,
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                settingsBus,
+                null));
     @SuppressWarnings("unchecked")
     ArgumentCaptor<Consumer<UiSettings>> listener = ArgumentCaptor.forClass(Consumer.class);
     verify(settingsBus).addListener(listener.capture());
     TargetRef channel = new TargetRef("libera", "#colors");
     try {
-      onEdt(
-          () -> {
-            dockable.ensureNode(channel);
-            dockable.markUnread(channel);
-          });
+      onEdt(() -> {
+        dockable.ensureNode(channel);
+        dockable.markUnread(channel);
+      });
       assertEquals(new Color(0x123ABC), renderedChannelColor(dockable, channel));
       onEdt(() -> dockable.markHighlight(channel));
       assertEquals(new Color(0xDE4567), renderedChannelColor(dockable, channel));
@@ -130,11 +128,10 @@ class ServerTreeDockableFunctionalTest {
       when(settings.serverTreeHighlightChannelColor()).thenReturn("#AB2345");
       onEdt(() -> listener.getValue().accept(settings));
       assertEquals(new Color(0xAB2345), renderedChannelColor(dockable, channel));
-      onEdt(
-          () -> {
-            dockable.clearUnread(channel);
-            dockable.markUnread(channel);
-          });
+      onEdt(() -> {
+        dockable.clearUnread(channel);
+        dockable.markUnread(channel);
+      });
       assertEquals(new Color(0x345678), renderedChannelColor(dockable, channel));
     } finally {
       onEdt(dockable::shutdown);
@@ -146,23 +143,22 @@ class ServerTreeDockableFunctionalTest {
   @SuppressWarnings("unchecked")
   private static Color renderedChannelColor(ServerTreeDockable dockable, TargetRef channel)
       throws Exception {
-    return onEdtCall(
-        () -> {
-          JTree tree = field(dockable, "tree", JTree.class);
-          Map<TargetRef, DefaultMutableTreeNode> leaves = field(dockable, "leaves", Map.class);
-          DefaultMutableTreeNode node = leaves.get(channel);
-          assertNotNull(node);
-          return tree.getCellRenderer()
-              .getTreeCellRendererComponent(
-                  tree,
-                  node,
-                  false,
-                  false,
-                  true,
-                  tree.getRowForPath(new TreePath(node.getPath())),
-                  false)
-              .getForeground();
-        });
+    return onEdtCall(() -> {
+      JTree tree = field(dockable, "tree", JTree.class);
+      Map<TargetRef, DefaultMutableTreeNode> leaves = field(dockable, "leaves", Map.class);
+      DefaultMutableTreeNode node = leaves.get(channel);
+      assertNotNull(node);
+      return tree.getCellRenderer()
+          .getTreeCellRendererComponent(
+              tree,
+              node,
+              false,
+              false,
+              true,
+              tree.getRowForPath(new TreePath(node.getPath())),
+              false)
+          .getForeground();
+    });
   }
 
   @Test
@@ -178,17 +174,15 @@ class ServerTreeDockableFunctionalTest {
     AtomicReference<DefaultMutableTreeNode> selectedServerNode = new AtomicReference<>();
 
     try {
-      onEdt(
-          () -> {
-            for (int i = 0; i < 40; i++) {
-              dockable.ensureNode(new TargetRef("libera", "#channel-" + i));
-            }
-            DefaultMutableTreeNode serverNode = serverRootNode(dockable, "libera");
-            selectedServerNode.set(serverNode);
-            field(dockable, "tree", JTree.class)
-                .setSelectionPath(new TreePath(serverNode.getPath()));
-            scrollTreeTo(dockable, 160);
-          });
+      onEdt(() -> {
+        for (int i = 0; i < 40; i++) {
+          dockable.ensureNode(new TargetRef("libera", "#channel-" + i));
+        }
+        DefaultMutableTreeNode serverNode = serverRootNode(dockable, "libera");
+        selectedServerNode.set(serverNode);
+        field(dockable, "tree", JTree.class).setSelectionPath(new TreePath(serverNode.getPath()));
+        scrollTreeTo(dockable, 160);
+      });
 
       updates.onNext(
           List.of(ServerEntry.persistent(initialServer.withAutoJoin(List.of("#new-channel")))));
@@ -196,9 +190,8 @@ class ServerTreeDockableFunctionalTest {
 
       assertSame(
           selectedServerNode.get(),
-          onEdtCall(
-              () ->
-                  field(dockable, "tree", JTree.class).getSelectionPath().getLastPathComponent()));
+          onEdtCall(() ->
+              field(dockable, "tree", JTree.class).getSelectionPath().getLastPathComponent()));
       assertEquals(160, treeScrollPosition(dockable).y);
     } finally {
       onEdt(dockable::shutdown);
@@ -215,11 +208,10 @@ class ServerTreeDockableFunctionalTest {
     try {
       TargetRef target = new TargetRef("libera", "#functional");
 
-      onEdt(
-          () -> {
-            dockable.ensureNode(target);
-            dockable.selectTarget(target);
-          });
+      onEdt(() -> {
+        dockable.ensureNode(target);
+        dockable.selectTarget(target);
+      });
       flushEdt();
 
       waitFor(() -> !selectedTargets.isEmpty(), Duration.ofSeconds(2));
@@ -238,45 +230,44 @@ class ServerTreeDockableFunctionalTest {
     TargetRef target = new TargetRef("libera", "##zz-existing");
 
     try {
-      onEdt(
-          () -> {
-            for (int i = 0; i < 80; i++) {
-              dockable.ensureNode(new TargetRef("libera", "##channel-" + i));
-            }
-            dockable.ensureNode(target);
-            JTree tree = field(dockable, "tree", JTree.class);
-            TreePath serverPath = new TreePath(serverRootNode(dockable, "libera").getPath());
-            scrollTreeTo(dockable, 0);
-            tree.collapsePath(serverPath);
+      onEdt(() -> {
+        for (int i = 0; i < 80; i++) {
+          dockable.ensureNode(new TargetRef("libera", "##channel-" + i));
+        }
+        dockable.ensureNode(target);
+        JTree tree = field(dockable, "tree", JTree.class);
+        TreePath serverPath = new TreePath(serverRootNode(dockable, "libera").getPath());
+        scrollTreeTo(dockable, 0);
+        tree.collapsePath(serverPath);
 
-            dockable.selectTarget(target);
+        dockable.selectTarget(target);
 
-            assertTrue(tree.isExpanded(serverPath));
-            assertEquals(target, dockable.selectedTargetForPersistence());
-            JScrollPane scroll = field(dockable, "treeScroll", JScrollPane.class);
-            assertTrue(
-                scroll
-                    .getViewport()
-                    .getViewRect()
-                    .contains(tree.getPathBounds(tree.getSelectionPath())));
+        assertTrue(tree.isExpanded(serverPath));
+        assertEquals(target, dockable.selectedTargetForPersistence());
+        JScrollPane scroll = field(dockable, "treeScroll", JScrollPane.class);
+        assertTrue(
+            scroll
+                .getViewport()
+                .getViewRect()
+                .contains(tree.getPathBounds(tree.getSelectionPath())));
 
-            // Repeating /join must reveal the row even if selection itself has not changed.
-            scrollTreeTo(dockable, 0);
-            assertFalse(
-                scroll
-                    .getViewport()
-                    .getViewRect()
-                    .intersects(tree.getPathBounds(tree.getSelectionPath())));
+        // Repeating /join must reveal the row even if selection itself has not changed.
+        scrollTreeTo(dockable, 0);
+        assertFalse(
+            scroll
+                .getViewport()
+                .getViewRect()
+                .intersects(tree.getPathBounds(tree.getSelectionPath())));
 
-            dockable.selectTarget(new TargetRef("libera", "##ZZ-EXISTING"));
+        dockable.selectTarget(new TargetRef("libera", "##ZZ-EXISTING"));
 
-            assertEquals(target, dockable.selectedTargetForPersistence());
-            assertTrue(
-                scroll
-                    .getViewport()
-                    .getViewRect()
-                    .contains(tree.getPathBounds(tree.getSelectionPath())));
-          });
+        assertEquals(target, dockable.selectedTargetForPersistence());
+        assertTrue(
+            scroll
+                .getViewport()
+                .getViewRect()
+                .contains(tree.getPathBounds(tree.getSelectionPath())));
+      });
     } finally {
       onEdt(dockable::shutdown);
       flushEdt();
@@ -293,13 +284,12 @@ class ServerTreeDockableFunctionalTest {
       TargetRef first = new TargetRef("libera", "#one");
       TargetRef second = new TargetRef("libera", "#two");
 
-      onEdt(
-          () -> {
-            dockable.ensureNode(first);
-            dockable.ensureNode(second);
-            dockable.selectTarget(first);
-            dockable.selectTarget(second);
-          });
+      onEdt(() -> {
+        dockable.ensureNode(first);
+        dockable.ensureNode(second);
+        dockable.selectTarget(first);
+        dockable.selectTarget(second);
+      });
       flushEdt();
 
       waitFor(() -> selectedTargets.size() >= 2, Duration.ofSeconds(2));
@@ -321,11 +311,10 @@ class ServerTreeDockableFunctionalTest {
     try {
       TargetRef ignores = TargetRef.ignores("libera");
 
-      onEdt(
-          () -> {
-            dockable.ensureNode(ignores);
-            dockable.selectTarget(ignores);
-          });
+      onEdt(() -> {
+        dockable.ensureNode(ignores);
+        dockable.selectTarget(ignores);
+      });
       flushEdt();
 
       waitFor(() -> !selectedTargets.isEmpty(), Duration.ofSeconds(2));
@@ -359,12 +348,11 @@ class ServerTreeDockableFunctionalTest {
 
       @SuppressWarnings("unchecked")
       Map<TargetRef, DefaultMutableTreeNode> leaves =
-          onEdtCall(
-              () -> {
-                Field leavesField = ServerTreeDockable.class.getDeclaredField("leaves");
-                leavesField.setAccessible(true);
-                return (Map<TargetRef, DefaultMutableTreeNode>) leavesField.get(dockable);
-              });
+          onEdtCall(() -> {
+            Field leavesField = ServerTreeDockable.class.getDeclaredField("leaves");
+            leavesField.setAccessible(true);
+            return (Map<TargetRef, DefaultMutableTreeNode>) leavesField.get(dockable);
+          });
 
       ServerTreeNodeData groupData =
           (ServerTreeNodeData) leaves.get(TargetRef.interceptorsGroup("libera")).getUserObject();
@@ -397,12 +385,11 @@ class ServerTreeDockableFunctionalTest {
     try {
       TargetRef channel = new TargetRef("libera", "#functional-detach-action");
 
-      onEdt(
-          () -> {
-            dockable.ensureNode(channel);
-            dockable.selectTarget(channel);
-            dockable.closeNodeAction().actionPerformed(new ActionEvent(dockable, 0, "close"));
-          });
+      onEdt(() -> {
+        dockable.ensureNode(channel);
+        dockable.selectTarget(channel);
+        dockable.closeNodeAction().actionPerformed(new ActionEvent(dockable, 0, "close"));
+      });
       flushEdt();
 
       waitFor(() -> !detached.isEmpty(), Duration.ofSeconds(2));
@@ -482,29 +469,27 @@ class ServerTreeDockableFunctionalTest {
             modeRouting);
 
     try {
-      onEdt(
-          () -> {
-            coordinator.bind(disposables);
-            dockable.ensureNode(channel);
-            dockable.ensureNode(otherChannel);
-          });
+      onEdt(() -> {
+        coordinator.bind(disposables);
+        dockable.ensureNode(channel);
+        dockable.ensureNode(otherChannel);
+      });
       flushEdt();
 
       for (TargetRef selected : List.of(channel, otherChannel)) {
         onEdt(() -> dockable.selectTarget(selected));
         flushEdt();
-        onEdt(
-            () -> {
-              JTree tree = field(dockable, "tree", JTree.class);
-              TreePath selection = tree.getSelectionPath();
-              JPopupMenu menu = popupForTarget(dockable, channel);
-              JMenu modes = (JMenu) findMenuItem(menu, "Channel Modes");
-              assertNotNull(modes);
-              JMenuItem refresh = findMenuItem(modes.getPopupMenu(), "Refresh Modes");
-              assertNotNull(refresh);
-              refresh.doClick(0);
-              assertEquals(selection, tree.getSelectionPath());
-            });
+        onEdt(() -> {
+          JTree tree = field(dockable, "tree", JTree.class);
+          TreePath selection = tree.getSelectionPath();
+          JPopupMenu menu = popupForTarget(dockable, channel);
+          JMenu modes = (JMenu) findMenuItem(menu, "Channel Modes");
+          assertNotNull(modes);
+          JMenuItem refresh = findMenuItem(modes.getPopupMenu(), "Refresh Modes");
+          assertNotNull(refresh);
+          refresh.doClick(0);
+          assertEquals(selection, tree.getSelectionPath());
+        });
         flushEdt();
         assertEquals(selected, onEdtCall(dockable::selectedTargetForPersistence));
       }
@@ -647,14 +632,13 @@ class ServerTreeDockableFunctionalTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier) throws Exception {
@@ -663,14 +647,13 @@ class ServerTreeDockableFunctionalTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 

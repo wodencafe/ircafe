@@ -115,12 +115,11 @@ class ChannelListLoggingDecoratorFunctionalTest {
           () -> onEdtCall(() -> fixture.runAlisButton.getIcon() == fixture.defaultAlisIcon),
           Duration.ofSeconds(3));
 
-      onEdt(
-          () -> {
-            assertEquals(1, fixture.listTable.getRowCount());
-            assertEquals("#ircafe", String.valueOf(fixture.listTable.getValueAt(0, 0)));
-            assertEquals(42, Integer.parseInt(String.valueOf(fixture.listTable.getValueAt(0, 1))));
-          });
+      onEdt(() -> {
+        assertEquals(1, fixture.listTable.getRowCount());
+        assertEquals("#ircafe", String.valueOf(fixture.listTable.getValueAt(0, 0)));
+        assertEquals(42, Integer.parseInt(String.valueOf(fixture.listTable.getValueAt(0, 1))));
+      });
     } finally {
       fixture.shutdown();
     }
@@ -141,20 +140,19 @@ class ChannelListLoggingDecoratorFunctionalTest {
     when(interceptorStore.changes()).thenReturn(Flowable.never());
 
     ServerTreeDockable serverTree =
-        onEdtCall(
-            () ->
-                FunctionalTestWiringSupport.newServerTreeDockable(
-                    serverCatalog,
-                    new RuntimeConfigServerTreeAdapter(runtimeConfig),
-                    logProps,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    notificationStore,
-                    interceptorStore,
-                    null,
-                    null));
+        onEdtCall(() ->
+            FunctionalTestWiringSupport.newServerTreeDockable(
+                serverCatalog,
+                new RuntimeConfigServerTreeAdapter(runtimeConfig),
+                logProps,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                notificationStore,
+                interceptorStore,
+                null,
+                null));
 
     ChatTranscriptStore transcripts = mock(ChatTranscriptStore.class);
     TargetActivationBus activationBus = new TargetActivationBus();
@@ -196,43 +194,42 @@ class ChannelListLoggingDecoratorFunctionalTest {
     CommandHistoryStore commandHistoryStore = mock(CommandHistoryStore.class);
 
     Holder holder = new Holder();
-    onEdt(
-        () ->
-            holder.chat =
-                FunctionalTestWiringSupport.newChatDockable(
-                    transcripts,
-                    serverTree,
-                    notificationStore,
-                    activationBus,
-                    outboundBus,
-                    irc,
-                    modeRoutingState,
-                    serverIsupportState,
-                    backendUiProfileProvider,
-                    messageActionCapabilityPolicy,
-                    activeInputRouter,
-                    ignoreListService,
-                    ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
-                    userListStore,
-                    mock(UserListDockable.class),
-                    nickContextMenuFactory,
-                    proxyResolver,
-                    chatHistoryService,
-                    channelMetadataStore,
-                    chatLogViewerService,
-                    interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    applicationDiagnosticsService,
-                    jfrRuntimeEventsService,
-                    springRuntimeEventsService,
-                    settingsBus,
-                    spellcheckSettingsBus,
-                    commandHistoryStore,
-                    VirtualThreads.newSingleThreadExecutor("test-channel-list-log-viewer"),
-                    VirtualThreads.newSingleThreadExecutor("test-channel-list-interceptor")));
+    onEdt(() ->
+        holder.chat =
+            FunctionalTestWiringSupport.newChatDockable(
+                transcripts,
+                serverTree,
+                notificationStore,
+                activationBus,
+                outboundBus,
+                irc,
+                modeRoutingState,
+                serverIsupportState,
+                backendUiProfileProvider,
+                messageActionCapabilityPolicy,
+                activeInputRouter,
+                ignoreListService,
+                ignoreStatusService,
+                ignoreListDialog,
+                monitorListService,
+                userListStore,
+                mock(UserListDockable.class),
+                nickContextMenuFactory,
+                proxyResolver,
+                chatHistoryService,
+                channelMetadataStore,
+                chatLogViewerService,
+                interceptorStore,
+                dccTransferStore,
+                terminalDockable,
+                applicationDiagnosticsService,
+                jfrRuntimeEventsService,
+                springRuntimeEventsService,
+                settingsBus,
+                spellcheckSettingsBus,
+                commandHistoryStore,
+                VirtualThreads.newSingleThreadExecutor("test-channel-list-log-viewer"),
+                VirtualThreads.newSingleThreadExecutor("test-channel-list-interceptor")));
     ChatDockable chat = holder.chat;
 
     SwingUiPort swingUiPort =
@@ -296,14 +293,13 @@ class ChannelListLoggingDecoratorFunctionalTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            runnable.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        runnable.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static <T> T onEdtCall(ThrowingSupplier<T> supplier)
@@ -317,14 +313,13 @@ class ChannelListLoggingDecoratorFunctionalTest {
     }
     final java.util.concurrent.atomic.AtomicReference<T> out =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            out.set(supplier.get());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        out.set(supplier.get());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
     return out.get();
   }
 
@@ -380,11 +375,10 @@ class ChannelListLoggingDecoratorFunctionalTest {
       JButton runAlisButton,
       Icon defaultAlisIcon) {
     void shutdown() throws Exception {
-      onEdt(
-          () -> {
-            ReflectionTestUtils.invokeMethod(chat, "shutdown");
-            serverTree.shutdown();
-          });
+      onEdt(() -> {
+        ReflectionTestUtils.invokeMethod(chat, "shutdown");
+        serverTree.shutdown();
+      });
       flushEdt();
     }
   }

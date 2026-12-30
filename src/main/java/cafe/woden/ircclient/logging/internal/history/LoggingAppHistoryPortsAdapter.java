@@ -44,15 +44,14 @@ public class LoggingAppHistoryPortsAdapter
       java.util.List<ChatHistoryEntry> entries) {
     return ingestor
         .ingest(serverId, targetHint, batchId, entries)
-        .map(
-            result ->
-                new IngestResult(
-                    result.enabled(),
-                    result.message(),
-                    result.total(),
-                    result.inserted(),
-                    result.earliestInsertedEpochMs(),
-                    result.latestInsertedEpochMs()));
+        .map(result ->
+            new IngestResult(
+                result.enabled(),
+                result.message(),
+                result.total(),
+                result.inserted(),
+                result.earliestInsertedEpochMs(),
+                result.latestInsertedEpochMs()));
   }
 
   @Override

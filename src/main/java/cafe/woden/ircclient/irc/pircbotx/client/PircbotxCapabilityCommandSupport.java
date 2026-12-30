@@ -50,13 +50,12 @@ final class PircbotxCapabilityCommandSupport {
     String dest = sanitizeTarget(target);
     typingRuntimeSupport
         .render(dest, state)
-        .ifPresent(
-            plan -> {
-              if (log.isDebugEnabled()) {
-                log.debug("[{}] -> typing TAGMSG {} state={}", serverId, dest, plan.state());
-              }
-              requireConnectedBot(serverId, connection).sendRaw().rawLine(plan.rawLine());
-            });
+        .ifPresent(plan -> {
+          if (log.isDebugEnabled()) {
+            log.debug("[{}] -> typing TAGMSG {} state={}", serverId, dest, plan.state());
+          }
+          requireConnectedBot(serverId, connection).sendRaw().rawLine(plan.rawLine());
+        });
   }
 
   void sendReadMarker(

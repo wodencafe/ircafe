@@ -37,47 +37,44 @@ class AppMenuBarMemoryWidgetTest {
 
   @Test
   void longModeShowsGibUnits() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.LONG);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.LONG);
 
-          JButton memoryButton = find(menuBar, JButton.class);
-          String text = memoryButton.getText();
-          assertTrue(text.contains("GiB"), "long mode should show memory in GiB");
-        });
+      JButton memoryButton = find(menuBar, JButton.class);
+      String text = memoryButton.getText();
+      assertTrue(text.contains("GiB"), "long mode should show memory in GiB");
+    });
   }
 
   @Test
   void shortModeUsesPercentBadgeWithoutEllipsis() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.SHORT);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.SHORT);
 
-          JButton memoryButton = find(menuBar, JButton.class);
-          assertTrue(memoryButton.isVisible());
-          assertTrue(
-              memoryButton.getText().matches("\\d+%|n/a"),
-              "short mode should render as a compact percent badge");
-          assertNotEquals("...", memoryButton.getText());
+      JButton memoryButton = find(menuBar, JButton.class);
+      assertTrue(memoryButton.isVisible());
+      assertTrue(
+          memoryButton.getText().matches("\\d+%|n/a"),
+          "short mode should render as a compact percent badge");
+      assertNotEquals("...", memoryButton.getText());
 
-          Dimension pref = memoryButton.getPreferredSize();
-          assertTrue(pref.height >= 20, "short mode badge should keep menu-bar height");
-          assertTrue(pref.width >= 56, "short mode badge should remain legible");
-        });
+      Dimension pref = memoryButton.getPreferredSize();
+      assertTrue(pref.height >= 20, "short mode badge should keep menu-bar height");
+      assertTrue(pref.width >= 56, "short mode badge should remain legible");
+    });
   }
 
   @Test
   void indicatorModeKeepsProgressBarHeightReadable() throws Exception {
-    onEdt(
-        () -> {
-          AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.INDICATOR);
+    onEdt(() -> {
+      AppMenuBar menuBar = newMenuBar(MemoryUsageDisplayMode.INDICATOR);
 
-          JProgressBar indicator = find(menuBar, JProgressBar.class);
-          assertTrue(indicator.isVisible());
-          Dimension pref = indicator.getPreferredSize();
-          assertTrue(pref.height >= 18, "indicator mode should not collapse vertically");
-          assertTrue(pref.width >= 86, "indicator mode should keep percentage text readable");
-        });
+      JProgressBar indicator = find(menuBar, JProgressBar.class);
+      assertTrue(indicator.isVisible());
+      Dimension pref = indicator.getPreferredSize();
+      assertTrue(pref.height >= 18, "indicator mode should not collapse vertically");
+      assertTrue(pref.width >= 86, "indicator mode should keep percentage text readable");
+    });
   }
 
   private static AppMenuBar newMenuBar(MemoryUsageDisplayMode mode) {
@@ -156,14 +153,13 @@ class AppMenuBarMemoryWidgetTest {
       }
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

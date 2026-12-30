@@ -212,20 +212,19 @@ class QuasselCoreBufferCommandSenderTest {
       for (int worker = 0; worker < 4; worker++) {
         int command = worker;
         results.add(
-            workers.submit(
-                () -> {
-                  start.await();
-                  for (int i = 1; i <= 25; i++) {
-                    switch (command) {
-                      case 0 -> buffers.updateReadMarker(11, i);
-                      case 1 -> buffers.requestBacklog(buffer(), -1, i, 50);
-                      case 2 -> buffers.sendInput(buffer(), "message " + i);
-                      case 3 -> networks.syncNetwork(2, "requestConnect");
-                      default -> throw new AssertionError(command);
-                    }
-                  }
-                  return null;
-                }));
+            workers.submit(() -> {
+              start.await();
+              for (int i = 1; i <= 25; i++) {
+                switch (command) {
+                  case 0 -> buffers.updateReadMarker(11, i);
+                  case 1 -> buffers.requestBacklog(buffer(), -1, i, 50);
+                  case 2 -> buffers.sendInput(buffer(), "message " + i);
+                  case 3 -> networks.syncNetwork(2, "requestConnect");
+                  default -> throw new AssertionError(command);
+                }
+              }
+              return null;
+            }));
       }
       start.countDown();
       for (var result : results) result.get(10, TimeUnit.SECONDS);

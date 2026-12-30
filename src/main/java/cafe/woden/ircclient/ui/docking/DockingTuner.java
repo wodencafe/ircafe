@@ -232,29 +232,28 @@ public final class DockingTuner {
           // width),
           // because the dockable is usually wrapped in tabs/padding and can be narrower than the
           // split side.
-          SwingUtilities.invokeLater(
-              () -> {
-                int w = -1;
+          SwingUtilities.invokeLater(() -> {
+            int w = -1;
 
-                if (best.side() == Side.LEFT) {
-                  // DividerLocation is measured from the left edge and corresponds to the LEFT side
-                  // width.
-                  w = split.getDividerLocation();
-                } else if (best.side() == Side.RIGHT) {
-                  // Compute the RIGHT side width from the divider location.
-                  int total = split.getWidth();
-                  if (total > 0) {
-                    int divider = split.getDividerSize();
-                    int loc = split.getDividerLocation();
-                    w = Math.max(0, total - divider - loc);
-                  }
-                }
+            if (best.side() == Side.LEFT) {
+              // DividerLocation is measured from the left edge and corresponds to the LEFT side
+              // width.
+              w = split.getDividerLocation();
+            } else if (best.side() == Side.RIGHT) {
+              // Compute the RIGHT side width from the divider location.
+              int total = split.getWidth();
+              if (total > 0) {
+                int divider = split.getDividerSize();
+                int loc = split.getDividerLocation();
+                w = Math.max(0, total - divider - loc);
+              }
+            }
 
-                // Fallback: best-effort dockable width (still better than nothing).
-                if (w <= 0) w = dockable.getWidth();
+            // Fallback: best-effort dockable width (still better than nothing).
+            if (w <= 0) w = dockable.getWidth();
 
-                if (w > 0) onWidthPx.accept(w);
-              });
+            if (w > 0) onWidthPx.accept(w);
+          });
         });
   }
 
@@ -353,36 +352,35 @@ public final class DockingTuner {
     // Give all future extra horizontal space to the right component.
     split.setResizeWeight(0.0);
 
-    SwingUtilities.invokeLater(
-        () -> {
-          if (lockedLeftWidth[0] > 0) {
-            int desired = clampDivider(split, lockedLeftWidth[0]);
-            setDividerLocationSafely(split, desired);
-            log.debug(
-                "dock-lock: seeded WEST leftWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
-                lockedLeftWidth[0],
-                System.identityHashCode(split),
-                desired,
-                split.getWidth(),
-                split.getDividerSize());
-            return;
-          }
+    SwingUtilities.invokeLater(() -> {
+      if (lockedLeftWidth[0] > 0) {
+        int desired = clampDivider(split, lockedLeftWidth[0]);
+        setDividerLocationSafely(split, desired);
+        log.debug(
+            "dock-lock: seeded WEST leftWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
+            lockedLeftWidth[0],
+            System.identityHashCode(split),
+            desired,
+            split.getWidth(),
+            split.getDividerSize());
+        return;
+      }
 
-          Component left = split.getLeftComponent();
-          if (left == null) return;
-          int w = left.getWidth();
-          if (w > 0) {
-            lockedLeftWidth[0] = w;
-            setDividerLocationSafely(split, w);
+      Component left = split.getLeftComponent();
+      if (left == null) return;
+      int w = left.getWidth();
+      if (w > 0) {
+        lockedLeftWidth[0] = w;
+        setDividerLocationSafely(split, w);
 
-            log.debug(
-                "dock-lock: captured WEST leftWidthPx={} split#{} (splitW={}, dividerSize={})",
-                w,
-                System.identityHashCode(split),
-                split.getWidth(),
-                split.getDividerSize());
-          }
-        });
+        log.debug(
+            "dock-lock: captured WEST leftWidthPx={} split#{} (splitW={}, dividerSize={})",
+            w,
+            System.identityHashCode(split),
+            split.getWidth(),
+            split.getDividerSize());
+      }
+    });
 
     // If the user drags the divider, treat that as the new locked width.
     split.addPropertyChangeListener(
@@ -439,39 +437,38 @@ public final class DockingTuner {
     // Give all future extra horizontal space to the left component.
     split.setResizeWeight(1.0);
 
-    SwingUtilities.invokeLater(
-        () -> {
-          if (lockedRightWidth[0] > 0) {
-            int desiredLoc = desiredDividerForRightWidth(split, lockedRightWidth[0]);
-            setDividerLocationSafely(split, clampDivider(split, desiredLoc));
+    SwingUtilities.invokeLater(() -> {
+      if (lockedRightWidth[0] > 0) {
+        int desiredLoc = desiredDividerForRightWidth(split, lockedRightWidth[0]);
+        setDividerLocationSafely(split, clampDivider(split, desiredLoc));
 
-            log.debug(
-                "dock-lock: seeded EAST rightWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
-                lockedRightWidth[0],
-                System.identityHashCode(split),
-                desiredLoc,
-                split.getWidth(),
-                split.getDividerSize());
-            return;
-          }
+        log.debug(
+            "dock-lock: seeded EAST rightWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
+            lockedRightWidth[0],
+            System.identityHashCode(split),
+            desiredLoc,
+            split.getWidth(),
+            split.getDividerSize());
+        return;
+      }
 
-          Component right = split.getRightComponent();
-          if (right == null) return;
-          int w = right.getWidth();
-          if (w > 0) {
-            lockedRightWidth[0] = w;
-            int desiredLoc = desiredDividerForRightWidth(split, w);
-            setDividerLocationSafely(split, desiredLoc);
+      Component right = split.getRightComponent();
+      if (right == null) return;
+      int w = right.getWidth();
+      if (w > 0) {
+        lockedRightWidth[0] = w;
+        int desiredLoc = desiredDividerForRightWidth(split, w);
+        setDividerLocationSafely(split, desiredLoc);
 
-            log.debug(
-                "dock-lock: captured EAST rightWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
-                w,
-                System.identityHashCode(split),
-                desiredLoc,
-                split.getWidth(),
-                split.getDividerSize());
-          }
-        });
+        log.debug(
+            "dock-lock: captured EAST rightWidthPx={} split#{} -> dividerLoc={} (splitW={}, dividerSize={})",
+            w,
+            System.identityHashCode(split),
+            desiredLoc,
+            split.getWidth(),
+            split.getDividerSize());
+      }
+    });
 
     // If the user drags the divider, treat that as the new locked width.
     split.addPropertyChangeListener(

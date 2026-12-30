@@ -31,53 +31,48 @@ class MessageInputThemeFunctionalTest {
     String originalLaf = UIManager.getLookAndFeel().getClass().getName();
     AtomicReference<MessageInputPanel> panelRef = new AtomicReference<>();
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            themes.installLookAndFeel(theme);
-            MessageInputPanel panel =
-                new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
-            panelRef.set(panel);
-            SingleLineEmojiTextPane input = findInput(panel);
-            assertNotNull(input);
-            input.setSize(240, 36);
-            input.replaceSelection("            ");
-            assertTransparentPaint(input, theme);
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        themes.installLookAndFeel(theme);
+        MessageInputPanel panel =
+            new MessageInputPanel(mock(UiSettingsBus.class), mock(CommandHistoryStore.class));
+        panelRef.set(panel);
+        SingleLineEmojiTextPane input = findInput(panel);
+        assertNotNull(input);
+        input.setSize(240, 36);
+        input.replaceSelection("            ");
+        assertTransparentPaint(input, theme);
+      });
       // Let the queued draft restyle run before checking the painted result again.
-      SwingUtilities.invokeAndWait(
-          () -> {
-            SingleLineEmojiTextPane input = findInput(panelRef.get());
-            assertTransparentPaint(input, theme + " after restyle");
-            themes.installLookAndFeel("nimbus-dark-orange");
-            SwingUtilities.updateComponentTreeUI(panelRef.get());
-            input.replaceSelection("  ");
-            assertTransparentPaint(input, theme + " after theme change");
-            input.selectAll();
-            input.getCaret().setSelectionVisible(true);
-            assertTrue(changedPixels(input) > 0, "selection highlight must remain visible");
-            input.setText("hello 😀");
-            assertTrue(changedPixels(input) > 0, "typed text must remain visible");
-          });
-      SwingUtilities.invokeAndWait(
-          () -> {
-            SingleLineEmojiTextPane input = findInput(panelRef.get());
-            assertTrue(
-                cafe.woden.ircclient.ui.util.EmojiFontSupport.isEmojiRun(
-                    input.getStyledDocument().getCharacterElement(6).getAttributes()));
-            assertTrue(
-                changedPixels(input) > 0, "text and emoji must remain visible after restyle");
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        SingleLineEmojiTextPane input = findInput(panelRef.get());
+        assertTransparentPaint(input, theme + " after restyle");
+        themes.installLookAndFeel("nimbus-dark-orange");
+        SwingUtilities.updateComponentTreeUI(panelRef.get());
+        input.replaceSelection("  ");
+        assertTransparentPaint(input, theme + " after theme change");
+        input.selectAll();
+        input.getCaret().setSelectionVisible(true);
+        assertTrue(changedPixels(input) > 0, "selection highlight must remain visible");
+        input.setText("hello 😀");
+        assertTrue(changedPixels(input) > 0, "typed text must remain visible");
+      });
+      SwingUtilities.invokeAndWait(() -> {
+        SingleLineEmojiTextPane input = findInput(panelRef.get());
+        assertTrue(
+            cafe.woden.ircclient.ui.util.EmojiFontSupport.isEmojiRun(
+                input.getStyledDocument().getCharacterElement(6).getAttributes()));
+        assertTrue(changedPixels(input) > 0, "text and emoji must remain visible after restyle");
+      });
     } finally {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            if (panelRef.get() != null) panelRef.get().shutdownResources();
-            themes.installLookAndFeel("nimbus");
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (Exception e) {
-              throw new IllegalStateException(e);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        if (panelRef.get() != null) panelRef.get().shutdownResources();
+        themes.installLookAndFeel("nimbus");
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      });
     }
   }
 

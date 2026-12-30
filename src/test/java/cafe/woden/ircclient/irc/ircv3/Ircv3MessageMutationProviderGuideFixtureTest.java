@@ -48,46 +48,46 @@ class Ircv3MessageMutationProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.ircv3;
+    package example.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationOperation;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationRequest;
-        import java.util.Set;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationOperation;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3MessageMutationRequest;
+    import java.util.Set;
 
-        public final class ExampleReplyRuntimeProvider
-            implements Ircv3MessageMutationProvider {
+    public final class ExampleReplyRuntimeProvider
+        implements Ircv3MessageMutationProvider {
 
-          @Override
-          public String providerId() {
-            return "example-reply-runtime";
-          }
+      @Override
+      public String providerId() {
+        return "example-reply-runtime";
+      }
 
-          @Override
-          public int priority() {
-            return 100;
-          }
+      @Override
+      public int priority() {
+        return 100;
+      }
 
-          @Override
-          public Set<Ircv3MessageMutationOperation> operations() {
-            return Set.of(Ircv3MessageMutationOperation.REPLY);
-          }
+      @Override
+      public Set<Ircv3MessageMutationOperation> operations() {
+        return Set.of(Ircv3MessageMutationOperation.REPLY);
+      }
 
-          @Override
-          public String build(
-              Ircv3MessageMutationOperation operation,
-              Ircv3MessageMutationRequest request) {
-            if (operation != Ircv3MessageMutationOperation.REPLY || request == null) {
-              return "";
-            }
-            return "@draft/reply="
-                + request.messageId()
-                + " privmsg "
-                + request.target()
-                + " :"
-                + request.payload();
-          }
+      @Override
+      public String build(
+          Ircv3MessageMutationOperation operation,
+          Ircv3MessageMutationRequest request) {
+        if (operation != Ircv3MessageMutationOperation.REPLY || request == null) {
+          return "";
         }
-        """;
+        return "@draft/reply="
+            + request.messageId()
+            + " privmsg "
+            + request.target()
+            + " :"
+            + request.payload();
+      }
+    }
+    """;
   }
 }

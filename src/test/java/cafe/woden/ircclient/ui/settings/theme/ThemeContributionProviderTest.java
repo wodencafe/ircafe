@@ -37,11 +37,10 @@ class ThemeContributionProviderTest {
     assertEquals(1, options.stream().filter(option -> option.id().equals("dark")).count());
     assertTrue(
         options.stream()
-            .anyMatch(
-                option ->
-                    option.id().equals("dark")
-                        && option.label().equals("Flat Dark")
-                        && option.pack() == ThemePack.FLATLAF));
+            .anyMatch(option ->
+                option.id().equals("dark")
+                    && option.label().equals("Flat Dark")
+                    && option.pack() == ThemePack.FLATLAF));
   }
 
   @Test
@@ -90,11 +89,10 @@ class ThemeContributionProviderTest {
 
     assertTrue(
         List.of(catalog.supportedThemes()).stream()
-            .anyMatch(
-                option ->
-                    option.id().equals("plugin-aurora")
-                        && option.label().equals("Plugin Aurora")
-                        && option.pack() == ThemePack.PLUGIN));
+            .anyMatch(option ->
+                option.id().equals("plugin-aurora")
+                    && option.label().equals("Plugin Aurora")
+                    && option.pack() == ThemePack.PLUGIN));
   }
 
   @Test
@@ -174,9 +172,8 @@ class ThemeContributionProviderTest {
     assertTrue(installedPlugins.pluginProblems().isEmpty());
     assertTrue(
         List.of(catalog.supportedThemes()).stream()
-            .anyMatch(
-                option ->
-                    option.id().equals("plugin-nebula") && option.label().equals("Plugin Nebula")));
+            .anyMatch(option ->
+                option.id().equals("plugin-nebula") && option.label().equals("Plugin Nebula")));
     assertEquals(
         "#7755CC", registry.byId("plugin-nebula").extraDefaults().get(UiColorKeys.ACCENT_COLOR));
   }
@@ -187,38 +184,38 @@ class ThemeContributionProviderTest {
 
   private static String pluginProviderSource() {
     return """
-        package plugin.theme;
+    package plugin.theme;
 
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
-        import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
-        import java.util.List;
-        import java.util.Map;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeContributionProvider;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeOption;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePack;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemePresetContribution;
+    import cafe.woden.ircclient.ui.settings.theme.spi.ThemeTone;
+    import java.util.List;
+    import java.util.Map;
 
-        public final class PluginThemeProvider implements ThemeContributionProvider {
-          @Override
-          public List<ThemeOption> themeOptions() {
-            return List.of(
-                new ThemeOption(
-                    "plugin-nebula",
-                    "Plugin Nebula",
-                    ThemeTone.DARK,
-                    ThemePack.PLUGIN,
-                    false));
-          }
+    public final class PluginThemeProvider implements ThemeContributionProvider {
+      @Override
+      public List<ThemeOption> themeOptions() {
+        return List.of(
+            new ThemeOption(
+                "plugin-nebula",
+                "Plugin Nebula",
+                ThemeTone.DARK,
+                ThemePack.PLUGIN,
+                false));
+      }
 
-          @Override
-          public List<ThemePresetContribution> themePresets() {
-            return List.of(
-                new ThemePresetContribution(
-                    "plugin-nebula",
-                    true,
-                    Map.of("@accentColor", "#7755CC")));
-          }
-        }
-        """;
+      @Override
+      public List<ThemePresetContribution> themePresets() {
+        return List.of(
+            new ThemePresetContribution(
+                "plugin-nebula",
+                true,
+                Map.of("@accentColor", "#7755CC")));
+      }
+    }
+    """;
   }
 
   private record SingleThemeContributionProvider(

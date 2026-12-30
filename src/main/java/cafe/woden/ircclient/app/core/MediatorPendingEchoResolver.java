@@ -145,9 +145,8 @@ public class MediatorPendingEchoResolver {
     var pending =
         pendingEchoes
             .consumeActionByTargetAndText(fallbackPm, event.from(), event.action())
-            .or(
-                () ->
-                    pendingEchoes.consumePrivateActionFallback(sid, event.from(), event.action()));
+            .or(() ->
+                pendingEchoes.consumePrivateActionFallback(sid, event.from(), event.action()));
     return resolvePrivate(
         pending,
         fallbackPm,

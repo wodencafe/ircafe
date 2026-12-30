@@ -54,14 +54,13 @@ public final class Ircv3SetnameExtensionProvider
     }
 
     return Ircv3SetnameParser.parse(request.command(), request.parameters())
-        .map(
-            change ->
-                List.<Ircv3InboundCommandSignal>of(
-                    new Ircv3InboundCommandSignal.SetNameObserved(
-                        request.sourceNick(),
-                        "",
-                        change.realName(),
-                        Ircv3InboundCommandSignal.SetNameSource.SETNAME)))
+        .map(change ->
+            List.<Ircv3InboundCommandSignal>of(
+                new Ircv3InboundCommandSignal.SetNameObserved(
+                    request.sourceNick(),
+                    "",
+                    change.realName(),
+                    Ircv3InboundCommandSignal.SetNameSource.SETNAME)))
         .orElseGet(List::of);
   }
 

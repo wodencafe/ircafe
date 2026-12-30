@@ -267,16 +267,15 @@ public final class FollowTailScrollDecorator implements AutoCloseable {
   private void scheduleTailPin() {
     if (closed || tailPinPending) return;
     tailPinPending = true;
-    SwingUtilities.invokeLater(
-        () -> {
-          tailPinPending = false;
-          if (closed || !(safeIsFollowTail() || forcePinOnce)) return;
-          try {
-            scrollToBottom();
-          } finally {
-            forcePinOnce = false;
-          }
-        });
+    SwingUtilities.invokeLater(() -> {
+      tailPinPending = false;
+      if (closed || !(safeIsFollowTail() || forcePinOnce)) return;
+      try {
+        scrollToBottom();
+      } finally {
+        forcePinOnce = false;
+      }
+    });
   }
 
   public void armTailPinIfAtBottomNow() {
@@ -369,16 +368,15 @@ public final class FollowTailScrollDecorator implements AutoCloseable {
     }
 
     int saved = getSavedScrollValue.getAsInt();
-    SwingUtilities.invokeLater(
-        () -> {
-          try {
-            programmaticScroll = true;
-            bar.setValue(Math.min(saved, Math.max(0, bar.getMaximum())));
-            captureBarState();
-          } finally {
-            programmaticScroll = false;
-          }
-        });
+    SwingUtilities.invokeLater(() -> {
+      try {
+        programmaticScroll = true;
+        bar.setValue(Math.min(saved, Math.max(0, bar.getMaximum())));
+        captureBarState();
+      } finally {
+        programmaticScroll = false;
+      }
+    });
   }
 
   @Override

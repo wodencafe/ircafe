@@ -259,9 +259,8 @@ class QuasselCoreDisplayMessageTranslatorTest {
     assertEquals(
         List.of(eventType),
         trace.stream()
-            .filter(
-                value ->
-                    value instanceof IrcEvent && !(value instanceof IrcEvent.UserHostmaskObserved))
+            .filter(value ->
+                value instanceof IrcEvent && !(value instanceof IrcEvent.UserHostmaskObserved))
             .map(value -> value.getClass().getSimpleName())
             .toList());
   }

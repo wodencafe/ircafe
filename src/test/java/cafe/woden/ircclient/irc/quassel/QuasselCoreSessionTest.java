@@ -201,12 +201,11 @@ class QuasselCoreSessionTest {
     var ref = taskRef(kind);
     var calls = new AtomicInteger();
     ref.set(
-        Disposable.fromRunnable(
-            () -> {
-              assertNull(ref.get());
-              calls.incrementAndGet();
-              throw new IllegalStateException("disposal failed");
-            }));
+        Disposable.fromRunnable(() -> {
+          assertNull(ref.get());
+          calls.incrementAndGet();
+          throw new IllegalStateException("disposal failed");
+        }));
     dispose(kind);
     dispose(kind);
     assertNull(ref.get());
@@ -240,19 +239,17 @@ class QuasselCoreSessionTest {
     var start = new CountDownLatch(1);
     try (var workers = Executors.newFixedThreadPool(2)) {
       var first =
-          workers.submit(
-              () -> {
-                start.await();
-                session.readiness.cancelFallback();
-                return null;
-              });
+          workers.submit(() -> {
+            start.await();
+            session.readiness.cancelFallback();
+            return null;
+          });
       var second =
-          workers.submit(
-              () -> {
-                start.await();
-                session.readiness.cancelFallback();
-                return null;
-              });
+          workers.submit(() -> {
+            start.await();
+            session.readiness.cancelFallback();
+            return null;
+          });
       start.countDown();
       first.get(2, TimeUnit.SECONDS);
       second.get(2, TimeUnit.SECONDS);

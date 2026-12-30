@@ -18,38 +18,36 @@ class MessageInputPanelOutboundTranslationTest {
 
   @Test
   void outboundTranslateButtonIsHiddenUntilEnabledAndInvokesCallback() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          MessageInputPanel panel = newPanel();
-          JButton translate = findNamedButton(panel, "messageTranslateButton");
-          assertNotNull(translate);
-          assertFalse(translate.isVisible());
+    SwingUtilities.invokeAndWait(() -> {
+      MessageInputPanel panel = newPanel();
+      JButton translate = findNamedButton(panel, "messageTranslateButton");
+      assertNotNull(translate);
+      assertFalse(translate.isVisible());
 
-          AtomicBoolean clicked = new AtomicBoolean(false);
-          panel.setOnOutboundTranslationRequested(() -> clicked.set(true));
-          panel.setOutboundTranslationActionVisible(true);
+      AtomicBoolean clicked = new AtomicBoolean(false);
+      panel.setOnOutboundTranslationRequested(() -> clicked.set(true));
+      panel.setOutboundTranslationActionVisible(true);
 
-          assertTrue(translate.isVisible());
-          assertTrue(translate.isEnabled());
-          translate.doClick();
-          assertTrue(clicked.get());
-        });
+      assertTrue(translate.isVisible());
+      assertTrue(translate.isEnabled());
+      translate.doClick();
+      assertTrue(clicked.get());
+    });
   }
 
   @Test
   void outboundTranslateButtonDisablesWithInput() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          MessageInputPanel panel = newPanel();
-          JButton translate = findNamedButton(panel, "messageTranslateButton");
-          assertNotNull(translate);
+    SwingUtilities.invokeAndWait(() -> {
+      MessageInputPanel panel = newPanel();
+      JButton translate = findNamedButton(panel, "messageTranslateButton");
+      assertNotNull(translate);
 
-          panel.setOutboundTranslationActionVisible(true);
-          panel.setInputEnabled(false);
+      panel.setOutboundTranslationActionVisible(true);
+      panel.setInputEnabled(false);
 
-          assertTrue(translate.isVisible());
-          assertFalse(translate.isEnabled());
-        });
+      assertTrue(translate.isVisible());
+      assertFalse(translate.isEnabled());
+    });
   }
 
   private static MessageInputPanel newPanel() {

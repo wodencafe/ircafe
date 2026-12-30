@@ -55,36 +55,34 @@ class MessageInputDockEditingFunctionalTest {
     Robot robot = new Robot();
     robot.setAutoDelay(50);
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            themes.installLookAndFeel(theme);
-            frame[0] = new JFrame("Input dock regression");
-            Docking.initialize(frame[0]);
-            frame[0].add(new RootDockingPanel(frame[0]));
-            main[0] = new InputDock("main");
-            Docking.registerDockable(main[0]);
-            Docking.dock(main[0], frame[0]);
-            frame[0].setSize(700, 400);
-            frame[0].setVisible(true);
-            main[0].input.focusInput();
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        themes.installLookAndFeel(theme);
+        frame[0] = new JFrame("Input dock regression");
+        Docking.initialize(frame[0]);
+        frame[0].add(new RootDockingPanel(frame[0]));
+        main[0] = new InputDock("main");
+        Docking.registerDockable(main[0]);
+        Docking.dock(main[0], frame[0]);
+        frame[0].setSize(700, 400);
+        frame[0].setVisible(true);
+        main[0].input.focusInput();
+      });
       focus(robot, main[0]);
       typeAndBackspace(robot, main[0]);
       checkSelectionNavigation(robot, main[0]);
-      SwingUtilities.invokeAndWait(
-          () -> {
-            separate[0] = new InputDock("separate");
-            Docking.registerDockable(separate[0]);
-            Docking.dock(separate[0], main[0], DockingRegion.CENTER);
-            Docking.display(separate[0]);
-            if (floating)
-              Docking.newWindow(
-                  separate[0], new java.awt.Point(730, 20), new java.awt.Dimension(500, 300));
-            SwingUtilities.updateComponentTreeUI(frame[0]);
-            for (var window : Docking.getRootPanels().keySet()) {
-              if (window != frame[0]) SwingUtilities.updateComponentTreeUI(window);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        separate[0] = new InputDock("separate");
+        Docking.registerDockable(separate[0]);
+        Docking.dock(separate[0], main[0], DockingRegion.CENTER);
+        Docking.display(separate[0]);
+        if (floating)
+          Docking.newWindow(
+              separate[0], new java.awt.Point(730, 20), new java.awt.Dimension(500, 300));
+        SwingUtilities.updateComponentTreeUI(frame[0]);
+        for (var window : Docking.getRootPanels().keySet()) {
+          if (window != frame[0]) SwingUtilities.updateComponentTreeUI(window);
+        }
+      });
       focus(robot, separate[0]);
       typeAndBackspace(robot, separate[0]);
       checkSelectionNavigation(robot, separate[0]);
@@ -93,36 +91,34 @@ class MessageInputDockEditingFunctionalTest {
       typeAndBackspace(robot, main[0]);
       checkSelectionNavigation(robot, main[0]);
     } finally {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            if (main[0] != null) main[0].input.shutdownResources();
-            if (separate[0] != null) separate[0].input.shutdownResources();
-            var windows = java.util.List.copyOf(Docking.getRootPanels().keySet());
-            Docking.uninitialize();
-            windows.forEach(java.awt.Window::dispose);
-            if (frame[0] != null) frame[0].dispose();
-            themes.installLookAndFeel("nimbus");
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (Exception failure) {
-              throw new AssertionError(failure);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        if (main[0] != null) main[0].input.shutdownResources();
+        if (separate[0] != null) separate[0].input.shutdownResources();
+        var windows = java.util.List.copyOf(Docking.getRootPanels().keySet());
+        Docking.uninitialize();
+        windows.forEach(java.awt.Window::dispose);
+        if (frame[0] != null) frame[0].dispose();
+        themes.installLookAndFeel("nimbus");
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (Exception failure) {
+          throw new AssertionError(failure);
+        }
+      });
     }
   }
 
   private static void focus(Robot robot, InputDock dock) throws Exception {
     java.util.concurrent.atomic.AtomicReference<java.awt.Point> click =
         new java.util.concurrent.atomic.AtomicReference<>();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          SwingUtilities.getWindowAncestor(dock).toFront();
-          dock.input.focusInput();
-          var editor = findInput(dock);
-          var point = editor.getLocationOnScreen();
-          point.translate(10, Math.max(1, editor.getHeight() / 2));
-          click.set(point);
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      SwingUtilities.getWindowAncestor(dock).toFront();
+      dock.input.focusInput();
+      var editor = findInput(dock);
+      var point = editor.getLocationOnScreen();
+      point.translate(10, Math.max(1, editor.getHeight() / 2));
+      click.set(point);
+    });
     robot.mouseMove(click.get().x, click.get().y);
     robot.mousePress(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
     robot.mouseRelease(java.awt.event.InputEvent.BUTTON1_DOWN_MASK);
@@ -166,12 +162,11 @@ class MessageInputDockEditingFunctionalTest {
 
     for (boolean reversed : new boolean[] {false, true}) {
       for (int key : new int[] {KeyEvent.VK_LEFT, KeyEvent.VK_RIGHT}) {
-        SwingUtilities.invokeAndWait(
-            () -> {
-              var input = findInput(dock);
-              input.setCaretPosition(reversed ? 8 : 2);
-              input.moveCaretPosition(reversed ? 2 : 8);
-            });
+        SwingUtilities.invokeAndWait(() -> {
+          var input = findInput(dock);
+          input.setCaretPosition(reversed ? 8 : 2);
+          input.moveCaretPosition(reversed ? 2 : 8);
+        });
         pressArrow(robot, dock, key, key == KeyEvent.VK_LEFT ? 2 : 8);
       }
     }
@@ -181,11 +176,10 @@ class MessageInputDockEditingFunctionalTest {
     robot.keyRelease(KeyEvent.VK_LEFT);
     robot.keyRelease(KeyEvent.VK_SHIFT);
     robot.waitForIdle();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          assertEquals(7, findInput(dock).getSelectionStart());
-          assertEquals(8, findInput(dock).getSelectionEnd());
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      assertEquals(7, findInput(dock).getSelectionStart());
+      assertEquals(8, findInput(dock).getSelectionEnd());
+    });
   }
 
   private static void pressArrow(Robot robot, InputDock dock, int key, int expected)
@@ -193,14 +187,13 @@ class MessageInputDockEditingFunctionalTest {
     robot.keyPress(key);
     robot.keyRelease(key);
     robot.waitForIdle();
-    SwingUtilities.invokeAndWait(
-        () -> {
-          var input = findInput(dock);
-          assertEquals(expected, input.getCaretPosition());
-          assertEquals(expected, input.getSelectionStart());
-          assertEquals(expected, input.getSelectionEnd());
-          assertEquals("hello world", input.getText());
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      var input = findInput(dock);
+      assertEquals(expected, input.getCaretPosition());
+      assertEquals(expected, input.getSelectionStart());
+      assertEquals(expected, input.getSelectionEnd());
+      assertEquals("hello world", input.getText());
+    });
   }
 
   private static SingleLineEmojiTextPane findInput(Component component) {

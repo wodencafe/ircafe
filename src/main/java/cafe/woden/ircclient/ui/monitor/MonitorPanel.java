@@ -89,10 +89,9 @@ public final class MonitorPanel extends JPanel {
     table.getColumnModel().getColumn(COL_NICK).setPreferredWidth(460);
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateButtonState();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateButtonState();
+        });
     table.addMouseListener(
         new MouseAdapter() {
           @Override

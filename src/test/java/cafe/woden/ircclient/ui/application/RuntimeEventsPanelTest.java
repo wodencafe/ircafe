@@ -27,21 +27,19 @@ class RuntimeEventsPanelTest {
     AtomicReference<List<RuntimeDiagnosticEvent>> rowsRef =
         new AtomicReference<>(List.of(a, b, event("ERROR", "gamma")));
 
-    onEdt(
-        () -> {
-          RuntimeEventsPanel panel =
-              new RuntimeEventsPanel(
-                  "Spring Events", "events", rowsRef::get, null, "spring-events");
-          stopRefreshTimer(panel);
-          JTable table = field(panel, "table", JTable.class);
-          table.setRowSelectionInterval(1, 1);
+    onEdt(() -> {
+      RuntimeEventsPanel panel =
+          new RuntimeEventsPanel("Spring Events", "events", rowsRef::get, null, "spring-events");
+      stopRefreshTimer(panel);
+      JTable table = field(panel, "table", JTable.class);
+      table.setRowSelectionInterval(1, 1);
 
-          rowsRef.set(new ArrayList<>(rowsRef.get()));
-          panel.refreshNow();
+      rowsRef.set(new ArrayList<>(rowsRef.get()));
+      panel.refreshNow();
 
-          assertEquals(1, table.getSelectedRow());
-          stopRefreshTimer(panel);
-        });
+      assertEquals(1, table.getSelectedRow());
+      stopRefreshTimer(panel);
+    });
   }
 
   @Test
@@ -50,29 +48,28 @@ class RuntimeEventsPanelTest {
     AtomicReference<List<RuntimeDiagnosticEvent>> rowsRef =
         new AtomicReference<>(List.of(event("INFO", "one"), event("INFO", "two")));
 
-    onEdt(
-        () -> {
-          RuntimeEventsPanel panel =
-              new RuntimeEventsPanel(
-                  "AssertJ Swing",
-                  "events",
-                  rowsRef::get,
-                  () -> {
-                    cleared.set(true);
-                    rowsRef.set(List.of());
-                  },
-                  "assertj-swing");
-          stopRefreshTimer(panel);
+    onEdt(() -> {
+      RuntimeEventsPanel panel =
+          new RuntimeEventsPanel(
+              "AssertJ Swing",
+              "events",
+              rowsRef::get,
+              () -> {
+                cleared.set(true);
+                rowsRef.set(List.of());
+              },
+              "assertj-swing");
+      stopRefreshTimer(panel);
 
-          JButton clear = field(panel, "clearButton", JButton.class);
-          JTable table = field(panel, "table", JTable.class);
-          assertEquals(2, table.getRowCount());
-          clear.doClick();
+      JButton clear = field(panel, "clearButton", JButton.class);
+      JTable table = field(panel, "table", JTable.class);
+      assertEquals(2, table.getRowCount());
+      clear.doClick();
 
-          assertTrue(cleared.get());
-          assertEquals(0, table.getRowCount());
-          stopRefreshTimer(panel);
-        });
+      assertTrue(cleared.get());
+      assertEquals(0, table.getRowCount());
+      stopRefreshTimer(panel);
+    });
   }
 
   @Test
@@ -81,29 +78,28 @@ class RuntimeEventsPanelTest {
     AtomicReference<List<RuntimeDiagnosticEvent>> rowsRef =
         new AtomicReference<>(List.of(event("INFO", "one")));
 
-    onEdt(
-        () -> {
-          RuntimeEventsPanel panel =
-              new RuntimeEventsPanel(
-                  "Spring Events",
-                  "events",
-                  rowsRef::get,
-                  null,
-                  "spring-events",
-                  trigger.onBackpressureLatest());
-          Timer timer = field(panel, "refreshTimer", Timer.class);
-          assertFalse(timer.isRunning());
+    onEdt(() -> {
+      RuntimeEventsPanel panel =
+          new RuntimeEventsPanel(
+              "Spring Events",
+              "events",
+              rowsRef::get,
+              null,
+              "spring-events",
+              trigger.onBackpressureLatest());
+      Timer timer = field(panel, "refreshTimer", Timer.class);
+      assertFalse(timer.isRunning());
 
-          JTable table = field(panel, "table", JTable.class);
-          assertEquals(1, table.getRowCount());
+      JTable table = field(panel, "table", JTable.class);
+      assertEquals(1, table.getRowCount());
 
-          rowsRef.set(List.of(event("INFO", "one"), event("WARN", "two")));
-          trigger.onNext(new Object());
+      rowsRef.set(List.of(event("INFO", "one"), event("WARN", "two")));
+      trigger.onNext(new Object());
 
-          assertEquals(1, table.getRowCount());
-          panel.refreshNow();
-          assertEquals(2, table.getRowCount());
-        });
+      assertEquals(1, table.getRowCount());
+      panel.refreshNow();
+      assertEquals(2, table.getRowCount());
+    });
   }
 
   private static RuntimeDiagnosticEvent event(String level, String summary) {
@@ -128,14 +124,13 @@ class RuntimeEventsPanelTest {
       r.run();
       return;
     }
-    SwingUtilities.invokeAndWait(
-        () -> {
-          try {
-            r.run();
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      try {
+        r.run();
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @FunctionalInterface

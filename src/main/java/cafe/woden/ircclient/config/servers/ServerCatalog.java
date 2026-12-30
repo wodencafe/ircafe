@@ -92,15 +92,14 @@ public class ServerCatalog implements ServerCatalogPort {
     Flowable<List<ServerEntry>> persisted =
         serverRegistry
             .updates()
-            .map(
-                list -> {
-                  ArrayList<ServerEntry> out = new ArrayList<>(list.size());
-                  for (IrcProperties.Server s : list) {
-                    if (s == null) continue;
-                    out.add(ServerEntry.persistent(s));
-                  }
-                  return List.copyOf(out);
-                });
+            .map(list -> {
+              ArrayList<ServerEntry> out = new ArrayList<>(list.size());
+              for (IrcProperties.Server s : list) {
+                if (s == null) continue;
+                out.add(ServerEntry.persistent(s));
+              }
+              return List.copyOf(out);
+            });
 
     return Flowable.combineLatest(
             persisted,

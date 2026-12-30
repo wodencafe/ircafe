@@ -35,33 +35,30 @@ class ChatDockableStartupFunctionalTest {
       SwingUtilities.invokeAndWait(
           () -> themes.installLookAndFeel(installThemeBeforeConstruction ? "darklaf" : "nimbus"));
       fixture.set(ChatDockableWiringSmokeTest.createFixture());
-      SwingUtilities.invokeAndWait(
-          () -> {
-            themes.installLookAndFeel("darklaf");
-            ChatDockable chat = fixture.get().chat();
-            JFrame frame = new JFrame("Chat startup test");
-            window.set(frame);
-            frame.setContentPane(chat);
-            frame.setSize(1100, 700);
-            SwingUtilities.updateComponentTreeUI(frame);
-            assertMigComponentSizes(chat);
-            frame.setVisible(true);
-            frame.validate();
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        themes.installLookAndFeel("darklaf");
+        ChatDockable chat = fixture.get().chat();
+        JFrame frame = new JFrame("Chat startup test");
+        window.set(frame);
+        frame.setContentPane(chat);
+        frame.setSize(1100, 700);
+        SwingUtilities.updateComponentTreeUI(frame);
+        assertMigComponentSizes(chat);
+        frame.setVisible(true);
+        frame.validate();
+      });
     } finally {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            if (window.get() != null) window.get().dispose();
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        if (window.get() != null) window.get().dispose();
+      });
       if (fixture.get() != null) fixture.get().shutdown();
-      SwingUtilities.invokeAndWait(
-          () -> {
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (Exception ex) {
-              throw new IllegalStateException(ex);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (Exception ex) {
+          throw new IllegalStateException(ex);
+        }
+      });
     }
   }
 

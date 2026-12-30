@@ -142,11 +142,10 @@ class QuasselCoreLagTrackerTest {
   void concurrentDuplicateRepliesConsumePendingProbeOnlyOnce() throws Exception {
     AtomicInteger clockReads = new AtomicInteger();
     QuasselCoreLagTracker concurrent =
-        new QuasselCoreLagTracker(
-            () -> {
-              clockReads.incrementAndGet();
-              return nowMs.get();
-            });
+        new QuasselCoreLagTracker(() -> {
+          clockReads.incrementAndGet();
+          return nowMs.get();
+        });
     QtDateTimeValue requested = concurrent.beginProbe();
     nowMs.addAndGet(42L);
     CountDownLatch start = new CountDownLatch(1);
@@ -154,12 +153,11 @@ class QuasselCoreLagTrackerTest {
       List<Future<?>> tasks = new ArrayList<>();
       for (int index = 0; index < 32; index++) {
         tasks.add(
-            executor.submit(
-                () -> {
-                  assertTrue(start.await(2, TimeUnit.SECONDS));
-                  concurrent.observeReply(List.of(requested));
-                  return null;
-                }));
+            executor.submit(() -> {
+              assertTrue(start.await(2, TimeUnit.SECONDS));
+              concurrent.observeReply(List.of(requested));
+              return null;
+            }));
       }
       start.countDown();
       for (Future<?> task : tasks) task.get(2, TimeUnit.SECONDS);

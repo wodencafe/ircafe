@@ -245,13 +245,11 @@ final class QuasselCoreIrcv3InboundTranslator {
             envelope.rawLine(),
             envelope.params(),
             envelope.ircv3Tags())
-        .ifPresent(
-            observed -> {
-              String resolvedTarget = resolveTarget.apply(observed.target());
-              emit.accept(
-                  new IrcEvent.ReadMarkerObserved(
-                      at, observedFrom, resolvedTarget, observed.marker()));
-            });
+        .ifPresent(observed -> {
+          String resolvedTarget = resolveTarget.apply(observed.target());
+          emit.accept(
+              new IrcEvent.ReadMarkerObserved(at, observedFrom, resolvedTarget, observed.marker()));
+        });
   }
 
   private void emitRedactionFromCommand(
@@ -266,13 +264,12 @@ final class QuasselCoreIrcv3InboundTranslator {
     ircv3RuntimeSupport
         .redactionFromCommand(
             from, envelope.command(), envelope.rawLine(), envelope.params(), envelope.ircv3Tags())
-        .ifPresent(
-            observed -> {
-              String resolvedTarget = resolveTarget.apply(observed.target());
-              emit.accept(
-                  new IrcEvent.MessageRedactionObserved(
-                      at, from, resolvedTarget, observed.messageId()));
-            });
+        .ifPresent(observed -> {
+          String resolvedTarget = resolveTarget.apply(observed.target());
+          emit.accept(
+              new IrcEvent.MessageRedactionObserved(
+                  at, from, resolvedTarget, observed.messageId()));
+        });
   }
 
   private String resolveSignalTarget(

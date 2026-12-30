@@ -153,14 +153,13 @@ public final class LabeledResponseRequestStore<T> {
     if (cutoff == null) return;
     pendingByLabel
         .entrySet()
-        .removeIf(
-            e -> {
-              if (serverId != null
-                  && !serverId.isBlank()
-                  && !Objects.equals(e.getKey().serverId, serverId)) return false;
-              Instant started = (e.getValue() == null) ? null : e.getValue().startedAt();
-              return started == null || started.isBefore(cutoff);
-            });
+        .removeIf(e -> {
+          if (serverId != null
+              && !serverId.isBlank()
+              && !Objects.equals(e.getKey().serverId, serverId)) return false;
+          Instant started = (e.getValue() == null) ? null : e.getValue().startedAt();
+          return started == null || started.isBefore(cutoff);
+        });
   }
 
   private static String normalizeServer(String serverId) {

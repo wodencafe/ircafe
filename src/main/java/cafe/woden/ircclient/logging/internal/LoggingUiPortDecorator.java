@@ -466,18 +466,17 @@ public final class LoggingUiPortDecorator extends UiTranscriptPortDecorator {
       return repo.findLatestByMessageId(target.serverId(), target.target(), msgId)
           .filter(line -> !Objects.toString(line.text(), "").isBlank())
           .filter(line -> !REDACTED_MESSAGE_PLACEHOLDER.equals(line.text()))
-          .map(
-              line ->
-                  new ChatRedactionAuditRecord(
-                      line.serverId(),
-                      line.target(),
-                      msgId,
-                      redactedAtEpochMs,
-                      Objects.toString(redactedBy, "").trim(),
-                      line.kind(),
-                      line.fromNick(),
-                      line.text(),
-                      line.tsEpochMs()))
+          .map(line ->
+              new ChatRedactionAuditRecord(
+                  line.serverId(),
+                  line.target(),
+                  msgId,
+                  redactedAtEpochMs,
+                  Objects.toString(redactedBy, "").trim(),
+                  line.kind(),
+                  line.fromNick(),
+                  line.text(),
+                  line.tsEpochMs()))
           .orElse(null);
     } catch (Throwable t) {
       log.warn("[ircafe] Failed to load persisted row for redaction audit", t);

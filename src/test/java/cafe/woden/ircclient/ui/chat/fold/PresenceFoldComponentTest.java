@@ -19,12 +19,11 @@ class PresenceFoldComponentTest {
   @Test
   void summaryMarkerIsAsciiAndNickDetailsUseReadableText() throws Exception {
     PresenceFoldComponent component =
-        onEdt(
-            () ->
-                new PresenceFoldComponent(
-                    List.of(
-                        new PresenceFoldComponent.Entry(
-                            "[20:55:43] ", PresenceEvent.nick("potter", "potter_")))));
+        onEdt(() ->
+            new PresenceFoldComponent(
+                List.of(
+                    new PresenceFoldComponent.Entry(
+                        "[20:55:43] ", PresenceEvent.nick("potter", "potter_")))));
 
     JLabel summary = summaryLabel(component);
     JPanel details = detailsPanel(component);

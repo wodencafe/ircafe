@@ -79,16 +79,14 @@ class QuasselCoreNetworkConnectPreflightTest {
   void setupObservation() {
     when(replacement.getAsInt()).thenReturn(7);
     when(observations.whenNetwork(eq("core"), anyLong(), any()))
-        .thenAnswer(
-            invocation -> {
-              long timeout = invocation.getArgument(1);
-              BooleanSupplier condition = invocation.getArgument(2);
-              return Completable.fromAction(
-                  () -> {
-                    calls.add("wait:" + timeout);
-                    onWait.accept(timeout, condition);
-                  });
-            });
+        .thenAnswer(invocation -> {
+          long timeout = invocation.getArgument(1);
+          BooleanSupplier condition = invocation.getArgument(2);
+          return Completable.fromAction(() -> {
+            calls.add("wait:" + timeout);
+            onWait.accept(timeout, condition);
+          });
+        });
   }
 
   @Test

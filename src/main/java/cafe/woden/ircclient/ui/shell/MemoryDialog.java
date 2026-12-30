@@ -55,11 +55,10 @@ final class MemoryDialog extends JDialog {
     details = new JLabel();
 
     JButton gcButton = new JButton(message("app.menu.memory.dialog.runGc"));
-    gcButton.addActionListener(
-        e -> {
-          System.gc();
-          onGarbageCollected.run();
-        });
+    gcButton.addActionListener(e -> {
+      System.gc();
+      onGarbageCollected.run();
+    });
     JButton closeButton = new JButton(message("common.button.close"));
     closeButton.addActionListener(e -> setVisible(false));
 
@@ -139,17 +138,15 @@ final class MemoryDialog extends JDialog {
       return;
     }
     setJfrSnapshotBusy(true);
-    jfr.captureSnapshotAsync(
-        report ->
-            SwingUtilities.invokeLater(
-                () -> {
-                  try {
-                    showMultilineInfoDialog(message("app.menu.memory.dialog.jfrSnapshot"), report);
-                  } finally {
-                    setJfrSnapshotBusy(false);
-                    jfrSnapshotInProgress.set(false);
-                  }
-                }));
+    jfr.captureSnapshotAsync(report ->
+        SwingUtilities.invokeLater(() -> {
+          try {
+            showMultilineInfoDialog(message("app.menu.memory.dialog.jfrSnapshot"), report);
+          } finally {
+            setJfrSnapshotBusy(false);
+            jfrSnapshotInProgress.set(false);
+          }
+        }));
   }
 
   private void showMultilineInfoDialog(String title, String body) {

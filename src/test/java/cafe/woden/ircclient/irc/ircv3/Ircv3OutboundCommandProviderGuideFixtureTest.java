@@ -49,43 +49,43 @@ class Ircv3OutboundCommandProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.ircv3;
+    package example.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandOperation;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandRequest;
-        import java.util.List;
-        import java.util.Set;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandOperation;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3OutboundCommandRequest;
+    import java.util.List;
+    import java.util.Set;
 
-        public final class ExampleTypingRuntimeProvider
-            implements Ircv3OutboundCommandProvider {
+    public final class ExampleTypingRuntimeProvider
+        implements Ircv3OutboundCommandProvider {
 
-          @Override
-          public String providerId() {
-            return "example-typing-runtime";
-          }
+      @Override
+      public String providerId() {
+        return "example-typing-runtime";
+      }
 
-          @Override
-          public int priority() {
-            return 100;
-          }
+      @Override
+      public int priority() {
+        return 100;
+      }
 
-          @Override
-          public Set<Ircv3OutboundCommandOperation> operations() {
-            return Set.of(Ircv3OutboundCommandOperation.TYPING);
-          }
+      @Override
+      public Set<Ircv3OutboundCommandOperation> operations() {
+        return Set.of(Ircv3OutboundCommandOperation.TYPING);
+      }
 
-          @Override
-          public List<String> build(
-              Ircv3OutboundCommandOperation operation,
-              Ircv3OutboundCommandRequest request) {
-            if (operation != Ircv3OutboundCommandOperation.TYPING || request == null) {
-              return List.of();
-            }
-            return List.of(
-                "TAGMSG " + request.target() + " @example-typing=" + request.primaryValue());
-          }
+      @Override
+      public List<String> build(
+          Ircv3OutboundCommandOperation operation,
+          Ircv3OutboundCommandRequest request) {
+        if (operation != Ircv3OutboundCommandOperation.TYPING || request == null) {
+          return List.of();
         }
-        """;
+        return List.of(
+            "TAGMSG " + request.target() + " @example-typing=" + request.primaryValue());
+      }
+    }
+    """;
   }
 }

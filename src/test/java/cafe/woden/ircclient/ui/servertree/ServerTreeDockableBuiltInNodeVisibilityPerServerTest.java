@@ -19,56 +19,54 @@ class ServerTreeDockableBuiltInNodeVisibilityPerServerTest {
 
   @Test
   void hidingNotificationsForOneServerDoesNotAffectOthers() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            ServerTreeDockable dockable = newDockable();
-            invokeAddServerRoot(dockable, "libera");
-            invokeAddServerRoot(dockable, "oftc");
+    onEdt(() -> {
+      try {
+        ServerTreeDockable dockable = newDockable();
+        invokeAddServerRoot(dockable, "libera");
+        invokeAddServerRoot(dockable, "oftc");
 
-            TargetRef liberaNotifications = TargetRef.notifications("libera");
-            TargetRef oftcNotifications = TargetRef.notifications("oftc");
-            assertTrue(hasLeaf(dockable, liberaNotifications));
-            assertTrue(hasLeaf(dockable, oftcNotifications));
+        TargetRef liberaNotifications = TargetRef.notifications("libera");
+        TargetRef oftcNotifications = TargetRef.notifications("oftc");
+        assertTrue(hasLeaf(dockable, liberaNotifications));
+        assertTrue(hasLeaf(dockable, oftcNotifications));
 
-            dockable.setNotificationsNodeVisibleForServer("libera", false);
+        dockable.setNotificationsNodeVisibleForServer("libera", false);
 
-            assertFalse(dockable.isNotificationsNodeVisibleForServer("libera"));
-            assertTrue(dockable.isNotificationsNodeVisibleForServer("oftc"));
-            assertFalse(hasLeaf(dockable, liberaNotifications));
-            assertTrue(hasLeaf(dockable, oftcNotifications));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertFalse(dockable.isNotificationsNodeVisibleForServer("libera"));
+        assertTrue(dockable.isNotificationsNodeVisibleForServer("oftc"));
+        assertFalse(hasLeaf(dockable, liberaNotifications));
+        assertTrue(hasLeaf(dockable, oftcNotifications));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   @Test
   void hidingServerNodeFallsBackToNotificationsForThatServer() throws Exception {
-    onEdt(
-        () -> {
-          try {
-            String serverId = "libera";
-            ServerTreeDockable dockable = newDockable();
-            invokeAddServerRoot(dockable, serverId);
+    onEdt(() -> {
+      try {
+        String serverId = "libera";
+        ServerTreeDockable dockable = newDockable();
+        invokeAddServerRoot(dockable, serverId);
 
-            TargetRef statusRef = new TargetRef(serverId, "status");
-            TargetRef notificationsRef = TargetRef.notifications(serverId);
-            assertTrue(hasLeaf(dockable, statusRef));
-            assertTrue(hasLeaf(dockable, notificationsRef));
+        TargetRef statusRef = new TargetRef(serverId, "status");
+        TargetRef notificationsRef = TargetRef.notifications(serverId);
+        assertTrue(hasLeaf(dockable, statusRef));
+        assertTrue(hasLeaf(dockable, notificationsRef));
 
-            dockable.selectTarget(statusRef);
-            assertEquals(statusRef, selectedTargetRef(dockable));
+        dockable.selectTarget(statusRef);
+        assertEquals(statusRef, selectedTargetRef(dockable));
 
-            dockable.setServerNodeVisibleForServer(serverId, false);
+        dockable.setServerNodeVisibleForServer(serverId, false);
 
-            assertFalse(dockable.isServerNodeVisibleForServer(serverId));
-            assertFalse(hasLeaf(dockable, statusRef));
-            assertEquals(notificationsRef, selectedTargetRef(dockable));
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          }
-        });
+        assertFalse(dockable.isServerNodeVisibleForServer(serverId));
+        assertFalse(hasLeaf(dockable, statusRef));
+        assertEquals(notificationsRef, selectedTargetRef(dockable));
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      }
+    });
   }
 
   private static ServerTreeDockable newDockable() {

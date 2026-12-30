@@ -56,15 +56,14 @@ abstract class AbstractTargetWaiterBus<E> {
             to.toMillis(),
             TimeUnit.MILLISECONDS);
 
-    f.whenComplete(
-        (ok, err) -> {
-          timer.cancel(false);
-          CopyOnWriteArrayList<CompletableFuture<E>> list = waiters.get(key);
-          if (list != null) {
-            list.remove(f);
-            if (list.isEmpty()) waiters.remove(key, list);
-          }
-        });
+    f.whenComplete((ok, err) -> {
+      timer.cancel(false);
+      CopyOnWriteArrayList<CompletableFuture<E>> list = waiters.get(key);
+      if (list != null) {
+        list.remove(f);
+        if (list.isEmpty()) waiters.remove(key, list);
+      }
+    });
 
     return f;
   }

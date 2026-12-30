@@ -32,117 +32,112 @@ class NimbusUiFontFunctionalTest {
   @ValueSource(strings = {"nimbus", "nimbus-dark-orange", "nimbus-dark-blue", "nimbus-orange"})
   void fontOverrideReachesExistingAndNewComponentsAndRestoresDefaults(String theme)
       throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          String originalLaf = UIManager.getLookAndFeel().getClass().getName();
-          ThemeLookAndFeelInstaller installer =
-              new ThemeLookAndFeelInstaller(
-                  new ThemePresetRegistry(), new NimbusThemeOverrideService());
-          ThemeAppearanceService service = new ThemeAppearanceService();
-          ThemeTweakSettingsBus tweaks = mock(ThemeTweakSettingsBus.class);
-          ThemeManager manager =
-              new ThemeManager(
-                  mock(ChatStyles.class),
-                  mock(ChatTranscriptStore.class),
-                  null,
-                  tweaks,
-                  new ThemeCatalog(),
-                  service,
-                  installer);
-          try {
-            manager.installLookAndFeel(theme);
-            JPanel panel = components();
-            Map<Class<?>, Font> baseline = fonts(panel);
-            for (ThemeTweakSettings settings :
-                new ThemeTweakSettings[] {
-                  fontSettings(Font.MONOSPACED, 16), fontSettings(Font.MONOSPACED, 24),
-                  fontSettings(Font.MONOSPACED, 18), fontSettings(Font.SERIF, 18)
-                }) {
-              when(tweaks.get()).thenReturn(settings);
-              manager.applyAppearance(false);
-              service.applyNimbusDensityToComponentTree(panel, settings);
-              SwingUtilities.updateComponentTreeUI(panel);
-              assertFonts(panel, settings.uiFontSize(), settings.uiFontFamily());
-              assertFonts(components(), settings.uiFontSize(), settings.uiFontFamily());
-              assertEquals(settings.uiFontSize(), UIManager.getFont("List.font").getSize());
-              var laf = UIManager.getLookAndFeel();
-              manager.applyAppearance(false);
-              assertSame(
-                  laf, UIManager.getLookAndFeel(), "unchanged fonts must not reinstall Nimbus");
-            }
-            when(tweaks.get())
-                .thenReturn(new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.COZY, 10));
-            manager.applyAppearance(false);
-            service.applyNimbusDensityToComponentTree(panel, null);
-            SwingUtilities.updateComponentTreeUI(panel);
-            assertEquals(baseline, fonts(panel));
-            assertEquals(baseline, fonts(components()));
-          } finally {
-            service.applyCommonTweaks(
-                new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.AUTO, 10));
-            installer.install("nimbus");
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (Exception e) {
-              throw new IllegalStateException(e);
-            }
-          }
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      String originalLaf = UIManager.getLookAndFeel().getClass().getName();
+      ThemeLookAndFeelInstaller installer =
+          new ThemeLookAndFeelInstaller(
+              new ThemePresetRegistry(), new NimbusThemeOverrideService());
+      ThemeAppearanceService service = new ThemeAppearanceService();
+      ThemeTweakSettingsBus tweaks = mock(ThemeTweakSettingsBus.class);
+      ThemeManager manager =
+          new ThemeManager(
+              mock(ChatStyles.class),
+              mock(ChatTranscriptStore.class),
+              null,
+              tweaks,
+              new ThemeCatalog(),
+              service,
+              installer);
+      try {
+        manager.installLookAndFeel(theme);
+        JPanel panel = components();
+        Map<Class<?>, Font> baseline = fonts(panel);
+        for (ThemeTweakSettings settings :
+            new ThemeTweakSettings[] {
+              fontSettings(Font.MONOSPACED, 16), fontSettings(Font.MONOSPACED, 24),
+              fontSettings(Font.MONOSPACED, 18), fontSettings(Font.SERIF, 18)
+            }) {
+          when(tweaks.get()).thenReturn(settings);
+          manager.applyAppearance(false);
+          service.applyNimbusDensityToComponentTree(panel, settings);
+          SwingUtilities.updateComponentTreeUI(panel);
+          assertFonts(panel, settings.uiFontSize(), settings.uiFontFamily());
+          assertFonts(components(), settings.uiFontSize(), settings.uiFontFamily());
+          assertEquals(settings.uiFontSize(), UIManager.getFont("List.font").getSize());
+          var laf = UIManager.getLookAndFeel();
+          manager.applyAppearance(false);
+          assertSame(laf, UIManager.getLookAndFeel(), "unchanged fonts must not reinstall Nimbus");
+        }
+        when(tweaks.get())
+            .thenReturn(new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.COZY, 10));
+        manager.applyAppearance(false);
+        service.applyNimbusDensityToComponentTree(panel, null);
+        SwingUtilities.updateComponentTreeUI(panel);
+        assertEquals(baseline, fonts(panel));
+        assertEquals(baseline, fonts(components()));
+      } finally {
+        service.applyCommonTweaks(new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.AUTO, 10));
+        installer.install("nimbus");
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    });
   }
 
   @Test
   void startupFontOverrideSurvivesNimbusAndFlatThemeSwitches() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          String originalLaf = UIManager.getLookAndFeel().getClass().getName();
-          ThemeTweakSettingsBus tweaks = mock(ThemeTweakSettingsBus.class);
-          when(tweaks.get()).thenReturn(fontSettings(Font.MONOSPACED, 16));
-          ThemeAppearanceService service = new ThemeAppearanceService();
-          ThemeLookAndFeelInstaller installer =
-              new ThemeLookAndFeelInstaller(
-                  new ThemePresetRegistry(), new NimbusThemeOverrideService());
-          ThemeManager manager =
-              new ThemeManager(
-                  mock(ChatStyles.class),
-                  mock(ChatTranscriptStore.class),
-                  null,
-                  tweaks,
-                  new ThemeCatalog(),
-                  service,
-                  installer);
-          try {
-            for (String theme :
-                new String[] {
-                  "nimbus-dark-orange",
-                  "darcula",
-                  "nimbus-dark-blue",
-                  "nimbus-orange",
-                  "nimbus-dark-orange"
-                }) {
-              manager.installLookAndFeel(theme);
-              assertFonts(components(), 16, Font.MONOSPACED);
-              if (theme.startsWith("nimbus")) {
-                JLabel customLabel = new JLabel("Custom font");
-                UIDefaults local = new UIDefaults();
-                local.put("Label.font", new FontUIResource(Font.SERIF, Font.BOLD, 20));
-                customLabel.putClientProperty("Nimbus.Overrides", local);
-                assertEquals(20, customLabel.getFont().getSize());
-                assertEquals(Font.SERIF, customLabel.getFont().getFamily());
-                assertTrue(customLabel.getFont().isBold());
-                assertSame(local, customLabel.getClientProperty("Nimbus.Overrides"));
-              }
-            }
-          } finally {
-            service.applyCommonTweaks(
-                new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.AUTO, 10));
-            installer.install("nimbus");
-            try {
-              UIManager.setLookAndFeel(originalLaf);
-            } catch (Exception e) {
-              throw new IllegalStateException(e);
-            }
+    SwingUtilities.invokeAndWait(() -> {
+      String originalLaf = UIManager.getLookAndFeel().getClass().getName();
+      ThemeTweakSettingsBus tweaks = mock(ThemeTweakSettingsBus.class);
+      when(tweaks.get()).thenReturn(fontSettings(Font.MONOSPACED, 16));
+      ThemeAppearanceService service = new ThemeAppearanceService();
+      ThemeLookAndFeelInstaller installer =
+          new ThemeLookAndFeelInstaller(
+              new ThemePresetRegistry(), new NimbusThemeOverrideService());
+      ThemeManager manager =
+          new ThemeManager(
+              mock(ChatStyles.class),
+              mock(ChatTranscriptStore.class),
+              null,
+              tweaks,
+              new ThemeCatalog(),
+              service,
+              installer);
+      try {
+        for (String theme :
+            new String[] {
+              "nimbus-dark-orange",
+              "darcula",
+              "nimbus-dark-blue",
+              "nimbus-orange",
+              "nimbus-dark-orange"
+            }) {
+          manager.installLookAndFeel(theme);
+          assertFonts(components(), 16, Font.MONOSPACED);
+          if (theme.startsWith("nimbus")) {
+            JLabel customLabel = new JLabel("Custom font");
+            UIDefaults local = new UIDefaults();
+            local.put("Label.font", new FontUIResource(Font.SERIF, Font.BOLD, 20));
+            customLabel.putClientProperty("Nimbus.Overrides", local);
+            assertEquals(20, customLabel.getFont().getSize());
+            assertEquals(Font.SERIF, customLabel.getFont().getFamily());
+            assertTrue(customLabel.getFont().isBold());
+            assertSame(local, customLabel.getClientProperty("Nimbus.Overrides"));
           }
-        });
+        }
+      } finally {
+        service.applyCommonTweaks(new ThemeTweakSettings(ThemeTweakSettings.ThemeDensity.AUTO, 10));
+        installer.install("nimbus");
+        try {
+          UIManager.setLookAndFeel(originalLaf);
+        } catch (Exception e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    });
   }
 
   private static ThemeTweakSettings fontSettings(String family, int size) {

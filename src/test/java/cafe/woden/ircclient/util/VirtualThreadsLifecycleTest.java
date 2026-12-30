@@ -62,16 +62,15 @@ class VirtualThreadsLifecycleTest {
     AtomicBoolean interrupted = new AtomicBoolean(false);
     CountDownLatch started = new CountDownLatch(1);
     Future<?> task =
-        exec.submit(
-            () -> {
-              started.countDown();
-              try {
-                Thread.sleep(120);
-              } catch (InterruptedException ie) {
-                interrupted.set(true);
-                Thread.currentThread().interrupt();
-              }
-            });
+        exec.submit(() -> {
+          started.countDown();
+          try {
+            Thread.sleep(120);
+          } catch (InterruptedException ie) {
+            interrupted.set(true);
+            Thread.currentThread().interrupt();
+          }
+        });
 
     assertTrue(started.await(1, TimeUnit.SECONDS));
 

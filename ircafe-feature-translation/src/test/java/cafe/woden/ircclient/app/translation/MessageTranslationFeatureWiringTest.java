@@ -24,13 +24,12 @@ class MessageTranslationFeatureWiringTest {
 
   @Test
   void wiresFeatureRuntimeServices() {
-    runner.run(
-        context -> {
-          assertThat(context).hasSingleBean(MessageTranslationPreflightService.class);
-          assertThat(context).hasSingleBean(MessageTranslationExecutionService.class);
-          assertThat(context).hasSingleBean(MessageTranslationDispatchPlanningService.class);
-          assertThat(context).hasSingleBean(MessageTranslationBackendRegistry.class);
-        });
+    runner.run(context -> {
+      assertThat(context).hasSingleBean(MessageTranslationPreflightService.class);
+      assertThat(context).hasSingleBean(MessageTranslationExecutionService.class);
+      assertThat(context).hasSingleBean(MessageTranslationDispatchPlanningService.class);
+      assertThat(context).hasSingleBean(MessageTranslationBackendRegistry.class);
+    });
   }
 
   @Configuration(proxyBeanMethods = false)

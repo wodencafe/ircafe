@@ -72,12 +72,11 @@ class PanelCsvExportFunctionalTest {
 
   @AfterEach
   void closeWindows() throws Exception {
-    onEdt(
-        () -> {
-          MenuSelectionManager.defaultManager().clearSelectedPath();
-          for (Window window : Window.getWindows()) window.dispose();
-          return null;
-        });
+    onEdt(() -> {
+      MenuSelectionManager.defaultManager().clearSelectedPath();
+      for (Window window : Window.getWindows()) window.dispose();
+      return null;
+    });
   }
 
   @Test
@@ -168,33 +167,30 @@ class PanelCsvExportFunctionalTest {
     LogViewerPanel panel = onEdt(() -> new LogViewerPanel(service, server -> List.of()));
     try {
       show(panel);
-      onEdt(
-          () -> {
-            panel.setServerId("libera");
-            return null;
-          });
+      onEdt(() -> {
+        panel.setServerId("libera");
+        return null;
+      });
       await(() -> table.getRowCount() == 2);
       AbstractButton export = onEdt(() -> byTooltip(panel, "Export visible rows to CSV"));
       await(export::isEnabled);
-      onEdt(
-          () -> {
-            table.moveColumn(2, 0);
-            while (table.getColumnCount() > 3) {
-              table.removeColumn(table.getColumnModel().getColumn(3));
-            }
-            table.getRowSorter().toggleSortOrder(1);
-            return null;
-          });
+      onEdt(() -> {
+        table.moveColumn(2, 0);
+        while (table.getColumnCount() > 3) {
+          table.removeColumn(table.getColumnModel().getColumn(3));
+        }
+        table.getRowSorter().toggleSortOrder(1);
+        return null;
+      });
 
       SwingUtilities.invokeLater(export::doClick);
       save("Export Logs", folder.resolve("logs"));
       await(() -> Files.exists(folder.resolve("logs.csv")) && export.isEnabled());
     } finally {
-      onEdt(
-          () -> {
-            panel.close();
-            return null;
-          });
+      onEdt(() -> {
+        panel.close();
+        return null;
+      });
     }
 
     String time = time("yyyy-MM-dd HH:mm:ss");
@@ -219,24 +215,22 @@ class PanelCsvExportFunctionalTest {
     try {
       show(panel);
       await(() -> table.getRowCount() == 2);
-      onEdt(
-          () -> {
-            table.getRowSorter().toggleSortOrder(2);
-            table.moveColumn(4, 0);
-            table.setRowSelectionInterval(1, 1);
-            return null;
-          });
+      onEdt(() -> {
+        table.getRowSorter().toggleSortOrder(2);
+        table.moveColumn(4, 0);
+        table.setRowSelectionInterval(1, 1);
+        return null;
+      });
 
       chooseFromMenu("Export all to CSV");
       save("Export Notifications", folder.resolve("all"));
       chooseFromMenu("Export selected to CSV");
       save("Export Selected Notifications", folder.resolve("one.CSV"));
     } finally {
-      onEdt(
-          () -> {
-            panel.close();
-            return null;
-          });
+      onEdt(() -> {
+        panel.close();
+        return null;
+      });
     }
 
     String time = time("yyyy-MM-dd HH:mm:ss");
@@ -272,51 +266,46 @@ class PanelCsvExportFunctionalTest {
   }
 
   private void show(JComponent panel) throws Exception {
-    onEdt(
-        () -> {
-          table = find(panel, JTable.class, t -> true);
-          JFrame frame = new JFrame("CSV export test");
-          frame.add(panel);
-          frame.setSize(1000, 700);
-          frame.setVisible(true);
-          return null;
-        });
+    onEdt(() -> {
+      table = find(panel, JTable.class, t -> true);
+      JFrame frame = new JFrame("CSV export test");
+      frame.add(panel);
+      frame.setSize(1000, 700);
+      frame.setVisible(true);
+      return null;
+    });
   }
 
   private void chooseFromMenu(String text) throws Exception {
     AbstractButton item =
-        onEdt(
-            () -> {
-              Rectangle cell = table.getCellRect(1, 0, true);
-              for (int id : new int[] {MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED}) {
-                table.dispatchEvent(
-                    new MouseEvent(
-                        table, id, 0L, 0, cell.x + 5, cell.y + 5, 1, true, MouseEvent.BUTTON3));
-              }
-              JPopupMenu menu =
-                  (JPopupMenu) MenuSelectionManager.defaultManager().getSelectedPath()[0];
-              return find(menu, AbstractButton.class, b -> text.equals(b.getText()));
-            });
+        onEdt(() -> {
+          Rectangle cell = table.getCellRect(1, 0, true);
+          for (int id : new int[] {MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED}) {
+            table.dispatchEvent(
+                new MouseEvent(
+                    table, id, 0L, 0, cell.x + 5, cell.y + 5, 1, true, MouseEvent.BUTTON3));
+          }
+          JPopupMenu menu = (JPopupMenu) MenuSelectionManager.defaultManager().getSelectedPath()[0];
+          return find(menu, AbstractButton.class, b -> text.equals(b.getText()));
+        });
     SwingUtilities.invokeLater(item::doClick);
   }
 
   private static void save(String title, Path path) throws Exception {
     JDialog dialog = awaitDialog(title);
-    SwingUtilities.invokeLater(
-        () -> {
-          JFileChooser chooser = find(dialog, JFileChooser.class, c -> true);
-          chooser.setSelectedFile(path.toFile());
-          chooser.approveSelection();
-        });
+    SwingUtilities.invokeLater(() -> {
+      JFileChooser chooser = find(dialog, JFileChooser.class, c -> true);
+      chooser.setSelectedFile(path.toFile());
+      chooser.approveSelection();
+    });
     awaitClosed(dialog);
   }
 
   private static void press(JDialog dialog, String text) throws Exception {
-    onEdt(
-        () -> {
-          find(dialog, AbstractButton.class, b -> text.equals(b.getText())).doClick();
-          return null;
-        });
+    onEdt(() -> {
+      find(dialog, AbstractButton.class, b -> text.equals(b.getText())).doClick();
+      return null;
+    });
     awaitClosed(dialog);
   }
 
@@ -328,18 +317,17 @@ class PanelCsvExportFunctionalTest {
 
   private static JDialog awaitDialog(String title) throws Exception {
     JDialog[] found = new JDialog[1];
-    await(
-        () -> {
-          for (Window window : Window.getWindows()) {
-            if (window instanceof JDialog dialog
-                && dialog.isShowing()
-                && title.equals(dialog.getTitle())) {
-              found[0] = dialog;
-              return true;
-            }
-          }
-          return false;
-        });
+    await(() -> {
+      for (Window window : Window.getWindows()) {
+        if (window instanceof JDialog dialog
+            && dialog.isShowing()
+            && title.equals(dialog.getTitle())) {
+          found[0] = dialog;
+          return true;
+        }
+      }
+      return false;
+    });
     return found[0];
   }
 

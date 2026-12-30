@@ -29,98 +29,92 @@ class ServerTreeServerActionOverlayTest {
 
   @Test
   void channelButtonsIgnoreClicksAndTooltipsWithoutHover() throws Exception {
-    onEdt(
-        () -> {
-          Fixture fixture = new Fixture();
-          ServerTreeServerActionOverlay overlay = fixture.overlay();
-          Point toggleCenter = fixture.channelToggleCenterPoint();
+    onEdt(() -> {
+      Fixture fixture = new Fixture();
+      ServerTreeServerActionOverlay overlay = fixture.overlay();
+      Point toggleCenter = fixture.channelToggleCenterPoint();
 
-          boolean handled = overlay.maybeHandleActionClick(mousePress(fixture.tree, toggleCenter));
-          String tip = overlay.toolTipForEvent(mouseMove(fixture.tree, toggleCenter));
+      boolean handled = overlay.maybeHandleActionClick(mousePress(fixture.tree, toggleCenter));
+      String tip = overlay.toolTipForEvent(mouseMove(fixture.tree, toggleCenter));
 
-          assertFalse(handled);
-          assertNull(tip);
-          assertEquals(0, fixture.context.disconnectChannelCalls);
-          assertEquals(0, fixture.context.joinChannelCalls);
-        });
+      assertFalse(handled);
+      assertNull(tip);
+      assertEquals(0, fixture.context.disconnectChannelCalls);
+      assertEquals(0, fixture.context.joinChannelCalls);
+    });
   }
 
   @Test
   void channelToggleClickDisconnectsWhenAttachedAndReconnectsWhenDetached() throws Exception {
-    onEdt(
-        () -> {
-          Fixture fixture = new Fixture();
-          ServerTreeServerActionOverlay overlay = fixture.overlay();
+    onEdt(() -> {
+      Fixture fixture = new Fixture();
+      ServerTreeServerActionOverlay overlay = fixture.overlay();
 
-          Point toggleCenter = fixture.channelToggleCenterPoint();
-          overlay.updateHovered(mouseMove(fixture.tree, toggleCenter));
-          MouseEvent firstClick = mousePress(fixture.tree, toggleCenter);
-          boolean firstHandled = overlay.maybeHandleActionClick(firstClick);
+      Point toggleCenter = fixture.channelToggleCenterPoint();
+      overlay.updateHovered(mouseMove(fixture.tree, toggleCenter));
+      MouseEvent firstClick = mousePress(fixture.tree, toggleCenter);
+      boolean firstHandled = overlay.maybeHandleActionClick(firstClick);
 
-          assertTrue(firstHandled);
-          assertEquals(1, fixture.context.disconnectChannelCalls);
-          assertEquals(0, fixture.context.joinChannelCalls);
+      assertTrue(firstHandled);
+      assertEquals(1, fixture.context.disconnectChannelCalls);
+      assertEquals(0, fixture.context.joinChannelCalls);
 
-          fixture.context.channelDisconnected = true;
-          overlay.updateHovered(mouseMove(fixture.tree, toggleCenter));
-          MouseEvent secondClick = mousePress(fixture.tree, toggleCenter);
-          boolean secondHandled = overlay.maybeHandleActionClick(secondClick);
+      fixture.context.channelDisconnected = true;
+      overlay.updateHovered(mouseMove(fixture.tree, toggleCenter));
+      MouseEvent secondClick = mousePress(fixture.tree, toggleCenter);
+      boolean secondHandled = overlay.maybeHandleActionClick(secondClick);
 
-          assertTrue(secondHandled);
-          assertEquals(1, fixture.context.disconnectChannelCalls);
-          assertEquals(1, fixture.context.joinChannelCalls);
-        });
+      assertTrue(secondHandled);
+      assertEquals(1, fixture.context.disconnectChannelCalls);
+      assertEquals(1, fixture.context.joinChannelCalls);
+    });
   }
 
   @Test
   void channelCloseClickHonorsConfirmationResult() throws Exception {
-    onEdt(
-        () -> {
-          Fixture fixture = new Fixture();
-          ServerTreeServerActionOverlay overlay = fixture.overlay();
-          Point closeCenter = fixture.channelCloseCenterPoint();
+    onEdt(() -> {
+      Fixture fixture = new Fixture();
+      ServerTreeServerActionOverlay overlay = fixture.overlay();
+      Point closeCenter = fixture.channelCloseCenterPoint();
 
-          fixture.context.confirmCloseResult = false;
-          overlay.updateHovered(mouseMove(fixture.tree, closeCenter));
-          boolean firstHandled =
-              overlay.maybeHandleActionClick(mousePress(fixture.tree, closeCenter));
-          assertTrue(firstHandled);
-          assertEquals(1, fixture.context.confirmCloseCalls);
-          assertEquals(0, fixture.context.closeChannelCalls);
+      fixture.context.confirmCloseResult = false;
+      overlay.updateHovered(mouseMove(fixture.tree, closeCenter));
+      boolean firstHandled = overlay.maybeHandleActionClick(mousePress(fixture.tree, closeCenter));
+      assertTrue(firstHandled);
+      assertEquals(1, fixture.context.confirmCloseCalls);
+      assertEquals(0, fixture.context.closeChannelCalls);
 
-          fixture.context.confirmCloseResult = true;
-          overlay.updateHovered(mouseMove(fixture.tree, closeCenter));
-          boolean secondHandled =
-              overlay.maybeHandleActionClick(mousePress(fixture.tree, closeCenter));
-          assertTrue(secondHandled);
-          assertEquals(2, fixture.context.confirmCloseCalls);
-          assertEquals(1, fixture.context.closeChannelCalls);
-        });
+      fixture.context.confirmCloseResult = true;
+      overlay.updateHovered(mouseMove(fixture.tree, closeCenter));
+      boolean secondHandled = overlay.maybeHandleActionClick(mousePress(fixture.tree, closeCenter));
+      assertTrue(secondHandled);
+      assertEquals(2, fixture.context.confirmCloseCalls);
+      assertEquals(1, fixture.context.closeChannelCalls);
+    });
   }
 
   @Test
   void channelButtonsExposeTooltips() throws Exception {
-    onEdt(
-        () -> {
-          Fixture fixture = new Fixture();
-          ServerTreeServerActionOverlay overlay = fixture.overlay();
+    onEdt(() -> {
+      Fixture fixture = new Fixture();
+      ServerTreeServerActionOverlay overlay = fixture.overlay();
 
-          overlay.updateHovered(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
-          String disconnectTip =
-              overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
-          overlay.updateHovered(mouseMove(fixture.tree, fixture.channelCloseCenterPoint()));
-          String closeTip =
-              overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelCloseCenterPoint()));
+      overlay.updateHovered(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
+      String disconnectTip =
+          overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
+      overlay.updateHovered(mouseMove(fixture.tree, fixture.channelCloseCenterPoint()));
+      String closeTip =
+          overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelCloseCenterPoint()));
 
-          assertEquals("Disconnect \"#ircafe\"", disconnectTip);
-          assertEquals("Close and PART \"#ircafe\"", closeTip);
+      assertEquals("Disconnect \"#ircafe\"", disconnectTip);
+      assertEquals("Close and PART \"#ircafe\"", closeTip);
 
-          fixture.context.channelDisconnected = true;
-          overlay.updateHovered(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
-          String reconnectTip =
-              overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
-          assertEquals("Reconnect \"#ircafe\"", reconnectTip);
-        });
+      fixture.context.channelDisconnected = true;
+      overlay.updateHovered(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
+      String reconnectTip =
+          overlay.toolTipForEvent(mouseMove(fixture.tree, fixture.channelToggleCenterPoint()));
+      assertEquals("Reconnect \"#ircafe\"", reconnectTip);
+    });
   }
 
   private static MouseEvent mousePress(JTree tree, Point point) {

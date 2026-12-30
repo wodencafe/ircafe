@@ -411,16 +411,15 @@ class InterceptorStoreTest {
     InterceptorDefinition def = store.createInterceptor("srv", "Watcher");
     store.shutdown();
 
-    assertDoesNotThrow(
-        () ->
-            store.ingestEvent(
-                "srv",
-                "#ircafe",
-                "alice",
-                "alice!ident@host.example",
-                "late event",
-                InterceptorEventType.MESSAGE,
-                "msg-late"));
+    assertDoesNotThrow(() ->
+        store.ingestEvent(
+            "srv",
+            "#ircafe",
+            "alice",
+            "alice!ident@host.example",
+            "late event",
+            InterceptorEventType.MESSAGE,
+            "msg-late"));
     assertEquals(0, store.hitCount("srv", def.id()));
   }
 

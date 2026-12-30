@@ -128,11 +128,10 @@ class ChatActiveTargetCoordinatorTest {
     verify(inputPanel).flushTypingForBufferSwitch();
     verify(inputPanel)
         .setBackendUiProfile(
-            argThat(
-                profile ->
-                    profile != null
-                        && uiOnly.serverId().equals(profile.serverId())
-                        && !profile.isMatrixServer()));
+            argThat(profile ->
+                profile != null
+                    && uiOnly.serverId().equals(profile.serverId())
+                    && !profile.isMatrixServer()));
     verify(inputPanel).setVisible(false);
     verify(inputPanel).setDraftText("");
     verify(inputPanel, never()).focusInput();
@@ -190,11 +189,10 @@ class ChatActiveTargetCoordinatorTest {
     verify(inputPanel).setVisible(true);
     verify(inputPanel)
         .setBackendUiProfile(
-            argThat(
-                profile ->
-                    profile != null
-                        && next.serverId().equals(profile.serverId())
-                        && !profile.isMatrixServer()));
+            argThat(profile ->
+                profile != null
+                    && next.serverId().equals(profile.serverId())
+                    && !profile.isMatrixServer()));
     verify(inputPanel).setDraftText("restored draft");
     verify(inputPanel).focusInput();
     verify(transcripts).ensureTargetExists(next);
@@ -249,11 +247,10 @@ class ChatActiveTargetCoordinatorTest {
     assertEquals(matrixRoom, activeTarget.get());
     verify(inputPanel)
         .setBackendUiProfile(
-            argThat(
-                profile ->
-                    profile != null
-                        && matrixRoom.serverId().equals(profile.serverId())
-                        && profile.isMatrixServer()));
+            argThat(profile ->
+                profile != null
+                    && matrixRoom.serverId().equals(profile.serverId())
+                    && profile.isMatrixServer()));
     verify(inputPanel).focusInput();
     verify(transcripts).ensureTargetExists(matrixRoom);
     verify(transcripts).document(matrixRoom);
@@ -301,11 +298,10 @@ class ChatActiveTargetCoordinatorTest {
     verify(inputPanel).setVisible(true);
     verify(inputPanel, times(2))
         .setBackendUiProfile(
-            argThat(
-                profile ->
-                    profile != null
-                        && ignores.serverId().equals(profile.serverId())
-                        && !profile.isMatrixServer()));
+            argThat(profile ->
+                profile != null
+                    && ignores.serverId().equals(profile.serverId())
+                    && !profile.isMatrixServer()));
     verify(inputPanel).setDraftText("");
     verify(inputPanel).setDraftText("channel draft");
     verify(inputPanel).focusInput();

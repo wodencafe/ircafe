@@ -52,21 +52,19 @@ class ServerTreeDockableBuiltInNodesTest {
 
   @AfterEach
   void closeTrees() throws Exception {
-    onEdt(
-        () -> {
-          opened.forEach(ServerTreeDockable::shutdown);
-          return null;
-        });
+    onEdt(() -> {
+      opened.forEach(ServerTreeDockable::shutdown);
+      return null;
+    });
   }
 
   @Test
   void remembersANodeHiddenOnOneServer() throws Exception {
     ServerTreeDockable first = openTree();
-    onEdt(
-        () -> {
-          first.setLogViewerNodeVisibleForServer("libera", false);
-          return null;
-        });
+    onEdt(() -> {
+      first.setLogViewerNodeVisibleForServer("libera", false);
+      return null;
+    });
     assertFalse(shows(first, TargetRef.logViewer("libera")));
 
     ServerTreeDockable reopened = openTree();
@@ -81,14 +79,13 @@ class ServerTreeDockableBuiltInNodesTest {
     ServerTreeDockable dockable = openTree();
     List<Object> announced = new ArrayList<>();
 
-    onEdt(
-        () -> {
-          dockable.addPropertyChangeListener(
-              ServerTreeDockable.PROP_LOG_VIEWER_NODES_VISIBLE,
-              e -> announced.add(List.of(e.getOldValue(), e.getNewValue())));
-          dockable.setLogViewerNodesVisible(false);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.addPropertyChangeListener(
+          ServerTreeDockable.PROP_LOG_VIEWER_NODES_VISIBLE,
+          e -> announced.add(List.of(e.getOldValue(), e.getNewValue())));
+      dockable.setLogViewerNodesVisible(false);
+      return null;
+    });
 
     assertFalse(shows(dockable, TargetRef.logViewer("libera")));
     assertFalse(shows(dockable, TargetRef.logViewer("oftc")));
@@ -101,12 +98,11 @@ class ServerTreeDockableBuiltInNodesTest {
     TargetRef ignores = TargetRef.ignores("libera");
     int before = position(first, ignores);
 
-    onEdt(
-        () -> {
-          first.selectTarget(ignores);
-          first.moveNodeUpAction().actionPerformed(null);
-          return null;
-        });
+    onEdt(() -> {
+      first.selectTarget(ignores);
+      first.moveNodeUpAction().actionPerformed(null);
+      return null;
+    });
     assertEquals(before - 1, position(first, ignores));
 
     ServerTreeDockable reopened = openTree();
@@ -122,12 +118,11 @@ class ServerTreeDockableBuiltInNodesTest {
     TargetRef notifications = TargetRef.notifications("libera");
     int before = position(dockable, notifications);
 
-    onEdt(
-        () -> {
-          dockable.setNotificationsNodeVisibleForServer("libera", false);
-          dockable.setNotificationsNodeVisibleForServer("libera", true);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.setNotificationsNodeVisibleForServer("libera", false);
+      dockable.setNotificationsNodeVisibleForServer("libera", true);
+      return null;
+    });
 
     assertEquals(before, position(dockable, notifications));
     assertEquals("Notifications", onEdt(() -> label(node(dockable, notifications))));
@@ -139,20 +134,18 @@ class ServerTreeDockableBuiltInNodesTest {
     TargetRef transfers = TargetRef.dccTransfers("libera");
     assertFalse(shows(dockable, transfers));
 
-    onEdt(
-        () -> {
-          dockable.setDccTransfersNodesVisible(true);
-          dockable.selectTarget(transfers);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.setDccTransfersNodesVisible(true);
+      dockable.selectTarget(transfers);
+      return null;
+    });
     assertTrue(shows(dockable, transfers));
     assertEquals(transfers, onEdt(dockable::selectedTargetForPersistence));
 
-    onEdt(
-        () -> {
-          dockable.setDccTransfersNodesVisible(false);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.setDccTransfersNodesVisible(false);
+      return null;
+    });
     assertFalse(shows(dockable, transfers));
     assertEquals(new TargetRef("libera", "status"), onEdt(dockable::selectedTargetForPersistence));
   }
@@ -162,13 +155,12 @@ class ServerTreeDockableBuiltInNodesTest {
     ServerTreeDockable dockable = openTree();
     TargetRef ignores = TargetRef.ignores("libera");
 
-    onEdt(
-        () -> {
-          dockable.selectTarget(ignores);
-          dockable.setLogViewerNodesVisible(false);
-          dockable.setMonitorNodesVisible(false);
-          return null;
-        });
+    onEdt(() -> {
+      dockable.selectTarget(ignores);
+      dockable.setLogViewerNodesVisible(false);
+      dockable.setMonitorNodesVisible(false);
+      return null;
+    });
 
     assertEquals(ignores, onEdt(dockable::selectedTargetForPersistence));
   }
@@ -178,11 +170,10 @@ class ServerTreeDockableBuiltInNodesTest {
   }
 
   private int position(ServerTreeDockable dockable, TargetRef ref) throws Exception {
-    return onEdt(
-        () -> {
-          DefaultMutableTreeNode node = node(dockable, ref);
-          return node.getParent().getIndex(node);
-        });
+    return onEdt(() -> {
+      DefaultMutableTreeNode node = node(dockable, ref);
+      return node.getParent().getIndex(node);
+    });
   }
 
   private static DefaultMutableTreeNode node(ServerTreeDockable dockable, TargetRef ref) {
@@ -215,20 +206,19 @@ class ServerTreeDockableBuiltInNodesTest {
     when(catalog.entries()).thenReturn(List.of());
     when(catalog.updates()).thenReturn(catalogUpdates);
     ServerTreeDockable dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    new RuntimeConfigServerTreeAdapter(config),
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                new RuntimeConfigServerTreeAdapter(config),
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
     opened.add(dockable);
     onEdt(() -> null);
     catalogUpdates.onNext(

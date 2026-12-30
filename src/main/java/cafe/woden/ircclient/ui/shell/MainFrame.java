@@ -348,24 +348,22 @@ public class MainFrame extends JFrame {
           }
         });
 
-    addWindowStateListener(
-        e -> {
-          // optionally minimize to tray instead of the taskbar.
-          if (trayService == null) return;
-          int newState = e.getNewState();
-          if ((newState & java.awt.Frame.ICONIFIED) == java.awt.Frame.ICONIFIED) {
-            if (trayService.shouldMinimizeToTray() && !trayService.isExitRequested()) {
-              SwingUtilities.invokeLater(
-                  () -> {
-                    try {
-                      setVisible(false);
-                      trayService.maybeShowCloseBalloon();
-                    } catch (Exception ignored) {
-                    }
-                  });
+    addWindowStateListener(e -> {
+      // optionally minimize to tray instead of the taskbar.
+      if (trayService == null) return;
+      int newState = e.getNewState();
+      if ((newState & java.awt.Frame.ICONIFIED) == java.awt.Frame.ICONIFIED) {
+        if (trayService.shouldMinimizeToTray() && !trayService.isExitRequested()) {
+          SwingUtilities.invokeLater(() -> {
+            try {
+              setVisible(false);
+              trayService.maybeShowCloseBalloon();
+            } catch (Exception ignored) {
             }
-          }
-        });
+          });
+        }
+      }
+    });
 
     addWindowListener(
         new WindowAdapter() {

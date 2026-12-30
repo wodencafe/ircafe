@@ -211,12 +211,11 @@ final class AppearanceAccentControlsFactory {
       enabled.addActionListener(event -> updateChip());
       hex.getDocument()
           .addDocumentListener(
-              new SettingsDocumentListener(
-                  () -> {
-                    updatePickIcon();
-                    syncPresetFromHex();
-                    updateChip();
-                  }));
+              new SettingsDocumentListener(() -> {
+                updatePickIcon();
+                syncPresetFromHex();
+                updateChip();
+              }));
       strength.addChangeListener(event -> updateChip());
     }
 

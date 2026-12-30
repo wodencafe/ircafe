@@ -1175,13 +1175,12 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
           // ensure we don't leak the connection
         }
         int finalCode = code;
-        SwingUtilities.invokeLater(
-            () ->
-                JOptionPane.showMessageDialog(
-                    transcript,
-                    MESSAGES.text("chatTranscript.context.saveLink.error.http", finalCode, url),
-                    MESSAGES.text("chatTranscript.context.saveLink.title"),
-                    JOptionPane.ERROR_MESSAGE));
+        SwingUtilities.invokeLater(() ->
+            JOptionPane.showMessageDialog(
+                transcript,
+                MESSAGES.text("chatTranscript.context.saveLink.error.http", finalCode, url),
+                MESSAGES.text("chatTranscript.context.saveLink.title"),
+                JOptionPane.ERROR_MESSAGE));
         return;
       }
 
@@ -1192,22 +1191,19 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
         Files.copy(in, out, StandardCopyOption.REPLACE_EXISTING);
       }
 
-      SwingUtilities.invokeLater(
-          () ->
-              JOptionPane.showMessageDialog(
-                  transcript,
-                  MESSAGES.text("chatTranscript.context.saveLink.saved", out),
-                  MESSAGES.text("chatTranscript.context.saveLink.title"),
-                  JOptionPane.INFORMATION_MESSAGE));
+      SwingUtilities.invokeLater(() ->
+          JOptionPane.showMessageDialog(
+              transcript,
+              MESSAGES.text("chatTranscript.context.saveLink.saved", out),
+              MESSAGES.text("chatTranscript.context.saveLink.title"),
+              JOptionPane.INFORMATION_MESSAGE));
     } catch (Exception ex) {
-      SwingUtilities.invokeLater(
-          () ->
-              JOptionPane.showMessageDialog(
-                  transcript,
-                  MESSAGES.text(
-                      "chatTranscript.context.saveLink.error.generic", url, ex.getMessage()),
-                  MESSAGES.text("chatTranscript.context.saveLink.title"),
-                  JOptionPane.ERROR_MESSAGE));
+      SwingUtilities.invokeLater(() ->
+          JOptionPane.showMessageDialog(
+              transcript,
+              MESSAGES.text("chatTranscript.context.saveLink.error.generic", url, ex.getMessage()),
+              MESSAGES.text("chatTranscript.context.saveLink.title"),
+              JOptionPane.ERROR_MESSAGE));
     }
   }
 

@@ -336,14 +336,13 @@ class IrcEventNotificationRuleTest {
       IrcEventNotificationRule.EventType eventType) {
     assertTrue(
         rules.stream()
-            .anyMatch(
-                r ->
-                    r != null
-                        && r.eventType() == eventType
-                        && r.enabled()
-                        && !r.toastEnabled()
-                        && r.focusScope() == IrcEventNotificationRule.FocusScope.ANY
-                        && r.statusBarEnabled()
-                        && !r.soundEnabled()));
+            .anyMatch(r ->
+                r != null
+                    && r.eventType() == eventType
+                    && r.enabled()
+                    && !r.toastEnabled()
+                    && r.focusScope() == IrcEventNotificationRule.FocusScope.ANY
+                    && r.statusBarEnabled()
+                    && !r.soundEnabled()));
   }
 }

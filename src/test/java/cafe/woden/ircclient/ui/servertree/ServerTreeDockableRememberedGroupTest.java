@@ -47,11 +47,10 @@ class ServerTreeDockableRememberedGroupTest {
 
   @AfterEach
   void closeTree() throws Exception {
-    onEdt(
-        () -> {
-          dockable.shutdown();
-          return null;
-        });
+    onEdt(() -> {
+      dockable.shutdown();
+      return null;
+    });
   }
 
   static Stream<TargetRef> groups() {
@@ -84,20 +83,19 @@ class ServerTreeDockableRememberedGroupTest {
     when(catalog.entries()).thenReturn(List.of());
     when(catalog.updates()).thenReturn(catalogUpdates);
     dockable =
-        onEdt(
-            () ->
-                ServerTreeDockableTestSupport.newDockable(
-                    catalog,
-                    new RuntimeConfigServerTreeAdapter(config),
-                    null,
-                    null,
-                    null,
-                    new ConnectButton(),
-                    new DisconnectButton(),
-                    null,
-                    null,
-                    null,
-                    null));
+        onEdt(() ->
+            ServerTreeDockableTestSupport.newDockable(
+                catalog,
+                new RuntimeConfigServerTreeAdapter(config),
+                null,
+                null,
+                null,
+                new ConnectButton(),
+                new DisconnectButton(),
+                null,
+                null,
+                null,
+                null));
     onEdt(() -> null);
     catalogUpdates.onNext(
         Stream.of("libera", "oftc")

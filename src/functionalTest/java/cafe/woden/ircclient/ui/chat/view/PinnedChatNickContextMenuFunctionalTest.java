@@ -58,26 +58,25 @@ class PinnedChatNickContextMenuFunctionalTest {
 
   @Test
   void separateBufferUsesItsOwnTargetForNickActionsAndReleasesProviderOnClose() throws Exception {
-    SwingUtilities.invokeAndWait(
-        () -> {
-          Fixture fixture = createFixture();
-          try {
-            JPopupMenu popup = fixture.dock.nickContextMenuFor("alice");
-            assertNotNull(popup);
-            findItem(popup, "Whois").doClick(0);
-            findItem(popup, "Open Query").doClick(0);
-            findItem(popup, "Kick").doClick(0);
-            verify(fixture.callbacks)
-                .emitUserAction(fixture.target, "alice", UserActionRequest.Action.WHOIS);
-            verify(fixture.callbacks)
-                .emitUserAction(fixture.target, "alice", UserActionRequest.Action.KICK);
-            verify(fixture.callbacks).openQuery(fixture.target, "alice");
-            verifyNoInteractions(fixture.activationBus);
-          } finally {
-            fixture.dock.close();
-          }
-          assertNull(fixture.dock.nickContextMenuFor("alice"));
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      Fixture fixture = createFixture();
+      try {
+        JPopupMenu popup = fixture.dock.nickContextMenuFor("alice");
+        assertNotNull(popup);
+        findItem(popup, "Whois").doClick(0);
+        findItem(popup, "Open Query").doClick(0);
+        findItem(popup, "Kick").doClick(0);
+        verify(fixture.callbacks)
+            .emitUserAction(fixture.target, "alice", UserActionRequest.Action.WHOIS);
+        verify(fixture.callbacks)
+            .emitUserAction(fixture.target, "alice", UserActionRequest.Action.KICK);
+        verify(fixture.callbacks).openQuery(fixture.target, "alice");
+        verifyNoInteractions(fixture.activationBus);
+      } finally {
+        fixture.dock.close();
+      }
+      assertNull(fixture.dock.nickContextMenuFor("alice"));
+    });
   }
 
   @ParameterizedTest
@@ -87,53 +86,50 @@ class PinnedChatNickContextMenuFunctionalTest {
     Fixture[] fixtureRef = new Fixture[1];
     JFrame[] frameRef = new JFrame[1];
     try {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            Fixture fixture = createFixture();
-            fixtureRef[0] = fixture;
-            JFrame frame = new JFrame("Separate chat buffer");
-            frameRef[0] = frame;
-            frame.add(fixture.dock);
-            frame.setSize(600, 400);
-            frame.setVisible(true);
-          });
-      SwingUtilities.invokeAndWait(
-          () -> {
-            Fixture fixture = fixtureRef[0];
-            try {
-              Rectangle2D nickBounds = fixture.dock.chat.modelToView2D(2);
-              assertNotNull(nickBounds);
-              fixture.dock.chat.dispatchEvent(
-                  new MouseEvent(
-                      fixture.dock.chat,
-                      eventId,
-                      System.currentTimeMillis(),
-                      0,
-                      (int) nickBounds.getX(),
-                      (int) nickBounds.getCenterY(),
-                      1,
-                      true,
-                      MouseEvent.BUTTON3));
-              JPopupMenu popup = selectedPopup();
-              assertNotNull(popup);
-              assertSame(fixture.dock.chat, popup.getInvoker());
-              JMenuItem whois = findItem(popup, "Whois");
-              assertNotNull(whois);
-              assertTrue(whois.isEnabled());
-              whois.doClick(0);
-              verify(fixture.callbacks)
-                  .emitUserAction(fixture.target, "alice", UserActionRequest.Action.WHOIS);
-            } catch (Exception failure) {
-              throw new AssertionError(failure);
-            }
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        Fixture fixture = createFixture();
+        fixtureRef[0] = fixture;
+        JFrame frame = new JFrame("Separate chat buffer");
+        frameRef[0] = frame;
+        frame.add(fixture.dock);
+        frame.setSize(600, 400);
+        frame.setVisible(true);
+      });
+      SwingUtilities.invokeAndWait(() -> {
+        Fixture fixture = fixtureRef[0];
+        try {
+          Rectangle2D nickBounds = fixture.dock.chat.modelToView2D(2);
+          assertNotNull(nickBounds);
+          fixture.dock.chat.dispatchEvent(
+              new MouseEvent(
+                  fixture.dock.chat,
+                  eventId,
+                  System.currentTimeMillis(),
+                  0,
+                  (int) nickBounds.getX(),
+                  (int) nickBounds.getCenterY(),
+                  1,
+                  true,
+                  MouseEvent.BUTTON3));
+          JPopupMenu popup = selectedPopup();
+          assertNotNull(popup);
+          assertSame(fixture.dock.chat, popup.getInvoker());
+          JMenuItem whois = findItem(popup, "Whois");
+          assertNotNull(whois);
+          assertTrue(whois.isEnabled());
+          whois.doClick(0);
+          verify(fixture.callbacks)
+              .emitUserAction(fixture.target, "alice", UserActionRequest.Action.WHOIS);
+        } catch (Exception failure) {
+          throw new AssertionError(failure);
+        }
+      });
     } finally {
-      SwingUtilities.invokeAndWait(
-          () -> {
-            MenuSelectionManager.defaultManager().clearSelectedPath();
-            if (fixtureRef[0] != null) fixtureRef[0].dock.close();
-            if (frameRef[0] != null) frameRef[0].dispose();
-          });
+      SwingUtilities.invokeAndWait(() -> {
+        MenuSelectionManager.defaultManager().clearSelectedPath();
+        if (fixtureRef[0] != null) fixtureRef[0].dock.close();
+        if (frameRef[0] != null) frameRef[0].dispose();
+      });
     }
   }
 
@@ -143,9 +139,8 @@ class PinnedChatNickContextMenuFunctionalTest {
     NickContextMenuFactory.Callbacks callbacks = mock(NickContextMenuFactory.Callbacks.class);
     NickContextMenuFactory.NickContextMenu menu = new NickContextMenuFactory().create(callbacks);
     when(mainChat.nickContextMenuFor(target, "alice"))
-        .thenAnswer(
-            ignored ->
-                menu.forNick(target, "alice", new NickContextMenuFactory.IgnoreMark(false, false)));
+        .thenAnswer(ignored ->
+            menu.forNick(target, "alice", new NickContextMenuFactory.IgnoreMark(false, false)));
     UiSettingsBus settings = mock(UiSettingsBus.class);
     when(settings.get()).thenReturn(UiSettingsTestFixtures.builder().build());
     ChatTranscriptStore transcripts = mock(ChatTranscriptStore.class);

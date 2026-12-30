@@ -21,16 +21,15 @@ class IrcShutdownPortAdapterTest {
 
   @Test
   void createsNamedShutdownPortBeanFromIrcClientService() {
-    runner.run(
-        ctx -> {
-          IrcClientService irc = ctx.getBean("ircClientService", IrcClientService.class);
-          IrcShutdownPort port = ctx.getBean("ircShutdownPort", IrcShutdownPort.class);
+    runner.run(ctx -> {
+      IrcClientService irc = ctx.getBean("ircClientService", IrcClientService.class);
+      IrcShutdownPort port = ctx.getBean("ircShutdownPort", IrcShutdownPort.class);
 
-          assertNotNull(port);
-          port.shutdownNow();
+      assertNotNull(port);
+      port.shutdownNow();
 
-          verify(irc).shutdownNow();
-        });
+      verify(irc).shutdownNow();
+    });
   }
 
   @ParameterizedTest

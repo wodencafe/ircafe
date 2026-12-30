@@ -121,32 +121,29 @@ final class ImageViewerDialog {
     JButton copy = new JButton(message("imageViewer.button.copyUrl"));
     JButton close = new JButton(message("common.button.close"));
 
-    openExternal.addActionListener(
-        e -> {
-          try {
-            File f = writeTempFile(url, bytes, extensionProviders);
-            Desktop.getDesktop().open(f);
-          } catch (Exception ignored) {
-          }
-        });
+    openExternal.addActionListener(e -> {
+      try {
+        File f = writeTempFile(url, bytes, extensionProviders);
+        Desktop.getDesktop().open(f);
+      } catch (Exception ignored) {
+      }
+    });
 
-    openBrowser.addActionListener(
-        e -> {
-          try {
-            Desktop.getDesktop().browse(new URI(url));
-          } catch (Exception ignored) {
-          }
-        });
+    openBrowser.addActionListener(e -> {
+      try {
+        Desktop.getDesktop().browse(new URI(url));
+      } catch (Exception ignored) {
+      }
+    });
 
-    copy.addActionListener(
-        e -> {
-          try {
-            Toolkit.getDefaultToolkit()
-                .getSystemClipboard()
-                .setContents(new StringSelection(url), null);
-          } catch (Exception ignored) {
-          }
-        });
+    copy.addActionListener(e -> {
+      try {
+        Toolkit.getDefaultToolkit()
+            .getSystemClipboard()
+            .setContents(new StringSelection(url), null);
+      } catch (Exception ignored) {
+      }
+    });
 
     close.addActionListener(e -> dlg.dispose());
 

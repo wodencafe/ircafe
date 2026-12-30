@@ -93,9 +93,8 @@ class Ircv3ExtensionRegistryTest {
             .allMatch(Ircv3ExtensionRegistry.ExtensionDefinition::requestable));
     assertTrue(
         Ircv3ExtensionRegistry.requestableCapabilities().stream()
-            .allMatch(
-                definition ->
-                    definition.kind() == Ircv3ExtensionRegistry.ExtensionKind.CAPABILITY));
+            .allMatch(definition ->
+                definition.kind() == Ircv3ExtensionRegistry.ExtensionKind.CAPABILITY));
   }
 
   @Test

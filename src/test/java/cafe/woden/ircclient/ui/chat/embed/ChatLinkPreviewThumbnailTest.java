@@ -35,27 +35,24 @@ class ChatLinkPreviewThumbnailTest {
     AtomicBoolean completedOnEdt = new AtomicBoolean(true);
     AtomicReference<TestObserver<BufferedImage>> observer = new AtomicReference<>();
 
-    SwingUtilities.invokeAndWait(
-        () ->
-            observer.set(
-                ChatLinkPreviewComponent.decodeThumbnail(
-                        "https://example.org/image." + format, encoded.toByteArray(), 80, 120)
-                    .doOnSuccess(
-                        image -> completedOnEdt.set(SwingUtilities.isEventDispatchThread()))
-                    .test()));
+    SwingUtilities.invokeAndWait(() ->
+        observer.set(
+            ChatLinkPreviewComponent.decodeThumbnail(
+                    "https://example.org/image." + format, encoded.toByteArray(), 80, 120)
+                .doOnSuccess(image -> completedOnEdt.set(SwingUtilities.isEventDispatchThread()))
+                .test()));
 
     observer
         .get()
         .awaitDone(5, TimeUnit.SECONDS)
         .assertComplete()
         .assertNoErrors()
-        .assertValue(
-            image -> {
-              assertEquals(60, image.getWidth());
-              assertEquals(120, image.getHeight());
-              assertEquals(Color.ORANGE.getRGB(), image.getRGB(30, 60));
-              return true;
-            });
+        .assertValue(image -> {
+          assertEquals(60, image.getWidth());
+          assertEquals(120, image.getHeight());
+          assertEquals(Color.ORANGE.getRGB(), image.getRGB(30, 60));
+          return true;
+        });
     assertFalse(completedOnEdt.get(), "cached image decoding must leave the EDT");
   }
 

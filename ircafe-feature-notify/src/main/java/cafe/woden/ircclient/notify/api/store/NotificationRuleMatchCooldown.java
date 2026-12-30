@@ -101,12 +101,11 @@ public final class NotificationRuleMatchCooldown {
     Instant cutoff = now.minus(keyTtl);
     lastMatchAt
         .entrySet()
-        .removeIf(
-            entry ->
-                entry == null
-                    || entry.getKey() == null
-                    || entry.getValue() == null
-                    || entry.getValue().isBefore(cutoff));
+        .removeIf(entry ->
+            entry == null
+                || entry.getKey() == null
+                || entry.getValue() == null
+                || entry.getValue().isBefore(cutoff));
 
     int size = lastMatchAt.size();
     if (size <= maxKeys) return;

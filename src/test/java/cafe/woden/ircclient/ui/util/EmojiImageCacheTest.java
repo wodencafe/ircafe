@@ -96,11 +96,10 @@ class EmojiImageCacheTest {
             2,
             2,
             4096);
-    SwingUtilities.invokeAndWait(
-        () -> {
-          assertNull(cache.imageFor("a", 16));
-          assertFalse(cache.lookup("a", 16).resolved());
-        });
+    SwingUtilities.invokeAndWait(() -> {
+      assertNull(cache.imageFor("a", 16));
+      assertFalse(cache.lookup("a", 16).resolved());
+    });
     assertEquals(0, loads.get());
     BufferedImage loaded = cache.imageFor("a", 16);
     SwingUtilities.invokeAndWait(() -> assertSame(loaded, cache.imageFor("a", 16)));

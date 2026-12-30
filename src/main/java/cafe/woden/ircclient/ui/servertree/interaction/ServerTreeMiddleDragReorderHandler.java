@@ -556,11 +556,10 @@ public final class ServerTreeMiddleDragReorderHandler extends MouseAdapter {
 
     model.insertNodeInto(dragNode, dragParent, desiredAfterRemoval);
     if (draggedWasSelected) {
-      context.withSuppressedSelectionBroadcast(
-          () -> {
-            TreePath np = new TreePath(dragNode.getPath());
-            tree.setSelectionPath(np);
-          });
+      context.withSuppressedSelectionBroadcast(() -> {
+        TreePath np = new TreePath(dragNode.getPath());
+        tree.setSelectionPath(np);
+      });
     }
 
     TreePath moved = new TreePath(dragNode.getPath());
@@ -603,11 +602,10 @@ public final class ServerTreeMiddleDragReorderHandler extends MouseAdapter {
     }
 
     if (draggedWasSelected) {
-      context.withSuppressedSelectionBroadcast(
-          () -> {
-            TreePath np = new TreePath(dragNode.getPath());
-            tree.setSelectionPath(np);
-          });
+      context.withSuppressedSelectionBroadcast(() -> {
+        TreePath np = new TreePath(dragNode.getPath());
+        tree.setSelectionPath(np);
+      });
     }
 
     TreePath moved = new TreePath(dragNode.getPath());
@@ -657,11 +655,10 @@ public final class ServerTreeMiddleDragReorderHandler extends MouseAdapter {
     context.persistRootSiblingOrder(sid);
 
     if (draggedWasSelected) {
-      context.withSuppressedSelectionBroadcast(
-          () -> {
-            TreePath np = new TreePath(dragNode.getPath());
-            tree.setSelectionPath(np);
-          });
+      context.withSuppressedSelectionBroadcast(() -> {
+        TreePath np = new TreePath(dragNode.getPath());
+        tree.setSelectionPath(np);
+      });
     }
 
     TreePath moved = new TreePath(dragNode.getPath());

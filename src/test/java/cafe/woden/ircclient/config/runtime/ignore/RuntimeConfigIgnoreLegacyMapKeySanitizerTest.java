@@ -24,10 +24,9 @@ class RuntimeConfigIgnoreLegacyMapKeySanitizerTest {
             new MapPropertySource(
                 "test", Map.of("ircafe.runtime-config", "build/tmp/${random.uuid}/ircafe.yml")));
 
-    assertThatCode(
-            () ->
-                new RuntimeConfigIgnoreLegacyMapKeySanitizer()
-                    .postProcessEnvironment(environment, null))
+    assertThatCode(() ->
+            new RuntimeConfigIgnoreLegacyMapKeySanitizer()
+                .postProcessEnvironment(environment, null))
         .doesNotThrowAnyException();
   }
 

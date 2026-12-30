@@ -101,11 +101,10 @@ class SpoilerMessageComponentTest {
     Color darkChip = pillOf(component).getBackground();
 
     useTranscriptColours(Color.WHITE, new Color(0x1D, 0x23, 0x2B));
-    onEdt(
-        () -> {
-          SwingUtilities.updateComponentTreeUI(component);
-          return null;
-        });
+    onEdt(() -> {
+      SwingUtilities.updateComponentTreeUI(component);
+      return null;
+    });
 
     JLabel pill = pillOf(component);
     assertNotEquals(darkChip, pill.getBackground());
@@ -117,20 +116,18 @@ class SpoilerMessageComponentTest {
   void theNickColourFollowsALiveThemeSwitch() throws Exception {
     useTranscriptColours(new Color(0x18, 0x1C, 0x22), new Color(0xE4, 0xE8, 0xEF));
     SpoilerMessageComponent component =
-        onEdt(
-            () -> {
-              SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
-              row.setFromColorSource(SpoilerMessageComponentTest::nickForCurrentTranscript);
-              return row;
-            });
+        onEdt(() -> {
+          SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
+          row.setFromColorSource(SpoilerMessageComponentTest::nickForCurrentTranscript);
+          return row;
+        });
     assertEquals(PALE_NICK, labelOf(component, "grace:").getForeground());
 
     useTranscriptColours(Color.WHITE, new Color(0x1D, 0x23, 0x2B));
-    onEdt(
-        () -> {
-          SwingUtilities.updateComponentTreeUI(component);
-          return null;
-        });
+    onEdt(() -> {
+      SwingUtilities.updateComponentTreeUI(component);
+      return null;
+    });
 
     assertEquals(DEEP_NICK, labelOf(component, "grace:").getForeground());
   }
@@ -139,12 +136,11 @@ class SpoilerMessageComponentTest {
   void refreshingRecoloursARowThatIsNotOnScreen() throws Exception {
     useTranscriptColours(new Color(0x18, 0x1C, 0x22), new Color(0xE4, 0xE8, 0xEF));
     SpoilerMessageComponent component =
-        onEdt(
-            () -> {
-              SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
-              row.setFromColorSource(SpoilerMessageComponentTest::nickForCurrentTranscript);
-              return row;
-            });
+        onEdt(() -> {
+          SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
+          row.setFromColorSource(SpoilerMessageComponentTest::nickForCurrentTranscript);
+          return row;
+        });
     Color darkChip = pillOf(component).getBackground();
 
     useTranscriptColours(Color.WHITE, new Color(0x1D, 0x23, 0x2B));
@@ -163,21 +159,19 @@ class SpoilerMessageComponentTest {
     UIManager.put(UiColorKeys.LABEL_FOREGROUND, labelColour);
     Color[] answer = {DEEP_NICK};
     SpoilerMessageComponent component =
-        onEdt(
-            () -> {
-              SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
-              row.setFromColorSource(() -> answer[0]);
-              return row;
-            });
+        onEdt(() -> {
+          SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
+          row.setFromColorSource(() -> answer[0]);
+          return row;
+        });
     assertEquals(DEEP_NICK, labelOf(component, "grace:").getForeground());
 
     // Nick colours switched off after the row was written.
     answer[0] = null;
-    onEdt(
-        () -> {
-          component.refreshThemeColors();
-          return null;
-        });
+    onEdt(() -> {
+      component.refreshThemeColors();
+      return null;
+    });
 
     assertEquals(labelColour, labelOf(component, "grace:").getForeground());
   }
@@ -189,20 +183,18 @@ class SpoilerMessageComponentTest {
     UIManager.put(UiColorKeys.LABEL_DISABLED_FOREGROUND, new Color(0xB3, 0xAF, 0xB9));
     Color[] transcriptTimestamp = {new Color(0x6A, 0x63, 0x73)};
     SpoilerMessageComponent component =
-        onEdt(
-            () -> {
-              SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
-              row.setTimestampColorSource(() -> transcriptTimestamp[0]);
-              return row;
-            });
+        onEdt(() -> {
+          SpoilerMessageComponent row = new SpoilerMessageComponent("[12:00]", "grace:");
+          row.setTimestampColorSource(() -> transcriptTimestamp[0]);
+          return row;
+        });
     assertEquals(transcriptTimestamp[0], labelOf(component, "[12:00]").getForeground());
 
     transcriptTimestamp[0] = new Color(0xAA, 0xAA, 0xBA);
-    onEdt(
-        () -> {
-          component.refreshThemeColors();
-          return null;
-        });
+    onEdt(() -> {
+      component.refreshThemeColors();
+      return null;
+    });
 
     assertEquals(new Color(0xAA, 0xAA, 0xBA), labelOf(component, "[12:00]").getForeground());
   }

@@ -143,13 +143,12 @@ public final class LoggingControlsSupport {
         PreferencesUiSupport.buttonWithIcon(
             MESSAGES.text("preferences.logging.managePmList.button"), "settings");
     managePmList.setEnabled(serverDialogs != null);
-    managePmList.addActionListener(
-        e -> {
-          if (serverDialogs == null) return;
-          Window effectiveOwner =
-              owner != null ? owner : SwingUtilities.getWindowAncestor(managePmList);
-          serverDialogs.openManageServers(effectiveOwner);
-        });
+    managePmList.addActionListener(e -> {
+      if (serverDialogs == null) return;
+      Window effectiveOwner =
+          owner != null ? owner : SwingUtilities.getWindowAncestor(managePmList);
+      serverDialogs.openManageServers(effectiveOwner);
+    });
 
     return new LoggingControls(
         loggingEnabled,

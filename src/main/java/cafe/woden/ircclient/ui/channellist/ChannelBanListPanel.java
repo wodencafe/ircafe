@@ -108,10 +108,9 @@ final class ChannelBanListPanel extends JPanel {
 
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateButtons();
+        });
 
     JScrollPane tableScroll = new JScrollPane(table);
     tableScroll.setMinimumSize(new Dimension(180, 180));

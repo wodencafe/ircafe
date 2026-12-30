@@ -139,10 +139,9 @@ class QuasselCoreHistoryRequestCoordinatorTest {
         .requestLatest(serverId, TARGET, "*", 25)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException
-                    && "server id is blank".equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException
+                && "server id is blank".equals(error.getMessage()));
     verify(runtime).chatHistoryLatest(TARGET, "*", 25);
     assertTrue(lookups.isEmpty());
     assertTrue(writes.isEmpty());
@@ -167,9 +166,8 @@ class QuasselCoreHistoryRequestCoordinatorTest {
     request
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof IllegalArgumentException && message.equals(error.getMessage()));
+        .assertError(error ->
+            error instanceof IllegalArgumentException && message.equals(error.getMessage()));
     assertTrue(writes.isEmpty());
     verifyNoInteractions(codec);
   }
@@ -192,12 +190,11 @@ class QuasselCoreHistoryRequestCoordinatorTest {
         .requestAround(" core ", TARGET, "msgid=20", 25)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof BackendNotAvailableException unavailable
-                    && "core".equals(unavailable.serverId())
-                    && "request surrounding chat history".equals(unavailable.operation())
-                    && "offline".equals(unavailable.detail()));
+        .assertError(error ->
+            error instanceof BackendNotAvailableException unavailable
+                && "core".equals(unavailable.serverId())
+                && "request surrounding chat history".equals(unavailable.operation())
+                && "offline".equals(unavailable.detail()));
     assertTrue(writes.isEmpty());
   }
 
@@ -207,11 +204,10 @@ class QuasselCoreHistoryRequestCoordinatorTest {
         .requestLatest("core", "#missing{net:work}", "*", 25)
         .test()
         .awaitDone(5, TimeUnit.SECONDS)
-        .assertError(
-            error ->
-                error instanceof BackendNotAvailableException unavailable
-                    && "request latest chat history".equals(unavailable.operation())
-                    && "target buffer '#missing' is not known yet".equals(unavailable.detail()));
+        .assertError(error ->
+            error instanceof BackendNotAvailableException unavailable
+                && "request latest chat history".equals(unavailable.operation())
+                && "target buffer '#missing' is not known yet".equals(unavailable.detail()));
     assertTrue(writes.isEmpty());
   }
 

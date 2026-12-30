@@ -49,15 +49,14 @@ class Ircv3MessageMutationRuntimeSupportTest {
   @Test
   void acceptsReplacementProviderOnlyWhenRequestedSemanticsArePreserved() {
     Ircv3MessageMutationRuntimeSupport support =
-        outboundSupport(
-            operation ->
-                switch (operation) {
-                  case REPLY -> "@draft/reply=m-1 PRIVMSG #ircafe :hello";
-                  case REACT -> "@draft/react=sparkle;draft/reply=m-1 TAGMSG #ircafe";
-                  case UNREACT -> "@draft/unreact=sparkle;reply=m-1 TAGMSG #ircafe";
-                  case EDIT -> "@draft/edit=m-1 PRIVMSG #ircafe :fixed";
-                  case REDACT -> "redact #ircafe m-1 :cleanup";
-                });
+        outboundSupport(operation ->
+            switch (operation) {
+              case REPLY -> "@draft/reply=m-1 PRIVMSG #ircafe :hello";
+              case REACT -> "@draft/react=sparkle;draft/reply=m-1 TAGMSG #ircafe";
+              case UNREACT -> "@draft/unreact=sparkle;reply=m-1 TAGMSG #ircafe";
+              case EDIT -> "@draft/edit=m-1 PRIVMSG #ircafe :fixed";
+              case REDACT -> "redact #ircafe m-1 :cleanup";
+            });
 
     assertEquals(
         "@draft/reply=m-1 PRIVMSG #ircafe :hello",

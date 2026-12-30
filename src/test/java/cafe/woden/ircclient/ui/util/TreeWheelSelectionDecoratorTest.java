@@ -52,18 +52,16 @@ class TreeWheelSelectionDecoratorTest {
 
   private static Fixture createFixture() throws InvocationTargetException, InterruptedException {
     AtomicReference<Fixture> ref = new AtomicReference<>();
-    onEdt(
-        () -> {
-          JTree tree = alwaysShowingTree();
-          tree.expandRow(0);
-          tree.setSelectionRow(0);
-          JScrollPane scroll = new JScrollPane(tree);
-          AtomicInteger scrollEvents = new AtomicInteger();
-          scroll.addMouseWheelListener(e -> scrollEvents.incrementAndGet());
-          TreeWheelSelectionDecorator decorator =
-              TreeWheelSelectionDecorator.decorate(tree, scroll);
-          ref.set(new Fixture(tree, decorator, scrollEvents));
-        });
+    onEdt(() -> {
+      JTree tree = alwaysShowingTree();
+      tree.expandRow(0);
+      tree.setSelectionRow(0);
+      JScrollPane scroll = new JScrollPane(tree);
+      AtomicInteger scrollEvents = new AtomicInteger();
+      scroll.addMouseWheelListener(e -> scrollEvents.incrementAndGet());
+      TreeWheelSelectionDecorator decorator = TreeWheelSelectionDecorator.decorate(tree, scroll);
+      ref.set(new Fixture(tree, decorator, scrollEvents));
+    });
     return ref.get();
   }
 

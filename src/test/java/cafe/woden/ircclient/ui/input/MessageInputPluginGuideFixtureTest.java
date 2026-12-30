@@ -71,36 +71,36 @@ class MessageInputPluginGuideFixtureTest {
 
   private static String guideDictionaryProviderSource() {
     return """
-        package example.input;
+    package example.input;
 
-        import cafe.woden.ircclient.ui.input.spi.MessageInputSpellcheckDictionaryProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.input.spi.MessageInputSpellcheckDictionaryProvider;
+    import java.util.List;
 
-        public final class ExampleSpellcheckDictionaryProvider
-            implements MessageInputSpellcheckDictionaryProvider {
-          @Override
-          public List<String> dictionaryWords() {
-            return List.of("wodencafe", "ircafe", "");
-          }
-        }
-        """;
+    public final class ExampleSpellcheckDictionaryProvider
+        implements MessageInputSpellcheckDictionaryProvider {
+      @Override
+      public List<String> dictionaryWords() {
+        return List.of("wodencafe", "ircafe", "");
+      }
+    }
+    """;
   }
 
   private static String guideSuggestionProviderSource() {
     return """
-        package example.input;
+    package example.input;
 
-        import cafe.woden.ircclient.ui.input.spi.MessageInputWordSuggestionProvider;
-        import java.util.List;
+    import cafe.woden.ircclient.ui.input.spi.MessageInputWordSuggestionProvider;
+    import java.util.List;
 
-        public final class ExampleWordSuggestionProvider
-            implements MessageInputWordSuggestionProvider {
-          @Override
-          public List<String> suggestWords(String token, int maxSuggestions) {
-            return List.of("plugin-help", "plugin-history");
-          }
-        }
-        """;
+    public final class ExampleWordSuggestionProvider
+        implements MessageInputWordSuggestionProvider {
+      @Override
+      public List<String> suggestWords(String token, int maxSuggestions) {
+        return List.of("plugin-help", "plugin-history");
+      }
+    }
+    """;
   }
 
   private static boolean isCustomDictionaryWord(MessageInputSpellcheckSupport support, String word)

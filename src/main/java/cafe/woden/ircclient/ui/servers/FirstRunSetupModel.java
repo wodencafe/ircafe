@@ -69,11 +69,10 @@ final class FirstRunSetupModel {
             .distinct()
             .toList();
     if (channels.stream()
-        .anyMatch(
-            channel ->
-                channel.length() < 2
-                    || !(channel.startsWith("#") || channel.startsWith("&"))
-                    || invalidToken(channel))) {
+        .anyMatch(channel ->
+            channel.length() < 2
+                || !(channel.startsWith("#") || channel.startsWith("&"))
+                || invalidToken(channel))) {
       throw new IllegalArgumentException(MESSAGES.text("setup.validation.channels"));
     }
     return channels;

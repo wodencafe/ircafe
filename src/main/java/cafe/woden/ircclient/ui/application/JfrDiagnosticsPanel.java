@@ -202,10 +202,9 @@ public final class JfrDiagnosticsPanel extends JPanel {
     table.getColumnModel().getColumn(COL_SUMMARY).setPreferredWidth(760);
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            e -> {
-              if (!e.getValueIsAdjusting()) updateRowButtons();
-            });
+        .addListSelectionListener(e -> {
+          if (!e.getValueIsAdjusting()) updateRowButtons();
+        });
 
     JPanel controls = new JPanel(MigLayouts.fillXWrap(0, 6, "[]4[]4[]4[]4[]push[]", "[]"));
     controls.add(refreshButton);
@@ -311,30 +310,26 @@ public final class JfrDiagnosticsPanel extends JPanel {
   }
 
   private void installControlActions() {
-    enabledCheck.addActionListener(
-        e -> {
-          if (syncingControls || service == null) return;
-          service.setEnabled(enabledCheck.isSelected());
-          refreshNow();
-        });
-    pauseRowsCheck.addActionListener(
-        e -> {
-          if (syncingControls || service == null) return;
-          service.setTableLoggingPaused(pauseRowsCheck.isSelected());
-          refreshNow();
-        });
-    refreshButton.addActionListener(
-        e -> {
-          if (service != null) service.requestImmediateRefresh();
-          refreshNow();
-        });
+    enabledCheck.addActionListener(e -> {
+      if (syncingControls || service == null) return;
+      service.setEnabled(enabledCheck.isSelected());
+      refreshNow();
+    });
+    pauseRowsCheck.addActionListener(e -> {
+      if (syncingControls || service == null) return;
+      service.setTableLoggingPaused(pauseRowsCheck.isSelected());
+      refreshNow();
+    });
+    refreshButton.addActionListener(e -> {
+      if (service != null) service.requestImmediateRefresh();
+      refreshNow();
+    });
     detailsButton.addActionListener(e -> showDetailsForSelectedRow());
-    clearAllRowsButton.addActionListener(
-        e -> {
-          if (service == null) return;
-          service.clearEvents();
-          refreshNow();
-        });
+    clearAllRowsButton.addActionListener(e -> {
+      if (service == null) return;
+      service.clearEvents();
+      refreshNow();
+    });
     clearSelectedRowButton.addActionListener(e -> removeSelectedRow());
     exportMemoryBundleButton.addActionListener(e -> exportMemoryDiagnosticsBundle());
   }
@@ -349,12 +344,11 @@ public final class JfrDiagnosticsPanel extends JPanel {
         .addActionListener(e -> removeSelectedRow());
     popup
         .add(new javax.swing.JMenuItem(message("jfrDiagnostics.context.clearAll")))
-        .addActionListener(
-            e -> {
-              if (service == null) return;
-              service.clearEvents();
-              refreshNow();
-            });
+        .addActionListener(e -> {
+          if (service == null) return;
+          service.clearEvents();
+          refreshNow();
+        });
     popup
         .add(new javax.swing.JMenuItem(message("jfrDiagnostics.context.exportMemory")))
         .addActionListener(e -> exportMemoryDiagnosticsBundle());
@@ -622,41 +616,39 @@ public final class JfrDiagnosticsPanel extends JPanel {
     setExportInProgress(true);
     CompletableFuture.supplyAsync(
             () -> service.captureMemoryDiagnosticsBundle(includeHeapDump), MEMORY_EXPORT_EXECUTOR)
-        .whenComplete(
-            (report, error) ->
-                SwingUtilities.invokeLater(
-                    () -> {
-                      setExportInProgress(false);
-                      if (error != null) {
-                        showMultilineDialog(
-                            message("jfrDiagnostics.export.error.title"),
-                            message(
-                                "jfrDiagnostics.export.error.message",
-                                Objects.toString(error.getMessage(), "")),
-                            JOptionPane.ERROR_MESSAGE);
-                        return;
-                      }
+        .whenComplete((report, error) ->
+            SwingUtilities.invokeLater(() -> {
+              setExportInProgress(false);
+              if (error != null) {
+                showMultilineDialog(
+                    message("jfrDiagnostics.export.error.title"),
+                    message(
+                        "jfrDiagnostics.export.error.message",
+                        Objects.toString(error.getMessage(), "")),
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+              }
 
-                      if (report == null) {
-                        showMultilineDialog(
-                            message("jfrDiagnostics.export.error.title"),
-                            message("jfrDiagnostics.export.error.noReport"),
-                            JOptionPane.ERROR_MESSAGE);
-                        return;
-                      }
+              if (report == null) {
+                showMultilineDialog(
+                    message("jfrDiagnostics.export.error.title"),
+                    message("jfrDiagnostics.export.error.noReport"),
+                    JOptionPane.ERROR_MESSAGE);
+                return;
+              }
 
-                      if (report.success()) {
-                        showMultilineDialog(
-                            message("jfrDiagnostics.export.complete.title"),
-                            report.summary(),
-                            JOptionPane.INFORMATION_MESSAGE);
-                      } else {
-                        showMultilineDialog(
-                            message("jfrDiagnostics.export.error.title"),
-                            report.summary(),
-                            JOptionPane.ERROR_MESSAGE);
-                      }
-                    }));
+              if (report.success()) {
+                showMultilineDialog(
+                    message("jfrDiagnostics.export.complete.title"),
+                    report.summary(),
+                    JOptionPane.INFORMATION_MESSAGE);
+              } else {
+                showMultilineDialog(
+                    message("jfrDiagnostics.export.error.title"),
+                    report.summary(),
+                    JOptionPane.ERROR_MESSAGE);
+              }
+            }));
   }
 
   private void setExportInProgress(boolean inProgress) {

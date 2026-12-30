@@ -142,10 +142,9 @@ public final class MemoServPanel extends JPanel {
     table.getColumnModel().getColumn(MemoTableModel.COL_TEXT).setPreferredWidth(620);
     table
         .getSelectionModel()
-        .addListSelectionListener(
-            event -> {
-              if (!event.getValueIsAdjusting()) updateButtonState();
-            });
+        .addListSelectionListener(event -> {
+          if (!event.getValueIsAdjusting()) updateButtonState();
+        });
     add(new JScrollPane(table), BorderLayout.CENTER);
 
     setServerId("");

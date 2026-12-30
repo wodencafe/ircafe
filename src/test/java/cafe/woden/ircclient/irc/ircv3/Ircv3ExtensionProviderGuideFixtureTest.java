@@ -46,56 +46,56 @@ class Ircv3ExtensionProviderGuideFixtureTest {
 
   private static String guideProviderSource() {
     return """
-        package example.ircv3;
+    package example.ircv3;
 
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionContribution;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionKind;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionProvider;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3FeatureContribution;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3SpecStatus;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiGroup;
-        import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiMetadata;
-        import java.util.List;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionContribution;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionKind;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3ExtensionProvider;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3FeatureContribution;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3SpecStatus;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiGroup;
+    import cafe.woden.ircclient.irc.ircv3.spi.Ircv3UiMetadata;
+    import java.util.List;
 
-        public final class ExampleIrcv3Provider implements Ircv3ExtensionProvider {
+    public final class ExampleIrcv3Provider implements Ircv3ExtensionProvider {
 
-          @Override
-          public String providerId() {
-            return "example-ircv3";
-          }
+      @Override
+      public String providerId() {
+        return "example-ircv3";
+      }
 
-          @Override
-          public int sortOrder() {
-            return 900;
-          }
+      @Override
+      public int sortOrder() {
+        return 900;
+      }
 
-          @Override
-          public List<Ircv3ExtensionContribution> extensions() {
-            return List.of(
-                new Ircv3ExtensionContribution(
-                    "example-cap",
-                    Ircv3ExtensionKind.CAPABILITY,
-                    Ircv3SpecStatus.DRAFT,
-                    List.of("draft/example-cap"),
-                    "draft/example-cap",
-                    "example-cap",
-                    new Ircv3UiMetadata(
-                        "Example capability (draft)",
-                        Ircv3UiGroup.OTHER,
-                        900,
-                        "Adds example plugin-provided IRCv3 capability metadata.")));
-          }
-
-          @Override
-          public List<Ircv3FeatureContribution> visibleFeatures() {
-            return List.of(
-                new Ircv3FeatureContribution(
+      @Override
+      public List<Ircv3ExtensionContribution> extensions() {
+        return List.of(
+            new Ircv3ExtensionContribution(
+                "example-cap",
+                Ircv3ExtensionKind.CAPABILITY,
+                Ircv3SpecStatus.DRAFT,
+                List.of("draft/example-cap"),
+                "draft/example-cap",
+                "example-cap",
+                new Ircv3UiMetadata(
+                    "Example capability (draft)",
+                    Ircv3UiGroup.OTHER,
                     900,
-                    "Example feature",
-                    List.of("message-tags"),
-                    List.of("example-cap", "draft/example-cap")));
-          }
-        }
-        """;
+                    "Adds example plugin-provided IRCv3 capability metadata.")));
+      }
+
+      @Override
+      public List<Ircv3FeatureContribution> visibleFeatures() {
+        return List.of(
+            new Ircv3FeatureContribution(
+                900,
+                "Example feature",
+                List.of("message-tags"),
+                List.of("example-cap", "draft/example-cap")));
+      }
+    }
+    """;
   }
 }
