@@ -238,6 +238,11 @@ dependencies {
         exclude group: "com.sun.xml.bind", module: "jaxb-core"
         exclude group: "com.sun.xml.bind", module: "jaxb-impl"
     }
+    constraints {
+        implementation(lib('opennlpTools')) {
+            because 'LanguageTool brings in 1.9.4, which has known vulnerabilities'
+        }
+    }
 
     implementation lib('webpImageio')
     implementation lib('animatedGifLib')

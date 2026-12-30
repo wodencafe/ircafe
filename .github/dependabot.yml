@@ -19,6 +19,9 @@ updates:
         versions: ["7.40.0", "7.41.0"]
       - dependency-name: org.openrewrite.recipe:rewrite-recipe-bom
         versions: ["3.38.0"]
+      # OpenNLP 2 makes LanguageTool 6.8 misread ordinary English sentences.
+      - dependency-name: org.apache.opennlp:opennlp-tools
+        update-types: ["version-update:semver-major"]
     # Minor and patch updates share PRs; each major update gets its own.
     groups:
       spring:
