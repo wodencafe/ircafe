@@ -15,7 +15,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerRootLifecy
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
@@ -62,12 +62,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.runtimeState(), "runtimeState")::markServerKnown,
                 Objects.requireNonNull(in.channelStateCoordinator(), "channelStateCoordinator")
                     ::loadChannelStateForServer,
-                serverId ->
-                    Objects.requireNonNull(in.serverParentResolver(), "serverParentResolver")
-                        .resolveParentForServer(
-                            Objects.requireNonNull(
-                                in.serverParentResolverContext(), "serverParentResolverContext"),
-                            serverId),
+                Objects.requireNonNull(in.serverParents(), "serverParents")::parentFor,
                 Objects.requireNonNull(in.builtInNodesVisibility(), "builtInNodesVisibility"),
                 () ->
                     Objects.requireNonNull(
@@ -131,8 +126,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       Map<String, ServerNodes> servers,
       ServerTreeRuntimeState runtimeState,
       ServerTreeChannelStateCoordinator channelStateCoordinator,
-      ServerTreeServerParentResolver serverParentResolver,
-      ServerTreeServerParentResolver.Context serverParentResolverContext,
+      ServerTreeServerParents serverParents,
       Function<String, ServerBuiltInNodesVisibility> builtInNodesVisibility,
       BooleanSupplier isDccTransfersNodesVisible,
       ServerTreeStatusLabels statusLabels,

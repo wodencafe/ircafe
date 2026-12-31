@@ -85,6 +85,7 @@ import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentRes
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerBackends;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
@@ -295,7 +296,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeServerStateCleaner.Context serverStateCleanerContext;
   private final ServerTreeServerRootLifecycleManager serverRoots;
 
-  private final ServerTreeServerParentResolver.Context serverParentResolverContext;
   private final ServerTreeServerLabels serverLabels;
 
   private final ServerTreeStartupSelection startupSelection;
@@ -600,12 +600,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         stateInteractionCollaborators.serverRuntimeUiUpdaterContext();
     this.serverStateCleaner = stateInteractionCollaborators.serverStateCleaner();
     this.serverStateCleanerContext = stateInteractionCollaborators.serverStateCleanerContext();
-    this.serverParentResolverContext =
-        ServerTreeServerParentResolver.context(
+    ServerTreeServerParents serverParents =
+        new ServerTreeServerParents(
+            serverParentResolver,
             bouncerServers,
             serverLookup::hasServer,
             this::addServerRoot,
-            () -> ircRoot,
+            ircRoot,
             networkGroups::getOrCreate);
 
     ServerTreeNodeBadges nodeBadges =
@@ -770,8 +771,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 servers,
                 runtimeState,
                 channelStateCoordinator,
-                serverParentResolver,
-                serverParentResolverContext,
+                serverParents,
                 builtInNodes::visibility,
                 nodeVisibilityApi::isDccTransfersNodesVisible,
                 statusLabels,

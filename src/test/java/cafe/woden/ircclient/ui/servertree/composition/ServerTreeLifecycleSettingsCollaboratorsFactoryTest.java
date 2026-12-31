@@ -11,7 +11,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGr
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
@@ -45,8 +45,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     new HashMap<>(),
                     new ServerTreeRuntimeState(16, __ -> {}),
                     mock(ServerTreeChannelStateCoordinator.class),
-                    mock(ServerTreeServerParentResolver.class),
-                    mock(ServerTreeServerParentResolver.Context.class),
+                    mock(ServerTreeServerParents.class),
                     __ -> ServerBuiltInNodesVisibility.defaults(),
                     () -> true,
                     mock(ServerTreeStatusLabels.class),

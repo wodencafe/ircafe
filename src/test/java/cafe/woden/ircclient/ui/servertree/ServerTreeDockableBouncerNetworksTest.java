@@ -165,6 +165,31 @@ class ServerTreeDockableBouncerNetworksTest {
   }
 
   @Test
+  void showsNetworksOnceTheirBouncerIsAdded() throws Exception {
+    String group =
+        ServerTreeBouncerBackends.defaultNetworksGroupLabel(ServerTreeBouncerBackends.SOJU);
+    ServerEntry libera = network("soju:work:libera", null);
+    ServerEntry oftc = network("soju:work:oftc", null);
+
+    update(HOME, libera, oftc);
+    assertEquals(List.of("home"), servers());
+
+    update(WORK, HOME, libera, oftc);
+    assertEquals(List.of("work", group), parentsOf("soju:work:libera"));
+    assertEquals(List.of("work", group), parentsOf("soju:work:oftc"));
+    assertEquals(1, groupCount(group));
+  }
+
+  @Test
+  void showsANetworkWithoutAKnownBouncerLikeAnyServer() throws Exception {
+    update(WORK, HOME, network("soju:libera", null));
+
+    assertEquals("IRC", parentOf("soju:libera"));
+    assertEquals("IRC", parentOf("work"));
+    assertEquals("Server", statusLabel("work"));
+  }
+
+  @Test
   void removesABouncerTogetherWithItsNetworks() throws Exception {
     update(WORK, HOME, network("soju:work:libera", null));
 
@@ -417,6 +442,10 @@ class ServerTreeDockableBouncerNetworksTest {
     DefaultMutableTreeNode group = (DefaultMutableTreeNode) server.getParent();
     DefaultMutableTreeNode bouncer = (DefaultMutableTreeNode) group.getParent();
     return List.of(bouncer.getUserObject().toString(), group.getUserObject().toString());
+  }
+
+  private String parentOf(String serverId) {
+    return ((DefaultMutableTreeNode) serverNode(serverId).getParent()).getUserObject().toString();
   }
 
   private String statusLabel(String serverId) {
