@@ -81,8 +81,7 @@ class ServerTreeServerRootLifecycleManagerContextTest {
               appliedRootOrderServer.set(serverNodes);
               appliedRootOrder.set(order);
             },
-            model,
-            root,
+            () -> model.reload(root),
             tree,
             refreshedNotificationsServer::set,
             refreshedInterceptorsServer::set,
@@ -124,7 +123,7 @@ class ServerTreeServerRootLifecycleManagerContextTest {
     assertSame(nodes, appliedRootOrderServer.get());
     assertSame(rootSiblingOrder, appliedRootOrder.get());
 
-    context.reloadRootModel();
+    context.reloadTree();
     assertTrue(model.reloadCalled.get());
 
     context.expandPath(nodes.serverNode);

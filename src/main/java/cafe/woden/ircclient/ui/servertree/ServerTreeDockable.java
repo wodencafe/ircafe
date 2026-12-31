@@ -121,6 +121,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.Action;
 import javax.swing.JPanel;
@@ -428,6 +429,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         new ServerTreeNodeAccess(tree, root, ircRoot, applicationRoot, uiHooks::isServerNode);
     ServerTreeExpansionState expansionState =
         new ServerTreeExpansionState(expansionStateManager, tree, root, ircRoot, applicationRoot);
+    Consumer<Runnable> keepExpandedAndSelected =
+        change ->
+            selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
+                () -> expansionState.keepWhile(change));
+    Runnable reloadTree = () -> keepExpandedAndSelected.accept(() -> model.reload(root));
     this.applicationNodes =
         new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
@@ -520,15 +526,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             ephemeralServerIds,
             bouncerServers,
             model,
-            root,
+            reloadTree,
             startupSelection::isCompleted,
             startupSelection::markCompleted,
             this::selectedTargetRef,
             this::addServerRoot,
             this::removeServerRoot,
             this::updateBouncerControlLabels,
-            expansionState::expandedPaths,
-            expansionState::restore,
             nodeAccess::hasValidTreeSelection,
             this::selectTarget,
             startupSelection::firstServerId,
@@ -585,9 +589,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverId ->
                         serverNodeResolver.channelListNodeForServer(
                             serverNodeResolverContext, serverId),
-                    change ->
-                        selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
-                            () -> expansionState.keepWhile(change)),
+                    keepExpandedAndSelected,
                     this::emitManagedChannelsChanged),
                 ServerTreeTargetRemovalStateCoordinator.context(
                     runtimeConfig,
@@ -825,8 +827,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 builtInNodes::rootSiblingOrder,
                 builtInNodes::applyLayout,
                 builtInNodes::applyRootSiblingOrder,
-                model,
-                root,
+                reloadTree,
                 tree,
                 nodeBadgeUpdater,
                 nodeBadgeUpdaterContext,

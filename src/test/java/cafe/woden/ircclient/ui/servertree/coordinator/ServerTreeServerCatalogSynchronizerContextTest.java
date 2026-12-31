@@ -40,7 +40,6 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     AtomicReference<String> removedServer = new AtomicReference<>();
     AtomicReference<Set<String>> controlServers = new AtomicReference<>();
     ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
-    AtomicReference<Set<TreePath>> restoredPaths = new AtomicReference<>(Set.of());
     AtomicReference<TargetRef> selectedTarget = new AtomicReference<>();
     AtomicReference<String> startupDefaultServer = new AtomicReference<>();
     AtomicBoolean hasValidSelection = new AtomicBoolean(false);
@@ -48,7 +47,6 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     Map<String, ServerNodes> servers = Map.of(serverId, nodes);
     Map<TargetRef, DefaultMutableTreeNode> leaves = Map.of(leafRef, leafNode);
     TreePath defaultPath = new TreePath(root.getPath());
-    TreePath expandedPath = new TreePath(nodes.serverNode.getPath());
 
     ServerTreeServerCatalogSynchronizer.Context context =
         ServerTreeServerCatalogSynchronizer.context(
@@ -59,15 +57,13 @@ class ServerTreeServerCatalogSynchronizerContextTest {
             new java.util.HashSet<>(),
             bouncerServers,
             model,
-            root,
+            () -> model.reload(root),
             startupSelectionCompleted::get,
             () -> startupSelectionCompleted.set(true),
             () -> leafRef,
             addedServer::set,
             removedServer::set,
             controlServers::set,
-            () -> Set.of(expandedPath),
-            restoredPaths::set,
             hasValidSelection::get,
             selectedTarget::set,
             () -> serverId,
@@ -96,12 +92,8 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     context.updateBouncerControlLabels(Set.of("work"));
     assertEquals(Set.of("work"), controlServers.get());
 
-    assertEquals(Set.of(expandedPath), context.snapshotExpandedTreePaths());
-    context.restoreExpandedTreePaths(Set.of(defaultPath));
-    assertEquals(Set.of(defaultPath), restoredPaths.get());
-
     context.nodeChangedForServer(serverId);
-    context.reloadTreeModel();
+    context.reloadTree();
     assertTrue(model.nodeChangedCalled.get());
     assertTrue(model.reloadCalled.get());
 

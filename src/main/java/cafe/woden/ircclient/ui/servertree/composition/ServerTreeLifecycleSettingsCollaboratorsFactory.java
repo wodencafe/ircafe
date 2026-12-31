@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -101,8 +100,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.applyBuiltInLayoutToTree(), "applyBuiltInLayoutToTree"),
                 Objects.requireNonNull(
                     in.applyRootSiblingOrderToTree(), "applyRootSiblingOrderToTree"),
-                Objects.requireNonNull(in.model(), "model"),
-                Objects.requireNonNull(in.root(), "root"),
+                Objects.requireNonNull(in.reloadTree(), "reloadTree"),
                 Objects.requireNonNull(in.tree(), "tree"),
                 serverId ->
                     Objects.requireNonNull(in.nodeBadgeUpdater(), "nodeBadgeUpdater")
@@ -171,8 +169,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       Function<String, ServerTreeRootSiblingOrder> rootSiblingOrder,
       ServerTreeServerRootLifecycleManager.BiLayoutConsumer applyBuiltInLayoutToTree,
       ServerTreeServerRootLifecycleManager.BiRootOrderConsumer applyRootSiblingOrderToTree,
-      DefaultTreeModel model,
-      DefaultMutableTreeNode root,
+      Runnable reloadTree,
       JTree tree,
       ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
       ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
