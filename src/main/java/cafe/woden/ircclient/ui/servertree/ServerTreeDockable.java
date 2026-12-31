@@ -59,6 +59,7 @@ import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHa
 import cafe.woden.ircclient.ui.servertree.layout.ServerTreeBuiltInLayoutVisibilityFacade;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
@@ -276,8 +277,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final Set<String> ephemeralServerIds = new HashSet<>();
   private final ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
 
-  private final ServerTreeNodeClassifier.Context nodeClassifierContext;
-
   private final InterceptorStorePort interceptorStore;
 
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
@@ -440,8 +439,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     ServerTreeServerLookup serverLookup =
         new ServerTreeServerLookup(serverNodeResolver, servers, leaves);
 
-    this.nodeClassifierContext =
-        ServerTreeNodeClassifier.context(
+    ServerTreeNodeKinds nodeKinds =
+        new ServerTreeNodeKinds(
+            nodeClassifier,
             PRIVATE_MESSAGES_LABEL,
             INTERCEPTORS_GROUP_LABEL,
             MONITOR_GROUP_LABEL,
@@ -456,8 +456,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             servers,
             leaves,
             model,
-            nodeClassifier,
-            nodeClassifierContext,
+            nodeKinds,
             nodeAccess::targetRefForNode,
             this::syncUiLeafVisibility);
     this.nodeVisibilityApi =
@@ -545,8 +544,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         new ServerTreeDragReorderSupport(
             tree,
             servers,
-            nodeClassifier,
-            nodeClassifierContext,
+            nodeKinds,
             uiHooks::isServerNode,
             nodeAccess::isChannelListLeafNode,
             builtInNodes::layoutKindOf,
@@ -674,9 +672,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             selectionBroadcastCoordinator::lastBroadcastSelectionRef,
             this::selectedTargetRef,
             () -> (DefaultMutableTreeNode) tree.getLastSelectedPathComponent(),
-            node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-            node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
+            nodeKinds::owningServerId,
+            nodeKinds::isMonitorGroup,
+            nodeKinds::isInterceptorsGroup,
             quasselNetworkParentResolver::channelListRefForNetworkNode);
     this.builtInNodeUpdater =
         new ServerTreeBuiltInNodeUpdater(
@@ -689,8 +687,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             typingActivityNodes,
             tree,
             nodeAccess,
-            nodeClassifier,
-            nodeClassifierContext,
+            nodeKinds,
             serverId ->
                 statusLabelManager.statusLeafLabelForServer(statusLabelManagerContext, serverId),
             serverBackends::isQuassel,
@@ -746,8 +743,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 nodeAccess,
                 networkGroupManager,
                 networkGroupManagerContext,
-                nodeClassifier,
-                nodeClassifierContext,
+                nodeKinds,
                 runtimeState,
                 serverLabelPolicy,
                 serverLabelPolicyContext,
@@ -894,16 +890,16 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channels::isMuted,
                 applicationNodes::isJfrActive,
                 ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
-                node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-                node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
-                node -> nodeClassifier.isOtherGroupNode(nodeClassifierContext, node),
+                nodeKinds::isMonitorGroup,
+                nodeKinds::isInterceptorsGroup,
+                nodeKinds::isOtherGroup,
                 uiHooks::isServerNode,
                 this::serverNodeDisplayLabel,
                 ephemeralServerIds::contains,
                 uiHooks::connectionStateForServer,
                 nodeAccess::isIrcRootNode,
                 nodeAccess::isApplicationRootNode,
-                node -> nodeClassifier.isPrivateMessagesGroupNode(nodeClassifierContext, node),
+                nodeKinds::isPrivateMessagesGroup,
                 node ->
                     networkGroupManager.backendIdForNetworksGroupNode(
                         networkGroupManagerContext, node),
@@ -991,7 +987,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 requestEmitter::emitCloseTarget,
                 dragReorderSupport::isRootSiblingReorderableNode,
                 dragReorderSupport::isMovableBuiltInNode,
-                node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
+                nodeKinds::owningServerId,
                 channelStateCoordinator::persistOrderAndResortAfterManualMove,
                 builtInNodes::rememberRootSiblingOrderFromTree,
                 builtInNodes::rememberLayoutFromTree,
@@ -1018,7 +1014,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 model,
                 dragReorderSupport,
                 nodeAccess::isChannelListLeafNode,
-                node -> nodeClassifier.owningServerIdForNode(nodeClassifierContext, node),
+                nodeKinds::owningServerId,
                 serverId -> servers.get(ServerTreeDockable.normalizeServerId(serverId)),
                 builtInNodes::rootSiblingKindOf,
                 builtInNodes::layoutKindOf,
@@ -1040,8 +1036,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 },
                 selectionBroadcastCoordinator::suppressSelectionBroadcast,
                 selectionBroadcastCoordinator::publishSelection,
-                node -> nodeClassifier.isMonitorGroupNode(nodeClassifierContext, node),
-                node -> nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, node),
+                nodeKinds::isMonitorGroup,
+                nodeKinds::isInterceptorsGroup,
                 rowInteractionHandler::maybeHandleDisconnectedWarningClick,
                 rowInteractionHandler::maybeSelectRowFromLeftClick,
                 rowInteractionHandler::treePathForRowHit,

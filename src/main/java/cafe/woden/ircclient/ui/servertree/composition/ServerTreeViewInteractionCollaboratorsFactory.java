@@ -14,8 +14,8 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
@@ -99,13 +99,9 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             Objects.requireNonNull(in.nodeAccess(), "nodeAccess")::isIrcRootNode,
             in.nodeAccess()::isApplicationRootNode,
             node -> backendIdForNetworksGroupNode(in, node),
-            node ->
-                Objects.requireNonNull(in.nodeClassifier(), "nodeClassifier")
-                    .isInterceptorsGroupNode(
-                        Objects.requireNonNull(in.nodeClassifierContext(), "nodeClassifierContext"),
-                        node),
-            node -> in.nodeClassifier().isMonitorGroupNode(in.nodeClassifierContext(), node),
-            node -> in.nodeClassifier().isOtherGroupNode(in.nodeClassifierContext(), node),
+            Objects.requireNonNull(in.nodeKinds(), "nodeKinds")::isInterceptorsGroup,
+            in.nodeKinds()::isMonitorGroup,
+            in.nodeKinds()::isOtherGroup,
             in.uiHooks()::isServerNode,
             in.isQuasselNetworkNode(),
             in.isQuasselEmptyStateNode(),
@@ -131,8 +127,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         new ServerTreeContextMenuBuilder.Contexts(
             ServerTreeContextMenuBuilder.routingContext(
                 in.uiHooks()::isServerNode,
-                node ->
-                    in.nodeClassifier().isInterceptorsGroupNode(in.nodeClassifierContext(), node),
+                in.nodeKinds()::isInterceptorsGroup,
                 in.isQuasselNetworkNode(),
                 in.isQuasselEmptyStateNode()),
             createServerNodeMenuContext(in),
@@ -179,7 +174,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
                 .getOrDefault(serverId, serverId),
         in.bouncerAutoConnect()::setEnabled,
         backendId -> refreshAutoConnectBadges(in, backendId),
-        node -> in.nodeClassifier().owningServerIdForNode(in.nodeClassifierContext(), node));
+        in.nodeKinds()::owningServerId);
   }
 
   private static ServerTreeTargetNodeMenuBuilder.Context createTargetNodeMenuContext(
@@ -422,8 +417,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeNodeAccess nodeAccess,
       ServerTreeNetworkGroupManager networkGroupManager,
       ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
-      ServerTreeNodeClassifier nodeClassifier,
-      ServerTreeNodeClassifier.Context nodeClassifierContext,
+      ServerTreeNodeKinds nodeKinds,
       ServerTreeRuntimeState runtimeState,
       ServerTreeServerLabelPolicy serverLabelPolicy,
       ServerTreeServerLabelPolicy.Context serverLabelPolicyContext,
