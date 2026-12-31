@@ -437,7 +437,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.targetSnapshotProviderContext = ServerTreeTargetSnapshotProvider.context(leaves, root);
     ServerTreeServerLookup serverLookup =
-        new ServerTreeServerLookup(serverNodeResolver, servers, leaves);
+        new ServerTreeServerLookup(serverNodeResolver, servers, leaves, root);
 
     ServerTreeNodeKinds nodeKinds =
         new ServerTreeNodeKinds(

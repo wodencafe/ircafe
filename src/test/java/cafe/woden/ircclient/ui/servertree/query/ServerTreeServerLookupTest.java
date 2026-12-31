@@ -15,10 +15,11 @@ import org.junit.jupiter.api.Test;
 
 class ServerTreeServerLookupTest {
 
+  private final DefaultMutableTreeNode root = new DefaultMutableTreeNode("root");
   private final Map<String, ServerNodes> servers = new LinkedHashMap<>();
   private final Map<TargetRef, DefaultMutableTreeNode> leaves = new LinkedHashMap<>();
   private final ServerTreeServerLookup lookup =
-      new ServerTreeServerLookup(new ServerTreeServerNodeResolver(), servers, leaves);
+      new ServerTreeServerLookup(new ServerTreeServerNodeResolver(), servers, leaves, root);
 
   @Test
   void findsTheNodesOfOneServer() {
@@ -77,6 +78,18 @@ class ServerTreeServerLookupTest {
     assertEquals(new TargetRef("libera", "status"), lookup.firstServerStatusRef());
   }
 
+  @Test
+  void skipsHiddenServersWhenChoosingTheFirst() {
+    addServer("hidden").serverNode.removeFromParent();
+    assertEquals("", lookup.firstServerId(() -> new TargetRef("hidden", "#cat")));
+    assertNull(lookup.firstServerStatusRef());
+
+    addServer("libera");
+    assertEquals("libera", lookup.firstServerId(() -> new TargetRef("hidden", "#cat")));
+    assertEquals(new TargetRef("libera", "status"), lookup.firstServerStatusRef());
+    assertTrue(lookup.hasServer("hidden"));
+  }
+
   private ServerNodes addServer(String id) {
     ServerNodes nodes =
         new ServerNodes(
@@ -93,6 +106,7 @@ class ServerTreeServerLookupTest {
             TargetRef.ignores(id),
             TargetRef.dccTransfers(id));
     servers.put(id, nodes);
+    root.add(nodes.serverNode);
     return nodes;
   }
 }

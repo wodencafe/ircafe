@@ -17,11 +17,16 @@ public final class ServerTreeServerLookup {
   public ServerTreeServerLookup(
       ServerTreeServerNodeResolver resolver,
       Map<String, ServerNodes> servers,
-      Map<TargetRef, DefaultMutableTreeNode> leaves) {
+      Map<TargetRef, DefaultMutableTreeNode> leaves,
+      DefaultMutableTreeNode root) {
+    Objects.requireNonNull(root, "root");
     this.resolver = Objects.requireNonNull(resolver, "resolver");
     this.context =
         ServerTreeServerNodeResolver.context(
-            servers, leaves, ServerTreeConventions::normalizeServerId);
+            servers,
+            leaves,
+            ServerTreeConventions::normalizeServerId,
+            node -> node.getRoot() == root);
   }
 
   public boolean hasServer(String serverId) {
@@ -62,7 +67,7 @@ public final class ServerTreeServerLookup {
     return resolver.isInterceptorsGroupShown(context, serverId);
   }
 
-  /** Returns the server of the remembered selection if it exists, else the first; may be empty. */
+  /** Returns the remembered selection's server if shown, else the first shown; may be empty. */
   public String firstServerId(Supplier<TargetRef> rememberedSelection) {
     return resolver.firstServerIdOrEmpty(context, rememberedSelection);
   }

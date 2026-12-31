@@ -5,6 +5,7 @@ import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.tree.DefaultMutableTreeNode;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -20,22 +21,28 @@ public final class ServerTreeServerNodeResolver {
     Map<TargetRef, DefaultMutableTreeNode> leaves();
 
     Function<String, String> normalizeServerId();
+
+    /** Whether a node is in the tree; the networks of a removed bouncer are not. */
+    Predicate<DefaultMutableTreeNode> isShown();
   }
 
   private record DefaultContext(
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
-      Function<String, String> normalizeServerId)
+      Function<String, String> normalizeServerId,
+      Predicate<DefaultMutableTreeNode> isShown)
       implements Context {}
 
   public static Context context(
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
-      Function<String, String> normalizeServerId) {
+      Function<String, String> normalizeServerId,
+      Predicate<DefaultMutableTreeNode> isShown) {
     return new DefaultContext(
         Objects.requireNonNull(servers, "servers"),
         Objects.requireNonNull(leaves, "leaves"),
-        Objects.requireNonNull(normalizeServerId, "normalizeServerId"));
+        Objects.requireNonNull(normalizeServerId, "normalizeServerId"),
+        Objects.requireNonNull(isShown, "isShown"));
   }
 
   public ServerNodes serverNodesForServer(Context context, String serverId) {
@@ -99,16 +106,19 @@ public final class ServerTreeServerNodeResolver {
     TargetRef remembered =
         rememberedSelectionSupplier == null ? null : rememberedSelectionSupplier.get();
     if (remembered != null) {
-      String preferred = normalize(in, remembered.serverId());
-      if (!preferred.isEmpty() && in.servers().containsKey(preferred)) {
-        return preferred;
+      ServerNodes preferred = serverNodesForServer(in, remembered.serverId());
+      if (preferred != null && in.isShown().test(preferred.serverNode)) {
+        return normalize(in, remembered.serverId());
       }
     }
-    return in.servers().values().stream().findFirst().map(sn -> sn.statusRef.serverId()).orElse("");
+    TargetRef firstStatusRef = firstServerStatusRefOrNull(in);
+    return firstStatusRef == null ? "" : firstStatusRef.serverId();
   }
 
   public TargetRef firstServerStatusRefOrNull(Context context) {
-    return Objects.requireNonNull(context, "context").servers().values().stream()
+    Context in = Objects.requireNonNull(context, "context");
+    return in.servers().values().stream()
+        .filter(sn -> in.isShown().test(sn.serverNode))
         .findFirst()
         .map(sn -> sn.statusRef)
         .orElse(null);

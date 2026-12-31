@@ -81,8 +81,8 @@ class ServerTreeServerCatalogSynchronizerContextTest {
     assertSame(leafRef, context.selectedTargetRef());
     assertTrue(context.hasServer(serverId));
     assertEquals(Set.of(serverId), context.currentServerIds());
-    assertTrue(context.hasLeaf(leafRef));
-    assertFalse(context.hasLeaf(TargetRef.notifications(serverId)));
+    assertTrue(context.isShown(leafRef));
+    assertFalse(context.isShown(TargetRef.notifications(serverId)));
 
     context.addServerRoot("oftc");
     context.removeServerRoot("oftc");

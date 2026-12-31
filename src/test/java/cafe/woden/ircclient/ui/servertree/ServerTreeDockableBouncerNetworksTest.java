@@ -202,6 +202,27 @@ class ServerTreeDockableBouncerNetworksTest {
   }
 
   @Test
+  void leavesANetworkThatIsHiddenWithItsBouncer() throws Exception {
+    ServerEntry libera = network("soju:work:libera", null);
+    TargetRef channel = new TargetRef("soju:work:libera", "#cat");
+    update(WORK, HOME, libera);
+    SwingUtilities.invokeAndWait(() -> {
+      dockable.ensureNode(channel);
+      dockable.selectTarget(channel);
+    });
+
+    update(HOME, libera);
+    assertEquals(new TargetRef("home", "status"), selectedTarget());
+
+    SwingUtilities.invokeAndWait(() -> tree(dockable).clearSelection());
+    update(libera);
+    assertEquals("IRC", selectedNode().getUserObject());
+
+    update(WORK, libera);
+    assertTrue(Set.of("work", "soju:work:libera").contains(selectedTarget().serverId()));
+  }
+
+  @Test
   void turnsAutoConnectOnAndOffFromTheMenu() throws Exception {
     update(WORK, HOME, network("soju:work:libera", null));
     assertFalse(autoConnectItem("soju:work:libera").isSelected());
@@ -317,6 +338,16 @@ class ServerTreeDockableBouncerNetworksTest {
         .map(value -> ((ServerTreeNodeData) value).label)
         .findFirst()
         .orElseThrow();
+  }
+
+  private TargetRef selectedTarget() {
+    return ((ServerTreeNodeData) selectedNode().getUserObject()).ref;
+  }
+
+  /** Returns the selected node, which must be shown in the tree. */
+  private DefaultMutableTreeNode selectedNode() {
+    Object selected = tree(dockable).getLastSelectedPathComponent();
+    return nodes().stream().filter(node -> node == selected).findFirst().orElseThrow();
   }
 
   private long groupCount(String label) {

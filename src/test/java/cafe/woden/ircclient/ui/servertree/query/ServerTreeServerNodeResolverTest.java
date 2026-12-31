@@ -30,7 +30,7 @@ class ServerTreeServerNodeResolverTest {
     ServerTreeServerNodeResolver resolver = new ServerTreeServerNodeResolver();
     ServerTreeServerNodeResolver.Context context =
         ServerTreeServerNodeResolver.context(
-            servers, leaves, serverId -> Objects.toString(serverId, "").trim());
+            servers, leaves, serverId -> Objects.toString(serverId, "").trim(), node -> true);
 
     assertSame(nodes, resolver.serverNodesForServer(context, " libera "));
     assertTrue(resolver.hasServer(context, "libera"));
@@ -51,7 +51,10 @@ class ServerTreeServerNodeResolverTest {
     ServerTreeServerNodeResolver resolver = new ServerTreeServerNodeResolver();
     ServerTreeServerNodeResolver.Context context =
         ServerTreeServerNodeResolver.context(
-            servers, new HashMap<>(), serverId -> Objects.toString(serverId, "").trim());
+            servers,
+            new HashMap<>(),
+            serverId -> Objects.toString(serverId, "").trim(),
+            node -> true);
 
     assertFalse(resolver.isMonitorGroupShown(context, "libera"));
     assertFalse(resolver.isInterceptorsGroupShown(context, "libera"));
@@ -78,7 +81,10 @@ class ServerTreeServerNodeResolverTest {
     ServerTreeServerNodeResolver resolver = new ServerTreeServerNodeResolver();
     ServerTreeServerNodeResolver.Context context =
         ServerTreeServerNodeResolver.context(
-            servers, new HashMap<>(), serverId -> Objects.toString(serverId, "").trim());
+            servers,
+            new HashMap<>(),
+            serverId -> Objects.toString(serverId, "").trim(),
+            node -> true);
 
     assertEquals(
         "libera", resolver.firstServerIdOrEmpty(context, () -> new TargetRef("libera", "status")));
@@ -93,7 +99,10 @@ class ServerTreeServerNodeResolverTest {
     ServerTreeServerNodeResolver resolver = new ServerTreeServerNodeResolver();
     ServerTreeServerNodeResolver.Context context =
         ServerTreeServerNodeResolver.context(
-            servers, new HashMap<>(), serverId -> Objects.toString(serverId, "").trim());
+            servers,
+            new HashMap<>(),
+            serverId -> Objects.toString(serverId, "").trim(),
+            node -> true);
 
     assertNull(resolver.firstServerStatusRefOrNull(context));
 

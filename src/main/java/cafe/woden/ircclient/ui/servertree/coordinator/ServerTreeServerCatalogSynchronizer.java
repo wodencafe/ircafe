@@ -55,7 +55,8 @@ public final class ServerTreeServerCatalogSynchronizer {
 
     boolean hasValidTreeSelection();
 
-    boolean hasLeaf(TargetRef ref);
+    /** Whether the target has a node in the tree; one on a removed bouncer's network does not. */
+    boolean isShown(TargetRef ref);
 
     void selectTarget(TargetRef ref);
 
@@ -181,8 +182,9 @@ public final class ServerTreeServerCatalogSynchronizer {
       }
 
       @Override
-      public boolean hasLeaf(TargetRef ref) {
-        return leaves.containsKey(ref);
+      public boolean isShown(TargetRef ref) {
+        DefaultMutableTreeNode node = leaves.get(ref);
+        return node != null && node.getRoot() == model.getRoot();
       }
 
       @Override
@@ -234,7 +236,7 @@ public final class ServerTreeServerCatalogSynchronizer {
     TargetRef selectedRefBeforeReload = in.selectedTargetRef();
     // Without servers, a heading is selected only until there is a server to select.
     boolean placeholderSelected =
-        in.currentServerIds().isEmpty() && selectedRefBeforeReload == null;
+        selectedRefBeforeReload == null && normalize(in.firstServerId()).isEmpty();
 
     Set<String> newIds = new HashSet<>();
     Map<String, String> nextDisplay = new HashMap<>();
@@ -322,7 +324,7 @@ public final class ServerTreeServerCatalogSynchronizer {
         return;
       }
 
-      if (selectedRefBeforeReload != null && in.hasLeaf(selectedRefBeforeReload)) {
+      if (selectedRefBeforeReload != null && in.isShown(selectedRefBeforeReload)) {
         in.selectTarget(selectedRefBeforeReload);
         return;
       }
