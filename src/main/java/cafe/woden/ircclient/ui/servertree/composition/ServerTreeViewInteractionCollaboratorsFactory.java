@@ -12,7 +12,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGr
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
@@ -181,9 +181,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         in.uiHooks()::joinChannel,
         in.uiHooks()::disconnectChannel,
         in.uiHooks()::closeChannel,
-        serverId ->
-            in.bouncerDetachPolicy()
-                .supportsBouncerDetach(in.bouncerDetachPolicyContext(), serverId),
+        in.bouncerDetach()::isSupported,
         in.uiHooks()::bouncerDetachChannel,
         in.isChannelAutoReattach(),
         in.setChannelAutoReattach(),
@@ -371,8 +369,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       java.awt.Component ownerComponent,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,
       ServerTreeNodeBadges nodeBadges,
-      ServerTreeBouncerDetachPolicy bouncerDetachPolicy,
-      ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext,
+      ServerTreeBouncerDetach bouncerDetach,
       Predicate<TargetRef> isChannelDisconnected,
       Predicate<TargetRef> isChannelAutoReattach,
       BiConsumer<TargetRef, Boolean> setChannelAutoReattach,

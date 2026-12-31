@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.config.IrcProperties;
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.api.ServerEntry;
@@ -17,8 +18,10 @@ import cafe.woden.ircclient.irc.soju.SojuAutoConnectStore;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
+import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import io.reactivex.rxjava3.processors.PublishProcessor;
+import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Field;
@@ -34,6 +37,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPopupMenu;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
@@ -259,6 +263,91 @@ class ServerTreeDockableBouncerNetworksTest {
     assertEquals(List.of("soju:work:libera"), redrawn);
   }
 
+  @Test
+  void offersToDetachChannelsOfConnectedBouncers() throws Exception {
+    TargetRef onNetwork = new TargetRef("soju:work:libera", "#cats");
+    TargetRef onBouncer = new TargetRef("work", "#dogs");
+    TargetRef elsewhere = new TargetRef("home", "#birds");
+    update(WORK, HOME, network("soju:work:libera", null));
+    openChannels(onNetwork, onBouncer, elsewhere);
+    assertEquals(List.of(), detachItems(onNetwork));
+
+    connect("soju:work:libera", "work", "home");
+    assertEquals(1, detachItems(onNetwork).size());
+    assertEquals(1, detachItems(onBouncer).size());
+    assertEquals(List.of(), detachItems(elsewhere));
+
+    TestSubscriber<TargetRef> requests = dockable.bouncerDetachChannelRequests().test();
+    JMenuItem detach = detachItems(onNetwork).getFirst();
+    SwingUtilities.invokeAndWait(detach::doClick);
+    requests.assertValue(onNetwork);
+    requests.cancel();
+  }
+
+  @Test
+  void offersToDetachChannelsOfServersThatActLikeABouncer() throws Exception {
+    TargetRef onWork = new TargetRef("work", "#cats");
+    TargetRef onHome = new TargetRef("home", "#birds");
+    openChannels(onWork, onHome);
+    connect("work", "home");
+
+    capability("work", "server-time", "ACK", true);
+    assertEquals(List.of(), detachItems(onWork));
+
+    capability("work", "soju.im/bouncer-networks", "LS", false);
+    capability("home", "ZNC.in/playback", "ACK", false);
+    assertEquals(1, detachItems(onWork).size());
+    assertEquals(1, detachItems(onHome).size());
+
+    capability("work", "soju.im/bouncer-networks", "DEL", false);
+    assertEquals(List.of(), detachItems(onWork));
+  }
+
+  private void openChannels(TargetRef... channels) throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      for (TargetRef channel : channels) {
+        dockable.ensureNode(channel);
+        dockable.setChannelDisconnected(channel, false);
+      }
+    });
+  }
+
+  private void connect(String... serverIds) throws Exception {
+    SwingUtilities.invokeAndWait(() -> {
+      for (String serverId : serverIds) {
+        dockable.setServerConnectionState(serverId, ConnectionState.CONNECTED);
+      }
+    });
+  }
+
+  private void capability(String serverId, String name, String subcommand, boolean enabled)
+      throws Exception {
+    SwingUtilities.invokeAndWait(
+        () -> dockable.setServerIrcv3Capability(serverId, name, subcommand, enabled));
+  }
+
+  private List<JMenuItem> detachItems(TargetRef channel) throws Exception {
+    String text =
+        UiMessages.bundledDefaults().text("serverTree.targetMenu.detachBouncer", channel.target());
+    AtomicReference<List<JMenuItem>> found = new AtomicReference<>();
+    SwingUtilities.invokeAndWait(() ->
+        found.set(
+            Arrays.stream(menu(targetNode(channel)).getComponents())
+                .filter(JMenuItem.class::isInstance)
+                .map(JMenuItem.class::cast)
+                .filter(item -> text.equals(item.getText()))
+                .toList()));
+    return found.get();
+  }
+
+  private DefaultMutableTreeNode targetNode(TargetRef ref) {
+    return nodes().stream()
+        .filter(
+            node -> node.getUserObject() instanceof ServerTreeNodeData data && ref.equals(data.ref))
+        .findFirst()
+        .orElseThrow();
+  }
+
   private static String networkKey(InvocationOnMock call) {
     return call.getArgument(0) + "/" + call.getArgument(1);
   }
@@ -267,7 +356,7 @@ class ServerTreeDockableBouncerNetworksTest {
     AtomicReference<JCheckBoxMenuItem> found = new AtomicReference<>();
     SwingUtilities.invokeAndWait(() ->
         found.set(
-            Arrays.stream(menu(serverId).getComponents())
+            Arrays.stream(menu(serverNode(serverId)).getComponents())
                 .filter(JCheckBoxMenuItem.class::isInstance)
                 .map(JCheckBoxMenuItem.class::cast)
                 .filter(item -> item.getText().contains("next time"))
@@ -282,12 +371,12 @@ class ServerTreeDockableBouncerNetworksTest {
   }
 
   @SuppressWarnings("unchecked")
-  private JPopupMenu menu(String serverId) {
+  private JPopupMenu menu(DefaultMutableTreeNode node) {
     try {
       Field builder = ServerTreeDockable.class.getDeclaredField("contextMenuBuilder");
       builder.setAccessible(true);
       return ((Function<TreePath, JPopupMenu>) builder.get(dockable))
-          .apply(new TreePath(serverNode(serverId).getPath()));
+          .apply(new TreePath(node.getPath()));
     } catch (ReflectiveOperationException e) {
       throw new AssertionError(e);
     }

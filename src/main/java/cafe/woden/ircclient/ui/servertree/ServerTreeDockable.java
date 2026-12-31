@@ -66,6 +66,7 @@ import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionPersistencePolicy;
@@ -84,7 +85,6 @@ import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentRes
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerBackends;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
-import cafe.woden.ircclient.ui.servertree.state.ServerRuntimeMetadata;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeApplicationNodes;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
@@ -297,8 +297,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final ServerTreeServerParentResolver.Context serverParentResolverContext;
   private final ServerTreeServerLabels serverLabels;
-
-  private final ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext;
 
   private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
@@ -610,25 +608,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             () -> ircRoot,
             networkGroups::getOrCreate);
 
-    this.bouncerDetachPolicyContext =
-        ServerTreeBouncerDetachPolicy.context(
-            bouncerServers,
-            uiHooks::connectionStateForServer,
-            serverLabels::backendIdOf,
-            (serverId, capability) -> {
-              String sid = normalizeServerId(serverId);
-              if (sid.isBlank()) return false;
-              ServerRuntimeMetadata metadata = runtimeState.metadataForServerIfPresent(sid);
-              if (metadata == null) return false;
-              String cap =
-                  Objects.toString(capability, "").trim().toLowerCase(java.util.Locale.ROOT);
-              if (cap.isEmpty()) return false;
-              ServerRuntimeMetadata.CapabilityState state = metadata.ircv3Caps.get(cap);
-              return state == ServerRuntimeMetadata.CapabilityState.ENABLED
-                  || state == ServerRuntimeMetadata.CapabilityState.AVAILABLE
-                  || state == ServerRuntimeMetadata.CapabilityState.DISABLED;
-            });
-
     ServerTreeNodeBadges nodeBadges =
         new ServerTreeNodeBadges(
             nodeBadgeUpdater,
@@ -759,8 +738,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this,
                 runtimeConfig,
                 nodeBadges,
-                bouncerDetachPolicy,
-                bouncerDetachPolicyContext,
+                new ServerTreeBouncerDetach(
+                    bouncerDetachPolicy, bouncerServers, runtimeState, serverLabels),
                 this::isChannelDisconnected,
                 channels::isAutoReattach,
                 channels::setAutoReattach,
