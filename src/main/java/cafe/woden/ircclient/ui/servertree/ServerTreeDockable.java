@@ -31,6 +31,7 @@ import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionC
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaboratorsFactory;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSection;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
@@ -287,7 +288,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final ServerTreeStatusLabelManager.Context statusLabelManagerContext;
 
-  private final ServerTreeNetworkGroupManager.Context networkGroupManagerContext;
   private final ServerTreeServerStateCleaner serverStateCleaner;
   private final ServerTreeServerStateCleaner.Context serverStateCleanerContext;
   private final ServerTreeServerLifecycleFacade serverLifecycleFacade;
@@ -537,9 +537,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         ServerTreeStatusLabelManager.context(
             STATUS_LABEL, BOUNCER_CONTROL_LABEL, bouncerServers, leaves, model::nodeChanged);
 
-    this.networkGroupManagerContext =
-        ServerTreeNetworkGroupManager.context(
-            serverLookup::serverNode, serverLookup::privateMessagesNode);
+    ServerTreeBouncerNetworkGroups networkGroups =
+        new ServerTreeBouncerNetworkGroups(
+            networkGroupManager, serverLookup::serverNode, serverLookup::privateMessagesNode);
     this.dragReorderSupport =
         new ServerTreeDragReorderSupport(
             tree,
@@ -549,9 +549,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             nodeAccess::isChannelListLeafNode,
             builtInNodes::layoutKindOf,
             builtInNodes::rootSiblingKindOf,
-            node ->
-                networkGroupManager.backendIdForNetworksGroupNode(
-                    networkGroupManagerContext, node));
+            networkGroups::backendIdOf);
     ServerTreeStateInteractionCollaborators stateInteractionCollaborators =
         compositionAssembler.createStateInteractionCollaborators(
             new ServerTreeStateInteractionCollaboratorsFactory.Inputs(
@@ -601,9 +599,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             serverLookup::hasServer,
             this::addServerRoot,
             () -> ircRoot,
-            (backendId, originServerId) ->
-                networkGroupManager.getOrCreateNetworksGroupNode(
-                    networkGroupManagerContext, backendId, originServerId));
+            networkGroups::getOrCreate);
 
     this.bouncerDetachPolicyContext =
         ServerTreeBouncerDetachPolicy.context(
@@ -741,8 +737,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 rowInteractionHandler,
                 uiHooks,
                 nodeAccess,
-                networkGroupManager,
-                networkGroupManagerContext,
+                networkGroups,
                 nodeKinds,
                 runtimeState,
                 serverLabelPolicy,
@@ -819,8 +814,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 interceptorActionsContext,
                 serverStateCleaner,
                 serverStateCleanerContext,
-                networkGroupManager,
-                networkGroupManagerContext,
+                networkGroups,
                 settingsBus,
                 jfrRuntimeEventsService,
                 settings -> displaySettings = settings,
@@ -900,9 +894,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 nodeAccess::isIrcRootNode,
                 nodeAccess::isApplicationRootNode,
                 nodeKinds::isPrivateMessagesGroup,
-                node ->
-                    networkGroupManager.backendIdForNetworksGroupNode(
-                        networkGroupManagerContext, node),
+                networkGroups::backendIdOf,
                 quasselNetworkParentResolver::isQuasselNetworkNode,
                 quasselNetworkParentResolver::isQuasselEmptyStateNode));
     this.uiRefreshCoordinator =
@@ -979,9 +971,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channels::isPinned,
                 nodeAccess::targetRefForNode,
                 nodeAccess::nodeLabelForNode,
-                node ->
-                    networkGroupManager.backendIdForNetworksGroupNode(
-                        networkGroupManagerContext, node),
+                networkGroups::backendIdOf,
                 this::isChannelDisconnected,
                 requestEmitter::emitDisconnectChannel,
                 requestEmitter::emitCloseTarget,

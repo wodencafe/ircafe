@@ -9,8 +9,8 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerRootLifecycleManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
@@ -120,12 +120,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                             Objects.requireNonNull(
                                 in.serverStateCleanerContext(), "serverStateCleanerContext"),
                             serverId),
-                groupNode ->
-                    Objects.requireNonNull(in.networkGroupManager(), "networkGroupManager")
-                        .removeEmptyGroupIfNeeded(
-                            Objects.requireNonNull(
-                                in.networkGroupManagerContext(), "networkGroupManagerContext"),
-                            groupNode)));
+                Objects.requireNonNull(in.networkGroups(), "networkGroups")::removeIfEmpty));
     ServerTreeServerLifecycleFacade serverLifecycleFacade =
         new ServerTreeServerLifecycleFacade(
             serverRootLifecycleManager,
@@ -177,8 +172,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeInterceptorActions.Context interceptorActionsContext,
       ServerTreeServerStateCleaner serverStateCleaner,
       ServerTreeServerStateCleaner.Context serverStateCleanerContext,
-      ServerTreeNetworkGroupManager networkGroupManager,
-      ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
+      ServerTreeBouncerNetworkGroups networkGroups,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
       Consumer<ServerTreeDisplaySettings> applyDisplaySettings,

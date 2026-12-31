@@ -12,6 +12,7 @@ import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
@@ -330,15 +331,10 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
 
   private static String backendIdForNetworksGroupNode(
       Inputs inputs, javax.swing.tree.DefaultMutableTreeNode node) {
-    if (inputs == null
-        || inputs.networkGroupManager() == null
-        || inputs.networkGroupManagerContext() == null
-        || node == null) {
+    if (inputs == null || inputs.networkGroups() == null || node == null) {
       return null;
     }
-    return inputs
-        .networkGroupManager()
-        .backendIdForNetworksGroupNode(inputs.networkGroupManagerContext(), node);
+    return inputs.networkGroups().backendIdOf(node);
   }
 
   private static String backendIdForEphemeralServer(Inputs inputs, String serverId) {
@@ -415,8 +411,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeRowInteractionHandler rowInteractionHandler,
       ServerTreeUiHooks uiHooks,
       ServerTreeNodeAccess nodeAccess,
-      ServerTreeNetworkGroupManager networkGroupManager,
-      ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
+      ServerTreeBouncerNetworkGroups networkGroups,
       ServerTreeNodeKinds nodeKinds,
       ServerTreeRuntimeState runtimeState,
       ServerTreeServerLabelPolicy serverLabelPolicy,

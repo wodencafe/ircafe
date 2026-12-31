@@ -7,8 +7,8 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuil
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
@@ -66,8 +66,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     mock(ServerTreeInterceptorActions.Context.class),
                     mock(ServerTreeServerStateCleaner.class),
                     mock(ServerTreeServerStateCleaner.Context.class),
-                    mock(ServerTreeNetworkGroupManager.class),
-                    mock(ServerTreeNetworkGroupManager.Context.class),
+                    mock(ServerTreeBouncerNetworkGroups.class),
                     mock(UiSettingsBus.class),
                     null,
                     __ -> {},
