@@ -15,7 +15,7 @@ import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeQuasselNetworkNodeMenuBuilder;
@@ -71,8 +71,7 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     null,
                     new javax.swing.JPanel(),
                     null,
-                    mock(ServerTreeNodeBadgeUpdater.class),
-                    mock(ServerTreeNodeBadgeUpdater.Context.class),
+                    mock(ServerTreeNodeBadges.class),
                     mock(ServerTreeBouncerDetachPolicy.class),
                     mock(ServerTreeBouncerDetachPolicy.Context.class),
                     __ -> false,

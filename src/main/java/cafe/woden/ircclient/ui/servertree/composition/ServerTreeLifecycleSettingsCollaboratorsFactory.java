@@ -16,7 +16,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
@@ -97,12 +97,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.networkGroups(), "networkGroups")::reattach,
                 Objects.requireNonNull(in.reloadTree(), "reloadTree"),
                 Objects.requireNonNull(in.tree(), "tree"),
-                serverId ->
-                    Objects.requireNonNull(in.nodeBadgeUpdater(), "nodeBadgeUpdater")
-                        .refreshNotificationsCount(
-                            Objects.requireNonNull(
-                                in.nodeBadgeUpdaterContext(), "nodeBadgeUpdaterContext"),
-                            serverId),
+                Objects.requireNonNull(in.nodeBadges(), "nodeBadges")::refreshNotificationCount,
                 Objects.requireNonNull(in.interceptors(), "interceptors")::refreshGroup,
                 serverId ->
                     Objects.requireNonNull(in.serverStateCleaner(), "serverStateCleaner")
@@ -150,8 +145,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeServerRootLifecycleManager.BiRootOrderConsumer applyRootSiblingOrderToTree,
       Runnable reloadTree,
       JTree tree,
-      ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
-      ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
+      ServerTreeNodeBadges nodeBadges,
       ServerTreeInterceptors interceptors,
       ServerTreeServerStateCleaner serverStateCleaner,
       ServerTreeServerStateCleaner.Context serverStateCleanerContext,

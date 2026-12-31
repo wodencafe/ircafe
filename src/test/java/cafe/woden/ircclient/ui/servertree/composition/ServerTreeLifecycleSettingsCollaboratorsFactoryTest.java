@@ -12,7 +12,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoor
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -59,8 +59,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     (__1, __2) -> {},
                     model::reload,
                     tree,
-                    mock(ServerTreeNodeBadgeUpdater.class),
-                    mock(ServerTreeNodeBadgeUpdater.Context.class),
+                    mock(ServerTreeNodeBadges.class),
                     mock(ServerTreeInterceptors.class),
                     mock(ServerTreeServerStateCleaner.class),
                     mock(ServerTreeServerStateCleaner.Context.class),

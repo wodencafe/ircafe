@@ -93,6 +93,7 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeExpansionStateManager;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
@@ -299,7 +300,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext;
 
-  private final ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext;
   private final ServerTreeStartupSelection startupSelection;
   private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
   private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
@@ -629,8 +629,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                   || state == ServerRuntimeMetadata.CapabilityState.DISABLED;
             });
 
-    this.nodeBadgeUpdaterContext =
-        ServerTreeNodeBadgeUpdater.context(
+    ServerTreeNodeBadges nodeBadges =
+        new ServerTreeNodeBadges(
+            nodeBadgeUpdater,
             notificationStore,
             ephemeralServerIds,
             leaves,
@@ -642,12 +643,10 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             disposables,
             latest ->
                 serverCatalogSynchronizer.syncServers(serverCatalogSynchronizerContext, latest),
-            serverId ->
-                nodeBadgeUpdater.refreshNotificationsCount(nodeBadgeUpdaterContext, serverId),
+            nodeBadges::refreshNotificationCount,
             interceptors::refresh,
             interceptors::refreshGroup,
-            backendId ->
-                nodeBadgeUpdater.refreshAutoConnectBadges(nodeBadgeUpdaterContext, backendId));
+            nodeBadges::refreshAutoConnect);
     ServerTreeQuasselNetworkParentResolver quasselNetworkParentResolver =
         new ServerTreeQuasselNetworkParentResolver(
             leaves,
@@ -759,8 +758,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverDialogs,
                 this,
                 runtimeConfig,
-                nodeBadgeUpdater,
-                nodeBadgeUpdaterContext,
+                nodeBadges,
                 bouncerDetachPolicy,
                 bouncerDetachPolicyContext,
                 this::isChannelDisconnected,
@@ -807,8 +805,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 builtInNodes::applyRootSiblingOrder,
                 reloadTree,
                 tree,
-                nodeBadgeUpdater,
-                nodeBadgeUpdaterContext,
+                nodeBadges,
                 interceptors,
                 serverStateCleaner,
                 serverStateCleanerContext,

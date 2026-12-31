@@ -87,18 +87,6 @@ public final class ServerTreeNodeBadgeUpdater {
     in.nodeChanged(node);
   }
 
-  public void refreshSojuAutoConnectBadges(Context context) {
-    refreshAutoConnectBadges(context, ServerTreeBouncerBackends.SOJU);
-  }
-
-  public void refreshZncAutoConnectBadges(Context context) {
-    refreshAutoConnectBadges(context, ServerTreeBouncerBackends.ZNC);
-  }
-
-  public void refreshGenericAutoConnectBadges(Context context) {
-    refreshAutoConnectBadges(context, ServerTreeBouncerBackends.GENERIC);
-  }
-
   public void refreshAutoConnectBadges(Context context, String backendId) {
     Context in = Objects.requireNonNull(context, "context");
     String prefix = normalize(ServerTreeBouncerBackends.prefixFor(backendId));

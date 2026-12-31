@@ -19,7 +19,7 @@ import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeQuasselNetworkNodeMenuBuilder;
@@ -166,7 +166,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
                 .getOrDefault(serverId, serverId),
         in.bouncerAutoConnect()::setEnabled,
-        backendId -> refreshAutoConnectBadges(in, backendId),
+        in.nodeBadges()::refreshAutoConnect,
         in.nodeKinds()::owningServerId);
   }
 
@@ -300,11 +300,6 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     return inputs.networkGroups().backendIdOf(node);
   }
 
-  private static void refreshAutoConnectBadges(Inputs inputs, String backendId) {
-    if (inputs == null || inputs.nodeBadgeUpdater() == null) return;
-    inputs.nodeBadgeUpdater().refreshAutoConnectBadges(inputs.nodeBadgeUpdaterContext(), backendId);
-  }
-
   private static void promptAndRequestChannelModeSet(
       Inputs in, ServerTreeRequestStreams requestStreams, TargetRef target, String channelLabel) {
     if (target == null || !target.isChannel()) return;
@@ -375,8 +370,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerDialogs serverDialogs,
       java.awt.Component ownerComponent,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,
-      ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
-      ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
+      ServerTreeNodeBadges nodeBadges,
       ServerTreeBouncerDetachPolicy bouncerDetachPolicy,
       ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext,
       Predicate<TargetRef> isChannelDisconnected,
