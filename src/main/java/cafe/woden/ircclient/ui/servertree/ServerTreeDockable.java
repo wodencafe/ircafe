@@ -68,6 +68,7 @@ import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionPersistencePolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeStartupSelectionRestorer;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeChannelQueryService;
@@ -293,8 +294,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeServerLifecycleFacade serverLifecycleFacade;
 
   private final ServerTreeServerParentResolver.Context serverParentResolverContext;
-  private final ServerTreeServerLabelPolicy serverLabelPolicy;
-  private final ServerTreeServerLabelPolicy.Context serverLabelPolicyContext;
+  private final ServerTreeServerLabels serverLabels;
 
   private final ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext;
 
@@ -476,10 +476,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             runtimeConfig);
     ServerTreeBouncerAutoConnect bouncerAutoConnect =
         new ServerTreeBouncerAutoConnect(autoConnectStores);
-    this.serverLabelPolicy = Objects.requireNonNull(serverLabelPolicy, "serverLabelPolicy");
-    this.serverLabelPolicyContext =
-        ServerTreeServerLabelPolicy.context(
-            serverDisplayNames, ephemeralServerIds, bouncerServers, bouncerAutoConnect);
+    this.serverLabels =
+        new ServerTreeServerLabels(
+            serverLabelPolicy,
+            serverDisplayNames,
+            ephemeralServerIds,
+            bouncerServers,
+            bouncerAutoConnect);
 
     this.networkInfoDialogBuilder =
         Objects.requireNonNull(networkInfoDialogBuilder, "networkInfoDialogBuilder");
@@ -605,8 +608,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         ServerTreeBouncerDetachPolicy.context(
             bouncerServers,
             uiHooks::connectionStateForServer,
-            serverId ->
-                serverLabelPolicy.backendIdForEphemeralServer(serverLabelPolicyContext, serverId),
+            serverLabels::backendIdOf,
             (serverId, capability) -> {
               String sid = normalizeServerId(serverId);
               if (sid.isBlank()) return false;
@@ -740,8 +742,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 networkGroups,
                 nodeKinds,
                 runtimeState,
-                serverLabelPolicy,
-                serverLabelPolicyContext,
+                serverLabels,
                 serverDisplayNames,
                 serverBackends::displayName,
                 bouncerServers,
@@ -1075,7 +1076,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private String serverNodeDisplayLabel(String serverId) {
     String sid = Objects.toString(serverId, "").trim();
     if (sid.isEmpty()) return sid;
-    String base = serverLabelPolicy.prettyServerLabel(serverLabelPolicyContext, sid);
+    String base = serverLabels.label(sid);
     ConnectionState state = runtimeState.connectionStateForServer(sid);
     boolean desired = runtimeState.desiredOnlineForServer(sid);
     String badge = ServerTreeConnectionStateViewModel.desiredBadge(state, desired);
@@ -1324,7 +1325,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             runtimeState::desiredOnlineForServer,
             serverBackends::backendId,
             serverBackends::displayName,
-            server -> serverLabelPolicy.prettyServerLabel(serverLabelPolicyContext, server),
+            serverLabels::label,
             runtimeState::connectionDiagnosticsTipForServer,
             (server, capability, enable) ->
                 requestEmitter.emitIrcv3CapabilityToggle(

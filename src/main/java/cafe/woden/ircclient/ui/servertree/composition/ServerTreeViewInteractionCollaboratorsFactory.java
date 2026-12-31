@@ -9,16 +9,14 @@ import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
-import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
@@ -110,8 +108,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             Objects.requireNonNull(in.runtimeState(), "runtimeState")::desiredOnlineForServer,
             in.runtimeState()::connectionDiagnosticsTipForServer,
             Objects.requireNonNull(in.backendDisplayNameForServer(), "backendDisplayNameForServer"),
-            serverId -> backendIdForEphemeralServer(in, serverId),
-            (backendId, serverId) -> originForServer(in, backendId, serverId),
+            in.serverLabels()::backendIdOf,
+            in.serverLabels()::originOf,
             serverId ->
                 Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
                     .getOrDefault(serverId, serverId),
@@ -140,8 +138,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
   private static ServerTreeServerNodeMenuBuilder.Context createServerNodeMenuContext(Inputs in) {
     return ServerTreeServerNodeMenuBuilder.context(
         in.nodeAccess()::isRootServerNode,
-        serverId ->
-            in.serverLabelPolicy().prettyServerLabel(in.serverLabelPolicyContext(), serverId),
+        in.serverLabels()::label,
         in.uiHooks()::connectionStateForServer,
         in.runtimeState()::connectionDiagnosticsTipForServer,
         serverId -> serverEntry(in.serverCatalog(), serverId),
@@ -166,8 +163,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             readServerAutoConnectOnStart(in.runtimeConfig(), serverId, defaultValue),
         (serverId, enabled) ->
             rememberServerAutoConnectOnStart(in.runtimeConfig(), serverId, enabled),
-        serverId -> backendIdForEphemeralServer(in, serverId),
-        (backendId, serverId) -> originForServer(in, backendId, serverId),
+        in.serverLabels()::backendIdOf,
+        in.serverLabels()::originOf,
         in.bouncerAutoConnect()::isEnabled,
         // The plain name: the label's "(auto)" suffix would make this a different network.
         serverId ->
@@ -306,44 +303,12 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     runtimeConfig.rememberServerAutoConnectOnStart(serverId, enabled);
   }
 
-  private static String originFromServerId(String backendId, String serverId) {
-    String prefix = ServerTreeBouncerBackends.prefixFor(backendId);
-    if (prefix == null || prefix.isBlank()) return null;
-    return ServerTreeNetworkGroupManager.parseOriginFromCompoundServerId(serverId, prefix);
-  }
-
-  private static String originForServer(Inputs inputs, String backendId, String serverId) {
-    if (inputs == null) {
-      return originFromServerId(backendId, serverId);
-    }
-    if (inputs.serverLabelPolicy() != null) {
-      String resolved =
-          inputs
-              .serverLabelPolicy()
-              .originForServer(inputs.serverLabelPolicyContext(), backendId, serverId);
-      if (resolved != null && !resolved.isBlank()) {
-        return resolved;
-      }
-    }
-    String mapped = inputs.bouncerServers().originOf(serverId);
-    return mapped == null || mapped.isBlank() ? originFromServerId(backendId, serverId) : mapped;
-  }
-
   private static String backendIdForNetworksGroupNode(
       Inputs inputs, javax.swing.tree.DefaultMutableTreeNode node) {
     if (inputs == null || inputs.networkGroups() == null || node == null) {
       return null;
     }
     return inputs.networkGroups().backendIdOf(node);
-  }
-
-  private static String backendIdForEphemeralServer(Inputs inputs, String serverId) {
-    if (inputs == null || inputs.serverLabelPolicy() == null) {
-      return null;
-    }
-    return inputs
-        .serverLabelPolicy()
-        .backendIdForEphemeralServer(inputs.serverLabelPolicyContext(), serverId);
   }
 
   private static void refreshAutoConnectBadges(Inputs inputs, String backendId) {
@@ -414,8 +379,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeBouncerNetworkGroups networkGroups,
       ServerTreeNodeKinds nodeKinds,
       ServerTreeRuntimeState runtimeState,
-      ServerTreeServerLabelPolicy serverLabelPolicy,
-      ServerTreeServerLabelPolicy.Context serverLabelPolicyContext,
+      ServerTreeServerLabels serverLabels,
       Map<String, String> serverDisplayNames,
       java.util.function.Function<String, String> backendDisplayNameForServer,
       ServerTreeBouncerServers bouncerServers,

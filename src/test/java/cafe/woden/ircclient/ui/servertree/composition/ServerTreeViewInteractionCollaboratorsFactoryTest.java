@@ -9,7 +9,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGr
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
@@ -55,8 +55,7 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     mock(ServerTreeBouncerNetworkGroups.class),
                     mock(ServerTreeNodeKinds.class),
                     mock(ServerTreeRuntimeState.class),
-                    mock(ServerTreeServerLabelPolicy.class),
-                    mock(ServerTreeServerLabelPolicy.Context.class),
+                    mock(ServerTreeServerLabels.class),
                     new HashMap<>(),
                     __ -> "",
                     new ServerTreeBouncerServers(),
