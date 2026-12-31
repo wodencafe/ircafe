@@ -12,7 +12,7 @@ import cafe.woden.ircclient.ui.servertree.layout.ServerTreeBuiltInLayoutVisibili
 import cafe.woden.ircclient.ui.servertree.layout.ServerTreeLayoutPersistenceCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySettings;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi.BooleanPropertyChangePublisher;
@@ -43,8 +43,7 @@ public final class ServerTreeBuiltInNodes {
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       DefaultTreeModel model,
-      ServerTreeNodeClassifier classifier,
-      ServerTreeNodeClassifier.Context classifierContext,
+      ServerTreeNodeKinds nodeKinds,
       Function<DefaultMutableTreeNode, TargetRef> targetRefForNode,
       Runnable visibilityChanged) {
     this.facade = Objects.requireNonNull(facade, "facade");
@@ -73,10 +72,10 @@ public final class ServerTreeBuiltInNodes {
             collaborators.builtInLayoutCoordinator(),
             collaborators.rootSiblingOrderCoordinator(),
             collaborators.builtInLayoutOrchestrator(),
-            node -> classifier.isMonitorGroupNode(classifierContext, node),
-            node -> classifier.isInterceptorsGroupNode(classifierContext, node),
-            node -> classifier.isOtherGroupNode(classifierContext, node),
-            node -> classifier.isPrivateMessagesGroupNode(classifierContext, node),
+            nodeKinds::isMonitorGroup,
+            nodeKinds::isInterceptorsGroup,
+            nodeKinds::isOtherGroup,
+            nodeKinds::isPrivateMessagesGroup,
             targetRefForNode);
   }
 

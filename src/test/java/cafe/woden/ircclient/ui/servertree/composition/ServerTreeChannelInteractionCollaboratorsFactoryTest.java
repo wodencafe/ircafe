@@ -5,8 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeChannelQueryService;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
 import java.awt.event.ActionEvent;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -46,13 +45,9 @@ class ServerTreeChannelInteractionCollaboratorsFactoryTest {
                     __ -> null,
                     __ -> null,
                     __ -> null,
-                    __ -> false,
                     __ -> {},
                     __ -> {},
-                    mock(ServerTreeChannelQueryService.class),
-                    mock(ServerTreeChannelQueryService.Context.class),
-                    mock(ServerTreeChannelTargetOperations.class),
-                    mock(ServerTreeChannelTargetOperations.Context.class)));
+                    mock(ServerTreeChannels.class)));
 
     assertNotNull(collaborators.typingActivityTimer());
     assertNotNull(collaborators.typingActivityManager());

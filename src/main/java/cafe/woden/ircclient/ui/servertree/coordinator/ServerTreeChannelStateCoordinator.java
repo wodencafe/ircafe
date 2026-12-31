@@ -14,13 +14,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
-import javax.swing.tree.TreePath;
 
 /** Coordinates channel ordering, persistence, and per-channel runtime state in the tree model. */
 public final class ServerTreeChannelStateCoordinator {
@@ -30,9 +27,8 @@ public final class ServerTreeChannelStateCoordinator {
 
     DefaultMutableTreeNode channelListNode(String serverId);
 
-    Set<TreePath> snapshotExpandedTreePaths();
-
-    void restoreExpandedTreePaths(Set<TreePath> expanded);
+    /** Runs a change that moves channel nodes without changing what is expanded or selected. */
+    void moveNodes(Runnable change);
 
     void emitManagedChannelsChanged(String serverId);
   }
@@ -40,13 +36,11 @@ public final class ServerTreeChannelStateCoordinator {
   public static Context context(
       Function<String, String> normalizeServerId,
       Function<String, DefaultMutableTreeNode> channelListNode,
-      Supplier<Set<TreePath>> snapshotExpandedTreePaths,
-      Consumer<Set<TreePath>> restoreExpandedTreePaths,
+      Consumer<Runnable> moveNodes,
       Consumer<String> emitManagedChannelsChanged) {
     Objects.requireNonNull(normalizeServerId, "normalizeServerId");
     Objects.requireNonNull(channelListNode, "channelListNode");
-    Objects.requireNonNull(snapshotExpandedTreePaths, "snapshotExpandedTreePaths");
-    Objects.requireNonNull(restoreExpandedTreePaths, "restoreExpandedTreePaths");
+    Objects.requireNonNull(moveNodes, "moveNodes");
     Objects.requireNonNull(emitManagedChannelsChanged, "emitManagedChannelsChanged");
     return new Context() {
       @Override
@@ -60,13 +54,8 @@ public final class ServerTreeChannelStateCoordinator {
       }
 
       @Override
-      public Set<TreePath> snapshotExpandedTreePaths() {
-        return snapshotExpandedTreePaths.get();
-      }
-
-      @Override
-      public void restoreExpandedTreePaths(Set<TreePath> expanded) {
-        restoreExpandedTreePaths.accept(expanded);
+      public void moveNodes(Runnable change) {
+        moveNodes.accept(change);
       }
 
       @Override
@@ -417,14 +406,14 @@ public final class ServerTreeChannelStateCoordinator {
     }
 
     if (changed) {
-      Set<TreePath> expanded = context.snapshotExpandedTreePaths();
-      for (DefaultMutableTreeNode node : channelNodes) {
-        model.removeNodeFromParent(node);
-      }
-      for (int i = 0; i < sorted.size(); i++) {
-        model.insertNodeInto(sorted.get(i), channelListNode, i);
-      }
-      context.restoreExpandedTreePaths(expanded);
+      context.moveNodes(() -> {
+        for (DefaultMutableTreeNode node : channelNodes) {
+          model.removeNodeFromParent(node);
+        }
+        for (int i = 0; i < sorted.size(); i++) {
+          model.insertNodeInto(sorted.get(i), channelListNode, i);
+        }
+      });
     }
   }
 

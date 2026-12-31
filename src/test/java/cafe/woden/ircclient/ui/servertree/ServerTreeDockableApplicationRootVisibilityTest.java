@@ -11,7 +11,7 @@ import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -338,11 +338,9 @@ class ServerTreeDockableApplicationRootVisibilityTest {
     JTree tree = getTree(dockable);
     Object selected = tree.getLastSelectedPathComponent();
     if (!(selected instanceof DefaultMutableTreeNode node)) return false;
-    Field contextField = ServerTreeDockable.class.getDeclaredField("nodeClassifierContext");
-    contextField.setAccessible(true);
-    ServerTreeNodeClassifier.Context context =
-        (ServerTreeNodeClassifier.Context) contextField.get(dockable);
-    return new ServerTreeNodeClassifier().isMonitorGroupNode(context, node);
+    return node.getUserObject() instanceof ServerTreeNodeData data
+        && data.ref != null
+        && data.ref.isMonitorGroup();
   }
 
   private static TargetRef selectedTargetRef(ServerTreeDockable dockable) throws Exception {

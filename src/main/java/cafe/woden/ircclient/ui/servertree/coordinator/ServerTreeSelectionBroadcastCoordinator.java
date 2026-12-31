@@ -32,11 +32,12 @@ public final class ServerTreeSelectionBroadcastCoordinator {
 
   public void withSuppressedSelectionBroadcast(Runnable task) {
     if (task == null) return;
+    boolean alreadySuppressed = suppressSelectionBroadcast;
     suppressSelectionBroadcast = true;
     try {
       task.run();
     } finally {
-      suppressSelectionBroadcast = false;
+      suppressSelectionBroadcast = alreadySuppressed;
     }
   }
 }

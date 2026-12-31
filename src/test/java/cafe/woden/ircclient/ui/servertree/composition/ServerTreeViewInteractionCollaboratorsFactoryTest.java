@@ -5,9 +5,9 @@ import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
@@ -52,10 +52,8 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     mock(ServerTreeRowInteractionHandler.class),
                     mock(ServerTreeUiHooks.class),
                     mock(ServerTreeNodeAccess.class),
-                    mock(ServerTreeNetworkGroupManager.class),
-                    mock(ServerTreeNetworkGroupManager.Context.class),
-                    mock(ServerTreeNodeClassifier.class),
-                    mock(ServerTreeNodeClassifier.Context.class),
+                    mock(ServerTreeBouncerNetworkGroups.class),
+                    mock(ServerTreeNodeKinds.class),
                     mock(ServerTreeRuntimeState.class),
                     mock(ServerTreeServerLabelPolicy.class),
                     mock(ServerTreeServerLabelPolicy.Context.class),

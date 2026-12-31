@@ -39,8 +39,6 @@ public final class ServerTreeChannelTargetOperations {
 
     void setChannelMuted(TargetRef ref, boolean muted);
 
-    void onChannelMutedStateChanged(TargetRef ref, boolean muted);
-
     void emitJoinChannel(TargetRef target);
 
     void emitDisconnectChannel(TargetRef target);
@@ -50,11 +48,9 @@ public final class ServerTreeChannelTargetOperations {
 
   public static Context context(
       ServerTreeChannelStateCoordinator channelStateCoordinator,
-      ServerTreeRequestEmitter requestEmitter,
-      BiConsumer<TargetRef, Boolean> onChannelMutedStateChanged) {
+      ServerTreeRequestEmitter requestEmitter) {
     Objects.requireNonNull(channelStateCoordinator, "channelStateCoordinator");
     Objects.requireNonNull(requestEmitter, "requestEmitter");
-    Objects.requireNonNull(onChannelMutedStateChanged, "onChannelMutedStateChanged");
     return new Context() {
       private volatile BiPredicate<String, String> canEditChannelModes =
           (serverId, channel) -> false;
@@ -98,11 +94,6 @@ public final class ServerTreeChannelTargetOperations {
       @Override
       public void setChannelMuted(TargetRef ref, boolean muted) {
         channelStateCoordinator.setChannelMuted(ref, muted);
-      }
-
-      @Override
-      public void onChannelMutedStateChanged(TargetRef ref, boolean muted) {
-        onChannelMutedStateChanged.accept(ref, muted);
       }
 
       @Override
@@ -158,13 +149,7 @@ public final class ServerTreeChannelTargetOperations {
   }
 
   public void setChannelMuted(Context context, TargetRef ref, boolean muted) {
-    writeChannelState(
-        context,
-        ref,
-        in -> {
-          in.setChannelMuted(ref, muted);
-          in.onChannelMutedStateChanged(ref, muted);
-        });
+    writeChannelState(context, ref, in -> in.setChannelMuted(ref, muted));
   }
 
   public void requestJoinChannel(Context context, TargetRef target) {

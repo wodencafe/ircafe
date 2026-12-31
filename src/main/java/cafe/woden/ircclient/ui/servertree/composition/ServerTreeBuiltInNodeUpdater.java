@@ -6,7 +6,7 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLeafVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeUiLeafVisibilitySynchronizer;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeNodeVisibilityMutator;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import java.util.List;
@@ -45,8 +45,7 @@ public final class ServerTreeBuiltInNodeUpdater {
       Set<DefaultMutableTreeNode> typingActivityNodes,
       JTree tree,
       ServerTreeNodeAccess nodeAccess,
-      ServerTreeNodeClassifier classifier,
-      ServerTreeNodeClassifier.Context classifierContext,
+      ServerTreeNodeKinds nodeKinds,
       Function<String, String> statusLabelForServer,
       Predicate<String> isQuasselServer,
       BooleanSupplier dccTransfersShown,
@@ -77,9 +76,9 @@ public final class ServerTreeBuiltInNodeUpdater {
         ServerTreeUiLeafVisibilitySynchronizer.context(
             nodeAccess::selectedTargetRef,
             () -> (DefaultMutableTreeNode) tree.getLastSelectedPathComponent(),
-            node -> classifier.isMonitorGroupNode(classifierContext, node),
-            node -> classifier.isInterceptorsGroupNode(classifierContext, node),
-            node -> classifier.owningServerIdForNode(classifierContext, node),
+            nodeKinds::isMonitorGroup,
+            nodeKinds::isInterceptorsGroup,
+            nodeKinds::owningServerId,
             () -> List.copyOf(servers.keySet()),
             this::updateServer,
             serverId -> builtInNodes.visibility(serverId).server(),

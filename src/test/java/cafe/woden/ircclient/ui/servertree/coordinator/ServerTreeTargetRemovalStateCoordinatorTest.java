@@ -9,7 +9,6 @@ import cafe.woden.ircclient.config.adapter.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -59,13 +58,10 @@ class ServerTreeTargetRemovalStateCoordinatorTest {
         .put("libera", new ArrayList<>(List.of("#ircafe", "##politics")));
 
     AtomicReference<String> emittedServerId = new AtomicReference<>();
-    ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
-        new ServerTreePrivateMessageOnlineStateStore();
     ServerTreeTargetRemovalStateCoordinator coordinator =
         new ServerTreeTargetRemovalStateCoordinator();
     ServerTreeTargetRemovalStateCoordinator.Context context =
         ServerTreeTargetRemovalStateCoordinator.context(
-            privateMessageOnlineStateStore,
             new RuntimeConfigServerTreeAdapter(runtimeConfig),
             channelStateStore,
             ref -> false,

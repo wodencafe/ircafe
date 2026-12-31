@@ -44,6 +44,7 @@ class ServerTreeServerRootLifecycleManagerContextTest {
     AtomicReference<ServerTreeRootSiblingOrder> appliedRootOrder = new AtomicReference<>();
     AtomicReference<String> refreshedNotificationsServer = new AtomicReference<>();
     AtomicReference<String> refreshedInterceptorsServer = new AtomicReference<>();
+    AtomicReference<String> reattachedServer = new AtomicReference<>();
     AtomicReference<String> cleanedUpServer = new AtomicReference<>();
     AtomicReference<DefaultMutableTreeNode> removedEmptyGroup = new AtomicReference<>();
 
@@ -81,8 +82,8 @@ class ServerTreeServerRootLifecycleManagerContextTest {
               appliedRootOrderServer.set(serverNodes);
               appliedRootOrder.set(order);
             },
-            model,
-            root,
+            reattachedServer::set,
+            () -> model.reload(root),
             tree,
             refreshedNotificationsServer::set,
             refreshedInterceptorsServer::set,
@@ -124,7 +125,9 @@ class ServerTreeServerRootLifecycleManagerContextTest {
     assertSame(nodes, appliedRootOrderServer.get());
     assertSame(rootSiblingOrder, appliedRootOrder.get());
 
-    context.reloadRootModel();
+    context.reattachNetworkGroups(serverId);
+    assertEquals(serverId, reattachedServer.get());
+    context.reloadTree();
     assertTrue(model.reloadCalled.get());
 
     context.expandPath(nodes.serverNode);

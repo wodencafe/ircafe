@@ -9,8 +9,8 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerRootLifecycleManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
@@ -31,7 +31,6 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JTree;
 import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InterfaceLayer;
@@ -101,8 +100,8 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.applyBuiltInLayoutToTree(), "applyBuiltInLayoutToTree"),
                 Objects.requireNonNull(
                     in.applyRootSiblingOrderToTree(), "applyRootSiblingOrderToTree"),
-                Objects.requireNonNull(in.model(), "model"),
-                Objects.requireNonNull(in.root(), "root"),
+                Objects.requireNonNull(in.networkGroups(), "networkGroups")::reattach,
+                Objects.requireNonNull(in.reloadTree(), "reloadTree"),
                 Objects.requireNonNull(in.tree(), "tree"),
                 serverId ->
                     Objects.requireNonNull(in.nodeBadgeUpdater(), "nodeBadgeUpdater")
@@ -122,12 +121,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                             Objects.requireNonNull(
                                 in.serverStateCleanerContext(), "serverStateCleanerContext"),
                             serverId),
-                groupNode ->
-                    Objects.requireNonNull(in.networkGroupManager(), "networkGroupManager")
-                        .removeEmptyGroupIfNeeded(
-                            Objects.requireNonNull(
-                                in.networkGroupManagerContext(), "networkGroupManagerContext"),
-                            groupNode)));
+                in.networkGroups()::removeIfEmpty));
     ServerTreeServerLifecycleFacade serverLifecycleFacade =
         new ServerTreeServerLifecycleFacade(
             serverRootLifecycleManager,
@@ -171,8 +165,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       Function<String, ServerTreeRootSiblingOrder> rootSiblingOrder,
       ServerTreeServerRootLifecycleManager.BiLayoutConsumer applyBuiltInLayoutToTree,
       ServerTreeServerRootLifecycleManager.BiRootOrderConsumer applyRootSiblingOrderToTree,
-      DefaultTreeModel model,
-      DefaultMutableTreeNode root,
+      Runnable reloadTree,
       JTree tree,
       ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
       ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
@@ -180,8 +173,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeInterceptorActions.Context interceptorActionsContext,
       ServerTreeServerStateCleaner serverStateCleaner,
       ServerTreeServerStateCleaner.Context serverStateCleanerContext,
-      ServerTreeNetworkGroupManager networkGroupManager,
-      ServerTreeNetworkGroupManager.Context networkGroupManagerContext,
+      ServerTreeBouncerNetworkGroups networkGroups,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,
       Consumer<ServerTreeDisplaySettings> applyDisplaySettings,

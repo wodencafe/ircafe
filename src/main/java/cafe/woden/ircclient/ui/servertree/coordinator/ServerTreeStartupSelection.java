@@ -5,7 +5,7 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.ServerTreeConventions;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeStartupSelectionRestorer;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeServerNodeResolver;
+import cafe.woden.ircclient.ui.servertree.query.ServerTreeServerLookup;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -20,8 +20,7 @@ public final class ServerTreeStartupSelection {
   private final ServerTreeSelectionFallbackPolicy.Context fallbackContext;
   private final ServerTreeStartupSelectionRestorer restorer;
   private final ServerTreeStartupSelectionRestorer.Context restorerContext;
-  private final ServerTreeServerNodeResolver serverNodes;
-  private final ServerTreeServerNodeResolver.Context serverNodesContext;
+  private final ServerTreeServerLookup servers;
 
   private TargetRef remembered;
   private boolean completed;
@@ -33,16 +32,14 @@ public final class ServerTreeStartupSelection {
       ServerTreeSelectionFallbackPolicy fallbackPolicy,
       ServerTreeSelectionFallbackPolicy.Context fallbackContext,
       ServerTreeStartupSelectionRestorer restorer,
-      ServerTreeServerNodeResolver serverNodes,
-      ServerTreeServerNodeResolver.Context serverNodesContext,
+      ServerTreeServerLookup servers,
       SelectedTargetRuntimeConfigPort runtimeConfig,
       Predicate<TargetRef> hasLeaf,
       Consumer<TargetRef> selectTarget) {
     this.fallbackPolicy = Objects.requireNonNull(fallbackPolicy, "fallbackPolicy");
     this.fallbackContext = Objects.requireNonNull(fallbackContext, "fallbackContext");
     this.restorer = Objects.requireNonNull(restorer, "restorer");
-    this.serverNodes = Objects.requireNonNull(serverNodes, "serverNodes");
-    this.serverNodesContext = Objects.requireNonNull(serverNodesContext, "serverNodesContext");
+    this.servers = Objects.requireNonNull(servers, "servers");
     this.remembered = ServerTreeStartupSelectionRestorer.readRememberedSelection(runtimeConfig);
     this.restorerContext =
         ServerTreeStartupSelectionRestorer.context(
@@ -50,8 +47,8 @@ public final class ServerTreeStartupSelection {
             ref -> remembered = ref,
             ServerTreeConventions::normalizeServerId,
             hasLeaf,
-            serverId -> serverNodes.isMonitorGroupShown(serverNodesContext, serverId),
-            serverId -> serverNodes.isInterceptorsGroupShown(serverNodesContext, serverId),
+            servers::isMonitorGroupShown,
+            servers::isInterceptorsGroupShown,
             selectTarget);
   }
 
@@ -66,8 +63,7 @@ public final class ServerTreeStartupSelection {
 
   /** Returns the server to start on, preferring the remembered one; empty if there is none. */
   public String firstServerId() {
-    return serverNodes.firstServerIdOrEmpty(
-        serverNodesContext, () -> restorer.rememberedSelection(restorerContext));
+    return servers.firstServerId(() -> restorer.rememberedSelection(restorerContext));
   }
 
   /** Selects the remembered target if it is shown on this server, else the server's default. */

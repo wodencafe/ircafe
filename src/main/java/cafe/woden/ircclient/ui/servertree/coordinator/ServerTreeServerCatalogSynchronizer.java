@@ -48,17 +48,15 @@ public final class ServerTreeServerCatalogSynchronizer {
 
     void nodeChangedForServer(String serverId);
 
-    Set<TreePath> snapshotExpandedTreePaths();
-
-    void reloadTreeModel();
-
-    void restoreExpandedTreePaths(Set<TreePath> expanded);
+    /** Shows added and removed servers without changing what else is expanded or selected. */
+    void reloadTree();
 
     void runLater(Runnable task);
 
     boolean hasValidTreeSelection();
 
-    boolean hasLeaf(TargetRef ref);
+    /** Whether the target has a node in the tree; one on a removed bouncer's network does not. */
+    boolean isShown(TargetRef ref);
 
     void selectTarget(TargetRef ref);
 
@@ -83,15 +81,13 @@ public final class ServerTreeServerCatalogSynchronizer {
       Set<String> ephemeralServerIds,
       ServerTreeBouncerServers bouncerServers,
       DefaultTreeModel model,
-      DefaultMutableTreeNode root,
+      Runnable reloadTree,
       BooleanSupplier startupSelectionCompleted,
       Runnable markStartupSelectionCompleted,
       Supplier<TargetRef> selectedTargetRef,
       Consumer<String> addServerRoot,
       Consumer<String> removeServerRoot,
       Consumer<Set<String>> updateBouncerControlLabels,
-      Supplier<Set<TreePath>> snapshotExpandedTreePaths,
-      Consumer<Set<TreePath>> restoreExpandedTreePaths,
       BooleanSupplier hasValidTreeSelection,
       Consumer<TargetRef> selectTarget,
       Supplier<String> firstServerId,
@@ -104,15 +100,13 @@ public final class ServerTreeServerCatalogSynchronizer {
     Objects.requireNonNull(ephemeralServerIds, "ephemeralServerIds");
     Objects.requireNonNull(bouncerServers, "bouncerServers");
     Objects.requireNonNull(model, "model");
-    Objects.requireNonNull(root, "root");
+    Objects.requireNonNull(reloadTree, "reloadTree");
     Objects.requireNonNull(startupSelectionCompleted, "startupSelectionCompleted");
     Objects.requireNonNull(markStartupSelectionCompleted, "markStartupSelectionCompleted");
     Objects.requireNonNull(selectedTargetRef, "selectedTargetRef");
     Objects.requireNonNull(addServerRoot, "addServerRoot");
     Objects.requireNonNull(removeServerRoot, "removeServerRoot");
     Objects.requireNonNull(updateBouncerControlLabels, "updateBouncerControlLabels");
-    Objects.requireNonNull(snapshotExpandedTreePaths, "snapshotExpandedTreePaths");
-    Objects.requireNonNull(restoreExpandedTreePaths, "restoreExpandedTreePaths");
     Objects.requireNonNull(hasValidTreeSelection, "hasValidTreeSelection");
     Objects.requireNonNull(selectTarget, "selectTarget");
     Objects.requireNonNull(firstServerId, "firstServerId");
@@ -173,18 +167,8 @@ public final class ServerTreeServerCatalogSynchronizer {
       }
 
       @Override
-      public Set<TreePath> snapshotExpandedTreePaths() {
-        return snapshotExpandedTreePaths.get();
-      }
-
-      @Override
-      public void reloadTreeModel() {
-        model.reload(root);
-      }
-
-      @Override
-      public void restoreExpandedTreePaths(Set<TreePath> expanded) {
-        restoreExpandedTreePaths.accept(expanded);
+      public void reloadTree() {
+        reloadTree.run();
       }
 
       @Override
@@ -198,8 +182,9 @@ public final class ServerTreeServerCatalogSynchronizer {
       }
 
       @Override
-      public boolean hasLeaf(TargetRef ref) {
-        return leaves.containsKey(ref);
+      public boolean isShown(TargetRef ref) {
+        DefaultMutableTreeNode node = leaves.get(ref);
+        return node != null && node.getRoot() == model.getRoot();
       }
 
       @Override
@@ -249,6 +234,9 @@ public final class ServerTreeServerCatalogSynchronizer {
       in.markStartupSelectionCompleted();
     }
     TargetRef selectedRefBeforeReload = in.selectedTargetRef();
+    // Without servers, a heading is selected only until there is a server to select.
+    boolean placeholderSelected =
+        selectedRefBeforeReload == null && normalize(in.firstServerId()).isEmpty();
 
     Set<String> newIds = new HashSet<>();
     Map<String, String> nextDisplay = new HashMap<>();
@@ -328,17 +316,15 @@ public final class ServerTreeServerCatalogSynchronizer {
     }
 
     if (serverStructureChanged) {
-      Set<TreePath> expandedBeforeReload = in.snapshotExpandedTreePaths();
-      in.reloadTreeModel();
-      in.restoreExpandedTreePaths(expandedBeforeReload);
+      in.reloadTree();
     }
 
     in.runLater(() -> {
-      if (in.hasValidTreeSelection()) {
+      if (in.hasValidTreeSelection() && !placeholderSelected) {
         return;
       }
 
-      if (selectedRefBeforeReload != null && in.hasLeaf(selectedRefBeforeReload)) {
+      if (selectedRefBeforeReload != null && in.isShown(selectedRefBeforeReload)) {
         in.selectTarget(selectedRefBeforeReload);
         return;
       }

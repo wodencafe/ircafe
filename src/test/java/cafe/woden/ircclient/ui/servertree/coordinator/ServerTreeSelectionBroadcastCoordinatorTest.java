@@ -37,4 +37,17 @@ class ServerTreeSelectionBroadcastCoordinatorTest {
     assertTrue(suppressInsideTask.get());
     assertFalse(coordinator.suppressSelectionBroadcast());
   }
+
+  @Test
+  void staysSuppressedUntilTheOuterTaskEnds() {
+    ServerTreeSelectionBroadcastCoordinator coordinator =
+        new ServerTreeSelectionBroadcastCoordinator();
+
+    coordinator.withSuppressedSelectionBroadcast(() -> {
+      coordinator.withSuppressedSelectionBroadcast(() -> {});
+      assertTrue(coordinator.suppressSelectionBroadcast());
+    });
+
+    assertFalse(coordinator.suppressSelectionBroadcast());
+  }
 }

@@ -11,10 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
-import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.Test;
 
 class ServerTreeChannelStateCoordinatorTest {
@@ -129,12 +127,9 @@ class ServerTreeChannelStateCoordinatorTest {
     }
 
     @Override
-    public Set<TreePath> snapshotExpandedTreePaths() {
-      return Set.of();
+    public void moveNodes(Runnable change) {
+      change.run();
     }
-
-    @Override
-    public void restoreExpandedTreePaths(Set<TreePath> expanded) {}
 
     @Override
     public void emitManagedChannelsChanged(String serverId) {}

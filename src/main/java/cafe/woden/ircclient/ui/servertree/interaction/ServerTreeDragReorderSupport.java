@@ -3,8 +3,8 @@ package cafe.woden.ircclient.ui.servertree.interaction;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingNode;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
+import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import java.awt.BasicStroke;
 import java.awt.Color;
@@ -26,8 +26,7 @@ public final class ServerTreeDragReorderSupport {
 
   private final JTree tree;
   private final Map<String, ServerNodes> servers;
-  private final ServerTreeNodeClassifier nodeClassifier;
-  private final ServerTreeNodeClassifier.Context nodeClassifierContext;
+  private final ServerTreeNodeKinds nodeKinds;
   private final Predicate<DefaultMutableTreeNode> isServerNode;
   private final Predicate<DefaultMutableTreeNode> isChannelListLeafNode;
   private final Function<DefaultMutableTreeNode, ServerTreeBuiltInLayoutNode>
@@ -60,8 +59,7 @@ public final class ServerTreeDragReorderSupport {
   public ServerTreeDragReorderSupport(
       JTree tree,
       Map<String, ServerNodes> servers,
-      ServerTreeNodeClassifier nodeClassifier,
-      ServerTreeNodeClassifier.Context nodeClassifierContext,
+      ServerTreeNodeKinds nodeKinds,
       Predicate<DefaultMutableTreeNode> isServerNode,
       Predicate<DefaultMutableTreeNode> isChannelListLeafNode,
       Function<DefaultMutableTreeNode, ServerTreeBuiltInLayoutNode> builtInLayoutNodeKindForNode,
@@ -69,9 +67,7 @@ public final class ServerTreeDragReorderSupport {
       Function<DefaultMutableTreeNode, String> backendIdForNetworksGroupNode) {
     this.tree = Objects.requireNonNull(tree, "tree");
     this.servers = Objects.requireNonNull(servers, "servers");
-    this.nodeClassifier = Objects.requireNonNull(nodeClassifier, "nodeClassifier");
-    this.nodeClassifierContext =
-        Objects.requireNonNull(nodeClassifierContext, "nodeClassifierContext");
+    this.nodeKinds = Objects.requireNonNull(nodeKinds, "nodeKinds");
     this.isServerNode = Objects.requireNonNull(isServerNode, "isServerNode");
     this.isChannelListLeafNode =
         Objects.requireNonNull(isChannelListLeafNode, "isChannelListLeafNode");
@@ -95,7 +91,7 @@ public final class ServerTreeDragReorderSupport {
   public boolean isMovableBuiltInNode(DefaultMutableTreeNode node) {
     ServerTreeBuiltInLayoutNode nodeKind = builtInLayoutNodeKindForNode.apply(node);
     if (nodeKind == null) return false;
-    String sid = nodeClassifier.owningServerIdForNode(nodeClassifierContext, node);
+    String sid = nodeKinds.owningServerId(node);
     if (sid.isBlank()) return false;
     ServerNodes serverNodes = servers.get(sid);
     if (serverNodes == null) return false;
@@ -105,7 +101,7 @@ public final class ServerTreeDragReorderSupport {
 
   public boolean isRootSiblingReorderableNode(DefaultMutableTreeNode node) {
     if (node == null) return false;
-    String sid = nodeClassifier.owningServerIdForNode(nodeClassifierContext, node);
+    String sid = nodeKinds.owningServerId(node);
     if (sid.isBlank()) return false;
     ServerNodes serverNodes = servers.get(sid);
     if (serverNodes == null || serverNodes.serverNode == null) return false;
@@ -127,7 +123,7 @@ public final class ServerTreeDragReorderSupport {
           min++;
           continue;
         }
-      } else if (nodeClassifier.isInterceptorsGroupNode(nodeClassifierContext, child)) {
+      } else if (nodeKinds.isInterceptorsGroup(child)) {
         min++;
         continue;
       }
@@ -183,8 +179,7 @@ public final class ServerTreeDragReorderSupport {
 
   private boolean isReservedServerTailNode(DefaultMutableTreeNode node) {
     String backendId = backendIdForNetworksGroupNode.apply(node);
-    return nodeClassifier.isPrivateMessagesGroupNode(nodeClassifierContext, node)
-        || (backendId != null && !backendId.isBlank());
+    return nodeKinds.isPrivateMessagesGroup(node) || (backendId != null && !backendId.isBlank());
   }
 
   private void setInsertionLine(InsertionLine line) {
