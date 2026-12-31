@@ -7,7 +7,7 @@ import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
@@ -103,12 +103,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                             Objects.requireNonNull(
                                 in.nodeBadgeUpdaterContext(), "nodeBadgeUpdaterContext"),
                             serverId),
-                serverId ->
-                    Objects.requireNonNull(in.interceptorActions(), "interceptorActions")
-                        .refreshInterceptorGroupCount(
-                            Objects.requireNonNull(
-                                in.interceptorActionsContext(), "interceptorActionsContext"),
-                            serverId),
+                Objects.requireNonNull(in.interceptors(), "interceptors")::refreshGroup,
                 serverId ->
                     Objects.requireNonNull(in.serverStateCleaner(), "serverStateCleaner")
                         .cleanupServerState(
@@ -157,8 +152,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       JTree tree,
       ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
       ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
-      ServerTreeInterceptorActions interceptorActions,
-      ServerTreeInterceptorActions.Context interceptorActionsContext,
+      ServerTreeInterceptors interceptors,
       ServerTreeServerStateCleaner serverStateCleaner,
       ServerTreeServerStateCleaner.Context serverStateCleanerContext,
       ServerTreeBouncerNetworkGroups networkGroups,

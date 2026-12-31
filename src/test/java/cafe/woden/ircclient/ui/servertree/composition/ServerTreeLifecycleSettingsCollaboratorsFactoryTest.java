@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
@@ -61,8 +61,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     tree,
                     mock(ServerTreeNodeBadgeUpdater.class),
                     mock(ServerTreeNodeBadgeUpdater.Context.class),
-                    mock(ServerTreeInterceptorActions.class),
-                    mock(ServerTreeInterceptorActions.Context.class),
+                    mock(ServerTreeInterceptors.class),
                     mock(ServerTreeServerStateCleaner.class),
                     mock(ServerTreeServerStateCleaner.Context.class),
                     mock(ServerTreeBouncerNetworkGroups.class),

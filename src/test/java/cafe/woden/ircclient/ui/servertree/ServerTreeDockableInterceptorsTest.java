@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
@@ -13,20 +15,22 @@ import cafe.woden.ircclient.config.adapter.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
+import cafe.woden.ircclient.interceptors.api.InterceptorStorePort.Change;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort.ScopedInterceptorRef;
 import cafe.woden.ircclient.interceptors.internal.InterceptorStore;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
+import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
-import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.processors.PublishProcessor;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collections;
@@ -34,11 +38,15 @@ import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import javax.swing.Icon;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JPopupMenu;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +61,7 @@ class ServerTreeDockableInterceptorsTest {
   @TempDir Path tempDir;
 
   private final PublishProcessor<List<ServerEntry>> catalogUpdates = PublishProcessor.create();
+  private final PublishProcessor<Change> changes = PublishProcessor.create();
   private final InterceptorStore interceptors = mock(InterceptorStore.class);
   private final AtomicReference<InterceptorDefinition> audit = new AtomicReference<>();
   private RuntimeConfigStore config;
@@ -61,7 +70,7 @@ class ServerTreeDockableInterceptorsTest {
   @BeforeEach
   void saveInterceptors() {
     config = RuntimeConfigStoreTestFixtures.store(tempDir.resolve("ircafe.yml"));
-    when(interceptors.changes()).thenReturn(Flowable.never());
+    when(interceptors.changes()).thenReturn(changes);
     when(interceptors.listInterceptorRefsForBaseServer(any())).thenReturn(List.of());
     when(interceptors.interceptor("libera", "audit")).thenAnswer(call -> audit.get());
     save("libera", "audit", "Audit", 2);
@@ -120,6 +129,40 @@ class ServerTreeDockableInterceptorsTest {
 
     audit.set(definition(false));
     assertFalse(Arrays.equals(whenEnabled, iconPixels(AUDIT)));
+  }
+
+  @Test
+  void pausesAndResumesAnInterceptorFromTheMenu() throws Exception {
+    when(interceptors.setInterceptorEnabled(any(), any(), anyBoolean()))
+        .thenAnswer(call -> {
+          audit.set(definition(call.getArgument(2)));
+          return true;
+        });
+    openTree("libera");
+    assertFalse(menuItem(AUDIT, "serverTree.targetMenu.disableInterceptor").isEnabled());
+
+    audit.set(definition(true));
+    int[] whenEnabled = iconPixels(AUDIT);
+    click(menuItem(AUDIT, "serverTree.targetMenu.disableInterceptor"));
+    verify(interceptors).setInterceptorEnabled("libera", "audit", false);
+    assertFalse(Arrays.equals(whenEnabled, iconPixels(AUDIT)));
+
+    click(menuItem(AUDIT, "serverTree.targetMenu.enableInterceptor"));
+    verify(interceptors).setInterceptorEnabled("libera", "audit", true);
+    assertArrayEquals(whenEnabled, iconPixels(AUDIT));
+  }
+
+  @Test
+  void showsNewNamesAndCountsWhenAnInterceptorChanges() throws Exception {
+    openTree("libera");
+
+    save("libera", "audit", "Renamed", 5);
+    changes.onNext(new Change("libera", "audit"));
+    onEdt(() -> null);
+    onEdt(() -> null);
+
+    assertEquals("Renamed", data(AUDIT).label);
+    assertEquals(5, data(AUDIT).unread);
   }
 
   @Test
@@ -221,6 +264,32 @@ class ServerTreeDockableInterceptorsTest {
       icon.paintIcon(cell, graphics, 0, 0);
       graphics.dispose();
       return image.getRGB(0, 0, image.getWidth(), image.getHeight(), null, 0, image.getWidth());
+    });
+  }
+
+  private JMenuItem menuItem(TargetRef ref, String textKey) throws Exception {
+    String text = UiMessages.bundledDefaults().text(textKey);
+    TreePath path = new TreePath(node(ref).getPath());
+    return onEdt(() ->
+        Arrays.stream(menu(path).getComponents())
+            .filter(JMenuItem.class::isInstance)
+            .map(JMenuItem.class::cast)
+            .filter(item -> text.equals(item.getText()))
+            .findFirst()
+            .orElseThrow());
+  }
+
+  @SuppressWarnings("unchecked")
+  private JPopupMenu menu(TreePath path) throws ReflectiveOperationException {
+    Field builder = ServerTreeDockable.class.getDeclaredField("contextMenuBuilder");
+    builder.setAccessible(true);
+    return ((Function<TreePath, JPopupMenu>) builder.get(dockable)).apply(path);
+  }
+
+  private static void click(JMenuItem item) throws Exception {
+    onEdt(() -> {
+      item.doClick();
+      return null;
     });
   }
 

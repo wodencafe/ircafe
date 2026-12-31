@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
@@ -67,9 +67,7 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     () -> null,
                     __ -> {},
                     mock(ServerTreeRequestEmitter.class),
-                    null,
-                    mock(ServerTreeInterceptorActions.class),
-                    mock(ServerTreeInterceptorActions.Context.class),
+                    mock(ServerTreeInterceptors.class),
                     null,
                     new javax.swing.JPanel(),
                     null,

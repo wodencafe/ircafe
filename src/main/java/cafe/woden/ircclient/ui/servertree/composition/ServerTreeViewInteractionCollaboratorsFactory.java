@@ -3,14 +3,11 @@ package cafe.woden.ircclient.ui.servertree.composition;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
-import cafe.woden.ircclient.interceptors.api.InterceptorScope;
-import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
-import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
@@ -151,10 +148,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         in.requestEmitter()::emitOpenQuasselNetworkManager,
         serverId -> isQuasselSetupPending(in.runtimeState(), serverId),
         in.supportsQuasselCoreCommands(),
-        () -> in.interceptorStore() != null,
-        serverId ->
-            in.interceptorActions()
-                .promptAndAddInterceptor(in.interceptorActionsContext(), serverId),
+        in.interceptors()::available,
+        in.interceptors()::promptAndAdd,
         () -> in.serverDialogs() != null,
         serverId -> openSaveEphemeralServer(in, serverId),
         serverId -> openEditServer(in, serverId),
@@ -202,17 +197,11 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         (target, channelLabel) ->
             promptAndRequestChannelModeSet(in, requestStreams, target, channelLabel),
         in.uiHooks()::closeTarget,
-        target -> interceptorDefinition(in.interceptorStore(), target),
-        () -> in.interceptorStore() != null,
-        (target, enabled) ->
-            in.interceptorActions()
-                .setInterceptorEnabled(in.interceptorActionsContext(), target, enabled),
-        (target, label) ->
-            in.interceptorActions()
-                .promptRenameInterceptor(in.interceptorActionsContext(), target, label),
-        (target, label) ->
-            in.interceptorActions()
-                .confirmDeleteInterceptor(in.interceptorActionsContext(), target, label));
+        in.interceptors()::definition,
+        in.interceptors()::available,
+        in.interceptors()::setEnabled,
+        in.interceptors()::promptRename,
+        in.interceptors()::confirmDelete);
   }
 
   private static ServerTreeQuasselNetworkNodeMenuBuilder.Context
@@ -362,15 +351,6 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     return inputs.bouncerServers().isControlServer(serverId);
   }
 
-  private static InterceptorDefinition interceptorDefinition(
-      InterceptorStorePort interceptorStore, TargetRef target) {
-    if (interceptorStore == null || target == null || !target.isInterceptor()) return null;
-    String serverId = InterceptorScope.scopedServerIdForTarget(target);
-    String interceptorId = Objects.toString(target.interceptorId(), "").trim();
-    if (serverId.isEmpty() || interceptorId.isEmpty()) return null;
-    return interceptorStore.interceptor(serverId, interceptorId);
-  }
-
   public record Inputs(
       JTree tree,
       ServerTreeRowInteractionHandler rowInteractionHandler,
@@ -391,9 +371,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       Supplier<Action> moveNodeDownAction,
       java.util.function.Consumer<String> openServerInfoDialog,
       ServerTreeRequestEmitter requestEmitter,
-      InterceptorStorePort interceptorStore,
-      ServerTreeInterceptorActions interceptorActions,
-      ServerTreeInterceptorActions.Context interceptorActionsContext,
+      ServerTreeInterceptors interceptors,
       ServerDialogs serverDialogs,
       java.awt.Component ownerComponent,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,

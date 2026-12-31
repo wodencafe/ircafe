@@ -16,6 +16,7 @@ import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
 import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodeUpdater;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeBuiltInNodes;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeChannelInteractionCollaborators;
@@ -283,8 +284,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final InterceptorStorePort interceptorStore;
 
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
-  private final ServerTreeInterceptorActions interceptorActions;
-  private final ServerTreeInterceptorActions.Context interceptorActionsContext;
+  private final ServerTreeInterceptors interceptors;
 
   private final ServerTreeServerCatalogSynchronizer.Context serverCatalogSynchronizerContext;
 
@@ -487,9 +487,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.networkInfoDialogBuilder =
         Objects.requireNonNull(networkInfoDialogBuilder, "networkInfoDialogBuilder");
-    this.interceptorActions = Objects.requireNonNull(interceptorActions, "interceptorActions");
-    this.interceptorActionsContext =
-        ServerTreeInterceptorActions.context(
+    this.interceptors =
+        new ServerTreeInterceptors(
+            interceptorActions,
             this,
             interceptorStore,
             INTERCEPTORS_GROUP_LABEL,
@@ -644,12 +644,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 serverCatalogSynchronizer.syncServers(serverCatalogSynchronizerContext, latest),
             serverId ->
                 nodeBadgeUpdater.refreshNotificationsCount(nodeBadgeUpdaterContext, serverId),
-            (serverId, interceptorId) ->
-                interceptorActions.refreshInterceptorNodeLabel(
-                    interceptorActionsContext, serverId, interceptorId),
-            serverId ->
-                interceptorActions.refreshInterceptorGroupCount(
-                    interceptorActionsContext, serverId),
+            interceptors::refresh,
+            interceptors::refreshGroup,
             backendId ->
                 nodeBadgeUpdater.refreshAutoConnectBadges(nodeBadgeUpdaterContext, backendId));
     ServerTreeQuasselNetworkParentResolver quasselNetworkParentResolver =
@@ -759,9 +755,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 this::moveNodeDownAction,
                 this::openServerInfoDialog,
                 requestEmitter,
-                interceptorStore,
-                interceptorActions,
-                interceptorActionsContext,
+                interceptors,
                 serverDialogs,
                 this,
                 runtimeConfig,
@@ -815,8 +809,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 tree,
                 nodeBadgeUpdater,
                 nodeBadgeUpdaterContext,
-                interceptorActions,
-                interceptorActionsContext,
+                interceptors,
                 serverStateCleaner,
                 serverStateCleanerContext,
                 networkGroups,
@@ -888,7 +881,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channels::isPinned,
                 channels::isMuted,
                 applicationNodes::isJfrActive,
-                ref -> this.interceptorActions.isInterceptorEnabled(interceptorActionsContext, ref),
+                interceptors::isEnabled,
                 nodeKinds::isMonitorGroup,
                 nodeKinds::isInterceptorsGroup,
                 nodeKinds::isOtherGroup,
@@ -1614,8 +1607,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     String sid = normalizeServerId(serverId);
     quasselNetworks.serverAdded(serverId, serverNodes);
     builtInNodeUpdater.updateServer(sid);
-    interceptorActions.showSavedInterceptors(
-        interceptorActionsContext, sid, targetLifecycleCoordinator::ensureNode);
+    interceptors.showSaved(sid, targetLifecycleCoordinator::ensureNode);
     return serverNodes;
   }
 
