@@ -11,9 +11,8 @@ import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerRootLifecycleManager;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
@@ -74,12 +73,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                     Objects.requireNonNull(
                             in.isDccTransfersNodesVisible(), "isDccTransfersNodesVisible")
                         .getAsBoolean(),
-                serverId ->
-                    Objects.requireNonNull(in.statusLabelManager(), "statusLabelManager")
-                        .statusLeafLabelForServer(
-                            Objects.requireNonNull(
-                                in.statusLabelManagerContext(), "statusLabelManagerContext"),
-                            serverId),
+                Objects.requireNonNull(in.statusLabels(), "statusLabels")::label,
                 serverId -> {
                   NotificationQueryPort store = in.notificationStore();
                   return store == null ? 0 : store.count(serverId);
@@ -122,11 +116,6 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                                 in.serverStateCleanerContext(), "serverStateCleanerContext"),
                             serverId),
                 in.networkGroups()::removeIfEmpty));
-    ServerTreeServerLifecycleFacade serverLifecycleFacade =
-        new ServerTreeServerLifecycleFacade(
-            serverRootLifecycleManager,
-            Objects.requireNonNull(in.statusLabelManager(), "statusLabelManager"),
-            Objects.requireNonNull(in.statusLabelManagerContext(), "statusLabelManagerContext"));
     ServerTreeSettingsSynchronizer settingsSynchronizer =
         new ServerTreeSettingsSynchronizer(
             in.settingsBus(),
@@ -137,7 +126,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
             in.refreshApplicationJfrNode());
 
     return new ServerTreeLifecycleSettingsCollaborators(
-        serverRootLifecycleManager, serverLifecycleFacade, settingsSynchronizer);
+        serverRootLifecycleManager, settingsSynchronizer);
   }
 
   public record Inputs(
@@ -156,8 +145,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeServerParentResolver.Context serverParentResolverContext,
       Function<String, ServerBuiltInNodesVisibility> builtInNodesVisibility,
       BooleanSupplier isDccTransfersNodesVisible,
-      ServerTreeStatusLabelManager statusLabelManager,
-      ServerTreeStatusLabelManager.Context statusLabelManagerContext,
+      ServerTreeStatusLabels statusLabels,
       NotificationQueryPort notificationStore,
       InterceptorStorePort interceptorStore,
       Map<TargetRef, DefaultMutableTreeNode> leaves,

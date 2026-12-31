@@ -9,7 +9,7 @@ import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
@@ -49,8 +49,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     mock(ServerTreeServerParentResolver.Context.class),
                     __ -> ServerBuiltInNodesVisibility.defaults(),
                     () -> true,
-                    mock(ServerTreeStatusLabelManager.class),
-                    mock(ServerTreeStatusLabelManager.Context.class),
+                    mock(ServerTreeStatusLabels.class),
                     null,
                     null,
                     new HashMap<>(),
@@ -75,7 +74,6 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     () -> {}));
 
     assertNotNull(collaborators.serverRootLifecycleManager());
-    assertNotNull(collaborators.serverLifecycleFacade());
     assertNotNull(collaborators.settingsSynchronizer());
   }
 }
