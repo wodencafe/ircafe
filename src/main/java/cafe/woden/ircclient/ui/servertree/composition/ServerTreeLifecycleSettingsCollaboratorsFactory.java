@@ -100,6 +100,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.applyBuiltInLayoutToTree(), "applyBuiltInLayoutToTree"),
                 Objects.requireNonNull(
                     in.applyRootSiblingOrderToTree(), "applyRootSiblingOrderToTree"),
+                Objects.requireNonNull(in.networkGroups(), "networkGroups")::reattach,
                 Objects.requireNonNull(in.reloadTree(), "reloadTree"),
                 Objects.requireNonNull(in.tree(), "tree"),
                 serverId ->
@@ -120,7 +121,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                             Objects.requireNonNull(
                                 in.serverStateCleanerContext(), "serverStateCleanerContext"),
                             serverId),
-                Objects.requireNonNull(in.networkGroups(), "networkGroups")::removeIfEmpty));
+                in.networkGroups()::removeIfEmpty));
     ServerTreeServerLifecycleFacade serverLifecycleFacade =
         new ServerTreeServerLifecycleFacade(
             serverRootLifecycleManager,

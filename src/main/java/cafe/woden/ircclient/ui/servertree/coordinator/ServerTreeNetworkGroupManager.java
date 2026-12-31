@@ -71,6 +71,21 @@ public final class ServerTreeNetworkGroupManager {
     return group;
   }
 
+  /** Moves the groups of a bouncer that was removed and added again below its new server node. */
+  public void reattachGroups(Context context, String originServerId) {
+    Context in = Objects.requireNonNull(context, "context");
+    String origin = normalize(originServerId);
+    DefaultMutableTreeNode originNode = in.serverNode(origin);
+    DefaultMutableTreeNode pmNode = in.privateMessagesNode(origin);
+    if (originNode == null || pmNode == null) return;
+
+    for (String backendId : ServerTreeBouncerBackends.orderedIds()) {
+      DefaultMutableTreeNode group = in.groupsByOrigin(backendId).get(origin);
+      if (group == null || group.getParent() == originNode) continue;
+      originNode.insert(group, insertIndexBeforePrivateMessages(originNode, pmNode));
+    }
+  }
+
   public String backendIdForNetworksGroupNode(Context context, DefaultMutableTreeNode node) {
     Context in = Objects.requireNonNull(context, "context");
     for (String backendId : ServerTreeBouncerBackends.orderedIds()) {

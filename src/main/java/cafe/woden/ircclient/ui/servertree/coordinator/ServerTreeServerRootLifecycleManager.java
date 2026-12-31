@@ -58,6 +58,9 @@ public final class ServerTreeServerRootLifecycleManager {
     void applyRootSiblingOrderToTree(
         ServerNodes serverNodes, ServerTreeRootSiblingOrder requestedOrder);
 
+    /** Shows a bouncer's networks again if they outlived its previous server node. */
+    void reattachNetworkGroups(String serverId);
+
     /** Shows an added server without changing what else is expanded or selected. */
     void reloadTree();
 
@@ -101,6 +104,7 @@ public final class ServerTreeServerRootLifecycleManager {
       Function<String, ServerTreeRootSiblingOrder> rootSiblingOrder,
       BiLayoutConsumer applyBuiltInLayoutToTree,
       BiRootOrderConsumer applyRootSiblingOrderToTree,
+      Consumer<String> reattachNetworkGroups,
       Runnable reloadTree,
       JTree tree,
       Consumer<String> refreshNotificationsCount,
@@ -123,6 +127,7 @@ public final class ServerTreeServerRootLifecycleManager {
     Objects.requireNonNull(rootSiblingOrder, "rootSiblingOrder");
     Objects.requireNonNull(applyBuiltInLayoutToTree, "applyBuiltInLayoutToTree");
     Objects.requireNonNull(applyRootSiblingOrderToTree, "applyRootSiblingOrderToTree");
+    Objects.requireNonNull(reattachNetworkGroups, "reattachNetworkGroups");
     Objects.requireNonNull(reloadTree, "reloadTree");
     Objects.requireNonNull(tree, "tree");
     Objects.requireNonNull(refreshNotificationsCount, "refreshNotificationsCount");
@@ -220,6 +225,11 @@ public final class ServerTreeServerRootLifecycleManager {
       public void applyRootSiblingOrderToTree(
           ServerNodes serverNodes, ServerTreeRootSiblingOrder requestedOrder) {
         applyRootSiblingOrderToTree.accept(serverNodes, requestedOrder);
+      }
+
+      @Override
+      public void reattachNetworkGroups(String serverId) {
+        reattachNetworkGroups.accept(serverId);
       }
 
       @Override
@@ -361,6 +371,7 @@ public final class ServerTreeServerRootLifecycleManager {
     context.applyBuiltInLayoutToTree(serverNodes, context.builtInLayout(id));
     context.applyRootSiblingOrderToTree(serverNodes, context.rootSiblingOrder(id));
 
+    context.reattachNetworkGroups(id);
     context.reloadTree();
     context.expandPath(built.serverNode());
     context.collapsePath(built.otherNode());

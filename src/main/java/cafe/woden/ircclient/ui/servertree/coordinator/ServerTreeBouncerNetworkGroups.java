@@ -23,6 +23,11 @@ public final class ServerTreeBouncerNetworkGroups {
     return manager.getOrCreateNetworksGroupNode(context, backendId, originServerId);
   }
 
+  /** Shows the groups of a bouncer again that was removed and added back. */
+  public void reattach(String originServerId) {
+    manager.reattachGroups(context, originServerId);
+  }
+
   /** Returns the kind of bouncer whose networks this node holds, or null if it is no group. */
   public String backendIdOf(DefaultMutableTreeNode node) {
     return manager.backendIdForNetworksGroupNode(context, node);
