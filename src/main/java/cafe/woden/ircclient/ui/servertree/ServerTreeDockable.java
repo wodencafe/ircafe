@@ -37,6 +37,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteracti
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeLastSelection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessagePresence;
@@ -296,8 +297,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeServerLabels serverLabels;
 
   private final ServerTreeStartupSelection startupSelection;
-  private final ServerTreeSelectionPersistencePolicy selectionPersistencePolicy;
-  private final ServerTreeSelectionPersistencePolicy.Context selectionPersistenceContext;
+  private final ServerTreeLastSelection lastSelection;
   private final ServerTreeBuiltInNodeUpdater builtInNodeUpdater;
   private final ServerTreeApplicationSection applicationSection;
 
@@ -639,16 +639,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             serverLookup::nodes,
             this::isServerConnected,
             tree::repaint);
-    this.selectionPersistencePolicy =
-        Objects.requireNonNull(selectionPersistencePolicy, "selectionPersistencePolicy");
-    this.selectionPersistenceContext =
-        ServerTreeSelectionPersistencePolicy.context(
-            selectionBroadcastCoordinator::lastBroadcastSelectionRef,
-            this::selectedTargetRef,
-            () -> (DefaultMutableTreeNode) tree.getLastSelectedPathComponent(),
-            nodeKinds::owningServerId,
-            nodeKinds::isMonitorGroup,
-            nodeKinds::isInterceptorsGroup,
+    this.lastSelection =
+        new ServerTreeLastSelection(
+            selectionPersistencePolicy,
+            selectionBroadcastCoordinator,
+            tree,
+            nodeAccess,
+            nodeKinds,
             quasselNetworkParentResolver::channelListRefForNetworkNode);
     this.builtInNodeUpdater =
         new ServerTreeBuiltInNodeUpdater(
@@ -1097,7 +1094,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
    * target refs.
    */
   public TargetRef selectedTargetForPersistence() {
-    return selectionPersistencePolicy.selectedTargetForPersistence(selectionPersistenceContext);
+    return lastSelection.targetToRemember();
   }
 
   public Flowable<TargetRef> selectionStream() {
