@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
@@ -50,7 +51,11 @@ public final class ServerTreeQuasselNetworkParentResolver {
   private final String monitorGroupLabel;
   private final String interceptorsGroupLabel;
   private final String ignoresLabel;
+  private final BiConsumer<DefaultMutableTreeNode, DefaultMutableTreeNode> moveChannels;
 
+  /**
+   * @param moveChannels moves all channels from one channel list node to another
+   */
   public ServerTreeQuasselNetworkParentResolver(
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       DefaultTreeModel model,
@@ -60,7 +65,8 @@ public final class ServerTreeQuasselNetworkParentResolver {
       String otherGroupLabel,
       String monitorGroupLabel,
       String interceptorsGroupLabel,
-      String ignoresLabel) {
+      String ignoresLabel,
+      BiConsumer<DefaultMutableTreeNode, DefaultMutableTreeNode> moveChannels) {
     this.leaves = Objects.requireNonNull(leaves, "leaves");
     this.model = Objects.requireNonNull(model, "model");
     this.isQuasselServer = Objects.requireNonNull(isQuasselServer, "isQuasselServer");
@@ -70,6 +76,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
     this.monitorGroupLabel = Objects.toString(monitorGroupLabel, "Monitor");
     this.interceptorsGroupLabel = Objects.toString(interceptorsGroupLabel, "Interceptors");
     this.ignoresLabel = Objects.toString(ignoresLabel, "Ignores");
+    this.moveChannels = Objects.requireNonNull(moveChannels, "moveChannels");
   }
 
   public DefaultMutableTreeNode resolveParent(TargetRef ref, ServerNodes serverNodes) {
@@ -161,7 +168,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
       } else {
         removeEmptyStateNodeIfPresent(sid, serverNodes.serverNode);
       }
-      clearLegacyChannelListAlias(sid);
+      clearNetworkChannelListAlias(sid, serverNodes);
       clearLegacyIgnoresAlias(sid);
       clearLegacyMonitorAlias(sid);
       clearLegacyInterceptorsAlias(sid);
@@ -181,7 +188,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
     Map<String, NetworkNodes> remaining = networkNodesByServer.get(sid);
     if (remaining == null || remaining.isEmpty()) {
       maybeEnsureEmptyStateNode(sid, serverNodes.serverNode);
-      clearLegacyChannelListAlias(sid);
+      clearNetworkChannelListAlias(sid, serverNodes);
       clearLegacyIgnoresAlias(sid);
       clearLegacyMonitorAlias(sid);
       clearLegacyInterceptorsAlias(sid);
@@ -467,10 +474,19 @@ public final class ServerTreeQuasselNetworkParentResolver {
 
     DefaultMutableTreeNode existingServerChannelList = leaves.get(serverChannelListRef);
     if (existingServerChannelList != null && existingServerChannelList != first.channelListNode()) {
+      // Holds the channels that were opened before any network was known.
+      moveChannels.accept(existingServerChannelList, first.channelListNode());
       detachNodeIfNeeded(existingServerChannelList);
     }
     leaves.put(serverChannelListRef, first.channelListNode());
     return first.channelListNode();
+  }
+
+  /** Forgets the channel list of a removed network, but not one that the server itself shows. */
+  private void clearNetworkChannelListAlias(String serverId, ServerNodes serverNodes) {
+    DefaultMutableTreeNode channelList = leaves.get(TargetRef.channelList(serverId));
+    if (channelList != null && channelList.getParent() == serverNodes.serverNode) return;
+    clearLegacyChannelListAlias(serverId);
   }
 
   private void clearLegacyChannelListAlias(String serverId) {

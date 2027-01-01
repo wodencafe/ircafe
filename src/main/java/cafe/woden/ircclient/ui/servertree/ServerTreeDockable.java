@@ -34,6 +34,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootV
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteractionApi;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelMover;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
@@ -631,7 +632,9 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             OTHER_GROUP_LABEL,
             MONITOR_GROUP_LABEL,
             INTERCEPTORS_GROUP_LABEL,
-            IGNORES_LABEL);
+            IGNORES_LABEL,
+            new ServerTreeChannelMover(tree, model, expansionState, selectionBroadcastCoordinator)
+                ::moveAll);
     this.quasselNetworks =
         new ServerTreeQuasselNetworks(
             quasselNetworkParentResolver,

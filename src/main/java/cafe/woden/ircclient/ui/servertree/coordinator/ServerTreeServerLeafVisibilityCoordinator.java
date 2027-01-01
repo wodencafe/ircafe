@@ -251,6 +251,8 @@ public final class ServerTreeServerLeafVisibilityCoordinator {
     }
     DefaultMutableTreeNode channelListNode = context.leafForTarget(serverNodes.channelListRef);
     if (channelListNode == null || channelListNode.getParent() != serverNodes.serverNode) return;
+    // Until a network is known, this list holds the channels that are already open.
+    if (channelListNode.getChildCount() > 0) return;
     ensureUiLeafVisible(
         context, serverNodes, serverNodes.channelListRef, context.channelListLabel(), false);
   }
