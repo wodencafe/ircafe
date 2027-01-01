@@ -30,6 +30,7 @@ import cafe.woden.ircclient.ui.servertree.composition.ServerTreeTargetLifecycleC
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeTreeInteractionBindingsFactory;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaborators;
 import cafe.woden.ircclient.ui.servertree.composition.ServerTreeViewInteractionCollaboratorsFactory;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeAppearance;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootVisibilityCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationSection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
@@ -252,7 +253,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       };
   private final JScrollPane treeScroll = new JScrollPane(tree);
 
-  private final ServerTreeCellRenderer treeCellRenderer;
   private final ServerTreeServerActionOverlay serverActionOverlay;
 
   private final ServerTreeRowInteractionHandler rowInteractionHandler;
@@ -329,8 +329,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeRequestApi.Context requestApiContext;
 
   private final ServerTreeConnectionStatus connectionStatus;
-  private final ServerTreeUiRefreshCoordinator uiRefreshCoordinator;
-  private final ServerTreeUiRefreshCoordinator.Context uiRefreshCoordinatorContext;
+  private final ServerTreeAppearance appearance;
 
   private final Function<MouseEvent, String> tooltipResolver;
   private final Function<TreePath, JPopupMenu> contextMenuBuilder;
@@ -831,7 +830,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 () -> model.reload(root)));
     builtInNodes.loadRememberedVisibility();
     settingsSynchronizer.applyInitialSettings();
-    this.treeCellRenderer =
+    ServerTreeCellRenderer treeCellRenderer =
         new ServerTreeCellRenderer(
             IRC_ROOT_LABEL,
             APPLICATION_ROOT_LABEL,
@@ -857,16 +856,15 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 networkGroups::backendIdOf,
                 quasselNetworkParentResolver::isQuasselNetworkNode,
                 quasselNetworkParentResolver::isQuasselEmptyStateNode));
-    this.uiRefreshCoordinator =
-        Objects.requireNonNull(uiRefreshCoordinator, "uiRefreshCoordinator");
-    this.uiRefreshCoordinatorContext =
-        ServerTreeUiRefreshCoordinator.context(
+    this.appearance =
+        new ServerTreeAppearance(
+            uiRefreshCoordinator,
+            selectionBroadcastCoordinator,
+            expansionState,
             tree,
             model,
             root,
-            treeCellRenderer,
-            expansionState::expandedPaths,
-            expansionState::restore);
+            treeCellRenderer);
 
     this.headerControls =
         new ServerTreeHeaderControls(this, connectBtn, disconnectBtn, serverDialogs);
@@ -1573,9 +1571,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   private void refreshTreeLayoutAfterUiChange() {
-    // The selected target stays the same, so nothing needs to react to it being selected again.
-    selectionBroadcastCoordinator.withSuppressedSelectionBroadcast(
-        () -> uiRefreshCoordinator.refreshTreeLayoutAfterUiChange(uiRefreshCoordinatorContext));
+    appearance.refresh();
   }
 
   @PreDestroy
