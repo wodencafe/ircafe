@@ -7,7 +7,6 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
-import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
@@ -15,7 +14,6 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDetachedWarningClickHandler;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
@@ -40,7 +38,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
 
   @NonNull private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
   @NonNull private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
-  @NonNull private final ServerTreeServerRuntimeUiUpdater serverRuntimeUiUpdater;
   @NonNull private final ServerTreeServerStateCleaner serverStateCleaner;
   @NonNull private final ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator;
   @NonNull private final ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator;
@@ -55,13 +52,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
             in.serverActionButtonIconSize(),
             in.serverActionButtonMargin(),
             Objects.requireNonNull(in.serverActionOverlayContext(), "serverActionOverlayContext"));
-    ServerTreeServerRuntimeUiUpdater.Context serverRuntimeUiUpdaterContext =
-        ServerTreeServerRuntimeUiUpdater.context(
-            Objects.requireNonNull(in.runtimeState(), "runtimeState"),
-            Objects.requireNonNull(in.servers(), "servers"),
-            Objects.requireNonNull(in.model(), "model")::nodeChanged,
-            serverActionOverlay::isHoveredServer,
-            in.tree()::repaint);
     ServerTreeRemovedServers removedServers =
         new ServerTreeRemovedServers(
             serverStateCleaner,
@@ -107,8 +97,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
 
     return new ServerTreeStateInteractionCollaborators(
         serverActionOverlay,
-        serverRuntimeUiUpdater,
-        serverRuntimeUiUpdaterContext,
         removedServers,
         channelStateCoordinator,
         ensureNodeParentResolver,
@@ -130,7 +118,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
       ServerTreeChannelStateStore channelStateStore,
       InterceptorStorePort interceptorStore,
       ServerTreeRuntimeState runtimeState,
-      Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       Set<DefaultMutableTreeNode> typingActivityNodes,
       ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore,

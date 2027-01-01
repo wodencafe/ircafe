@@ -37,6 +37,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelInteracti
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannels;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeConnectionStatus;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeConversationMover;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeLastSelection;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
@@ -101,7 +102,6 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellRenderer;
@@ -328,9 +328,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeRequestApi requestApi;
   private final ServerTreeRequestApi.Context requestApiContext;
 
-  private final ServerTreeServerRuntimeUiUpdater.Context serverRuntimeUiUpdaterContext;
-  private final ServerTreeRuntimeHeaderApi runtimeHeaderApi;
-  private final ServerTreeRuntimeHeaderApi.Context runtimeHeaderApiContext;
+  private final ServerTreeConnectionStatus connectionStatus;
   private final ServerTreeUiRefreshCoordinator uiRefreshCoordinator;
   private final ServerTreeUiRefreshCoordinator.Context uiRefreshCoordinatorContext;
 
@@ -564,7 +562,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channelStateStore,
                 interceptorStore,
                 runtimeState,
-                servers,
                 leaves,
                 typingActivityNodes,
                 privateMessageOnlineStateStore,
@@ -593,8 +590,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 SERVER_ACTION_BUTTON_MARGIN));
     this.serverActionOverlay = stateInteractionCollaborators.serverActionOverlay();
 
-    this.serverRuntimeUiUpdaterContext =
-        stateInteractionCollaborators.serverRuntimeUiUpdaterContext();
     ServerTreeServerParents serverParents =
         new ServerTreeServerParents(
             serverParentResolver,
@@ -875,10 +870,14 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.headerControls =
         new ServerTreeHeaderControls(this, connectBtn, disconnectBtn, serverDialogs);
-    this.runtimeHeaderApi = Objects.requireNonNull(runtimeHeaderApi, "runtimeHeaderApi");
-    this.runtimeHeaderApiContext =
-        ServerTreeRuntimeHeaderApi.context(
-            serverRuntimeUiUpdaterContext,
+    this.connectionStatus =
+        new ServerTreeConnectionStatus(
+            runtimeHeaderApi,
+            runtimeState,
+            servers,
+            tree,
+            model,
+            serverActionOverlay::isHoveredServer,
             headerControls::setStatusText,
             headerControls::setConnectionControlsEnabled);
     JPanel header = headerControls.panel();
@@ -1233,7 +1232,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setServerConnectionState(String serverId, ConnectionState state) {
-    runtimeHeaderApi.setServerConnectionState(runtimeHeaderApiContext, serverId, state);
+    connectionStatus.setConnectionState(serverId, state);
   }
 
   public boolean isServerConnected(String serverId) {
@@ -1243,30 +1242,26 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setServerDesiredOnline(String serverId, boolean desiredOnline) {
-    runtimeHeaderApi.setServerDesiredOnline(runtimeHeaderApiContext, serverId, desiredOnline);
+    connectionStatus.setDesiredOnline(serverId, desiredOnline);
   }
 
   public void setServerConnectionDiagnostics(
       String serverId, String lastError, Long nextRetryEpochMs) {
-    runtimeHeaderApi.setServerConnectionDiagnostics(
-        runtimeHeaderApiContext, serverId, lastError, nextRetryEpochMs);
+    connectionStatus.setDiagnostics(serverId, lastError, nextRetryEpochMs);
   }
 
   public void setServerConnectedIdentity(
       String serverId, String connectedHost, int connectedPort, String nick, Instant at) {
-    runtimeHeaderApi.setServerConnectedIdentity(
-        runtimeHeaderApiContext, serverId, connectedHost, connectedPort, nick, at);
+    connectionStatus.setIdentity(serverId, connectedHost, connectedPort, nick, at);
   }
 
   public void setServerIrcv3Capability(
       String serverId, String capability, String subcommand, boolean enabled) {
-    runtimeHeaderApi.setServerIrcv3Capability(
-        runtimeHeaderApiContext, serverId, capability, subcommand, enabled);
+    connectionStatus.setIrcv3Capability(serverId, capability, subcommand, enabled);
   }
 
   public void setServerIsupportToken(String serverId, String tokenName, String tokenValue) {
-    runtimeHeaderApi.setServerIsupportToken(
-        runtimeHeaderApiContext, serverId, tokenName, tokenValue);
+    connectionStatus.setIsupportToken(serverId, tokenName, tokenValue);
   }
 
   public void setServerVersionDetails(
@@ -1275,8 +1270,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       String serverVersion,
       String userModes,
       String channelModes) {
-    runtimeHeaderApi.setServerVersionDetails(
-        runtimeHeaderApiContext, serverId, serverName, serverVersion, userModes, channelModes);
+    connectionStatus.setVersionDetails(
+        serverId, serverName, serverVersion, userModes, channelModes);
   }
 
   private void openServerInfoDialog(String serverId) {
@@ -1299,12 +1294,11 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setStatusText(String text) {
-    runtimeHeaderApi.setStatusText(runtimeHeaderApiContext, text);
+    connectionStatus.setHeaderText(text);
   }
 
   public void setConnectionControlsEnabled(boolean connectEnabled, boolean disconnectEnabled) {
-    runtimeHeaderApi.setConnectionControlsEnabled(
-        runtimeHeaderApiContext, connectEnabled, disconnectEnabled);
+    connectionStatus.setHeaderControlsEnabled(connectEnabled, disconnectEnabled);
   }
 
   public boolean isChannelListNodesVisible() {

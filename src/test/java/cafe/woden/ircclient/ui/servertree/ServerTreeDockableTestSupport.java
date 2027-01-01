@@ -240,7 +240,6 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeStateInteractionCollaboratorsFactory(
             new ServerTreeEnsureNodeParentResolver(),
             new ServerTreeEnsureNodeLeafInserter(),
-            new ServerTreeServerRuntimeUiUpdater(),
             new ServerTreeServerStateCleaner(),
             new cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator(),
             new ServerTreeTargetRemovalStateCoordinator()),

@@ -16,7 +16,6 @@ import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentRes
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
 import java.util.HashMap;
@@ -63,7 +62,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
         new ServerTreeStateInteractionCollaboratorsFactory(
                 new ServerTreeEnsureNodeParentResolver(),
                 new ServerTreeEnsureNodeLeafInserter(),
-                new ServerTreeServerRuntimeUiUpdater(),
                 new ServerTreeServerStateCleaner(),
                 new ServerTreeTargetNodeRemovalMutator(),
                 new ServerTreeTargetRemovalStateCoordinator())
@@ -76,7 +74,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     channelStateStore,
                     null,
                     runtimeState,
-                    new HashMap<>(),
                     leaves,
                     typingActivityNodes,
                     privateMessageOnlineStateStore,
@@ -93,8 +90,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     6));
 
     assertNotNull(collaborators.serverActionOverlay());
-    assertNotNull(collaborators.serverRuntimeUiUpdater());
-    assertNotNull(collaborators.serverRuntimeUiUpdaterContext());
     assertNotNull(collaborators.channelStateCoordinator());
     assertNotNull(collaborators.ensureNodeParentResolver());
     assertNotNull(collaborators.ensureNodeLeafInserter());
