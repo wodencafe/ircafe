@@ -186,16 +186,20 @@ public final class ServerTreeInterceptorActions {
 
   /** Tells whether to show an interceptor as active; anything unknown counts as enabled. */
   public boolean isInterceptorEnabled(Context context, TargetRef ref) {
+    InterceptorDefinition definition = interceptorDefinition(context, ref);
+    return definition == null || definition.enabled();
+  }
+
+  /** Returns the interceptor that a target stands for, or null if there is none. */
+  public InterceptorDefinition interceptorDefinition(Context context, TargetRef ref) {
     InterceptorStorePort interceptorStore =
         Objects.requireNonNull(context, "context").interceptorStore();
-    if (interceptorStore == null || ref == null || !ref.isInterceptor()) return true;
+    if (interceptorStore == null || ref == null || !ref.isInterceptor()) return null;
 
     String sid = InterceptorScope.scopedServerIdForTarget(ref);
     String iid = normalizeInterceptorId(ref.interceptorId());
-    if (sid.isEmpty() || iid.isEmpty()) return true;
-
-    InterceptorDefinition definition = interceptorStore.interceptor(sid, iid);
-    return definition == null || definition.enabled();
+    if (sid.isEmpty() || iid.isEmpty()) return null;
+    return interceptorStore.interceptor(sid, iid);
   }
 
   public void setInterceptorEnabled(Context context, TargetRef ref, boolean enabled) {

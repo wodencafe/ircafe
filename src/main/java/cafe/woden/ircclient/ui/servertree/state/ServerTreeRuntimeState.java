@@ -210,6 +210,15 @@ public final class ServerTreeRuntimeState {
     return true;
   }
 
+  /** Whether a server has announced a capability, enabled or not, and has not removed it since. */
+  public boolean offersCapability(String serverId, String capability) {
+    ServerRuntimeMetadata metadata = metadataForServerIfPresent(serverId);
+    if (metadata == null) return false;
+    String cap = Objects.toString(capability, "").trim().toLowerCase(java.util.Locale.ROOT);
+    ServerRuntimeMetadata.CapabilityState state = metadata.ircv3Caps.get(cap);
+    return state != null && state != ServerRuntimeMetadata.CapabilityState.REMOVED;
+  }
+
   public boolean setServerIsupportToken(String serverId, String tokenName, String tokenValue) {
     String sid = normalizeServerId(serverId);
     String key = Objects.toString(tokenName, "").trim().toUpperCase(java.util.Locale.ROOT);

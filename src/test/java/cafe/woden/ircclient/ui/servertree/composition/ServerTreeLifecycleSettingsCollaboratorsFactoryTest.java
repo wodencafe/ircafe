@@ -5,16 +5,16 @@ import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayout;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.util.HashMap;
 import javax.swing.JTree;
@@ -45,12 +45,10 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     new HashMap<>(),
                     new ServerTreeRuntimeState(16, __ -> {}),
                     mock(ServerTreeChannelStateCoordinator.class),
-                    mock(ServerTreeServerParentResolver.class),
-                    mock(ServerTreeServerParentResolver.Context.class),
+                    mock(ServerTreeServerParents.class),
                     __ -> ServerBuiltInNodesVisibility.defaults(),
                     () -> true,
-                    mock(ServerTreeStatusLabelManager.class),
-                    mock(ServerTreeStatusLabelManager.Context.class),
+                    mock(ServerTreeStatusLabels.class),
                     null,
                     null,
                     new HashMap<>(),
@@ -60,12 +58,9 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     (__1, __2) -> {},
                     model::reload,
                     tree,
-                    mock(ServerTreeNodeBadgeUpdater.class),
-                    mock(ServerTreeNodeBadgeUpdater.Context.class),
-                    mock(ServerTreeInterceptorActions.class),
-                    mock(ServerTreeInterceptorActions.Context.class),
-                    mock(ServerTreeServerStateCleaner.class),
-                    mock(ServerTreeServerStateCleaner.Context.class),
+                    mock(ServerTreeNodeBadges.class),
+                    mock(ServerTreeInterceptors.class),
+                    mock(ServerTreeRemovedServers.class),
                     mock(ServerTreeBouncerNetworkGroups.class),
                     mock(UiSettingsBus.class),
                     null,
@@ -75,7 +70,6 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     () -> {}));
 
     assertNotNull(collaborators.serverRootLifecycleManager());
-    assertNotNull(collaborators.serverLifecycleFacade());
     assertNotNull(collaborators.settingsSynchronizer());
   }
 }

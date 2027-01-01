@@ -3,28 +3,23 @@ package cafe.woden.ircclient.ui.servertree.composition;
 import cafe.woden.ircclient.config.api.ServerAutoConnectRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerCatalogPort;
 import cafe.woden.ircclient.config.api.ServerEntry;
-import cafe.woden.ircclient.interceptors.api.InterceptorScope;
-import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
-import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.servers.ServerDialogs;
-import cafe.woden.ircclient.ui.servertree.ServerTreeBouncerBackends;
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeQuasselNetworkNodeMenuBuilder;
@@ -110,8 +105,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             Objects.requireNonNull(in.runtimeState(), "runtimeState")::desiredOnlineForServer,
             in.runtimeState()::connectionDiagnosticsTipForServer,
             Objects.requireNonNull(in.backendDisplayNameForServer(), "backendDisplayNameForServer"),
-            serverId -> backendIdForEphemeralServer(in, serverId),
-            (backendId, serverId) -> originForServer(in, backendId, serverId),
+            in.serverLabels()::backendIdOf,
+            in.serverLabels()::originOf,
             serverId ->
                 Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
                     .getOrDefault(serverId, serverId),
@@ -140,8 +135,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
   private static ServerTreeServerNodeMenuBuilder.Context createServerNodeMenuContext(Inputs in) {
     return ServerTreeServerNodeMenuBuilder.context(
         in.nodeAccess()::isRootServerNode,
-        serverId ->
-            in.serverLabelPolicy().prettyServerLabel(in.serverLabelPolicyContext(), serverId),
+        in.serverLabels()::label,
         in.uiHooks()::connectionStateForServer,
         in.runtimeState()::connectionDiagnosticsTipForServer,
         serverId -> serverEntry(in.serverCatalog(), serverId),
@@ -154,10 +148,8 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         in.requestEmitter()::emitOpenQuasselNetworkManager,
         serverId -> isQuasselSetupPending(in.runtimeState(), serverId),
         in.supportsQuasselCoreCommands(),
-        () -> in.interceptorStore() != null,
-        serverId ->
-            in.interceptorActions()
-                .promptAndAddInterceptor(in.interceptorActionsContext(), serverId),
+        in.interceptors()::available,
+        in.interceptors()::promptAndAdd,
         () -> in.serverDialogs() != null,
         serverId -> openSaveEphemeralServer(in, serverId),
         serverId -> openEditServer(in, serverId),
@@ -166,15 +158,15 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
             readServerAutoConnectOnStart(in.runtimeConfig(), serverId, defaultValue),
         (serverId, enabled) ->
             rememberServerAutoConnectOnStart(in.runtimeConfig(), serverId, enabled),
-        serverId -> backendIdForEphemeralServer(in, serverId),
-        (backendId, serverId) -> originForServer(in, backendId, serverId),
+        in.serverLabels()::backendIdOf,
+        in.serverLabels()::originOf,
         in.bouncerAutoConnect()::isEnabled,
         // The plain name: the label's "(auto)" suffix would make this a different network.
         serverId ->
             Objects.requireNonNull(in.serverDisplayNames(), "serverDisplayNames")
                 .getOrDefault(serverId, serverId),
         in.bouncerAutoConnect()::setEnabled,
-        backendId -> refreshAutoConnectBadges(in, backendId),
+        in.nodeBadges()::refreshAutoConnect,
         in.nodeKinds()::owningServerId);
   }
 
@@ -189,9 +181,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         in.uiHooks()::joinChannel,
         in.uiHooks()::disconnectChannel,
         in.uiHooks()::closeChannel,
-        serverId ->
-            in.bouncerDetachPolicy()
-                .supportsBouncerDetach(in.bouncerDetachPolicyContext(), serverId),
+        in.bouncerDetach()::isSupported,
         in.uiHooks()::bouncerDetachChannel,
         in.isChannelAutoReattach(),
         in.setChannelAutoReattach(),
@@ -205,17 +195,11 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
         (target, channelLabel) ->
             promptAndRequestChannelModeSet(in, requestStreams, target, channelLabel),
         in.uiHooks()::closeTarget,
-        target -> interceptorDefinition(in.interceptorStore(), target),
-        () -> in.interceptorStore() != null,
-        (target, enabled) ->
-            in.interceptorActions()
-                .setInterceptorEnabled(in.interceptorActionsContext(), target, enabled),
-        (target, label) ->
-            in.interceptorActions()
-                .promptRenameInterceptor(in.interceptorActionsContext(), target, label),
-        (target, label) ->
-            in.interceptorActions()
-                .confirmDeleteInterceptor(in.interceptorActionsContext(), target, label));
+        in.interceptors()::definition,
+        in.interceptors()::available,
+        in.interceptors()::setEnabled,
+        in.interceptors()::promptRename,
+        in.interceptors()::confirmDelete);
   }
 
   private static ServerTreeQuasselNetworkNodeMenuBuilder.Context
@@ -306,49 +290,12 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     runtimeConfig.rememberServerAutoConnectOnStart(serverId, enabled);
   }
 
-  private static String originFromServerId(String backendId, String serverId) {
-    String prefix = ServerTreeBouncerBackends.prefixFor(backendId);
-    if (prefix == null || prefix.isBlank()) return null;
-    return ServerTreeNetworkGroupManager.parseOriginFromCompoundServerId(serverId, prefix);
-  }
-
-  private static String originForServer(Inputs inputs, String backendId, String serverId) {
-    if (inputs == null) {
-      return originFromServerId(backendId, serverId);
-    }
-    if (inputs.serverLabelPolicy() != null) {
-      String resolved =
-          inputs
-              .serverLabelPolicy()
-              .originForServer(inputs.serverLabelPolicyContext(), backendId, serverId);
-      if (resolved != null && !resolved.isBlank()) {
-        return resolved;
-      }
-    }
-    String mapped = inputs.bouncerServers().originOf(serverId);
-    return mapped == null || mapped.isBlank() ? originFromServerId(backendId, serverId) : mapped;
-  }
-
   private static String backendIdForNetworksGroupNode(
       Inputs inputs, javax.swing.tree.DefaultMutableTreeNode node) {
     if (inputs == null || inputs.networkGroups() == null || node == null) {
       return null;
     }
     return inputs.networkGroups().backendIdOf(node);
-  }
-
-  private static String backendIdForEphemeralServer(Inputs inputs, String serverId) {
-    if (inputs == null || inputs.serverLabelPolicy() == null) {
-      return null;
-    }
-    return inputs
-        .serverLabelPolicy()
-        .backendIdForEphemeralServer(inputs.serverLabelPolicyContext(), serverId);
-  }
-
-  private static void refreshAutoConnectBadges(Inputs inputs, String backendId) {
-    if (inputs == null || inputs.nodeBadgeUpdater() == null) return;
-    inputs.nodeBadgeUpdater().refreshAutoConnectBadges(inputs.nodeBadgeUpdaterContext(), backendId);
   }
 
   private static void promptAndRequestChannelModeSet(
@@ -397,15 +344,6 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
     return inputs.bouncerServers().isControlServer(serverId);
   }
 
-  private static InterceptorDefinition interceptorDefinition(
-      InterceptorStorePort interceptorStore, TargetRef target) {
-    if (interceptorStore == null || target == null || !target.isInterceptor()) return null;
-    String serverId = InterceptorScope.scopedServerIdForTarget(target);
-    String interceptorId = Objects.toString(target.interceptorId(), "").trim();
-    if (serverId.isEmpty() || interceptorId.isEmpty()) return null;
-    return interceptorStore.interceptor(serverId, interceptorId);
-  }
-
   public record Inputs(
       JTree tree,
       ServerTreeRowInteractionHandler rowInteractionHandler,
@@ -414,8 +352,7 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       ServerTreeBouncerNetworkGroups networkGroups,
       ServerTreeNodeKinds nodeKinds,
       ServerTreeRuntimeState runtimeState,
-      ServerTreeServerLabelPolicy serverLabelPolicy,
-      ServerTreeServerLabelPolicy.Context serverLabelPolicyContext,
+      ServerTreeServerLabels serverLabels,
       Map<String, String> serverDisplayNames,
       java.util.function.Function<String, String> backendDisplayNameForServer,
       ServerTreeBouncerServers bouncerServers,
@@ -427,16 +364,12 @@ public final class ServerTreeViewInteractionCollaboratorsFactory {
       Supplier<Action> moveNodeDownAction,
       java.util.function.Consumer<String> openServerInfoDialog,
       ServerTreeRequestEmitter requestEmitter,
-      InterceptorStorePort interceptorStore,
-      ServerTreeInterceptorActions interceptorActions,
-      ServerTreeInterceptorActions.Context interceptorActionsContext,
+      ServerTreeInterceptors interceptors,
       ServerDialogs serverDialogs,
       java.awt.Component ownerComponent,
       ServerAutoConnectRuntimeConfigPort runtimeConfig,
-      ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
-      ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
-      ServerTreeBouncerDetachPolicy bouncerDetachPolicy,
-      ServerTreeBouncerDetachPolicy.Context bouncerDetachPolicyContext,
+      ServerTreeNodeBadges nodeBadges,
+      ServerTreeBouncerDetach bouncerDetach,
       Predicate<TargetRef> isChannelDisconnected,
       Predicate<TargetRef> isChannelAutoReattach,
       BiConsumer<TargetRef, Boolean> setChannelAutoReattach,

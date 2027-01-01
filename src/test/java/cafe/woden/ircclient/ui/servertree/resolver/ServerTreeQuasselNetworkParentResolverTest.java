@@ -35,7 +35,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     TargetRef channel = new TargetRef("quassel", "#ircafe{net:libera}");
@@ -69,7 +70,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     DefaultMutableTreeNode firstParent =
@@ -97,7 +99,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     DefaultMutableTreeNode firstParent =
@@ -125,7 +128,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     resolver.resolveParent(new TargetRef("quassel", "#one{net:libera}"), serverNodes);
@@ -154,7 +158,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     resolver.resolveParent(new TargetRef("quassel", "#one{net:libera}"), serverNodes);
@@ -185,7 +190,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     assertNull(resolver.resolveParent(new TargetRef("quassel", "#ircafe"), serverNodes("quassel")));
     assertNull(
@@ -207,7 +213,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
 
     ServerNodes serverNodes = serverNodes("quassel");
     TargetRef legacyRef = TargetRef.channelList("quassel");
@@ -239,7 +246,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
 
     resolver.initializeServer("quassel", serverNodes);
@@ -270,7 +278,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
     resolver.initializeServer("quassel", serverNodes);
 
@@ -307,7 +316,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
     resolver.initializeServer("quassel", serverNodes);
 
@@ -349,7 +359,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
     resolver.initializeServer("quassel", serverNodes);
 
@@ -389,7 +400,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
     root.add(serverNodes.serverNode);
     resolver.initializeServer("quassel", serverNodes);
@@ -419,7 +431,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
     root.add(serverNodes.serverNode);
     resolver.initializeServer("quassel", serverNodes);
@@ -452,7 +465,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodes("quassel");
 
     resolver.initializeServer("quassel", serverNodes, false);
@@ -482,7 +496,8 @@ class ServerTreeQuasselNetworkParentResolverTest {
             "Other",
             "Monitor",
             "Interceptors",
-            "Ignores");
+            "Ignores",
+            (from, to) -> {});
     ServerNodes serverNodes = serverNodesWithoutPrivateMessages("quassel");
 
     assertDoesNotThrow(() -> resolver.initializeServer("quassel", serverNodes));

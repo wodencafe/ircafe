@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -14,12 +15,16 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
 import io.reactivex.rxjava3.processors.PublishProcessor;
+import java.awt.Component;
+import java.awt.Container;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.stream.Stream;
+import javax.swing.JTree;
 import javax.swing.SwingUtilities;
+import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -106,6 +111,41 @@ class ServerTreeDockableStartupSelectionTest {
     addServers("libera", "oftc");
 
     assertEquals(status, selected());
+  }
+
+  @Test
+  void hasNothingToRememberWithoutServers() throws Exception {
+    openTreeAndAddServers();
+
+    assertNull(selected());
+  }
+
+  @Test
+  void remembersTheOpenTargetWhenAServerNameIsSelected() throws Exception {
+    openTreeAndAddServers("libera");
+    TargetRef status = new TargetRef("libera", "status");
+
+    onEdt(() -> {
+      dockable.selectTarget(status);
+      JTree tree = findTree(dockable);
+      TreePath server = tree.getSelectionPath().getParentPath();
+      tree.setSelectionPath(server);
+      assertEquals(server, tree.getSelectionPath());
+      return null;
+    });
+
+    assertEquals(status, selected());
+  }
+
+  private static JTree findTree(Container container) {
+    for (Component child : container.getComponents()) {
+      if (child instanceof JTree tree) return tree;
+      if (child instanceof Container nested) {
+        JTree tree = findTree(nested);
+        if (tree != null) return tree;
+      }
+    }
+    return null;
   }
 
   private TargetRef selected() throws Exception {

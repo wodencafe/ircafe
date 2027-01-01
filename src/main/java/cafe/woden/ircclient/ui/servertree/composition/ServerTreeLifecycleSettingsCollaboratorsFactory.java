@@ -7,19 +7,18 @@ import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.InterceptorDefinition;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.notifications.api.NotificationQueryPort;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.builder.ServerTreeServerNodeBuilder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLifecycleFacade;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerRootLifecycleManager;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -63,23 +62,13 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.runtimeState(), "runtimeState")::markServerKnown,
                 Objects.requireNonNull(in.channelStateCoordinator(), "channelStateCoordinator")
                     ::loadChannelStateForServer,
-                serverId ->
-                    Objects.requireNonNull(in.serverParentResolver(), "serverParentResolver")
-                        .resolveParentForServer(
-                            Objects.requireNonNull(
-                                in.serverParentResolverContext(), "serverParentResolverContext"),
-                            serverId),
+                Objects.requireNonNull(in.serverParents(), "serverParents")::parentFor,
                 Objects.requireNonNull(in.builtInNodesVisibility(), "builtInNodesVisibility"),
                 () ->
                     Objects.requireNonNull(
                             in.isDccTransfersNodesVisible(), "isDccTransfersNodesVisible")
                         .getAsBoolean(),
-                serverId ->
-                    Objects.requireNonNull(in.statusLabelManager(), "statusLabelManager")
-                        .statusLeafLabelForServer(
-                            Objects.requireNonNull(
-                                in.statusLabelManagerContext(), "statusLabelManagerContext"),
-                            serverId),
+                Objects.requireNonNull(in.statusLabels(), "statusLabels")::label,
                 serverId -> {
                   NotificationQueryPort store = in.notificationStore();
                   return store == null ? 0 : store.count(serverId);
@@ -103,30 +92,10 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.networkGroups(), "networkGroups")::reattach,
                 Objects.requireNonNull(in.reloadTree(), "reloadTree"),
                 Objects.requireNonNull(in.tree(), "tree"),
-                serverId ->
-                    Objects.requireNonNull(in.nodeBadgeUpdater(), "nodeBadgeUpdater")
-                        .refreshNotificationsCount(
-                            Objects.requireNonNull(
-                                in.nodeBadgeUpdaterContext(), "nodeBadgeUpdaterContext"),
-                            serverId),
-                serverId ->
-                    Objects.requireNonNull(in.interceptorActions(), "interceptorActions")
-                        .refreshInterceptorGroupCount(
-                            Objects.requireNonNull(
-                                in.interceptorActionsContext(), "interceptorActionsContext"),
-                            serverId),
-                serverId ->
-                    Objects.requireNonNull(in.serverStateCleaner(), "serverStateCleaner")
-                        .cleanupServerState(
-                            Objects.requireNonNull(
-                                in.serverStateCleanerContext(), "serverStateCleanerContext"),
-                            serverId),
+                Objects.requireNonNull(in.nodeBadges(), "nodeBadges")::refreshNotificationCount,
+                Objects.requireNonNull(in.interceptors(), "interceptors")::refreshGroup,
+                Objects.requireNonNull(in.removedServers(), "removedServers")::forget,
                 in.networkGroups()::removeIfEmpty));
-    ServerTreeServerLifecycleFacade serverLifecycleFacade =
-        new ServerTreeServerLifecycleFacade(
-            serverRootLifecycleManager,
-            Objects.requireNonNull(in.statusLabelManager(), "statusLabelManager"),
-            Objects.requireNonNull(in.statusLabelManagerContext(), "statusLabelManagerContext"));
     ServerTreeSettingsSynchronizer settingsSynchronizer =
         new ServerTreeSettingsSynchronizer(
             in.settingsBus(),
@@ -137,7 +106,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
             in.refreshApplicationJfrNode());
 
     return new ServerTreeLifecycleSettingsCollaborators(
-        serverRootLifecycleManager, serverLifecycleFacade, settingsSynchronizer);
+        serverRootLifecycleManager, settingsSynchronizer);
   }
 
   public record Inputs(
@@ -152,12 +121,10 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       Map<String, ServerNodes> servers,
       ServerTreeRuntimeState runtimeState,
       ServerTreeChannelStateCoordinator channelStateCoordinator,
-      ServerTreeServerParentResolver serverParentResolver,
-      ServerTreeServerParentResolver.Context serverParentResolverContext,
+      ServerTreeServerParents serverParents,
       Function<String, ServerBuiltInNodesVisibility> builtInNodesVisibility,
       BooleanSupplier isDccTransfersNodesVisible,
-      ServerTreeStatusLabelManager statusLabelManager,
-      ServerTreeStatusLabelManager.Context statusLabelManagerContext,
+      ServerTreeStatusLabels statusLabels,
       NotificationQueryPort notificationStore,
       InterceptorStorePort interceptorStore,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
@@ -167,12 +134,9 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       ServerTreeServerRootLifecycleManager.BiRootOrderConsumer applyRootSiblingOrderToTree,
       Runnable reloadTree,
       JTree tree,
-      ServerTreeNodeBadgeUpdater nodeBadgeUpdater,
-      ServerTreeNodeBadgeUpdater.Context nodeBadgeUpdaterContext,
-      ServerTreeInterceptorActions interceptorActions,
-      ServerTreeInterceptorActions.Context interceptorActionsContext,
-      ServerTreeServerStateCleaner serverStateCleaner,
-      ServerTreeServerStateCleaner.Context serverStateCleanerContext,
+      ServerTreeNodeBadges nodeBadges,
+      ServerTreeInterceptors interceptors,
+      ServerTreeRemovedServers removedServers,
       ServerTreeBouncerNetworkGroups networkGroups,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,

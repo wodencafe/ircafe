@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -49,6 +50,11 @@ class ServerTreeDockableQuasselNetworksTest {
           IrcPropertiesTestFixtures.serverBuilder("core")
               .backend(IrcProperties.Server.Backend.QUASSEL_CORE)
               .build());
+
+  private static final TargetRef JAVA = new TargetRef("core", "#java");
+  private static final TargetRef KOTLIN = new TargetRef("core", "#kotlin");
+  private static final TargetRef ALICE = new TargetRef("core", "alice");
+  private static final TargetRef BOB = new TargetRef("core", "bob");
 
   private final PublishProcessor<List<ServerEntry>> catalogUpdates = PublishProcessor.create();
   private ServerTreeDockable dockable;
@@ -153,13 +159,192 @@ class ServerTreeDockableQuasselNetworksTest {
       return null;
     });
 
-    DefaultMutableTreeNode channelNode =
+    assertTrue(networkNode("oftc").isNodeDescendant(node(channel)));
+  }
+
+  @Test
+  void addsAChannelListForChannelsOpenedBeforeAnyNetworkIsKnown() throws Exception {
+    open(JAVA, KOTLIN);
+
+    DefaultMutableTreeNode channelList = node(TargetRef.channelList("core"));
+    assertEquals("core", ((DefaultMutableTreeNode) channelList.getParent()).getUserObject());
+    assertSame(channelList, node(JAVA).getParent());
+    assertSame(channelList, node(KOTLIN).getParent());
+  }
+
+  @Test
+  void movesChannelsBelowTheFirstNetworkOnceItIsKnown() throws Exception {
+    open(JAVA, KOTLIN);
+    List<TargetRef> announced = new ArrayList<>();
+    onEdt(() -> {
+      dockable.selectTarget(JAVA);
+      return dockable.selectionStream().skip(1).subscribe(announced::add);
+    });
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA, OFTC));
+
+    assertChannelsShownBelow("libera", JAVA, KOTLIN);
+    assertEquals(new TreePath(node(JAVA).getPath()), selection());
+    assertEquals(List.of(), announced);
+  }
+
+  @Test
+  void movesChannelsBelowANetworkFoundThroughAConversation() throws Exception {
+    open(JAVA, KOTLIN, new TargetRef("core", "alice{net:libera}"));
+
+    assertChannelsShownBelow("libera", JAVA, KOTLIN);
+  }
+
+  @Test
+  void selectsTheChannelListOfTheNetworkInsteadOfTheReplacedOne() throws Exception {
+    open(JAVA);
+    TreePath replaced = new TreePath(node(TargetRef.channelList("core")).getPath());
+    onEdt(() -> {
+      tree(dockable).setSelectionPath(replaced);
+      return null;
+    });
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA));
+
+    assertEquals(
+        new TreePath(node(TargetRef.channelList("core", "libera")).getPath()), selection());
+  }
+
+  @Test
+  void keepsChannelsWhileThereAreNoNetworks() throws Exception {
+    open(JAVA);
+
+    dockable.syncQuasselNetworks("core", List.of());
+    open(KOTLIN);
+    assertSame(node(JAVA).getParent(), node(KOTLIN).getParent());
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA));
+    assertChannelsShownBelow("libera", JAVA, KOTLIN);
+  }
+
+  @Test
+  void keepsChannelsWhenASettingChangesBeforeAnyNetworkIsKnown() throws Exception {
+    open(JAVA);
+
+    onEdt(() -> {
+      dockable.setDccTransfersNodesVisible(true);
+      return null;
+    });
+    assertSame(node(TargetRef.channelList("core")), node(JAVA).getParent());
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA));
+    assertSame(node(TargetRef.channelList("core", "libera")), node(JAVA).getParent());
+  }
+
+  @Test
+  void showsNoPrivateMessagesGroupOfTheServerWithoutPrivateChats() throws Exception {
+    assertEquals(0, privateMessagesGroupsOfServer());
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA));
+    open(ALICE);
+
+    assertEquals(0, privateMessagesGroupsOfServer());
+    assertPrivateChatsShownBelow("libera", ALICE);
+  }
+
+  @Test
+  void movesPrivateChatsBelowTheFirstNetworkOnceItIsKnown() throws Exception {
+    open(ALICE, BOB);
+    assertShown(ALICE, BOB);
+    assertEquals(1, privateMessagesGroupsOfServer());
+    onEdt(() -> {
+      dockable.selectTarget(ALICE);
+      return null;
+    });
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA, OFTC));
+
+    assertPrivateChatsShownBelow("libera", ALICE, BOB);
+    assertEquals(new TreePath(node(ALICE).getPath()), selection());
+  }
+
+  @Test
+  void movesPrivateChatsBelowANetworkFoundThroughAConversation() throws Exception {
+    open(ALICE, BOB, new TargetRef("core", "#rust{net:libera}"));
+
+    assertPrivateChatsShownBelow("libera", ALICE, BOB);
+  }
+
+  @Test
+  void keepsPrivateChatsWhenASettingChangesBeforeAnyNetworkIsKnown() throws Exception {
+    open(ALICE);
+    dockable.syncQuasselNetworks("core", List.of());
+
+    onEdt(() -> {
+      dockable.setDccTransfersNodesVisible(true);
+      return null;
+    });
+    open(BOB);
+    assertShown(ALICE, BOB);
+
+    dockable.syncQuasselNetworks("core", List.of(LIBERA));
+    assertPrivateChatsShownBelow("libera", ALICE, BOB);
+  }
+
+  private void assertPrivateChatsShownBelow(String token, TargetRef... chats) throws Exception {
+    DefaultMutableTreeNode group = (DefaultMutableTreeNode) node(chats[0]).getParent();
+    assertSame(networkNode(token), group.getParent());
+    assertEquals(List.of(chats), refsIn(group));
+    assertShown(chats);
+    assertEquals(0, privateMessagesGroupsOfServer());
+  }
+
+  private long privateMessagesGroupsOfServer() throws Exception {
+    return nodes().stream()
+        .filter(node -> "Private messages".equalsIgnoreCase(node.toString()))
+        .filter(node -> "core".equals(((DefaultMutableTreeNode) node.getParent()).getUserObject()))
+        .count();
+  }
+
+  private void assertShown(TargetRef... refs) throws Exception {
+    for (TargetRef ref : refs) {
+      TreePath path = new TreePath(node(ref).getPath());
+      assertTrue(onEdt(() -> tree(dockable).isVisible(path)), ref::toString);
+    }
+  }
+
+  private static List<TargetRef> refsIn(DefaultMutableTreeNode parent) {
+    return Collections.list(parent.children()).stream()
+        .map(DefaultMutableTreeNode.class::cast)
+        .map(node -> ((ServerTreeNodeData) node.getUserObject()).ref)
+        .toList();
+  }
+
+  private void open(TargetRef... refs) throws Exception {
+    onEdt(() -> {
+      List.of(refs).forEach(dockable::ensureNode);
+      return null;
+    });
+  }
+
+  private TreePath selection() throws Exception {
+    return onEdt(() -> tree(dockable).getSelectionPath());
+  }
+
+  /** Checks that the network has exactly these channels, and the server no list of its own. */
+  private void assertChannelsShownBelow(String token, TargetRef... channels) throws Exception {
+    DefaultMutableTreeNode channelList = node(TargetRef.channelList("core", token));
+    assertSame(networkNode(token), channelList.getParent());
+    assertEquals(List.of(channels), refsIn(channelList));
+    assertShown(channels);
+    assertTrue(
         nodes().stream()
-            .filter(node ->
-                node.getUserObject() instanceof ServerTreeNodeData data && channel.equals(data.ref))
-            .findFirst()
-            .orElseThrow();
-    assertTrue(networkNode("oftc").isNodeDescendant(channelNode));
+            .noneMatch(node ->
+                node.getUserObject() instanceof ServerTreeNodeData data
+                    && TargetRef.channelList("core").equals(data.ref)));
+  }
+
+  private DefaultMutableTreeNode node(TargetRef ref) throws Exception {
+    return nodes().stream()
+        .filter(
+            node -> node.getUserObject() instanceof ServerTreeNodeData data && ref.equals(data.ref))
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test

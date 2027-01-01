@@ -4,18 +4,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.Mockito.mock;
 
 import cafe.woden.ircclient.ui.servertree.ServerTreeUiHooks;
-import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptorActions;
+import cafe.woden.ircclient.ui.servertree.actions.ServerTreeInterceptors;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeBouncerNetworkGroups;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabelPolicy;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
+import cafe.woden.ircclient.ui.servertree.policy.ServerTreeServerLabels;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerAutoConnect;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeBouncerServers;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadgeUpdater;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeContextMenuBuilder;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeQuasselNetworkNodeMenuBuilder;
@@ -55,8 +55,7 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     mock(ServerTreeBouncerNetworkGroups.class),
                     mock(ServerTreeNodeKinds.class),
                     mock(ServerTreeRuntimeState.class),
-                    mock(ServerTreeServerLabelPolicy.class),
-                    mock(ServerTreeServerLabelPolicy.Context.class),
+                    mock(ServerTreeServerLabels.class),
                     new HashMap<>(),
                     __ -> "",
                     new ServerTreeBouncerServers(),
@@ -68,16 +67,12 @@ class ServerTreeViewInteractionCollaboratorsFactoryTest {
                     () -> null,
                     __ -> {},
                     mock(ServerTreeRequestEmitter.class),
-                    null,
-                    mock(ServerTreeInterceptorActions.class),
-                    mock(ServerTreeInterceptorActions.Context.class),
+                    mock(ServerTreeInterceptors.class),
                     null,
                     new javax.swing.JPanel(),
                     null,
-                    mock(ServerTreeNodeBadgeUpdater.class),
-                    mock(ServerTreeNodeBadgeUpdater.Context.class),
-                    mock(ServerTreeBouncerDetachPolicy.class),
-                    mock(ServerTreeBouncerDetachPolicy.Context.class),
+                    mock(ServerTreeNodeBadges.class),
+                    mock(ServerTreeBouncerDetach.class),
                     __ -> false,
                     __ -> false,
                     (ref, enabled) -> {},

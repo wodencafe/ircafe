@@ -6,8 +6,8 @@ import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHa
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDetachedWarningClickHandler;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
 
@@ -16,8 +16,7 @@ public record ServerTreeStateInteractionCollaborators(
     ServerTreeServerActionOverlay serverActionOverlay,
     ServerTreeServerRuntimeUiUpdater serverRuntimeUiUpdater,
     ServerTreeServerRuntimeUiUpdater.Context serverRuntimeUiUpdaterContext,
-    ServerTreeServerStateCleaner serverStateCleaner,
-    ServerTreeServerStateCleaner.Context serverStateCleanerContext,
+    ServerTreeRemovedServers removedServers,
     ServerTreeChannelStateCoordinator channelStateCoordinator,
     ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
     ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,

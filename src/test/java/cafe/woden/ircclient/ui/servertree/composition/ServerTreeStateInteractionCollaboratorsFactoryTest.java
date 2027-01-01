@@ -95,8 +95,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
     assertNotNull(collaborators.serverActionOverlay());
     assertNotNull(collaborators.serverRuntimeUiUpdater());
     assertNotNull(collaborators.serverRuntimeUiUpdaterContext());
-    assertNotNull(collaborators.serverStateCleaner());
-    assertNotNull(collaborators.serverStateCleanerContext());
     assertNotNull(collaborators.channelStateCoordinator());
     assertNotNull(collaborators.ensureNodeParentResolver());
     assertNotNull(collaborators.ensureNodeLeafInserter());
@@ -108,9 +106,7 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
     assertNotNull(collaborators.detachedWarningClickHandler());
     assertNotNull(collaborators.rowInteractionHandler());
 
-    collaborators
-        .serverStateCleaner()
-        .cleanupServerState(collaborators.serverStateCleanerContext(), "libera");
+    collaborators.removedServers().forget("libera");
 
     assertFalse(channelStateStore.channelSortModeByServer().containsKey("libera"));
     assertEquals(ConnectionState.DISCONNECTED, runtimeState.connectionStateForServer("libera"));

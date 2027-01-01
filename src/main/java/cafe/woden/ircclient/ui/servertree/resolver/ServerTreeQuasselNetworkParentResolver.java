@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Predicate;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
@@ -50,7 +51,11 @@ public final class ServerTreeQuasselNetworkParentResolver {
   private final String monitorGroupLabel;
   private final String interceptorsGroupLabel;
   private final String ignoresLabel;
+  private final BiConsumer<DefaultMutableTreeNode, DefaultMutableTreeNode> moveConversations;
 
+  /**
+   * @param moveConversations moves all channels or private chats from one group node to another
+   */
   public ServerTreeQuasselNetworkParentResolver(
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       DefaultTreeModel model,
@@ -60,7 +65,8 @@ public final class ServerTreeQuasselNetworkParentResolver {
       String otherGroupLabel,
       String monitorGroupLabel,
       String interceptorsGroupLabel,
-      String ignoresLabel) {
+      String ignoresLabel,
+      BiConsumer<DefaultMutableTreeNode, DefaultMutableTreeNode> moveConversations) {
     this.leaves = Objects.requireNonNull(leaves, "leaves");
     this.model = Objects.requireNonNull(model, "model");
     this.isQuasselServer = Objects.requireNonNull(isQuasselServer, "isQuasselServer");
@@ -70,6 +76,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
     this.monitorGroupLabel = Objects.toString(monitorGroupLabel, "Monitor");
     this.interceptorsGroupLabel = Objects.toString(interceptorsGroupLabel, "Interceptors");
     this.ignoresLabel = Objects.toString(ignoresLabel, "Ignores");
+    this.moveConversations = Objects.requireNonNull(moveConversations, "moveConversations");
   }
 
   public DefaultMutableTreeNode resolveParent(TargetRef ref, ServerNodes serverNodes) {
@@ -85,7 +92,9 @@ public final class ServerTreeQuasselNetworkParentResolver {
     }
     if (token.isEmpty()) {
       NetworkNodes first = firstNetworkNodes(serverId);
-      if (first == null) return null;
+      if (first == null) {
+        return isPrivateMessageTarget(ref) ? showServerPrivateMessagesNode(serverNodes) : null;
+      }
       if (ref.isIgnores()) {
         DefaultMutableTreeNode aliased = aliasServerIgnoresToKnownNetwork(serverId);
         if (aliased != null) {
@@ -109,6 +118,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
     }
 
     NetworkNodes networkNodes = ensureNetworkNodesForTarget(serverId, token, serverNodes);
+    moveServerPrivateChatsToKnownNetwork(serverId, serverNodes);
     aliasServerChannelListToKnownNetwork(serverId);
     aliasServerIgnoresToKnownNetwork(serverId);
     aliasServerMonitorGroupToKnownNetwork(serverId);
@@ -161,7 +171,7 @@ public final class ServerTreeQuasselNetworkParentResolver {
       } else {
         removeEmptyStateNodeIfPresent(sid, serverNodes.serverNode);
       }
-      clearLegacyChannelListAlias(sid);
+      clearNetworkChannelListAlias(sid, serverNodes);
       clearLegacyIgnoresAlias(sid);
       clearLegacyMonitorAlias(sid);
       clearLegacyInterceptorsAlias(sid);
@@ -181,13 +191,14 @@ public final class ServerTreeQuasselNetworkParentResolver {
     Map<String, NetworkNodes> remaining = networkNodesByServer.get(sid);
     if (remaining == null || remaining.isEmpty()) {
       maybeEnsureEmptyStateNode(sid, serverNodes.serverNode);
-      clearLegacyChannelListAlias(sid);
+      clearNetworkChannelListAlias(sid, serverNodes);
       clearLegacyIgnoresAlias(sid);
       clearLegacyMonitorAlias(sid);
       clearLegacyInterceptorsAlias(sid);
       syncRootOtherNodeVisibility(serverNodes);
       return;
     }
+    moveServerPrivateChatsToKnownNetwork(sid, serverNodes);
     aliasServerChannelListToKnownNetwork(sid);
     aliasServerIgnoresToKnownNetwork(sid);
     aliasServerMonitorGroupToKnownNetwork(sid);
@@ -455,6 +466,26 @@ public final class ServerTreeQuasselNetworkParentResolver {
     emptyStateNodesByServer.remove(serverId);
   }
 
+  /** Shows the server's own group, which holds private chats until a network is known. */
+  private DefaultMutableTreeNode showServerPrivateMessagesNode(ServerNodes serverNodes) {
+    DefaultMutableTreeNode privateMessages = serverNodes.pmNode;
+    DefaultMutableTreeNode server = serverNodes.serverNode;
+    if (privateMessages != null && server != null && privateMessages.getParent() == null) {
+      int index = server.getChildCount();
+      server.insert(privateMessages, index);
+      notifyNodeInserted(server, index);
+    }
+    return privateMessages;
+  }
+
+  private void moveServerPrivateChatsToKnownNetwork(String serverId, ServerNodes serverNodes) {
+    NetworkNodes first = firstNetworkNodes(serverId);
+    DefaultMutableTreeNode privateMessages = serverNodes.pmNode;
+    if (first == null || privateMessages == null || privateMessages.getChildCount() == 0) return;
+    moveConversations.accept(privateMessages, first.privateMessagesNode());
+    detachNodeIfNeeded(privateMessages);
+  }
+
   private DefaultMutableTreeNode aliasServerChannelListToKnownNetwork(String serverId) {
     Map<String, NetworkNodes> byToken = networkNodesByServer.get(normalizeServerId(serverId));
     TargetRef serverChannelListRef = TargetRef.channelList(serverId);
@@ -467,10 +498,19 @@ public final class ServerTreeQuasselNetworkParentResolver {
 
     DefaultMutableTreeNode existingServerChannelList = leaves.get(serverChannelListRef);
     if (existingServerChannelList != null && existingServerChannelList != first.channelListNode()) {
+      // Holds the channels that were opened before any network was known.
+      moveConversations.accept(existingServerChannelList, first.channelListNode());
       detachNodeIfNeeded(existingServerChannelList);
     }
     leaves.put(serverChannelListRef, first.channelListNode());
     return first.channelListNode();
+  }
+
+  /** Forgets the channel list of a removed network, but not one that the server itself shows. */
+  private void clearNetworkChannelListAlias(String serverId, ServerNodes serverNodes) {
+    DefaultMutableTreeNode channelList = leaves.get(TargetRef.channelList(serverId));
+    if (channelList != null && channelList.getParent() == serverNodes.serverNode) return;
+    clearLegacyChannelListAlias(serverId);
   }
 
   private void clearLegacyChannelListAlias(String serverId) {
