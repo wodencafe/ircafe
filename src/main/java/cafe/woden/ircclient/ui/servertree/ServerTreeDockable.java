@@ -99,7 +99,6 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellPresentationPolicy;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeCellRenderer;
@@ -292,8 +291,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   private final ServerTreeStatusLabels statusLabels;
 
-  private final ServerTreeServerStateCleaner serverStateCleaner;
-  private final ServerTreeServerStateCleaner.Context serverStateCleanerContext;
   private final ServerTreeServerRootLifecycleManager serverRoots;
 
   private final ServerTreeServerLabels serverLabels;
@@ -598,8 +595,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
     this.serverRuntimeUiUpdaterContext =
         stateInteractionCollaborators.serverRuntimeUiUpdaterContext();
-    this.serverStateCleaner = stateInteractionCollaborators.serverStateCleaner();
-    this.serverStateCleanerContext = stateInteractionCollaborators.serverStateCleanerContext();
     ServerTreeServerParents serverParents =
         new ServerTreeServerParents(
             serverParentResolver,
@@ -786,8 +781,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 tree,
                 nodeBadges,
                 interceptors,
-                serverStateCleaner,
-                serverStateCleanerContext,
+                stateInteractionCollaborators.removedServers(),
                 networkGroups,
                 settingsBus,
                 jfrRuntimeEventsService,

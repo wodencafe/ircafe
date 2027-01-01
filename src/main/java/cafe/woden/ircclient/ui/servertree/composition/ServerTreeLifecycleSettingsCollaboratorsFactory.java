@@ -17,8 +17,8 @@ import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeSettingsSynchronizer;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDisplaySettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -94,12 +94,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
                 Objects.requireNonNull(in.tree(), "tree"),
                 Objects.requireNonNull(in.nodeBadges(), "nodeBadges")::refreshNotificationCount,
                 Objects.requireNonNull(in.interceptors(), "interceptors")::refreshGroup,
-                serverId ->
-                    Objects.requireNonNull(in.serverStateCleaner(), "serverStateCleaner")
-                        .cleanupServerState(
-                            Objects.requireNonNull(
-                                in.serverStateCleanerContext(), "serverStateCleanerContext"),
-                            serverId),
+                Objects.requireNonNull(in.removedServers(), "removedServers")::forget,
                 in.networkGroups()::removeIfEmpty));
     ServerTreeSettingsSynchronizer settingsSynchronizer =
         new ServerTreeSettingsSynchronizer(
@@ -141,8 +136,7 @@ public final class ServerTreeLifecycleSettingsCollaboratorsFactory {
       JTree tree,
       ServerTreeNodeBadges nodeBadges,
       ServerTreeInterceptors interceptors,
-      ServerTreeServerStateCleaner serverStateCleaner,
-      ServerTreeServerStateCleaner.Context serverStateCleanerContext,
+      ServerTreeRemovedServers removedServers,
       ServerTreeBouncerNetworkGroups networkGroups,
       UiSettingsBus settingsBus,
       JfrRuntimeEventsPort jfrRuntimeEventsService,

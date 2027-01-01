@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -93,7 +94,7 @@ class ServerTreeDockableInterceptorsTest {
     assertEquals(TargetRef.interceptorsGroup("libera"), parentRef(AUDIT));
     assertFalse(shown(WATCHER));
 
-    addServers("libera", "oftc");
+    setServers("libera", "oftc");
     assertEquals("Watcher", data(WATCHER).label);
     assertEquals(TargetRef.interceptorsGroup("oftc"), parentRef(WATCHER));
   }
@@ -166,12 +167,23 @@ class ServerTreeDockableInterceptorsTest {
   }
 
   @Test
+  void clearsTheHitsOfARemovedServer() throws Exception {
+    openTree("libera", "oftc");
+
+    setServers("oftc");
+
+    verify(interceptors).clearServerHits("libera");
+    verify(interceptors, never()).clearServerHits("oftc");
+    assertFalse(shown(AUDIT));
+  }
+
+  @Test
   void selectsTheRememberedInterceptorOnlyAfterAllServersAreShown() throws Exception {
     config.rememberLastSelectedTarget(AUDIT.serverId(), AUDIT.target());
 
     openTree();
     TestSubscriber<TargetRef> selections = dockable.selectionStream().test();
-    addServers("libera", "oftc");
+    setServers("libera", "oftc");
 
     assertEquals(AUDIT, selections.values().getLast());
     assertEquals(1, selections.values().stream().filter(AUDIT::equals).count());
@@ -224,7 +236,7 @@ class ServerTreeDockableInterceptorsTest {
     onEdt(() -> null);
   }
 
-  private void addServers(String... serverIds) throws Exception {
+  private void setServers(String... serverIds) throws Exception {
     catalogUpdates.onNext(entries(serverIds));
     onEdt(() -> null);
     onEdt(() -> null);

@@ -13,8 +13,8 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParents;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeBadges;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import java.util.HashMap;
 import javax.swing.JTree;
@@ -60,8 +60,7 @@ class ServerTreeLifecycleSettingsCollaboratorsFactoryTest {
                     tree,
                     mock(ServerTreeNodeBadges.class),
                     mock(ServerTreeInterceptors.class),
-                    mock(ServerTreeServerStateCleaner.class),
-                    mock(ServerTreeServerStateCleaner.Context.class),
+                    mock(ServerTreeRemovedServers.class),
                     mock(ServerTreeBouncerNetworkGroups.class),
                     mock(UiSettingsBus.class),
                     null,

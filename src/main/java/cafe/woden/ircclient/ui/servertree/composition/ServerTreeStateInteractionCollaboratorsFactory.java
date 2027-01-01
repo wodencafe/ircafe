@@ -13,6 +13,7 @@ import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMu
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
@@ -61,16 +62,16 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
             Objects.requireNonNull(in.model(), "model")::nodeChanged,
             serverActionOverlay::isHoveredServer,
             in.tree()::repaint);
-    ServerTreeServerStateCleaner.Context serverStateCleanerContext =
-        ServerTreeServerStateCleaner.context(
+    ServerTreeRemovedServers removedServers =
+        new ServerTreeRemovedServers(
+            serverStateCleaner,
             in.interceptorStore(),
+            in.runtimeState(),
+            in.channelStateStore(),
+            in.leaves(),
+            in.typingActivityNodes(),
             serverActionOverlay::clearHoveredServer,
-            Objects.requireNonNull(in.runtimeState(), "runtimeState")::removeServer,
-            Objects.requireNonNull(in.channelStateStore(), "channelStateStore")::clearServer,
-            Objects.requireNonNull(
-                in.clearPrivateMessageOnlineStates(), "clearPrivateMessageOnlineStates"),
-            Objects.requireNonNull(in.leaves(), "leaves"),
-            Objects.requireNonNull(in.typingActivityNodes(), "typingActivityNodes"));
+            in.clearPrivateMessageOnlineStates());
     ServerTreeChannelStateCoordinator channelStateCoordinator =
         new ServerTreeChannelStateCoordinator(
             in.channelStateConfig(),
@@ -108,8 +109,7 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
         serverActionOverlay,
         serverRuntimeUiUpdater,
         serverRuntimeUiUpdaterContext,
-        serverStateCleaner,
-        serverStateCleanerContext,
+        removedServers,
         channelStateCoordinator,
         ensureNodeParentResolver,
         ensureNodeLeafInserter,

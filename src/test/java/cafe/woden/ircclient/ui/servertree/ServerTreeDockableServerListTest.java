@@ -1,10 +1,13 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import cafe.woden.ircclient.app.api.ConnectionState;
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.servers.ServerCatalog;
@@ -158,6 +161,35 @@ class ServerTreeDockableServerListTest {
 
     update(OFTC);
     assertEquals("IRC/oftc", selected().substring(0, "IRC/oftc".length()));
+  }
+
+  @Test
+  void forgetsARemovedServer() throws Exception {
+    TargetRef libera = new TargetRef("libera", "#cat");
+    TargetRef oftc = new TargetRef("oftc", "#cat");
+    run(() -> {
+      for (TargetRef channel : List.of(libera, oftc)) {
+        dockable.setServerConnectionState(channel.serverId(), ConnectionState.CONNECTED);
+        dockable.setChannelMuted(channel, true);
+      }
+    });
+
+    update(OFTC);
+    update(LIBERA, OFTC);
+
+    assertFalse(onEdt(() -> dockable.isServerConnected("libera")));
+    assertFalse(shown(CAT));
+    assertTrue(onEdt(() -> dockable.isServerConnected("oftc")));
+    assertTrue(shown("IRC/oftc/Channel List/#cat"));
+
+    run(() -> dockable.ensureNode(libera));
+    assertTrue(shown(CAT));
+    assertFalse(onEdt(() -> dockable.isChannelMuted(libera)));
+    assertTrue(onEdt(() -> dockable.isChannelMuted(oftc)));
+  }
+
+  private boolean shown(String path) throws Exception {
+    return onEdt(() -> paths().stream().anyMatch(shown -> path.equals(text(shown))));
   }
 
   private void assertUnchanged(String selected, Set<String> expanded) throws Exception {
