@@ -451,7 +451,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             runtimeConfig,
             servers,
             leaves,
-            model,
+            node -> keepExpandedAndSelected.accept(() -> model.nodeStructureChanged(node)),
             nodeKinds,
             nodeAccess::targetRefForNode,
             this::syncUiLeafVisibility);
