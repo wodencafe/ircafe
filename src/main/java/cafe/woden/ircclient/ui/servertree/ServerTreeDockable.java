@@ -65,6 +65,7 @@ import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
+import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
@@ -311,8 +312,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeChannelInteractionApi channelInteractionApi;
   private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
   private final ServerTreeQuasselNetworks quasselNetworks;
-  private final ServerTreeChannelListNodeEnsurer channelListNodeEnsurer;
-  private final ServerTreeChannelListNodeEnsurer.Context channelListNodeEnsurerContext;
   private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
   private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
 
@@ -687,11 +686,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             requestEmitter,
             ServerTreeDockable::normalizeServerId);
     this.ensureNodeParentResolver = stateInteractionCollaborators.ensureNodeParentResolver();
-    this.channelListNodeEnsurer =
-        Objects.requireNonNull(channelListNodeEnsurer, "channelListNodeEnsurer");
-    this.channelListNodeEnsurerContext =
-        ServerTreeChannelListNodeEnsurer.context(
-            CHANNEL_LIST_LABEL, leaves, model::nodesWereInserted);
+    ServerTreeChannelListNodes channelListNodes =
+        new ServerTreeChannelListNodes(channelListNodeEnsurer, CHANNEL_LIST_LABEL, leaves, model);
     this.ensureNodeLeafInserter = stateInteractionCollaborators.ensureNodeLeafInserter();
     this.ensureNodeLeafInserterContext =
         stateInteractionCollaborators.ensureNodeLeafInserterContext();
@@ -818,7 +814,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 builtInNodes::layout,
                 builtInNodes::rootSiblingOrder,
                 quasselNetworkParentResolver::resolveParent,
-                this::ensureChannelListNodeForEnsureNode,
+                channelListNodes::getOrAdd,
                 builtInNodes::applyLayout,
                 builtInNodes::applyRootSiblingOrder,
                 builtInNodes::rememberLayoutFromTree,
@@ -1457,10 +1453,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
 
   public boolean hasTarget(TargetRef ref) {
     return ref != null && leaves.containsKey(ref);
-  }
-
-  private DefaultMutableTreeNode ensureChannelListNodeForEnsureNode(ServerNodes sn) {
-    return channelListNodeEnsurer.ensureChannelListNode(channelListNodeEnsurerContext, sn);
   }
 
   public void selectTarget(TargetRef ref) {

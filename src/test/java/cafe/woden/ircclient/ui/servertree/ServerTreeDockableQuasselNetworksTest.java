@@ -1,6 +1,7 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
@@ -153,13 +154,31 @@ class ServerTreeDockableQuasselNetworksTest {
       return null;
     });
 
-    DefaultMutableTreeNode channelNode =
-        nodes().stream()
-            .filter(node ->
-                node.getUserObject() instanceof ServerTreeNodeData data && channel.equals(data.ref))
-            .findFirst()
-            .orElseThrow();
-    assertTrue(networkNode("oftc").isNodeDescendant(channelNode));
+    assertTrue(networkNode("oftc").isNodeDescendant(node(channel)));
+  }
+
+  @Test
+  void addsAChannelListForChannelsOpenedBeforeAnyNetworkIsKnown() throws Exception {
+    List<TargetRef> channels =
+        List.of(new TargetRef("core", "#java"), new TargetRef("core", "#kotlin"));
+    onEdt(() -> {
+      channels.forEach(dockable::ensureNode);
+      return null;
+    });
+
+    DefaultMutableTreeNode channelList = node(TargetRef.channelList("core"));
+    assertEquals("core", ((DefaultMutableTreeNode) channelList.getParent()).getUserObject());
+    for (TargetRef channel : channels) {
+      assertSame(channelList, node(channel).getParent());
+    }
+  }
+
+  private DefaultMutableTreeNode node(TargetRef ref) throws Exception {
+    return nodes().stream()
+        .filter(
+            node -> node.getUserObject() instanceof ServerTreeNodeData data && ref.equals(data.ref))
+        .findFirst()
+        .orElseThrow();
   }
 
   @Test

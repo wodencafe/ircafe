@@ -188,6 +188,29 @@ class ServerTreeDockableServerListTest {
     assertTrue(onEdt(() -> dockable.isChannelMuted(oftc)));
   }
 
+  @Test
+  void putsAllChannelsOfAServerInItsOneChannelList() throws Exception {
+    run(() -> dockable.ensureNode(new TargetRef("libera", "#dog")));
+    update(LIBERA, OFTC, server("efnet"));
+    run(() -> dockable.ensureNode(new TargetRef("efnet", "#dog")));
+
+    assertEquals(
+        List.of(
+            "IRC/efnet/Channel List",
+            "IRC/efnet/Channel List/#dog",
+            "IRC/libera/Channel List",
+            CAT,
+            "IRC/libera/Channel List/#dog",
+            "IRC/oftc/Channel List",
+            "IRC/oftc/Channel List/#cat"),
+        onEdt(() ->
+            paths().stream()
+                .map(ServerTreeDockableServerListTest::text)
+                .filter(path -> path.contains("/Channel List"))
+                .sorted()
+                .toList()));
+  }
+
   private boolean shown(String path) throws Exception {
     return onEdt(() -> paths().stream().anyMatch(shown -> path.equals(text(shown))));
   }
