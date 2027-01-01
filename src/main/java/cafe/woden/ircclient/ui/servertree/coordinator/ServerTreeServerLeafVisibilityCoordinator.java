@@ -218,7 +218,7 @@ public final class ServerTreeServerLeafVisibilityCoordinator {
         in, serverNodes, serverNodes.logViewerRef, in.logViewerLabel(), visibility.logViewer());
     if (quasselServer) {
       suppressRootChannelListForQuassel(in, serverNodes);
-      ensurePrivateMessagesGroupVisible(in, serverNodes, false);
+      hideEmptyPrivateMessagesGroup(in, serverNodes);
     } else {
       ensureUiLeafVisible(in, serverNodes, serverNodes.channelListRef, in.channelListLabel(), true);
     }
@@ -238,7 +238,7 @@ public final class ServerTreeServerLeafVisibilityCoordinator {
     if (quasselServer) {
       ensureMonitorGroupVisible(in, serverNodes, false);
       ensureInterceptorsGroupVisible(in, serverNodes, false);
-      ensurePrivateMessagesGroupVisible(in, serverNodes, false);
+      hideEmptyPrivateMessagesGroup(in, serverNodes);
     }
     in.applyRootSiblingOrderToTree(serverNodes, in.rootSiblingOrder(sid));
   }
@@ -298,13 +298,13 @@ public final class ServerTreeServerLeafVisibilityCoordinator {
             serverNodes.serverNode, serverNodes.otherNode, serverNodes.monitorNode, visible);
   }
 
-  private boolean ensurePrivateMessagesGroupVisible(
-      Context context, ServerNodes serverNodes, boolean visible) {
-    if (serverNodes == null) return false;
-    return context
+  private void hideEmptyPrivateMessagesGroup(Context context, ServerNodes serverNodes) {
+    DefaultMutableTreeNode group = serverNodes.pmNode;
+    // Until a network is known, this group holds the private chats that are already open.
+    if (group == null || group.getChildCount() > 0) return;
+    context
         .nodeVisibilityMutator()
-        .ensureGroupVisible(
-            serverNodes.serverNode, serverNodes.otherNode, serverNodes.pmNode, visible);
+        .ensureGroupVisible(serverNodes.serverNode, serverNodes.otherNode, group, false);
   }
 
   private String normalize(Context context, String serverId) {
