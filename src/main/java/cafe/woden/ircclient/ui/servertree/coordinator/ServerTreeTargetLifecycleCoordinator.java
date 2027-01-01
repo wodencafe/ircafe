@@ -8,14 +8,10 @@ import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
@@ -25,8 +21,8 @@ import java.util.function.Supplier;
 import javax.swing.tree.DefaultMutableTreeNode;
 
 /**
- * Coordinates adding/removing server tree targets while delegating persistence/layout details via
- * context collaborators.
+ * Coordinates adding server tree targets while delegating persistence/layout details via context
+ * collaborators.
  */
 public final class ServerTreeTargetLifecycleCoordinator {
 
@@ -80,8 +76,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
     String normalizeServerId(String serverId);
 
     void expandPath(DefaultMutableTreeNode parentNode);
-
-    void reloadRoot();
   }
 
   public static Context context(
@@ -109,8 +103,7 @@ public final class ServerTreeTargetLifecycleCoordinator {
       Consumer<String> sortChannelsUnderChannelList,
       Consumer<String> emitManagedChannelsChanged,
       Function<String, String> normalizeServerId,
-      Consumer<DefaultMutableTreeNode> expandPath,
-      Runnable reloadRoot) {
+      Consumer<DefaultMutableTreeNode> expandPath) {
     Objects.requireNonNull(applicationRootVisible, "applicationRootVisible");
     Objects.requireNonNull(setApplicationRootVisible, "setApplicationRootVisible");
     Objects.requireNonNull(applicationLeafLabel, "applicationLeafLabel");
@@ -137,7 +130,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
     Objects.requireNonNull(emitManagedChannelsChanged, "emitManagedChannelsChanged");
     Objects.requireNonNull(normalizeServerId, "normalizeServerId");
     Objects.requireNonNull(expandPath, "expandPath");
-    Objects.requireNonNull(reloadRoot, "reloadRoot");
     return new Context() {
       @Override
       public boolean applicationRootVisible() {
@@ -265,11 +257,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
       public void expandPath(DefaultMutableTreeNode parentNode) {
         expandPath.accept(parentNode);
       }
-
-      @Override
-      public void reloadRoot() {
-        reloadRoot.run();
-      }
     };
   }
 
@@ -280,13 +267,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
   private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
   private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
   private final ServerTreeTargetNodePolicy targetNodePolicy;
-  private final ServerTreeTargetSnapshotProvider targetSnapshotProvider;
-  private final ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext;
-  private final ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator;
-  private final ServerTreeTargetRemovalStateCoordinator.Context
-      targetRemovalStateCoordinatorContext;
-  private final ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator;
-  private final ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext;
   private final Context context;
 
   public ServerTreeTargetLifecycleCoordinator(
@@ -297,12 +277,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
       ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
       ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,
       ServerTreeTargetNodePolicy targetNodePolicy,
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
-      ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext,
-      ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator,
-      ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext,
-      ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator,
-      ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext,
       Context context) {
     this.servers = Objects.requireNonNull(servers, "servers");
     this.leaves = Objects.requireNonNull(leaves, "leaves");
@@ -314,19 +288,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
     this.ensureNodeLeafInserterContext =
         Objects.requireNonNull(ensureNodeLeafInserterContext, "ensureNodeLeafInserterContext");
     this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
-    this.targetSnapshotProvider =
-        Objects.requireNonNull(targetSnapshotProvider, "targetSnapshotProvider");
-    this.targetSnapshotProviderContext =
-        Objects.requireNonNull(targetSnapshotProviderContext, "targetSnapshotProviderContext");
-    this.targetRemovalStateCoordinator =
-        Objects.requireNonNull(targetRemovalStateCoordinator, "targetRemovalStateCoordinator");
-    this.targetRemovalStateCoordinatorContext =
-        Objects.requireNonNull(
-            targetRemovalStateCoordinatorContext, "targetRemovalStateCoordinatorContext");
-    this.targetNodeRemovalMutator =
-        Objects.requireNonNull(targetNodeRemovalMutator, "targetNodeRemovalMutator");
-    this.targetNodeRemovalMutatorContext =
-        Objects.requireNonNull(targetNodeRemovalMutatorContext, "targetNodeRemovalMutatorContext");
     this.context = Objects.requireNonNull(context, "context");
   }
 
@@ -406,28 +367,6 @@ public final class ServerTreeTargetLifecycleCoordinator {
       }
     }
     context.expandPath(parent);
-  }
-
-  public void removeTarget(TargetRef ref) {
-    if (ref == null || ref.isStatus()) return;
-    if (ref.isUiOnly() && !ref.isInterceptor()) return;
-
-    DefaultMutableTreeNode mappedNode = leaves.remove(ref);
-    Set<DefaultMutableTreeNode> nodesToRemove = new HashSet<>();
-    if (mappedNode != null) {
-      nodesToRemove.add(mappedNode);
-    }
-    nodesToRemove.addAll(
-        targetSnapshotProvider.findTreeNodesByTarget(targetSnapshotProviderContext, ref));
-    if (nodesToRemove.isEmpty()) return;
-
-    targetRemovalStateCoordinator.cleanupForRemovedTarget(
-        targetRemovalStateCoordinatorContext, ref);
-    boolean removedAny =
-        targetNodeRemovalMutator.removeNodes(targetNodeRemovalMutatorContext, nodesToRemove);
-    if (!removedAny) {
-      context.reloadRoot();
-    }
   }
 
   private void ensureApplicationLeaf(TargetRef ref) {

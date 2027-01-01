@@ -1,14 +1,15 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
-import cafe.woden.ircclient.config.api.IrcSessionRuntimeConfigPort;
 import cafe.woden.ircclient.config.api.ServerTreeChannelStateConfigPort;
 import cafe.woden.ircclient.interceptors.api.InterceptorStorePort;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemoval;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
+import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
@@ -78,11 +79,15 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
             Objects.requireNonNull(
                 in.isPrivateMessageTargetForEnsureNodeLeafInserter(),
                 "isPrivateMessageTargetForEnsureNodeLeafInserter"));
-    ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext =
-        ServerTreeTargetNodeRemovalMutator.context(in.typingActivityNodes(), in.model());
-    ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext =
-        Objects.requireNonNull(
-            in.targetRemovalStateCoordinatorContext(), "targetRemovalStateCoordinatorContext");
+    ServerTreeTargetRemoval targetRemoval =
+        new ServerTreeTargetRemoval(
+            in.targetSnapshotProvider(),
+            targetRemovalStateCoordinator,
+            in.targetRemovalStateCoordinatorContext(),
+            targetNodeRemovalMutator,
+            in.leaves(),
+            in.typingActivityNodes(),
+            in.model());
     ServerTreeDetachedWarningClickHandler detachedWarningClickHandler =
         new ServerTreeDetachedWarningClickHandler(
             in.tree(),
@@ -102,10 +107,7 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
         ensureNodeParentResolver,
         ensureNodeLeafInserter,
         ensureNodeLeafInserterContext,
-        targetNodeRemovalMutator,
-        targetNodeRemovalMutatorContext,
-        targetRemovalStateCoordinator,
-        targetRemovalStateCoordinatorContext,
+        targetRemoval,
         detachedWarningClickHandler,
         rowInteractionHandler);
   }
@@ -113,7 +115,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
   public record Inputs(
       JTree tree,
       DefaultTreeModel model,
-      IrcSessionRuntimeConfigPort sessionRuntimeConfig,
       ServerTreeChannelStateConfigPort channelStateConfig,
       ServerTreeChannelStateStore channelStateStore,
       InterceptorStorePort interceptorStore,
@@ -128,6 +129,7 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
       Consumer<String> clearPrivateMessageOnlineStates,
       ServerTreeServerActionOverlay.Context serverActionOverlayContext,
       ServerTreeChannelStateCoordinator.Context channelStateCoordinatorContext,
+      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
       ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext,
       int serverActionButtonSize,
       int serverActionButtonIconSize,

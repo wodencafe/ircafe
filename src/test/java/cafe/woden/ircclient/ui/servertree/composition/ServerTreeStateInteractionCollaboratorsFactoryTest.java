@@ -12,6 +12,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalSta
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
+import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
@@ -70,7 +71,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     tree,
                     model,
                     null,
-                    null,
                     channelStateStore,
                     null,
                     runtimeState,
@@ -84,6 +84,7 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     clearedPrivateMessageServer::set,
                     noOpOverlayContext(runtimeState),
                     noOpChannelStateContext(),
+                    new ServerTreeTargetSnapshotProvider(),
                     noOpTargetRemovalContext(),
                     16,
                     12,
@@ -94,10 +95,7 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
     assertNotNull(collaborators.ensureNodeParentResolver());
     assertNotNull(collaborators.ensureNodeLeafInserter());
     assertNotNull(collaborators.ensureNodeLeafInserterContext());
-    assertNotNull(collaborators.targetNodeRemovalMutator());
-    assertNotNull(collaborators.targetNodeRemovalMutatorContext());
-    assertNotNull(collaborators.targetRemovalStateCoordinator());
-    assertNotNull(collaborators.targetRemovalStateCoordinatorContext());
+    assertNotNull(collaborators.targetRemoval());
     assertNotNull(collaborators.detachedWarningClickHandler());
     assertNotNull(collaborators.rowInteractionHandler());
 

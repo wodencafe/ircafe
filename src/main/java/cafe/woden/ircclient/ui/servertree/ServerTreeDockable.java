@@ -54,6 +54,7 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStartupSelection
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabelManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeStatusLabels;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemoval;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetSelectionCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTypingActivityManager;
@@ -69,7 +70,6 @@ import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
@@ -315,11 +315,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
   private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
 
-  private final ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator;
-  private final ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext;
-  private final ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator;
-  private final ServerTreeTargetRemovalStateCoordinator.Context
-      targetRemovalStateCoordinatorContext;
+  private final ServerTreeTargetRemoval targetRemoval;
   private final ServerTreeTargetLifecycleCoordinator targetLifecycleCoordinator;
   private final ServerTreeTargetSelectionCoordinator targetSelectionCoordinator;
 
@@ -553,7 +549,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 tree,
                 model,
                 runtimeConfig,
-                runtimeConfig,
                 channelStateStore,
                 interceptorStore,
                 runtimeState,
@@ -573,6 +568,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverLookup::channelListNode,
                     keepExpandedAndSelected,
                     this::emitManagedChannelsChanged),
+                targetSnapshotProvider,
                 ServerTreeTargetRemovalStateCoordinator.context(
                     runtimeConfig,
                     channelStateStore,
@@ -685,13 +681,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.ensureNodeLeafInserter = stateInteractionCollaborators.ensureNodeLeafInserter();
     this.ensureNodeLeafInserterContext =
         stateInteractionCollaborators.ensureNodeLeafInserterContext();
-    this.targetNodeRemovalMutator = stateInteractionCollaborators.targetNodeRemovalMutator();
-    this.targetNodeRemovalMutatorContext =
-        stateInteractionCollaborators.targetNodeRemovalMutatorContext();
-    this.targetRemovalStateCoordinator =
-        stateInteractionCollaborators.targetRemovalStateCoordinator();
-    this.targetRemovalStateCoordinatorContext =
-        stateInteractionCollaborators.targetRemovalStateCoordinatorContext();
+    this.targetRemoval = stateInteractionCollaborators.targetRemoval();
 
     this.rowInteractionHandler = stateInteractionCollaborators.rowInteractionHandler();
     ServerTreeViewInteractionCollaborators viewInteractionCollaborators =
@@ -789,12 +779,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 ensureNodeLeafInserter,
                 ensureNodeLeafInserterContext,
                 targetNodePolicy,
-                targetSnapshotProvider,
-                targetSnapshotProviderContext,
-                targetRemovalStateCoordinator,
-                targetRemovalStateCoordinatorContext,
-                targetNodeRemovalMutator,
-                targetNodeRemovalMutatorContext,
                 nodeVisibilityApi::isApplicationRootVisible,
                 nodeVisibilityApi::setApplicationRootVisible,
                 applicationNodes::labelFor,
@@ -822,8 +806,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 channelStateCoordinator::sortChannelsUnderChannelList,
                 this::emitManagedChannelsChanged,
                 ServerTreeDockable::normalizeServerId,
-                parentNode -> tree.expandPath(new TreePath(parentNode.getPath())),
-                () -> model.reload(root)));
+                parentNode -> tree.expandPath(new TreePath(parentNode.getPath()))));
     builtInNodes.loadRememberedVisibility();
     settingsSynchronizer.applyInitialSettings();
     ServerTreeCellRenderer treeCellRenderer =
@@ -1448,7 +1431,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void removeTarget(TargetRef ref) {
-    targetLifecycleCoordinator.removeTarget(ref);
+    targetRemoval.remove(ref);
   }
 
   public void setChannelDisconnected(TargetRef ref, boolean detached) {

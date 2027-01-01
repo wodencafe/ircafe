@@ -1,10 +1,9 @@
 package cafe.woden.ircclient.ui.servertree.composition;
 
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
+import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemoval;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeDetachedWarningClickHandler;
@@ -18,9 +17,6 @@ public record ServerTreeStateInteractionCollaborators(
     ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
     ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
     ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,
-    ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator,
-    ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext,
-    ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator,
-    ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext,
+    ServerTreeTargetRemoval targetRemoval,
     ServerTreeDetachedWarningClickHandler detachedWarningClickHandler,
     ServerTreeRowInteractionHandler rowInteractionHandler) {}

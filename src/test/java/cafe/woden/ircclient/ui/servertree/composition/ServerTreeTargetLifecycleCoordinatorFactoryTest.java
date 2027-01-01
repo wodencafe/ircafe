@@ -7,13 +7,10 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuil
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuiltInLayoutNode;
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import java.util.HashMap;
 import org.junit.jupiter.api.Test;
@@ -33,12 +30,6 @@ class ServerTreeTargetLifecycleCoordinatorFactoryTest {
                     mock(ServerTreeEnsureNodeLeafInserter.class),
                     mock(ServerTreeEnsureNodeLeafInserter.Context.class),
                     mock(ServerTreeTargetNodePolicy.class),
-                    mock(ServerTreeTargetSnapshotProvider.class),
-                    mock(ServerTreeTargetSnapshotProvider.Context.class),
-                    mock(ServerTreeTargetRemovalStateCoordinator.class),
-                    mock(ServerTreeTargetRemovalStateCoordinator.Context.class),
-                    mock(ServerTreeTargetNodeRemovalMutator.class),
-                    mock(ServerTreeTargetNodeRemovalMutator.Context.class),
                     () -> true,
                     __ -> {},
                     __ -> "",
@@ -63,8 +54,7 @@ class ServerTreeTargetLifecycleCoordinatorFactoryTest {
                     __ -> {},
                     __ -> {},
                     serverId -> serverId == null ? "" : serverId.trim(),
-                    __ -> {},
-                    () -> {}));
+                    __ -> {}));
 
     assertNotNull(coordinator);
   }
