@@ -45,7 +45,6 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupMana
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessagePresence;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeQuasselNetworks;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRuntimeHeaderApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeSelectionBroadcastCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
@@ -325,8 +324,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeTargetSelectionCoordinator targetSelectionCoordinator;
 
   private final ServerTreeInteractionSetupCoordinator interactionSetupCoordinator;
-  private final ServerTreeRequestApi requestApi;
-  private final ServerTreeRequestApi.Context requestApiContext;
 
   private final ServerTreeConnectionStatus connectionStatus;
   private final ServerTreeAppearance appearance;
@@ -378,7 +375,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       ServerTreeTargetSnapshotProvider targetSnapshotProvider,
       ServerTreeChannelQueryService channelQueryService,
       ServerTreeChannelTargetOperations channelTargetOperations,
-      ServerTreeRequestApi requestApi,
       ServerTreeRuntimeHeaderApi runtimeHeaderApi,
       ServerTreeUiRefreshCoordinator uiRefreshCoordinator,
       ServerTreeServerLeafVisibilityCoordinator serverLeafVisibilityCoordinator,
@@ -1001,10 +997,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 startupSelection::selectForServer,
                 expansionState::defaultSelectionPath));
     this.interactionSetupCoordinator.install();
-    this.requestApi = Objects.requireNonNull(requestApi, "requestApi");
-    this.requestApiContext =
-        ServerTreeRequestApi.context(
-            selectionBroadcastCoordinator, requestStreams, interactionSetupCoordinator);
   }
 
   @Override
@@ -1095,55 +1087,55 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public Flowable<TargetRef> selectionStream() {
-    return requestApi.selectionStream(requestApiContext);
+    return selectionBroadcastCoordinator.selectionStream();
   }
 
   public Flowable<String> connectServerRequests() {
-    return requestApi.connectServerRequests(requestApiContext);
+    return requestStreams.connectServerRequests();
   }
 
   public Flowable<String> disconnectServerRequests() {
-    return requestApi.disconnectServerRequests(requestApiContext);
+    return requestStreams.disconnectServerRequests();
   }
 
   public Flowable<TargetRef> closeTargetRequests() {
-    return requestApi.closeTargetRequests(requestApiContext);
+    return requestStreams.closeTargetRequests();
   }
 
   public Flowable<TargetRef> joinChannelRequests() {
-    return requestApi.joinChannelRequests(requestApiContext);
+    return requestStreams.joinChannelRequests();
   }
 
   public Flowable<TargetRef> disconnectChannelRequests() {
-    return requestApi.disconnectChannelRequests(requestApiContext);
+    return requestStreams.disconnectChannelRequests();
   }
 
   public Flowable<TargetRef> bouncerDetachChannelRequests() {
-    return requestApi.bouncerDetachChannelRequests(requestApiContext);
+    return requestStreams.bouncerDetachChannelRequests();
   }
 
   public Flowable<TargetRef> closeChannelRequests() {
-    return requestApi.closeChannelRequests(requestApiContext);
+    return requestStreams.closeChannelRequests();
   }
 
   public Flowable<String> managedChannelsChangedByServer() {
-    return requestApi.managedChannelsChangedByServer(requestApiContext);
+    return requestStreams.managedChannelsChangedByServer();
   }
 
   public Flowable<TargetRef> clearLogRequests() {
-    return requestApi.clearLogRequests(requestApiContext);
+    return requestStreams.clearLogRequests();
   }
 
   public Flowable<TargetRef> openPinnedChatRequests() {
-    return requestApi.openPinnedChatRequests(requestApiContext);
+    return requestStreams.openPinnedChatRequests();
   }
 
   public Flowable<String> quasselSetupRequests() {
-    return requestApi.quasselSetupRequests(requestApiContext);
+    return requestStreams.openQuasselSetupRequests();
   }
 
   public Flowable<String> quasselNetworkManagerRequests() {
-    return requestApi.quasselNetworkManagerRequests(requestApiContext);
+    return requestStreams.openQuasselNetworkManagerRequests();
   }
 
   public void setQuasselNetworkTooltipProvider(
@@ -1157,23 +1149,23 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   }
 
   public void setPinnedDockableProvider(Function<TargetRef, Dockable> provider) {
-    requestApi.setPinnedDockableProvider(requestApiContext, provider);
+    interactionSetupCoordinator.setPinnedDockableProvider(provider);
   }
 
   public Flowable<TargetRef> channelModeDetailsRequests() {
-    return requestApi.channelModeDetailsRequests(requestApiContext);
+    return requestStreams.channelModeDetailsRequests();
   }
 
   public Flowable<TargetRef> channelModeRefreshRequests() {
-    return requestApi.channelModeRefreshRequests(requestApiContext);
+    return requestStreams.channelModeRefreshRequests();
   }
 
   public Flowable<ChannelModeSetRequest> channelModeSetRequests() {
-    return requestApi.channelModeSetRequests(requestApiContext);
+    return requestStreams.channelModeSetRequests();
   }
 
   public Flowable<Ircv3CapabilityToggleRequest> ircv3CapabilityToggleRequests() {
-    return requestApi.ircv3CapabilityToggleRequests(requestApiContext);
+    return requestStreams.ircv3CapabilityToggleRequests();
   }
 
   /**

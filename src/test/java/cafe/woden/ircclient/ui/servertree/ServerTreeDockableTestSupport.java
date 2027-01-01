@@ -29,7 +29,6 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootV
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRuntimeHeaderApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLeafVisibilityCoordinator;
@@ -214,7 +213,6 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeTargetSnapshotProvider(),
         new ServerTreeChannelQueryService(edtExecutor),
         new ServerTreeChannelTargetOperations(edtExecutor),
-        new ServerTreeRequestApi(),
         new ServerTreeRuntimeHeaderApi(new ServerTreeServerRuntimeUiUpdater()),
         new ServerTreeUiRefreshCoordinator(),
         new ServerTreeServerLeafVisibilityCoordinator(),
