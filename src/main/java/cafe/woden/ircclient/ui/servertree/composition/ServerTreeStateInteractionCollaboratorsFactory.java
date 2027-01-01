@@ -7,12 +7,9 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoor
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemoval;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.interaction.ServerTreeRowInteractionHandler;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRemovedServers;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
@@ -37,8 +34,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public final class ServerTreeStateInteractionCollaboratorsFactory {
 
-  @NonNull private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
-  @NonNull private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
   @NonNull private final ServerTreeServerStateCleaner serverStateCleaner;
   @NonNull private final ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator;
   @NonNull private final ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator;
@@ -70,15 +65,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
             in.model(),
             Objects.requireNonNull(
                 in.channelStateCoordinatorContext(), "channelStateCoordinatorContext"));
-    ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext =
-        ServerTreeEnsureNodeLeafInserter.context(
-            in.leaves(),
-            in.model(),
-            Objects.requireNonNull(
-                in.privateMessageOnlineStateStore(), "privateMessageOnlineStateStore"),
-            Objects.requireNonNull(
-                in.isPrivateMessageTargetForEnsureNodeLeafInserter(),
-                "isPrivateMessageTargetForEnsureNodeLeafInserter"));
     ServerTreeTargetRemoval targetRemoval =
         new ServerTreeTargetRemoval(
             in.targetSnapshotProvider(),
@@ -104,9 +90,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
         serverActionOverlay,
         removedServers,
         channelStateCoordinator,
-        ensureNodeParentResolver,
-        ensureNodeLeafInserter,
-        ensureNodeLeafInserterContext,
         targetRemoval,
         detachedWarningClickHandler,
         rowInteractionHandler);
@@ -121,8 +104,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
       ServerTreeRuntimeState runtimeState,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       Set<DefaultMutableTreeNode> typingActivityNodes,
-      ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore,
-      java.util.function.Predicate<TargetRef> isPrivateMessageTargetForEnsureNodeLeafInserter,
       java.util.function.Predicate<DefaultMutableTreeNode> isServerNode,
       Consumer<TargetRef> clearChannelDisconnectedWarning,
       IntSupplier typingSlotWidth,

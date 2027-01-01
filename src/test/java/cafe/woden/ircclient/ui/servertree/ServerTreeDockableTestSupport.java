@@ -236,8 +236,6 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeLayoutCollaboratorsFactory(
             layoutApplier, builtInLayoutCoordinator, rootSiblingOrderCoordinator),
         new ServerTreeStateInteractionCollaboratorsFactory(
-            new ServerTreeEnsureNodeParentResolver(),
-            new ServerTreeEnsureNodeLeafInserter(),
             new ServerTreeServerStateCleaner(),
             new cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator(),
             new ServerTreeTargetRemovalStateCoordinator()),
@@ -249,7 +247,8 @@ final class ServerTreeDockableTestSupport {
             new ServerTreeTooltipResolver(),
             new ServerTreeTooltipTextPolicy()),
         new ServerTreeLifecycleSettingsCollaboratorsFactory(serverNodeBuilder),
-        new ServerTreeTargetLifecycleCoordinatorFactory(),
+        new ServerTreeTargetLifecycleCoordinatorFactory(
+            new ServerTreeEnsureNodeParentResolver(), new ServerTreeEnsureNodeLeafInserter()),
         new ServerTreeChannelInteractionCollaboratorsFactory(),
         new ServerTreeTreeInteractionBindingsFactory(nodeActionsFactory));
   }

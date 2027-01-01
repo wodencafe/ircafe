@@ -10,12 +10,9 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
@@ -55,14 +52,10 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
 
     ServerTreeRuntimeState runtimeState = new ServerTreeRuntimeState(16, __ -> {});
     runtimeState.setServerConnectionState("libera", ConnectionState.CONNECTED);
-    ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
-        new ServerTreePrivateMessageOnlineStateStore();
     AtomicReference<String> clearedPrivateMessageServer = new AtomicReference<>("");
 
     ServerTreeStateInteractionCollaborators collaborators =
         new ServerTreeStateInteractionCollaboratorsFactory(
-                new ServerTreeEnsureNodeParentResolver(),
-                new ServerTreeEnsureNodeLeafInserter(),
                 new ServerTreeServerStateCleaner(),
                 new ServerTreeTargetNodeRemovalMutator(),
                 new ServerTreeTargetRemovalStateCoordinator())
@@ -76,8 +69,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     runtimeState,
                     leaves,
                     typingActivityNodes,
-                    privateMessageOnlineStateStore,
-                    ref -> false,
                     node -> node != null && node.getUserObject() instanceof String,
                     __ -> {},
                     () -> 12,
@@ -92,9 +83,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
 
     assertNotNull(collaborators.serverActionOverlay());
     assertNotNull(collaborators.channelStateCoordinator());
-    assertNotNull(collaborators.ensureNodeParentResolver());
-    assertNotNull(collaborators.ensureNodeLeafInserter());
-    assertNotNull(collaborators.ensureNodeLeafInserterContext());
     assertNotNull(collaborators.targetRemoval());
     assertNotNull(collaborators.detachedWarningClickHandler());
     assertNotNull(collaborators.rowInteractionHandler());

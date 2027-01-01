@@ -7,8 +7,7 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRoot
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
+import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetLeaves;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import java.util.Map;
 import java.util.Objects;
@@ -264,9 +263,7 @@ public final class ServerTreeTargetLifecycleCoordinator {
   private final Map<TargetRef, DefaultMutableTreeNode> leaves;
   private final ServerCatalogPort serverCatalog;
   private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
-  private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
-  private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
-  private final ServerTreeTargetNodePolicy targetNodePolicy;
+  private final ServerTreeTargetLeaves targetLeaves;
   private final Context context;
 
   public ServerTreeTargetLifecycleCoordinator(
@@ -274,20 +271,14 @@ public final class ServerTreeTargetLifecycleCoordinator {
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       ServerCatalogPort serverCatalog,
       ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
-      ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
-      ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,
-      ServerTreeTargetNodePolicy targetNodePolicy,
+      ServerTreeTargetLeaves targetLeaves,
       Context context) {
     this.servers = Objects.requireNonNull(servers, "servers");
     this.leaves = Objects.requireNonNull(leaves, "leaves");
     this.serverCatalog = serverCatalog;
     this.ensureNodeParentResolver =
         Objects.requireNonNull(ensureNodeParentResolver, "ensureNodeParentResolver");
-    this.ensureNodeLeafInserter =
-        Objects.requireNonNull(ensureNodeLeafInserter, "ensureNodeLeafInserter");
-    this.ensureNodeLeafInserterContext =
-        Objects.requireNonNull(ensureNodeLeafInserterContext, "ensureNodeLeafInserterContext");
-    this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
+    this.targetLeaves = Objects.requireNonNull(targetLeaves, "targetLeaves");
     this.context = Objects.requireNonNull(context, "context");
   }
 
@@ -348,8 +339,7 @@ public final class ServerTreeTargetLifecycleCoordinator {
               () -> context.ensureChannelListNode(resolvedServerNodes));
     }
 
-    String leafLabel = targetNodePolicy.leafLabel(ref);
-    ensureNodeLeafInserter.insertLeaf(ensureNodeLeafInserterContext, parent, ref, leafLabel);
+    targetLeaves.add(parent, ref);
     if (context.isPrivateMessageTarget(ref) && context.shouldPersistPrivateMessageList()) {
       context.rememberPrivateMessageTarget(serverId, ref.target());
     }

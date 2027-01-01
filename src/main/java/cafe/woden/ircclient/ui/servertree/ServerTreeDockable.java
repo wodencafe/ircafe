@@ -69,7 +69,6 @@ import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeClassifier;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeKinds;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodeEnsurer;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeChannelListNodes;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetach;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeBouncerDetachPolicy;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeSelectionFallbackPolicy;
@@ -85,7 +84,6 @@ import cafe.woden.ircclient.ui.servertree.query.ServerTreeServerNodeResolver;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerBackends;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver;
@@ -284,8 +282,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final Set<String> ephemeralServerIds = new HashSet<>();
   private final ServerTreeBouncerServers bouncerServers = new ServerTreeBouncerServers();
 
-  private final InterceptorStorePort interceptorStore;
-
   private final ServerTreeNetworkInfoDialogBuilder networkInfoDialogBuilder;
   private final ServerTreeInterceptors interceptors;
 
@@ -310,10 +306,7 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final ServerTreeChannels channels;
 
   private final ServerTreeChannelInteractionApi channelInteractionApi;
-  private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
   private final ServerTreeQuasselNetworks quasselNetworks;
-  private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
-  private final ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext;
 
   private final ServerTreeTargetRemoval targetRemoval;
   private final ServerTreeTargetLifecycleCoordinator targetLifecycleCoordinator;
@@ -384,8 +377,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.runtimeConfig = runtimeConfig;
     this.logProps = logProps;
     this.serverBackends = new ServerTreeServerBackends(backendUiProfileProvider, serverCatalog);
-
-    this.interceptorStore = interceptorStore;
 
     this.targetNodePolicy = Objects.requireNonNull(targetNodePolicy, "targetNodePolicy");
     ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
@@ -554,8 +545,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 runtimeState,
                 leaves,
                 typingActivityNodes,
-                privateMessageOnlineStateStore,
-                this::isPrivateMessageTarget,
                 uiHooks::isServerNode,
                 this::clearChannelDisconnectedWarning,
                 () ->
@@ -675,12 +664,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             channelStateCoordinator,
             requestEmitter,
             ServerTreeDockable::normalizeServerId);
-    this.ensureNodeParentResolver = stateInteractionCollaborators.ensureNodeParentResolver();
     ServerTreeChannelListNodes channelListNodes =
         new ServerTreeChannelListNodes(channelListNodeEnsurer, CHANNEL_LIST_LABEL, leaves, model);
-    this.ensureNodeLeafInserter = stateInteractionCollaborators.ensureNodeLeafInserter();
-    this.ensureNodeLeafInserterContext =
-        stateInteractionCollaborators.ensureNodeLeafInserterContext();
     this.targetRemoval = stateInteractionCollaborators.targetRemoval();
 
     this.rowInteractionHandler = stateInteractionCollaborators.rowInteractionHandler();
@@ -775,9 +760,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                 servers,
                 leaves,
                 serverCatalog,
-                ensureNodeParentResolver,
-                ensureNodeLeafInserter,
-                ensureNodeLeafInserterContext,
+                model,
+                privateMessageOnlineStateStore,
                 targetNodePolicy,
                 nodeVisibilityApi::isApplicationRootVisible,
                 nodeVisibilityApi::setApplicationRootVisible,

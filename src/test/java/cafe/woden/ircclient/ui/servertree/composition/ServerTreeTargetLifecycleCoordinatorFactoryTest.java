@@ -12,7 +12,10 @@ import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import java.util.HashMap;
+import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
 import org.junit.jupiter.api.Test;
 
 class ServerTreeTargetLifecycleCoordinatorFactoryTest {
@@ -20,15 +23,15 @@ class ServerTreeTargetLifecycleCoordinatorFactoryTest {
   @Test
   void createBuildsTargetLifecycleCoordinator() {
     ServerTreeTargetLifecycleCoordinator coordinator =
-        new ServerTreeTargetLifecycleCoordinatorFactory()
+        new ServerTreeTargetLifecycleCoordinatorFactory(
+                new ServerTreeEnsureNodeParentResolver(), new ServerTreeEnsureNodeLeafInserter())
             .create(
                 new ServerTreeTargetLifecycleCoordinatorFactory.Inputs(
                     new HashMap<>(),
                     new HashMap<>(),
                     null,
-                    mock(ServerTreeEnsureNodeParentResolver.class),
-                    mock(ServerTreeEnsureNodeLeafInserter.class),
-                    mock(ServerTreeEnsureNodeLeafInserter.Context.class),
+                    new DefaultTreeModel(new DefaultMutableTreeNode("root")),
+                    new ServerTreePrivateMessageOnlineStateStore(),
                     mock(ServerTreeTargetNodePolicy.class),
                     () -> true,
                     __ -> {},

@@ -9,8 +9,10 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleC
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
+import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetLeaves;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -19,6 +21,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +32,11 @@ import org.springframework.stereotype.Component;
  */
 @InterfaceLayer
 @Component
+@RequiredArgsConstructor
 public final class ServerTreeTargetLifecycleCoordinatorFactory {
+
+  @NonNull private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
+  @NonNull private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
 
   public ServerTreeTargetLifecycleCoordinator create(Inputs inputs) {
     Inputs in = Objects.requireNonNull(inputs, "inputs");
@@ -35,10 +44,13 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
         Objects.requireNonNull(in.servers(), "servers"),
         Objects.requireNonNull(in.leaves(), "leaves"),
         in.serverCatalog(),
-        Objects.requireNonNull(in.ensureNodeParentResolver(), "ensureNodeParentResolver"),
-        Objects.requireNonNull(in.ensureNodeLeafInserter(), "ensureNodeLeafInserter"),
-        Objects.requireNonNull(in.ensureNodeLeafInserterContext(), "ensureNodeLeafInserterContext"),
-        Objects.requireNonNull(in.targetNodePolicy(), "targetNodePolicy"),
+        ensureNodeParentResolver,
+        new ServerTreeTargetLeaves(
+            ensureNodeLeafInserter,
+            in.targetNodePolicy(),
+            in.leaves(),
+            in.model(),
+            in.privateMessageOnlineStateStore()),
         ServerTreeTargetLifecycleCoordinator.context(
             Objects.requireNonNull(in.applicationRootVisible(), "applicationRootVisible"),
             Objects.requireNonNull(in.setApplicationRootVisible(), "setApplicationRootVisible"),
@@ -77,9 +89,8 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       ServerCatalogPort serverCatalog,
-      ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
-      ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
-      ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,
+      DefaultTreeModel model,
+      ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore,
       ServerTreeTargetNodePolicy targetNodePolicy,
       Supplier<Boolean> applicationRootVisible,
       Consumer<Boolean> setApplicationRootVisible,
