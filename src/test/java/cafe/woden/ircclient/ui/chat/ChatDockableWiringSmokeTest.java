@@ -512,6 +512,7 @@ class ChatDockableWiringSmokeTest {
         notificationStore,
         dccTransferStore,
         ignoreListDialog,
+        chatHistoryService,
         List.of(channelChanges, monitorChanges, interceptorChanges));
   }
 
@@ -652,6 +653,7 @@ class ChatDockableWiringSmokeTest {
       NotificationStore notificationStore,
       DccTransferStore dccTransferStore,
       IgnoreListDialog ignoreListDialog,
+      ChatHistoryService chatHistoryService,
       List<PublishProcessor<?>> changesElsewhere) {
     void shutdown() throws Exception {
       shutdown(true);

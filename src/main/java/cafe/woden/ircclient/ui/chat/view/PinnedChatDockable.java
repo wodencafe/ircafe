@@ -63,7 +63,6 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
 
   private final TargetRef target;
   private final ChatTranscriptStore transcripts;
-  private final ChatHistoryService chatHistoryService;
   private final ChatRedactionAuditService redactionAuditService;
   private final InstalledPluginsPort installedPluginsPort;
   private final String persistentId;
@@ -119,7 +118,6 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     super(settingsBus);
     this.target = target;
     this.transcripts = transcripts;
-    this.chatHistoryService = chatHistoryService;
     this.redactionAuditService =
         Objects.requireNonNull(redactionAuditService, "redactionAuditService");
     this.installedPluginsPort =
@@ -167,24 +165,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     add(topicSplit, BorderLayout.CENTER);
     hideTopicPanel();
 
-    // Context menu: Clear (buffer only) + Reload recent history (clear + reload from DB/bouncer).
-    setTranscriptContextMenuActions(
-        () -> {
-          try {
-            if (this.target == null || this.target.isUiOnly()) return;
-            transcripts.clearTarget(this.target);
-          } catch (Exception ignored) {
-          }
-        },
-        () -> {
-          try {
-            if (this.target == null || this.target.isUiOnly()) return;
-            if (chatHistoryService != null && chatHistoryService.canReloadRecent(this.target)) {
-              chatHistoryService.reloadRecent(this.target);
-            }
-          } catch (Exception ignored) {
-          }
-        });
+    setTranscriptContextMenuActions(() -> target, transcripts, chatHistoryService);
 
     // Input panel embedded in the pinned view.
     this.inputPanel =

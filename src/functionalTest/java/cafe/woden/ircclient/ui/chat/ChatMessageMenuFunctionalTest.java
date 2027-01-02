@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -55,6 +57,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.InOrder;
 
 /** Right-clicks a message in the main chat and in a pinned chat, and uses each menu action. */
 class ChatMessageMenuFunctionalTest {
@@ -72,11 +75,11 @@ class ChatMessageMenuFunctionalTest {
   }
 
   private final DefaultStyledDocument document = new DefaultStyledDocument();
-  private final ChatHistoryService history = mock(ChatHistoryService.class);
   private final ActiveInputRouter inputRouter = new ActiveInputRouter();
   private final List<Step> cleanup = new ArrayList<>();
   private JComponent dock;
   private ChatTranscriptStore transcripts;
+  private ChatHistoryService history;
   private MessageActionCapabilityPolicy server;
   private TestSubscriber<String> commands;
   private TestSubscriber<TargetRef> activated;
@@ -242,6 +245,41 @@ class ChatMessageMenuFunctionalTest {
     commands.assertNoValues();
   }
 
+  @ParameterizedTest
+  @EnumSource(Dock.class)
+  void clearsTheChatWithoutReloadingIt(Dock kind) throws Exception {
+    open(kind);
+    when(history.canReloadRecent(CHANNEL)).thenReturn(true);
+
+    choose("Clear");
+
+    verify(transcripts).clearTarget(CHANNEL);
+    verify(history, never()).reloadRecent(any());
+  }
+
+  @ParameterizedTest
+  @EnumSource(Dock.class)
+  void clearsTheChatBeforeReloadingIt(Dock kind) throws Exception {
+    open(kind);
+    when(history.canReloadRecent(CHANNEL)).thenReturn(true);
+
+    choose("Reload Recent History");
+
+    InOrder order = inOrder(transcripts, history);
+    order.verify(transcripts).clearTarget(CHANNEL);
+    order.verify(history).reloadRecent(CHANNEL);
+  }
+
+  @ParameterizedTest
+  @EnumSource(Dock.class)
+  void doesNotReloadWhereThereIsNoHistory(Dock kind) throws Exception {
+    open(kind);
+
+    choose("Reload Recent History");
+
+    verify(history, never()).reloadRecent(any());
+  }
+
   private void open(Dock kind) throws Exception {
     assumeFalse(GraphicsEnvironment.isHeadless(), "requires a desktop or xvfb-run");
     SimpleAttributeSet ownMessage = new SimpleAttributeSet();
@@ -267,6 +305,7 @@ class ChatMessageMenuFunctionalTest {
     ChatDockable chat = fixture.chat();
     dock = chat;
     transcripts = fixture.transcripts();
+    history = fixture.chatHistoryService();
     server = fixture.messageActionCapabilityPolicy();
     when(transcripts.document(CHANNEL)).thenReturn(document);
     when(transcripts.readMarkerJumpOffset(any())).thenReturn(-1);
@@ -278,6 +317,7 @@ class ChatMessageMenuFunctionalTest {
 
   private void openPinned() throws Exception {
     transcripts = mock(ChatTranscriptStore.class);
+    history = mock(ChatHistoryService.class);
     server = mock(MessageActionCapabilityPolicy.class);
     when(transcripts.document(CHANNEL)).thenReturn(document);
     when(transcripts.readMarkerJumpOffset(any())).thenReturn(-1);

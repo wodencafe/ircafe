@@ -237,7 +237,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
             transcripts,
             capabilityPolicy,
             sid -> irc.currentNick(sid).orElse("")));
-    configureTranscriptContextMenuActions(transcripts, chatHistoryService);
+    setTranscriptContextMenuActions(() -> activeTarget, transcripts, chatHistoryService);
     this.translationCoordinator =
         new ChatTranslationCoordinator(
             "main chat",
@@ -601,30 +601,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         this.nickContextMenu,
         () -> activeTarget,
         this);
-  }
-
-  private void configureTranscriptContextMenuActions(
-      ChatTranscriptStore transcripts, ChatHistoryService chatHistoryService) {
-    // Context menu: Clear (buffer only) + Reload recent history (clear + reload from DB/bouncer).
-    setTranscriptContextMenuActions(
-        () -> {
-          try {
-            TargetRef t = activeTarget;
-            if (t == null || t.isUiOnly()) return;
-            transcripts.clearTarget(t);
-          } catch (Exception ignored) {
-          }
-        },
-        () -> {
-          try {
-            TargetRef t = activeTarget;
-            if (t == null || t.isUiOnly()) return;
-            if (chatHistoryService != null && chatHistoryService.canReloadRecent(t)) {
-              chatHistoryService.reloadRecent(t);
-            }
-          } catch (Exception ignored) {
-          }
-        });
   }
 
   private void configureInputActivation(TargetActivationBus activationBus) {

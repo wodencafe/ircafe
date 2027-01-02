@@ -2,10 +2,13 @@ package cafe.woden.ircclient.ui.chat.view;
 
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionCommandBuilder;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyCommandBuilder;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.net.ProxyPlan;
 import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.NickColorService;
+import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.settings.SettingsRangeSupport;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -41,6 +44,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -206,15 +210,24 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
     findBar.findPrevious();
   }
 
+  /** Sets up the menu items that empty the shown chat and load its recent history again. */
   protected void setTranscriptContextMenuActions(
-      Runnable clearAction, Runnable reloadRecentAction) {
-    try {
-      if (transcriptMenu != null) {
-        transcriptMenu.setClearAction(clearAction);
-        transcriptMenu.setReloadRecentAction(reloadRecentAction);
+      Supplier<TargetRef> shownTarget,
+      ChatTranscriptStore transcripts,
+      ChatHistoryService chatHistoryService) {
+    transcriptMenu.setClearAction(() -> {
+      TargetRef target = shownTarget.get();
+      if (target == null || target.isUiOnly()) return;
+      transcripts.clearTarget(target);
+    });
+    // The menu clears the chat first.
+    transcriptMenu.setReloadRecentAction(() -> {
+      TargetRef target = shownTarget.get();
+      if (target == null || target.isUiOnly()) return;
+      if (chatHistoryService != null && chatHistoryService.canReloadRecent(target)) {
+        chatHistoryService.reloadRecent(target);
       }
-    } catch (Exception ignored) {
-    }
+    });
   }
 
   protected void setTranscriptTranslationContextMenuActions(
