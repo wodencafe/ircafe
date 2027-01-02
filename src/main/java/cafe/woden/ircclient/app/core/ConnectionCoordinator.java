@@ -63,21 +63,10 @@ public class ConnectionCoordinator {
   private final TrayNotificationsPort trayNotificationService;
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
   private final AvailableBackendIdsPort backendMetadata;
+  private final ServerConnectionStatuses statuses;
   private final SavedChatRestorer savedChats;
   private final QuasselSetupCoordinator quasselSetup;
   private final CompositeDisposable disposables = new CompositeDisposable();
-
-  /** Per-server connection states (missing => {@link ConnectionState#DISCONNECTED}). */
-  private final Map<String, ConnectionState> states = new HashMap<>();
-
-  /** Per-server desired online intent (missing => false/offline). */
-  private final Set<String> desiredOnline = new HashSet<>();
-
-  /** Last connection-related error/reason shown in UI tooltips. */
-  private final Map<String, String> lastErrorByServer = new HashMap<>();
-
-  /** Next reconnect attempt wall-clock (epoch ms), when scheduled. */
-  private final Map<String, Long> nextRetryAtByServer = new HashMap<>();
 
   private final Set<String> configuredServers = new HashSet<>();
   private final Map<String, IrcProperties.Server> configuredServerConfigsById = new HashMap<>();
@@ -113,6 +102,7 @@ public class ConnectionCoordinator {
         Objects.requireNonNullElseGet(
             backendMetadata, BackendAvailabilityReasonFormatter::builtInsBackendMetadata);
 
+    this.statuses = new ServerConnectionStatuses(ui);
     this.savedChats =
         new SavedChatRestorer(
             ui, serverCatalog, runtimeConfig, logProps, this::isQuasselCoreServer);
@@ -125,10 +115,10 @@ public class ConnectionCoordinator {
             new QuasselSetupCoordinator.Connections() {
               @Override
               public void setupRequired(String serverId, String reason) {
-                setLastError(serverId, reason);
-                setDesiredOnline(serverId, false);
-                setNextRetryAtMs(serverId, null);
-                setState(serverId, ConnectionState.DISCONNECTED);
+                statuses.setLastError(serverId, reason);
+                statuses.setDesiredOnline(serverId, false);
+                statuses.setNextRetryAtMs(serverId, null);
+                statuses.setState(serverId, ConnectionState.DISCONNECTED);
               }
 
               @Override
@@ -163,15 +153,15 @@ public class ConnectionCoordinator {
   }
 
   public boolean isConnected(String serverId) {
-    return stateOf(serverId) == ConnectionState.CONNECTED;
+    return statuses.stateOf(serverId) == ConnectionState.CONNECTED;
   }
 
   public int connectedCount() {
-    int n = 0;
-    for (ConnectionState s : states.values()) {
-      if (s == ConnectionState.CONNECTED) n++;
-    }
-    return n;
+    return statuses.connectedCount();
+  }
+
+  public Set<String> connectedServerIdsSnapshot() {
+    return statuses.connectedServerIds();
   }
 
   public void noteJoinedChannel(String serverId, String channel) {
@@ -180,16 +170,6 @@ public class ConnectionCoordinator {
 
   public void clearJoinedChannelObservation(String serverId, String channel) {
     savedChats.forgetJoinedChannel(serverId, channel);
-  }
-
-  public Set<String> connectedServerIdsSnapshot() {
-    Set<String> out = new HashSet<>();
-    for (var e : states.entrySet()) {
-      if (e.getValue() == ConnectionState.CONNECTED) {
-        out.add(e.getKey());
-      }
-    }
-    return Set.copyOf(out);
   }
 
   public void connectAll() {
@@ -229,7 +209,7 @@ public class ConnectionCoordinator {
         "connectOne requested: rawServerId={}, normalizedServerId={}, currentState={}",
         serverId,
         sid,
-        sid == null ? null : stateOf(sid));
+        sid == null ? null : statuses.stateOf(sid));
     if (sid == null) return;
     requestConnect(sid, true);
   }
@@ -275,16 +255,16 @@ public class ConnectionCoordinator {
         "reconnectOne requested: rawServerId={}, normalizedServerId={}, currentState={}",
         serverId,
         sid,
-        sid == null ? null : stateOf(sid));
+        sid == null ? null : statuses.stateOf(sid));
     if (sid == null) return;
 
     TargetRef status = new TargetRef(sid, "status");
     ui.ensureTargetExists(status);
     quasselSetup.suppressPrompt(sid, false);
-    setDesiredOnline(sid, true);
-    setNextRetryAtMs(sid, null);
+    statuses.setDesiredOnline(sid, true);
+    statuses.setNextRetryAtMs(sid, null);
 
-    if (stateOf(sid) == ConnectionState.DISCONNECTING) {
+    if (statuses.stateOf(sid) == ConnectionState.DISCONNECTING) {
       ui.appendStatus(status, "(conn)", "Reconnect requested; waiting for disconnect to finish…");
       updateConnectionUi();
       return;
@@ -292,7 +272,7 @@ public class ConnectionCoordinator {
 
     ui.appendStatus(status, "(conn)", "Reconnecting…");
 
-    setState(sid, ConnectionState.RECONNECTING);
+    statuses.setState(sid, ConnectionState.RECONNECTING);
     updateConnectionUi();
 
     io.reactivex.rxjava3.core.Completable reconnect =
@@ -310,11 +290,11 @@ public class ConnectionCoordinator {
                   log.warn(
                       "reconnectOne failed: serverId={}, renderedError={}", sid, rendered, err);
                   ui.appendError(status, "(reconnect-error)", rendered);
-                  setLastError(sid, rendered);
+                  statuses.setLastError(sid, rendered);
                   if (err instanceof BackendNotAvailableException) {
-                    setDesiredOnline(sid, false);
+                    statuses.setDesiredOnline(sid, false);
                   }
-                  setState(sid, ConnectionState.DISCONNECTED);
+                  statuses.setState(sid, ConnectionState.DISCONNECTED);
                   updateConnectionUi();
                 }));
   }
@@ -414,10 +394,10 @@ public class ConnectionCoordinator {
 
     TargetRef status = new TargetRef(id, "status");
     ui.ensureTargetExists(status);
-    setDesiredOnline(id, true);
-    setNextRetryAtMs(id, null);
+    statuses.setDesiredOnline(id, true);
+    statuses.setNextRetryAtMs(id, null);
 
-    ConnectionState current = stateOf(id);
+    ConnectionState current = statuses.stateOf(id);
     log.debug(
         "requestConnect: serverId={}, announceQueued={}, refreshUiNow={}, suppressStartupPrompt={}, currentState={}",
         id,
@@ -443,7 +423,7 @@ public class ConnectionCoordinator {
     }
 
     ui.appendStatus(status, "(conn)", "Connecting…");
-    setState(id, ConnectionState.CONNECTING);
+    statuses.setState(id, ConnectionState.CONNECTING);
 
     disposables.add(
         irc.connect(id)
@@ -459,11 +439,11 @@ public class ConnectionCoordinator {
                       err);
                   ui.appendError(status, "(conn-error)", rendered);
                   ui.appendStatus(status, "(conn)", "Connect failed");
-                  setLastError(id, rendered);
+                  statuses.setLastError(id, rendered);
                   if (err instanceof BackendNotAvailableException) {
-                    setDesiredOnline(id, false);
+                    statuses.setDesiredOnline(id, false);
                   }
-                  setState(id, ConnectionState.DISCONNECTED);
+                  statuses.setState(id, ConnectionState.DISCONNECTED);
                   updateConnectionUi();
                 }));
 
@@ -481,17 +461,17 @@ public class ConnectionCoordinator {
     quasselSetup.suppressPrompt(id, false);
     TargetRef status = new TargetRef(id, "status");
     ui.ensureTargetExists(status);
-    setDesiredOnline(id, false);
-    setNextRetryAtMs(id, null);
+    statuses.setDesiredOnline(id, false);
+    statuses.setNextRetryAtMs(id, null);
 
-    ConnectionState current = stateOf(id);
+    ConnectionState current = statuses.stateOf(id);
     boolean transitioning =
         current == ConnectionState.CONNECTED
             || current == ConnectionState.CONNECTING
             || current == ConnectionState.RECONNECTING;
 
     if (transitioning) {
-      setState(id, ConnectionState.DISCONNECTING);
+      statuses.setState(id, ConnectionState.DISCONNECTING);
       ui.appendStatus(status, "(conn)", "Disconnecting…");
     } else if (current == ConnectionState.DISCONNECTED && announceWhenAlreadyOffline) {
       ui.appendStatus(status, "(conn)", "Already disconnected");
@@ -504,7 +484,7 @@ public class ConnectionCoordinator {
                 () -> {},
                 err -> {
                   ui.appendError(status, "(disc-error)", String.valueOf(err));
-                  setLastError(id, String.valueOf(err));
+                  statuses.setLastError(id, String.valueOf(err));
                 }));
 
     updateConnectionUi();
@@ -538,8 +518,8 @@ public class ConnectionCoordinator {
 
     for (String sid : removed) {
       if (sid == null || sid.isBlank()) continue;
-      setDesiredOnline(sid, false);
-      clearConnectionDiagnostics(sid);
+      statuses.setDesiredOnline(sid, false);
+      statuses.clearDetails(sid);
       savedChats.cancel(sid);
       quasselSetup.forgetServer(sid);
       if (activeTarget != null && Objects.equals(activeTarget.serverId(), sid)) {
@@ -548,10 +528,10 @@ public class ConnectionCoordinator {
         ui.ensureTargetExists(status);
         ui.selectTarget(status);
       }
-      if (stateOf(sid) != ConnectionState.DISCONNECTED) {
+      if (statuses.stateOf(sid) != ConnectionState.DISCONNECTED) {
         TargetRef status = new TargetRef(sid, "status");
         ui.appendStatus(status, "(servers)", "Server removed from configuration; disconnecting…");
-        setDesiredOnline(sid, false);
+        statuses.setDesiredOnline(sid, false);
         disposables.add(
             irc.disconnect(sid, null, DisconnectRequestSource.SERVER_REMOVED)
                 .observeOn(EDT_SCHEDULER)
@@ -559,15 +539,14 @@ public class ConnectionCoordinator {
                     () -> {}, err -> ui.appendError(status, "(disc-error)", String.valueOf(err))));
       }
 
-      states.remove(sid);
-      ui.setServerConnectionState(sid, ConnectionState.DISCONNECTED);
+      statuses.setState(sid, ConnectionState.DISCONNECTED);
     }
 
     for (String sid : added) {
       if (sid == null || sid.isBlank()) continue;
       ui.ensureTargetExists(new TargetRef(sid, "status"));
-      setDesiredOnline(sid, false);
-      clearConnectionDiagnostics(sid);
+      statuses.setDesiredOnline(sid, false);
+      statuses.clearDetails(sid);
       quasselSetup.forgetServer(sid);
       ui.setServerConnectionState(sid, ConnectionState.DISCONNECTED);
     }
@@ -593,22 +572,22 @@ public class ConnectionCoordinator {
     if (id.isEmpty() || e == null) return ConnectivityChange.NONE;
 
     TargetRef status = new TargetRef(id, "status");
-    ConnectionState previous = stateOf(id);
+    ConnectionState previous = statuses.stateOf(id);
 
     switch (e) {
       case IrcEvent.Connecting ev -> {
-        if (!isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
+        if (!statuses.isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
           ui.ensureTargetExists(status);
           ui.appendStatus(status, "(conn)", "Connection attempt suppressed (server set offline)");
           requestDisconnect(id, null, false, DisconnectRequestSource.USER_REQUEST);
           return ConnectivityChange.CHANGED;
         }
-        if (!isDesiredOnline(id)) {
-          setDesiredOnline(id, true);
+        if (!statuses.isDesiredOnline(id)) {
+          statuses.setDesiredOnline(id, true);
         }
-        setNextRetryAtMs(id, null);
+        statuses.setNextRetryAtMs(id, null);
 
-        setState(id, ConnectionState.CONNECTING);
+        statuses.setState(id, ConnectionState.CONNECTING);
         ui.ensureTargetExists(status);
         String msg = "Connecting to " + ev.serverHost() + ":" + ev.serverPort();
         if (ev.nick() != null && !ev.nick().isBlank()) msg += " as " + ev.nick();
@@ -628,14 +607,14 @@ public class ConnectionCoordinator {
       }
 
       case IrcEvent.Connected ev -> {
-        if (!isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
+        if (!statuses.isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
           ui.ensureTargetExists(status);
           ui.appendStatus(status, "(conn)", "Connected while marked offline; disconnecting…");
           requestDisconnect(id, null, false, DisconnectRequestSource.USER_REQUEST);
           return ConnectivityChange.CHANGED;
         }
-        if (!isDesiredOnline(id)) {
-          setDesiredOnline(id, true);
+        if (!statuses.isDesiredOnline(id)) {
+          statuses.setDesiredOnline(id, true);
         }
 
         String backendReason =
@@ -644,7 +623,7 @@ public class ConnectionCoordinator {
                 Objects.toString(backendAvailability.backendAvailabilityReason(id), "").trim(),
                 backendMetadata);
         if (!backendReason.isEmpty()) {
-          setState(id, ConnectionState.CONNECTING);
+          statuses.setState(id, ConnectionState.CONNECTING);
           ui.ensureTargetExists(status);
           String msg = "Connected transport; waiting for backend readiness (" + backendReason + ")";
           ui.appendStatus(status, "(conn)", msg);
@@ -660,9 +639,9 @@ public class ConnectionCoordinator {
           return ConnectivityChange.CHANGED;
         }
 
-        clearConnectionDiagnostics(id);
+        statuses.clearDetails(id);
 
-        setState(id, ConnectionState.CONNECTED);
+        statuses.setState(id, ConnectionState.CONNECTED);
         ui.ensureTargetExists(status);
         String msg = "Connected as " + ev.nick();
         ui.appendStatus(status, "(conn)", msg);
@@ -678,16 +657,16 @@ public class ConnectionCoordinator {
       }
 
       case IrcEvent.ConnectionReady ignored -> {
-        if (!isDesiredOnline(id)) {
-          setDesiredOnline(id, true);
+        if (!statuses.isDesiredOnline(id)) {
+          statuses.setDesiredOnline(id, true);
         }
         if (previous == ConnectionState.CONNECTED) {
           return ConnectivityChange.NONE;
         }
 
-        clearConnectionDiagnostics(id);
-        setNextRetryAtMs(id, null);
-        setState(id, ConnectionState.CONNECTED);
+        statuses.clearDetails(id);
+        statuses.setNextRetryAtMs(id, null);
+        statuses.setState(id, ConnectionState.CONNECTED);
         ui.ensureTargetExists(status);
         String msg = "Connection ready";
         ui.appendStatus(status, "(conn)", msg);
@@ -718,22 +697,22 @@ public class ConnectionCoordinator {
       }
 
       case IrcEvent.Reconnecting ev -> {
-        if (!isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
+        if (!statuses.isDesiredOnline(id) && previous == ConnectionState.DISCONNECTING) {
           ui.ensureTargetExists(status);
           ui.appendStatus(status, "(conn)", "Reconnect suppressed (server set offline)");
           requestDisconnect(id, null, false, DisconnectRequestSource.USER_REQUEST);
           return ConnectivityChange.CHANGED;
         }
-        if (!isDesiredOnline(id)) {
-          setDesiredOnline(id, true);
+        if (!statuses.isDesiredOnline(id)) {
+          statuses.setDesiredOnline(id, true);
         }
 
-        setState(id, ConnectionState.RECONNECTING);
+        statuses.setState(id, ConnectionState.RECONNECTING);
         ui.ensureTargetExists(status);
         long sec = Math.max(0, ev.delayMs() / 1000);
-        setNextRetryAtMs(id, System.currentTimeMillis() + Math.max(0, ev.delayMs()));
+        statuses.setNextRetryAtMs(id, System.currentTimeMillis() + Math.max(0, ev.delayMs()));
         if (ev.reason() != null && !ev.reason().isBlank()) {
-          setLastError(id, ev.reason());
+          statuses.setLastError(id, ev.reason());
         }
         String msg = "Reconnecting in " + sec + "s (attempt " + ev.attempt() + ")";
         if (ev.reason() != null && !ev.reason().isBlank()) {
@@ -756,7 +735,7 @@ public class ConnectionCoordinator {
 
       case IrcEvent.Disconnected ev -> {
         quasselSetup.onDisconnected(id);
-        setState(id, ConnectionState.DISCONNECTED);
+        statuses.setState(id, ConnectionState.DISCONNECTED);
         String msg = "Disconnected: " + ev.reason();
         ui.appendStatus(status, "(conn)", msg);
         if (activeTarget != null
@@ -773,14 +752,14 @@ public class ConnectionCoordinator {
         }
 
         boolean reconnectAfterDisconnect =
-            isDesiredOnline(id)
+            statuses.isDesiredOnline(id)
                 && previous == ConnectionState.DISCONNECTING
                 && serverCatalog.containsId(id);
         if (reconnectAfterDisconnect) {
-          setNextRetryAtMs(id, null);
+          statuses.setNextRetryAtMs(id, null);
           requestConnect(id, false);
         } else {
-          setNextRetryAtMs(id, null);
+          statuses.setNextRetryAtMs(id, null);
           updateConnectionUi();
         }
         return ConnectivityChange.CHANGED;
@@ -792,156 +771,23 @@ public class ConnectionCoordinator {
     }
   }
 
-  private ConnectionState stateOf(String sid) {
-    if (sid == null) return ConnectionState.DISCONNECTED;
-    return states.getOrDefault(sid, ConnectionState.DISCONNECTED);
-  }
-
-  private boolean isDesiredOnline(String sid) {
-    if (sid == null) return false;
-    return desiredOnline.contains(sid);
-  }
-
   public void noteConnectionError(String serverId, String message) {
     String sid = Objects.toString(serverId, "").trim();
     if (sid.isEmpty()) return;
-    setLastError(sid, message);
-  }
-
-  private void setDesiredOnline(String sid, boolean desired) {
-    if (sid == null) return;
-    boolean old = desiredOnline.contains(sid);
-    if (desired == old) return;
-    if (desired) desiredOnline.add(sid);
-    else desiredOnline.remove(sid);
-    ui.setServerDesiredOnline(sid, desired);
-  }
-
-  private void setState(String sid, ConnectionState state) {
-    if (sid == null) return;
-    ConnectionState st = state == null ? ConnectionState.DISCONNECTED : state;
-    if (st == ConnectionState.DISCONNECTED) {
-      states.remove(sid);
-    } else {
-      states.put(sid, st);
-    }
-    ui.setServerConnectionState(sid, st);
-  }
-
-  private void setLastError(String sid, String error) {
-    String id = Objects.toString(sid, "").trim();
-    if (id.isEmpty()) return;
-    String next = Objects.toString(error, "").trim();
-    String prev = lastErrorByServer.getOrDefault(id, "");
-    if (next.isEmpty()) {
-      if (!prev.isEmpty()) {
-        lastErrorByServer.remove(id);
-        publishConnectionDiagnostics(id);
-      }
-      return;
-    }
-    if (Objects.equals(prev, next)) return;
-    lastErrorByServer.put(id, next);
-    publishConnectionDiagnostics(id);
-  }
-
-  private void setNextRetryAtMs(String sid, Long atMs) {
-    String id = Objects.toString(sid, "").trim();
-    if (id.isEmpty()) return;
-    Long normalized = (atMs == null || atMs <= 0L) ? null : atMs;
-    Long prev = nextRetryAtByServer.get(id);
-    if (Objects.equals(prev, normalized)) return;
-    if (normalized == null) {
-      nextRetryAtByServer.remove(id);
-    } else {
-      nextRetryAtByServer.put(id, normalized);
-    }
-    publishConnectionDiagnostics(id);
-  }
-
-  private void clearConnectionDiagnostics(String sid) {
-    String id = Objects.toString(sid, "").trim();
-    if (id.isEmpty()) return;
-    boolean changed = false;
-    if (lastErrorByServer.remove(id) != null) changed = true;
-    if (nextRetryAtByServer.remove(id) != null) changed = true;
-    if (changed) {
-      publishConnectionDiagnostics(id);
-    }
-  }
-
-  private void publishConnectionDiagnostics(String sid) {
-    String id = Objects.toString(sid, "").trim();
-    if (id.isEmpty()) return;
-    ui.setServerConnectionDiagnostics(
-        id, lastErrorByServer.getOrDefault(id, ""), nextRetryAtByServer.get(id));
+    statuses.setLastError(sid, message);
   }
 
   private void updateConnectionUi() {
     List<String> ids = List.copyOf(serverRegistry.serverIds());
-    int total = ids.size();
-
-    if (total == 0) {
-      ui.setConnectionControlsEnabled(false, false);
-      ui.setConnectionStatusText("No servers configured");
-      return;
-    }
-
-    int connected = 0;
-    int connecting = 0;
-    int reconnecting = 0;
-    int disconnecting = 0;
-    int desired = 0;
-    int setupPending = quasselSetup.setupPendingCount(ids);
-
-    for (String sid : ids) {
-      if (isDesiredOnline(sid)) desired++;
-      ConnectionState st = stateOf(sid);
-      switch (st) {
-        case CONNECTED -> connected++;
-        case CONNECTING -> connecting++;
-        case RECONNECTING -> reconnecting++;
-        case DISCONNECTING -> disconnecting++;
-        case DISCONNECTED -> {}
-      }
-    }
-
-    boolean connectEnabled = desired < total;
-    boolean disconnectEnabled = desired > 0;
-
-    ui.setConnectionControlsEnabled(connectEnabled, disconnectEnabled);
-
-    String text;
-    if (disconnecting > 0) {
-      text =
-          total <= 1 ? "Disconnecting…" : ("Disconnecting (" + disconnecting + "/" + total + ")…");
-    } else if (connecting > 0 && connected == 0 && reconnecting == 0) {
-      text = total <= 1 ? "Connecting…" : ("Connecting (" + connecting + "/" + total + ")…");
-    } else if (reconnecting > 0 && connected == 0 && connecting == 0) {
-      text = total <= 1 ? "Reconnecting…" : ("Reconnecting (" + reconnecting + "/" + total + ")…");
-    } else if (connected > 0) {
-      text = total <= 1 ? "Connected" : ("Connected (" + connected + "/" + total + ")");
-      if (connecting > 0) text += ", connecting…";
-      if (reconnecting > 0) text += ", reconnecting…";
-    } else {
-      text = "Disconnected";
-    }
-    if (setupPending > 0) {
-      text +=
-          setupPending == 1
-              ? " (Quassel setup required)"
-              : (" (Quassel setup required: " + setupPending + ")");
-    }
-
-    ui.setConnectionStatusText(text);
+    statuses.showSummary(ids, quasselSetup.setupPendingCount(ids));
   }
 
   private void applyControlledReconnectForServerConfigChange(
       String serverId, IrcProperties.Server previous, IrcProperties.Server next) {
     String sid = Objects.toString(serverId, "").trim();
     if (sid.isEmpty()) return;
-    ConnectionState state = stateOf(sid);
-    boolean desired = isDesiredOnline(sid);
+    ConnectionState state = statuses.stateOf(sid);
+    boolean desired = statuses.isDesiredOnline(sid);
     if (state == ConnectionState.DISCONNECTED && !desired) return;
 
     TargetRef status = new TargetRef(sid, "status");
