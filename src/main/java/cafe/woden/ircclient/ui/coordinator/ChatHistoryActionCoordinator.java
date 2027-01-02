@@ -2,6 +2,7 @@ package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.logging.history.ChatHistoryService;
 import cafe.woden.ircclient.model.TargetRef;
+import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator.MessageActions;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
@@ -11,7 +12,7 @@ import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 
 /** Owns transcript context-action capability checks and history command flows. */
-public final class ChatHistoryActionCoordinator {
+public final class ChatHistoryActionCoordinator implements MessageActions {
 
   @FunctionalInterface
   public interface ReplyComposeStarter {
@@ -84,48 +85,56 @@ public final class ChatHistoryActionCoordinator {
         Objects.requireNonNull(scrollToTranscriptOffset, "scrollToTranscriptOffset");
   }
 
+  @Override
   public boolean replyContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return capabilityPolicy.canReply(target.serverId());
   }
 
+  @Override
   public boolean reactContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return capabilityPolicy.canReact(target.serverId());
   }
 
+  @Override
   public boolean unreactContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return capabilityPolicy.canUnreact(target.serverId());
   }
 
+  @Override
   public boolean editContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return isMessageEditSupportedForServer(target.serverId());
   }
 
+  @Override
   public boolean redactContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return isMessageRedactionSupportedForServer(target.serverId());
   }
 
+  @Override
   public boolean loadNewerHistoryContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return isLoadNewerHistorySupportedForServer(target.serverId());
   }
 
+  @Override
   public boolean loadAroundMessageContextActionVisible() {
     TargetRef target = activeMessageTarget();
     if (target == null) return false;
     return isChatHistorySupportedForServer(target.serverId());
   }
 
+  @Override
   public void onLoadNewerHistoryRequested() {
     if (!loadNewerHistoryContextActionVisible()) return;
     TargetRef target = activeMessageTarget();
@@ -139,8 +148,9 @@ public final class ChatHistoryActionCoordinator {
     }
   }
 
+  @Override
   public void onLoadContextAroundMessageRequested(String messageId) {
-    if (!requestHistoryAroundMessage(messageId)) return;
+    requestHistoryAroundMessage(messageId);
   }
 
   public boolean requestHistoryAroundMessage(String messageId) {
@@ -151,6 +161,7 @@ public final class ChatHistoryActionCoordinator {
     return true;
   }
 
+  @Override
   public void onReplyToMessageRequested(String messageId) {
     TargetRef target = activeMessageTarget();
     if (target == null) return;
@@ -164,6 +175,7 @@ public final class ChatHistoryActionCoordinator {
     focusInput.run();
   }
 
+  @Override
   public void onReactToMessageRequested(String messageId) {
     TargetRef target = activeMessageTarget();
     if (target == null) return;
@@ -175,6 +187,7 @@ public final class ChatHistoryActionCoordinator {
     focusInput.run();
   }
 
+  @Override
   public void onUnreactToMessageRequested(String messageId) {
     TargetRef target = activeMessageTarget();
     if (target == null) return;
@@ -186,6 +199,7 @@ public final class ChatHistoryActionCoordinator {
     focusInput.run();
   }
 
+  @Override
   public void onEditMessageRequested(String messageId) {
     TargetRef target = activeMessageTarget();
     if (target == null) return;
@@ -197,6 +211,7 @@ public final class ChatHistoryActionCoordinator {
     focusInput.run();
   }
 
+  @Override
   public void onRedactMessageRequested(String messageId) {
     TargetRef target = activeMessageTarget();
     if (target == null) return;
@@ -229,7 +244,8 @@ public final class ChatHistoryActionCoordinator {
       scrollToTranscriptOffset.accept(offset);
       return;
     }
-    requestHistoryAroundMessage(msgId);
+    // Sent even when the server cannot do this, so the user is told why nothing happens.
+    emitHistoryCommand(historyAroundByMessageIdCommandBuilder.apply(msgId));
   }
 
   private void activateInputForTarget(TargetRef target) {

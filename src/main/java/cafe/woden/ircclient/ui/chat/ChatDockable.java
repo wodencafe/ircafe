@@ -49,6 +49,7 @@ import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.userlist.NickContextMenuFactory;
 import cafe.woden.ircclient.ui.util.ChatRedactedMessageRevealSupport;
+import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator.MessageActions;
 import cafe.woden.ircclient.ui.util.UiColorKeys;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.github.andrewauclair.moderndocking.app.Docking;
@@ -438,8 +439,7 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
         inputPanel::focusInput,
         this::armTailPinOnNextAppendIfAtBottom,
         outboundBus::emit,
-        (target, msgId, preview, jumpAction) ->
-            inputPanel.beginReplyCompose(target, msgId, preview, jumpAction),
+        inputPanel::beginReplyCompose,
         inputPanel::openQuickReactionPicker,
         inputPanel::setDraftText,
         ChatDockable::buildChatHistoryLatestCommand,
@@ -853,28 +853,8 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   @Override
-  protected boolean replyContextActionVisible() {
-    return historyActionCoordinator.replyContextActionVisible();
-  }
-
-  @Override
-  protected boolean reactContextActionVisible() {
-    return historyActionCoordinator.reactContextActionVisible();
-  }
-
-  @Override
-  protected boolean unreactContextActionVisible() {
-    return historyActionCoordinator.unreactContextActionVisible();
-  }
-
-  @Override
-  protected boolean editContextActionVisible() {
-    return historyActionCoordinator.editContextActionVisible();
-  }
-
-  @Override
-  protected boolean redactContextActionVisible() {
-    return historyActionCoordinator.redactContextActionVisible();
+  protected MessageActions messageActions() {
+    return historyActionCoordinator;
   }
 
   @Override
@@ -883,63 +863,11 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
   }
 
   @Override
-  protected boolean loadNewerHistoryContextActionVisible() {
-    return historyActionCoordinator.loadNewerHistoryContextActionVisible();
-  }
-
-  @Override
-  protected boolean loadAroundMessageContextActionVisible() {
-    return historyActionCoordinator.loadAroundMessageContextActionVisible();
-  }
-
-  @Override
-  protected void onLoadNewerHistoryRequested() {
-    historyActionCoordinator.onLoadNewerHistoryRequested();
-  }
-
-  @Override
-  protected void onLoadContextAroundMessageRequested(String messageId) {
-    historyActionCoordinator.onLoadContextAroundMessageRequested(messageId);
-  }
-
-  @Override
-  protected void onReplyToMessageRequested(String messageId) {
-    historyActionCoordinator.onReplyToMessageRequested(messageId);
-  }
-
-  @Override
-  protected void onReactToMessageRequested(String messageId) {
-    historyActionCoordinator.onReactToMessageRequested(messageId);
-  }
-
-  @Override
-  protected void onUnreactToMessageRequested(String messageId) {
-    historyActionCoordinator.onUnreactToMessageRequested(messageId);
-  }
-
-  @Override
-  protected void onEditMessageRequested(String messageId) {
-    historyActionCoordinator.onEditMessageRequested(messageId);
-  }
-
-  @Override
-  protected void onRedactMessageRequested(String messageId) {
-    historyActionCoordinator.onRedactMessageRequested(messageId);
-  }
-
-  @Override
   protected void onRevealRedactedMessageRequested(String messageId) {
     TargetRef target = activeTarget;
     if (target == null || target.isUiOnly()) return;
     ChatRedactedMessageRevealSupport.reveal(
         this, target, messageId, transcripts, redactionAuditService);
-  }
-
-  @Override
-  protected boolean isOwnMessageForContextActions(String messageId) {
-    TargetRef target = activeTarget;
-    if (target == null || target.isUiOnly()) return false;
-    return transcripts != null && transcripts.isOwnMessage(target, messageId);
   }
 
   private void requestDccAction(
