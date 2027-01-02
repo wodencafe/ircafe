@@ -48,13 +48,13 @@ class ServerTreeDockableServerListTest {
 
   private final PublishProcessor<List<ServerEntry>> updates = PublishProcessor.create();
   private final List<TargetRef> announced = new CopyOnWriteArrayList<>();
+  private final ServerCatalog catalog = mock(ServerCatalog.class);
   private ServerTreeDockable dockable;
   private JTree tree;
   private Disposable selections;
 
   @BeforeEach
   void openTree() throws Exception {
-    ServerCatalog catalog = mock(ServerCatalog.class);
     when(catalog.entries()).thenReturn(List.of());
     when(catalog.updates()).thenReturn(updates.onBackpressureBuffer());
     when(catalog.containsId(anyString())).thenReturn(true);
@@ -161,6 +161,30 @@ class ServerTreeDockableServerListTest {
 
     update(OFTC);
     assertEquals("IRC/oftc", selected().substring(0, "IRC/oftc".length()));
+  }
+
+  @Test
+  void keepsTheOnlyServerAwayAfterItWasRemoved() throws Exception {
+    when(catalog.containsId(anyString())).thenReturn(false);
+    update();
+
+    run(() -> {
+      dockable.ensureNode(new TargetRef("libera", "#cat"));
+      dockable.ensureNode(new TargetRef("libera", "status"));
+      dockable.ensureNode(new TargetRef("libera", "alice"));
+    });
+
+    assertFalse(shown("IRC/libera"));
+  }
+
+  @Test
+  void showsAPlaceholderForMessagesWhenThereAreNoServers() throws Exception {
+    when(catalog.containsId(anyString())).thenReturn(false);
+    update();
+
+    run(() -> dockable.ensureNode(new TargetRef("default", "status")));
+
+    assertTrue(shown("IRC/default"));
   }
 
   @Test

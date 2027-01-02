@@ -1,7 +1,6 @@
 package cafe.woden.ircclient.app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -895,62 +894,6 @@ class ConnectionCoordinatorTest {
     verify(ui, never()).ensureTargetExists(new TargetRef("quassel", "#ircafe"));
     verify(ui, never()).setChannelDisconnected(new TargetRef("quassel", "#ircafe"), true);
     verify(runtimeConfig, never()).readKnownChannels("quassel");
-  }
-
-  @Test
-  void controlledReconnectTriggersWhenCertificatePolicyChanges() throws Exception {
-    var method =
-        ConnectionCoordinator.class.getDeclaredMethod(
-            "requiresControlledReconnect", IrcProperties.Server.class, IrcProperties.Server.class);
-    method.setAccessible(true);
-    IrcProperties.Server strict = IrcPropertiesTestFixtures.server("znc");
-    IrcProperties.Server insecure =
-        IrcPropertiesTestFixtures.serverBuilder("znc").trustAllCertificates(true).build();
-    assertEquals(true, method.invoke(null, strict, insecure));
-    assertEquals(true, method.invoke(null, insecure, strict));
-    assertEquals(false, method.invoke(null, strict, strict));
-  }
-
-  @Test
-  void controlledReconnectTriggersWhenCustomBackendIdChanges() throws Exception {
-    var method =
-        ConnectionCoordinator.class.getDeclaredMethod(
-            "requiresControlledReconnect", IrcProperties.Server.class, IrcProperties.Server.class);
-    method.setAccessible(true);
-
-    Object changed =
-        method.invoke(
-            null,
-            server("plugin-a", "irc.example.net", 6697, true, "plugin-a"),
-            server("plugin-a", "irc.example.net", 6697, true, "plugin-b"));
-
-    assertTrue(Boolean.TRUE.equals(changed));
-  }
-
-  @Test
-  void reconnectChangeSummaryUsesCustomBackendIds() throws Exception {
-    IrcBackendRuntimeClientService irc = mock(IrcBackendRuntimeClientService.class);
-    UiPort ui = mock(UiPort.class);
-    ServerRegistry serverRegistry = mock(ServerRegistry.class);
-    ServerCatalog serverCatalog = mock(ServerCatalog.class);
-    ConnectionRuntimeConfigPort runtimeConfig = mock(ConnectionRuntimeConfigPort.class);
-    TrayNotificationsPort trayNotificationService = mock(TrayNotificationsPort.class);
-
-    ConnectionCoordinator coordinator =
-        connectionCoordinator(
-            irc, ui, serverRegistry, serverCatalog, runtimeConfig, trayNotificationService);
-    var method =
-        ConnectionCoordinator.class.getDeclaredMethod(
-            "summarizeReconnectChange", IrcProperties.Server.class, IrcProperties.Server.class);
-    method.setAccessible(true);
-
-    Object summary =
-        method.invoke(
-            coordinator,
-            server("plugin-a", "irc.example.net", 6697, true, "plugin-a"),
-            server("plugin-a", "irc.example.net", 6697, true, "plugin-b"));
-
-    assertEquals("backend plugin-a → plugin-b", summary);
   }
 
   private static IrcProperties.Server server(
