@@ -269,18 +269,25 @@ class ServerTreeDockableBouncerNetworksTest {
   }
 
   @Test
+  void showsTheNewNameOfARenamedNetwork() throws Exception {
+    String id = "soju:work:libera";
+    update(WORK, HOME, network(id, null), network("soju:work:oftc", null));
+    assertEquals("libera", shownText(id));
+    List<Object> redrawn = recordRedrawn();
+
+    update(WORK, HOME, network(id, null, "me/chat@ircafe"), network("soju:work:oftc", null));
+    assertEquals("chat", shownText(id));
+    assertEquals(List.of(id), redrawn);
+
+    update(WORK, HOME, network(id, null, "me"), network("soju:work:oftc", null));
+    assertEquals(id, shownText(id));
+    assertEquals(List.of(id, id), redrawn);
+  }
+
+  @Test
   void redrawsNetworksWhenAutoConnectChangesElsewhere() throws Exception {
     update(WORK, HOME, network("soju:work:libera", null), network("znc:home:oftc", null));
-    List<Object> redrawn = new ArrayList<>();
-    SwingUtilities.invokeAndWait(() ->
-        tree(dockable)
-            .getModel()
-            .addTreeModelListener(
-                new TreeModelHandler(event -> {
-                  for (Object child : event.getChildren()) {
-                    redrawn.add(((DefaultMutableTreeNode) child).getUserObject());
-                  }
-                })));
+    List<Object> redrawn = recordRedrawn();
 
     autoConnectUpdates.onNext(Map.of());
     SwingUtilities.invokeAndWait(() -> {});
@@ -423,10 +430,29 @@ class ServerTreeDockableBouncerNetworksTest {
     public void treeStructureChanged(TreeModelEvent event) {}
   }
 
+  /** Returns a list that fills with the contents of the nodes redrawn from now on. */
+  private List<Object> recordRedrawn() throws Exception {
+    List<Object> redrawn = new ArrayList<>();
+    SwingUtilities.invokeAndWait(() ->
+        tree(dockable)
+            .getModel()
+            .addTreeModelListener(
+                new TreeModelHandler(event -> {
+                  for (Object child : event.getChildren()) {
+                    redrawn.add(((DefaultMutableTreeNode) child).getUserObject());
+                  }
+                })));
+    return redrawn;
+  }
+
   private static ServerEntry network(String id, String originId) {
+    return network(id, originId, "me/" + id.substring(id.lastIndexOf(':') + 1) + "@ircafe");
+  }
+
+  private static ServerEntry network(String id, String originId, String login) {
     IrcProperties.Server server = mock(IrcProperties.Server.class);
     when(server.id()).thenReturn(id);
-    when(server.login()).thenReturn("me/" + id.substring(id.lastIndexOf(':') + 1) + "@ircafe");
+    when(server.login()).thenReturn(login);
     return ServerEntry.ephemeral(server, originId);
   }
 

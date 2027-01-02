@@ -1,18 +1,20 @@
 package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.RuntimeConfigStoreTestFixtures;
 import cafe.woden.ircclient.config.adapter.RuntimeConfigServerTreeAdapter;
 import cafe.woden.ircclient.config.api.ServerEntry;
 import cafe.woden.ircclient.config.runtime.RuntimeConfigStore;
+import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
+import io.reactivex.rxjava3.core.Flowable;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.nio.file.Path;
@@ -32,7 +34,6 @@ class ServerTreeDockableStartupSelectionRestoreTest {
 
     ServerTreeDockable dockable = newDockable(store);
 
-    onEdt(() -> invokeSyncServersUnchecked(dockable, List.of(serverEntry("libera"))));
     onEdt(() -> {});
 
     assertEquals(new TargetRef("libera", "status"), selectedTargetRef(dockable));
@@ -45,7 +46,6 @@ class ServerTreeDockableStartupSelectionRestoreTest {
 
     ServerTreeDockable dockable = newDockable(store);
 
-    onEdt(() -> invokeSyncServersUnchecked(dockable, List.of(serverEntry("libera"))));
     onEdt(() -> {});
 
     assertEquals(TargetRef.channelList("libera"), selectedTargetRef(dockable));
@@ -59,7 +59,6 @@ class ServerTreeDockableStartupSelectionRestoreTest {
 
     ServerTreeDockable dockable = newDockable(store);
 
-    onEdt(() -> invokeSyncServersUnchecked(dockable, List.of(serverEntry("libera"))));
     onEdt(() -> {});
     assertEquals(TargetRef.channelList("libera"), selectedTargetRef(dockable));
 
@@ -77,7 +76,6 @@ class ServerTreeDockableStartupSelectionRestoreTest {
 
     ServerTreeDockable dockable = newDockable(store);
 
-    onEdt(() -> invokeSyncServersUnchecked(dockable, List.of(serverEntry("libera"))));
     onEdt(() -> dockable.ensureNode(remembered));
     onEdt(() -> {});
 
@@ -87,8 +85,12 @@ class ServerTreeDockableStartupSelectionRestoreTest {
   }
 
   private static ServerTreeDockable newDockable(RuntimeConfigStore runtimeConfigStore) {
+    ServerCatalog catalog = mock(ServerCatalog.class);
+    when(catalog.entries()).thenReturn(List.of(serverEntry("libera")));
+    when(catalog.updates()).thenReturn(Flowable.never());
+    when(catalog.containsId("libera")).thenReturn(true);
     return ServerTreeDockableTestSupport.newDockable(
-        null,
+        catalog,
         new RuntimeConfigServerTreeAdapter(runtimeConfigStore),
         null,
         null,
@@ -99,25 +101,6 @@ class ServerTreeDockableStartupSelectionRestoreTest {
         null,
         null,
         null);
-  }
-
-  private static void invokeSyncServersUnchecked(
-      ServerTreeDockable dockable, List<ServerEntry> entries) {
-    try {
-      invokeSyncServers(dockable, entries);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
-    }
-  }
-
-  private static void invokeSyncServers(ServerTreeDockable dockable, List<ServerEntry> entries)
-      throws Exception {
-    Field contextField =
-        ServerTreeDockable.class.getDeclaredField("serverCatalogSynchronizerContext");
-    contextField.setAccessible(true);
-    ServerTreeServerCatalogSynchronizer.Context context =
-        (ServerTreeServerCatalogSynchronizer.Context) contextField.get(dockable);
-    new ServerTreeServerCatalogSynchronizer().syncServers(context, entries);
   }
 
   private static TargetRef selectedTargetRef(ServerTreeDockable dockable) throws Exception {
