@@ -71,7 +71,6 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   private final Consumer<TargetRef> activate;
   private final OutboundLineBus outboundBus;
   private final MessageActionCapabilityPolicy messageActionCapabilityPolicy;
-  private final Function<String, String> currentNickLookup;
   private final BiConsumer<TargetRef, String> onDraftChanged;
   private final BiConsumer<TargetRef, String> onClosed;
   private Function<String, JPopupMenu> nickContextMenuProvider;
@@ -129,7 +128,6 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     this.outboundBus = outboundBus;
     this.messageActionCapabilityPolicy =
         Objects.requireNonNull(messageActionCapabilityPolicy, "messageActionCapabilityPolicy");
-    this.currentNickLookup = Objects.requireNonNullElse(currentNickLookup, serverId -> "");
     this.activeInputRouter = activeInputRouter;
     this.onDraftChanged = onDraftChanged;
     this.onClosed = onClosed;
@@ -201,20 +199,9 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
             ? BackendUiProfile.ircOnly(target.serverId())
             : backendUiProfileProvider.apply(target.serverId());
     this.inputPanel.setBackendUiProfile(initialProfile);
-    this.inputPanel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
-      String expectedTarget = Objects.toString(ircTarget, "").trim();
-      if (!expectedTarget.isEmpty() && !Objects.equals(this.target.target(), expectedTarget)) {
-        return "";
-      }
-      return MessageReactionToggleSupport.resolveCommand(
-          this.target,
-          messageId,
-          reactionToken,
-          false,
-          transcripts,
-          this.messageActionCapabilityPolicy,
-          this.currentNickLookup);
-    });
+    this.inputPanel.setQuickReactionCommandResolver(
+        MessageReactionToggleSupport.quickReactions(
+            () -> target, transcripts, this.messageActionCapabilityPolicy, currentNickLookup));
     this.translationCoordinator =
         new ChatTranslationCoordinator(
             "pinned chat",

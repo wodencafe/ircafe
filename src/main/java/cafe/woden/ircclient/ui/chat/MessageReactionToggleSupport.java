@@ -3,13 +3,40 @@ package cafe.woden.ircclient.ui.chat;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
+import cafe.woden.ircclient.ui.input.MessageInputComposeSupport.ReactionCommandResolver;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** Shared reaction toggle policy for transcript chips and quick-reaction pickers. */
 public final class MessageReactionToggleSupport {
 
   private MessageReactionToggleSupport() {}
+
+  /** Finds the command for a reaction picked from the quick menu of the chat that a dock shows. */
+  public static ReactionCommandResolver quickReactions(
+      Supplier<TargetRef> shownTarget,
+      ChatTranscriptStore transcripts,
+      MessageActionCapabilityPolicy capabilityPolicy,
+      Function<String, String> currentNickLookup) {
+    return (ircTarget, messageId, reactionToken) -> {
+      TargetRef target = shownTarget.get();
+      if (target == null) return "";
+      // The dock may have moved to another chat since the picker was opened.
+      String expectedTarget = Objects.toString(ircTarget, "").trim();
+      if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
+        return "";
+      }
+      return resolveCommand(
+          target,
+          messageId,
+          reactionToken,
+          false,
+          transcripts,
+          capabilityPolicy,
+          currentNickLookup);
+    };
+  }
 
   public static String resolveCommand(
       TargetRef target,

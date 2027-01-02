@@ -36,6 +36,7 @@ import java.awt.event.MouseEvent;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.function.Predicate;
@@ -151,6 +152,36 @@ class ChatMessageMenuFunctionalTest {
 
   @ParameterizedTest
   @EnumSource(Dock.class)
+  void choosingAReactionAgainRemovesIt(Dock kind) throws Exception {
+    open(kind);
+    supportEverything();
+    when(transcripts.hasReactionFromNick(CHANNEL, "m-1", ":heart:", "me")).thenReturn(true);
+
+    choose("React to Message…");
+    onEdt(() -> item(selectedPopup(), ":heart:").doClick(0));
+
+    commands.assertValues("/unreact m-1 :heart:");
+  }
+
+  @Test
+  void doesNotReactInAnotherChatOpenedMeanwhile() throws Exception {
+    open(Dock.MAIN);
+    supportEverything();
+    TargetRef other = new TargetRef("libera", "#other");
+    when(transcripts.document(other)).thenReturn(new DefaultStyledDocument());
+
+    choose("React to Message…");
+    onEdt(() -> {
+      JMenuItem heart = item(selectedPopup(), ":heart:");
+      ((ChatDockable) dock).setActiveTarget(other);
+      heart.doClick(0);
+    });
+
+    commands.assertNoValues();
+  }
+
+  @ParameterizedTest
+  @EnumSource(Dock.class)
   void startsCommandsForRemovingAReactionAndEditing(Dock kind) throws Exception {
     open(kind);
     supportEverything();
@@ -240,6 +271,7 @@ class ChatMessageMenuFunctionalTest {
     when(transcripts.document(CHANNEL)).thenReturn(document);
     when(transcripts.readMarkerJumpOffset(any())).thenReturn(-1);
     when(fixture.serverTree().isServerConnected("libera")).thenReturn(true);
+    when(fixture.irc().currentNick("libera")).thenReturn(Optional.of("me"));
     onEdt(() -> chat.setActiveTarget(CHANNEL));
     watch(fixture.outboundBus(), fixture.activationBus());
   }

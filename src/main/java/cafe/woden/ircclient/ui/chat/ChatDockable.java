@@ -66,8 +66,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
 import javax.swing.JOptionPane;
@@ -233,12 +231,12 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
     add(inputPanel, BorderLayout.SOUTH);
     MessageActionCapabilityPolicy capabilityPolicy =
         Objects.requireNonNull(messageActionCapabilityPolicy, "messageActionCapabilityPolicy");
-    configureQuickReactionToggle(
-        inputPanel,
-        () -> activeTarget,
-        transcripts,
-        capabilityPolicy,
-        sid -> irc.currentNick(sid).orElse(""));
+    inputPanel.setQuickReactionCommandResolver(
+        MessageReactionToggleSupport.quickReactions(
+            () -> activeTarget,
+            transcripts,
+            capabilityPolicy,
+            sid -> irc.currentNick(sid).orElse("")));
     configureTranscriptContextMenuActions(transcripts, chatHistoryService);
     this.translationCoordinator =
         new ChatTranslationCoordinator(
@@ -479,31 +477,6 @@ public class ChatDockable extends ChatViewPanel implements Dockable {
           armTailPinOnNextAppendIfAtBottom();
           outboundBus.emit(command);
         });
-  }
-
-  private void configureQuickReactionToggle(
-      MessageInputPanel panel,
-      Supplier<TargetRef> targetSupplier,
-      ChatTranscriptStore transcripts,
-      MessageActionCapabilityPolicy messageActionCapabilityPolicy,
-      Function<String, String> currentNickLookup) {
-    if (panel == null) return;
-    panel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
-      TargetRef target = targetSupplier == null ? null : targetSupplier.get();
-      if (target == null) return "";
-      String expectedTarget = Objects.toString(ircTarget, "").trim();
-      if (!expectedTarget.isEmpty() && !Objects.equals(target.target(), expectedTarget)) {
-        return "";
-      }
-      return MessageReactionToggleSupport.resolveCommand(
-          target,
-          messageId,
-          reactionToken,
-          false,
-          transcripts,
-          messageActionCapabilityPolicy,
-          currentNickLookup);
-    });
   }
 
   private ChatTranscriptInteractionCoordinator createTranscriptInteractionCoordinator(
