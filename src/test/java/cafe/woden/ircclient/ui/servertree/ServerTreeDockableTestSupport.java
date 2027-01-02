@@ -210,8 +210,7 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeUiLeafVisibilitySynchronizer(),
         new ServerTreeApplicationRootVisibilityCoordinator(),
         new ServerTreeChannelListNodeEnsurer(),
-        new ServerTreeTargetSnapshotProvider(),
-        new ServerTreeChannelQueryService(edtExecutor),
+        new ServerTreeChannelQueryService(edtExecutor, new ServerTreeTargetSnapshotProvider()),
         new ServerTreeChannelTargetOperations(edtExecutor),
         new ServerTreeRuntimeHeaderApi(new ServerTreeServerRuntimeUiUpdater()),
         new ServerTreeUiRefreshCoordinator(),
@@ -237,6 +236,7 @@ final class ServerTreeDockableTestSupport {
             layoutApplier, builtInLayoutCoordinator, rootSiblingOrderCoordinator),
         new ServerTreeStateInteractionCollaboratorsFactory(
             new ServerTreeServerStateCleaner(),
+            new ServerTreeTargetSnapshotProvider(),
             new cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator(),
             new ServerTreeTargetRemovalStateCoordinator()),
         new ServerTreeViewInteractionCollaboratorsFactory(

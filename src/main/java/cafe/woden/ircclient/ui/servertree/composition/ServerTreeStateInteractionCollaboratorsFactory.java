@@ -35,6 +35,7 @@ import org.springframework.stereotype.Component;
 public final class ServerTreeStateInteractionCollaboratorsFactory {
 
   @NonNull private final ServerTreeServerStateCleaner serverStateCleaner;
+  @NonNull private final ServerTreeTargetSnapshotProvider targetSnapshotProvider;
   @NonNull private final ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator;
   @NonNull private final ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator;
 
@@ -67,7 +68,7 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
                 in.channelStateCoordinatorContext(), "channelStateCoordinatorContext"));
     ServerTreeTargetRemoval targetRemoval =
         new ServerTreeTargetRemoval(
-            in.targetSnapshotProvider(),
+            targetSnapshotProvider,
             targetRemovalStateCoordinator,
             in.targetRemovalStateCoordinatorContext(),
             targetNodeRemovalMutator,
@@ -110,7 +111,6 @@ public final class ServerTreeStateInteractionCollaboratorsFactory {
       Consumer<String> clearPrivateMessageOnlineStates,
       ServerTreeServerActionOverlay.Context serverActionOverlayContext,
       ServerTreeChannelStateCoordinator.Context channelStateCoordinatorContext,
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
       ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext,
       int serverActionButtonSize,
       int serverActionButtonIconSize,

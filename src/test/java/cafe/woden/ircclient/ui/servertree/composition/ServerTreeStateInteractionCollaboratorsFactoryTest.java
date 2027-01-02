@@ -57,6 +57,7 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
     ServerTreeStateInteractionCollaborators collaborators =
         new ServerTreeStateInteractionCollaboratorsFactory(
                 new ServerTreeServerStateCleaner(),
+                new ServerTreeTargetSnapshotProvider(),
                 new ServerTreeTargetNodeRemovalMutator(),
                 new ServerTreeTargetRemovalStateCoordinator())
             .create(
@@ -75,7 +76,6 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     clearedPrivateMessageServer::set,
                     noOpOverlayContext(runtimeState),
                     noOpChannelStateContext(),
-                    new ServerTreeTargetSnapshotProvider(),
                     noOpTargetRemovalContext(),
                     16,
                     12,

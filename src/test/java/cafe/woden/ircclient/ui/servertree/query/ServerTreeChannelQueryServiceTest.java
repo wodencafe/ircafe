@@ -26,10 +26,9 @@ class ServerTreeChannelQueryServiceTest {
     ServerTreeChannelStateCoordinator channelStateCoordinator =
         mock(ServerTreeChannelStateCoordinator.class);
     ServerTreeChannelQueryService service =
-        new ServerTreeChannelQueryService(new ServerTreeEdtExecutor());
+        new ServerTreeChannelQueryService(new ServerTreeEdtExecutor(), targetSnapshotProvider);
     ServerTreeChannelQueryService.Context context =
         ServerTreeChannelQueryService.context(
-            targetSnapshotProvider,
             targetSnapshotProviderContext,
             channelStateCoordinator,
             id -> Objects.toString(id, "").trim());
@@ -54,10 +53,9 @@ class ServerTreeChannelQueryServiceTest {
     ServerTreeChannelStateCoordinator channelStateCoordinator =
         mock(ServerTreeChannelStateCoordinator.class);
     ServerTreeChannelQueryService service =
-        new ServerTreeChannelQueryService(new ServerTreeEdtExecutor());
+        new ServerTreeChannelQueryService(new ServerTreeEdtExecutor(), targetSnapshotProvider);
     ServerTreeChannelQueryService.Context context =
         ServerTreeChannelQueryService.context(
-            targetSnapshotProvider,
             targetSnapshotProviderContext,
             channelStateCoordinator,
             id -> Objects.toString(id, "").trim());

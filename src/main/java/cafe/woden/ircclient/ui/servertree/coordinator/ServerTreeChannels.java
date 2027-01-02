@@ -6,9 +6,11 @@ import cafe.woden.ircclient.ui.servertree.query.ServerTreeChannelQueryService;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
+import javax.swing.tree.DefaultMutableTreeNode;
 
 /** The channels of one tree: their order, their settings, and requests to join or leave them. */
 public final class ServerTreeChannels {
@@ -21,16 +23,15 @@ public final class ServerTreeChannels {
   public ServerTreeChannels(
       ServerTreeChannelQueryService queryService,
       ServerTreeChannelTargetOperations operations,
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
-      ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext,
+      Map<TargetRef, DefaultMutableTreeNode> leaves,
+      DefaultMutableTreeNode root,
       ServerTreeChannelStateCoordinator channelStateCoordinator,
       ServerTreeRequestEmitter requestEmitter,
       Function<String, String> normalizeServerId) {
     this.queryService = Objects.requireNonNull(queryService, "queryService");
     this.queryContext =
         ServerTreeChannelQueryService.context(
-            targetSnapshotProvider,
-            targetSnapshotProviderContext,
+            ServerTreeTargetSnapshotProvider.context(leaves, root),
             channelStateCoordinator,
             normalizeServerId);
     this.operations = Objects.requireNonNull(operations, "operations");

@@ -82,7 +82,6 @@ import cafe.woden.ircclient.ui.servertree.query.ServerTreeChannelQueryService;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeNodeAccess;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeServerLookup;
 import cafe.woden.ircclient.ui.servertree.query.ServerTreeServerNodeResolver;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestEmitter;
 import cafe.woden.ircclient.ui.servertree.request.ServerTreeRequestStreams;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeQuasselNetworkParentResolver;
@@ -263,7 +262,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final Map<String, ServerNodes> servers = new HashMap<>();
   private final Map<TargetRef, DefaultMutableTreeNode> leaves = new HashMap<>();
 
-  private final ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext;
   private final ServerTreePrivateMessagePresence privateMessagePresence;
   private final ServerTreeChannelStateStore channelStateStore = new ServerTreeChannelStateStore();
 
@@ -319,8 +317,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
   private final Function<MouseEvent, String> tooltipResolver;
   private final Function<TreePath, JPopupMenu> contextMenuBuilder;
 
-  private final ServerTreeExternalStreamBinder.Context externalStreamBinderContext;
-
   private final ServerTreeSettingsSynchronizer settingsSynchronizer;
   private final ServerTreeServerBackends serverBackends;
   private volatile ServerTreeDisplaySettings displaySettings = ServerTreeDisplaySettings.DEFAULTS;
@@ -360,7 +356,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
       ServerTreeUiLeafVisibilitySynchronizer uiLeafVisibilitySynchronizer,
       ServerTreeApplicationRootVisibilityCoordinator applicationRootVisibilityCoordinator,
       ServerTreeChannelListNodeEnsurer channelListNodeEnsurer,
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
       ServerTreeChannelQueryService channelQueryService,
       ServerTreeChannelTargetOperations channelTargetOperations,
       ServerTreeRuntimeHeaderApi runtimeHeaderApi,
@@ -410,7 +405,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     this.applicationNodes =
         new ServerTreeApplicationNodes(applicationRoot, leaves, model, jfrRuntimeEventsService);
 
-    this.targetSnapshotProviderContext = ServerTreeTargetSnapshotProvider.context(leaves, root);
     ServerTreeServerLookup serverLookup =
         new ServerTreeServerLookup(serverNodeResolver, servers, leaves, root);
 
@@ -552,7 +546,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
                     serverLookup::channelListNode,
                     keepExpandedAndSelected,
                     this::emitManagedChannelsChanged),
-                targetSnapshotProvider,
                 ServerTreeTargetRemovalStateCoordinator.context(
                     runtimeConfig,
                     channelStateStore,
@@ -583,14 +576,6 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
             model::nodeChanged,
             serverLookup::serverNode);
 
-    this.externalStreamBinderContext =
-        ServerTreeExternalStreamBinder.context(
-            disposables,
-            serverList::update,
-            nodeBadges::refreshNotificationCount,
-            interceptors::refresh,
-            interceptors::refreshGroup,
-            nodeBadges::refreshAutoConnect);
     ServerTreeQuasselNetworkParentResolver quasselNetworkParentResolver =
         new ServerTreeQuasselNetworkParentResolver(
             leaves,
@@ -653,8 +638,8 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
         new ServerTreeChannels(
             channelQueryService,
             channelTargetOperations,
-            targetSnapshotProvider,
-            targetSnapshotProviderContext,
+            leaves,
+            root,
             channelStateCoordinator,
             requestEmitter,
             ServerTreeDockable::normalizeServerId);
@@ -909,7 +894,13 @@ public class ServerTreeDockable extends JPanel implements Dockable, Scrollable {
     treeWheelSelectionDecorator = TreeWheelSelectionDecorator.decorate(tree, treeScroll);
     add(treeScroll, BorderLayout.CENTER);
     externalStreamBinder.bind(
-        externalStreamBinderContext,
+        ServerTreeExternalStreamBinder.context(
+            disposables,
+            serverList::update,
+            nodeBadges::refreshNotificationCount,
+            interceptors::refresh,
+            interceptors::refreshGroup,
+            nodeBadges::refreshAutoConnect),
         serverCatalog,
         notificationStore,
         interceptorStore,
