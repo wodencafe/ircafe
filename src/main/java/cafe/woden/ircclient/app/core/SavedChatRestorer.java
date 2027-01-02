@@ -88,6 +88,8 @@ final class SavedChatRestorer {
   void onDisconnected(String serverId) {
     cancel(serverId);
     joinedChannelKeysByServer.remove(serverId);
+    // A removed server disconnects after it has left the server list.
+    if (serverCatalog.containsId(serverId)) showSavedChannels(serverId);
   }
 
   /** Shows the saved channels right away, as disconnected. */

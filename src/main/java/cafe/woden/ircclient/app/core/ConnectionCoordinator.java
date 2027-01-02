@@ -786,7 +786,6 @@ public class ConnectionCoordinator {
       }
 
       case IrcEvent.Disconnected ev -> {
-        savedChats.onDisconnected(id);
         quasselSetupLifecycleState.clearFeatureMarker(id);
         setState(id, ConnectionState.DISCONNECTED);
         String msg = "Disconnected: " + ev.reason();
@@ -797,7 +796,7 @@ public class ConnectionCoordinator {
           ui.appendStatus(activeTarget, "(conn)", msg);
         }
         ui.setChatCurrentNick(id, "");
-        savedChats.showSavedChannels(id);
+        savedChats.onDisconnected(id);
 
         try {
           trayNotificationService.notifyConnectionState(id, "Disconnected", ev.reason());

@@ -127,6 +127,19 @@ class ConnectionCoordinatorSavedChatsTest {
   }
 
   @Test
+  void doesNotBringBackChannelsWhenARemovedServerDisconnects() {
+    when(runtimeConfig.readKnownChannels(SERVER)).thenReturn(List.of("#java"));
+    ConnectionCoordinator coordinator = coordinator(true);
+    clearInvocations(ui);
+    when(serverCatalog.containsId(SERVER)).thenReturn(false);
+
+    disconnect(coordinator);
+
+    verify(ui, never()).ensureTargetExists(chat("#java"));
+    verify(ui, never()).setChannelDisconnected(any(), anyBoolean());
+  }
+
+  @Test
   void stopsRestoringPrivateChatsWhenTheConnectionEnds() throws Exception {
     List<String> nicks = names("nick", 120);
     ConnectionCoordinator coordinator = coordinator(true);

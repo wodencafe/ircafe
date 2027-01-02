@@ -24,6 +24,8 @@ import javax.swing.tree.DefaultMutableTreeNode;
  * collaborators.
  */
 public final class ServerTreeTargetLifecycleCoordinator {
+  /** Status messages go to this server when none is set up. */
+  private static final String PLACEHOLDER_SERVER_ID = "default";
 
   public interface Context {
     boolean applicationRootVisible();
@@ -378,6 +380,8 @@ public final class ServerTreeTargetLifecycleCoordinator {
   }
 
   private boolean canCreateMissingServerRoot(String serverId) {
-    return serverCatalog == null || serverCatalog.containsId(serverId) || servers.isEmpty();
+    return serverCatalog == null
+        || serverCatalog.containsId(serverId)
+        || (servers.isEmpty() && PLACEHOLDER_SERVER_ID.equals(serverId));
   }
 }
