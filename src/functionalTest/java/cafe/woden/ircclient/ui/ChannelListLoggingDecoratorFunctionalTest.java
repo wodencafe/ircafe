@@ -68,7 +68,6 @@ import io.reactivex.rxjava3.core.Flowable;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Cursor;
-import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -251,7 +250,7 @@ class ChannelListLoggingDecoratorFunctionalTest {
         FunctionalTestWiringSupport.newLoggingUiPort(
             swingUiPort, line -> {}, new LogLineFactory(), logProps);
 
-    ChannelListPanel panel = field(chat, "channelListPanel", ChannelListPanel.class);
+    ChannelListPanel panel = find(chat, ChannelListPanel.class, view -> true);
     JTable listTable = find(panel, JTable.class, t -> t.getColumnCount() == 3);
     JButton runAlisButton =
         find(
@@ -340,12 +339,6 @@ class ChannelListLoggingDecoratorFunctionalTest {
       }
     }
     return null;
-  }
-
-  private static <T> T field(Object target, String name, Class<T> type) throws Exception {
-    Field f = target.getClass().getDeclaredField(name);
-    f.setAccessible(true);
-    return type.cast(f.get(target));
   }
 
   @FunctionalInterface

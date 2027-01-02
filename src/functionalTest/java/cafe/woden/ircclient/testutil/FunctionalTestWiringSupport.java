@@ -63,6 +63,7 @@ import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.bus.TargetActivationBus;
 import cafe.woden.ircclient.ui.chat.ChatDockable;
+import cafe.woden.ircclient.ui.chat.ChatTargetViewsFactory;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
@@ -490,17 +491,12 @@ public final class FunctionalTestWiringSupport {
         new IrcMediatorInteractionPortAdapter(irc),
         new IrcTypingPortAdapter(irc),
         readMarkerFeatureSupport,
-        modeRoutingState,
-        serverIsupportState,
         backendUiProfileProvider,
         messageActionCapabilityPolicy,
         activeInputRouter,
         ignoreListService,
         ignoreStatusService,
-        ignoreListDialog,
-        monitorListService,
         userListStore,
-        usersDock,
         nickContextMenuFactory,
         proxyResolver,
         chatHistoryService,
@@ -508,21 +504,36 @@ public final class FunctionalTestWiringSupport {
         Mockito.mock(MessageTranslationSettingsBus.class),
         null,
         channelMetadata,
-        chatLogViewerService,
         redactionAuditService,
         interceptorStore,
-        dccTransferStore,
-        terminalDockable,
-        applicationDiagnosticsService,
-        jfrRuntimeEventsService,
-        springRuntimeEventsService,
         installedPluginsPort,
         slashCommandPresentationCatalog,
         settingsBus,
         spellcheckSettingsBus,
         commandHistoryStore,
-        logViewerExecutor,
-        interceptorRefreshExecutor);
+        new ChatTargetViewsFactory(
+            notificationStore,
+            interceptorStore,
+            serverTree,
+            activationBus,
+            outboundBus,
+            new IrcMediatorInteractionPortAdapter(irc),
+            modeRoutingState,
+            serverIsupportState,
+            backendUiProfileProvider,
+            userListStore,
+            usersDock,
+            ignoreListDialog,
+            monitorListService,
+            dccTransferStore,
+            chatLogViewerService,
+            terminalDockable,
+            applicationDiagnosticsService,
+            jfrRuntimeEventsService,
+            springRuntimeEventsService,
+            installedPluginsPort,
+            logViewerExecutor,
+            interceptorRefreshExecutor));
   }
 
   public static UiPort newLoggingUiPort(
