@@ -29,7 +29,6 @@ import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeApplicationRootV
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeNetworkGroupManager;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRuntimeHeaderApi;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerLeafVisibilityCoordinator;
@@ -211,10 +210,8 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeUiLeafVisibilitySynchronizer(),
         new ServerTreeApplicationRootVisibilityCoordinator(),
         new ServerTreeChannelListNodeEnsurer(),
-        new ServerTreeTargetSnapshotProvider(),
-        new ServerTreeChannelQueryService(edtExecutor),
+        new ServerTreeChannelQueryService(edtExecutor, new ServerTreeTargetSnapshotProvider()),
         new ServerTreeChannelTargetOperations(edtExecutor),
-        new ServerTreeRequestApi(),
         new ServerTreeRuntimeHeaderApi(new ServerTreeServerRuntimeUiUpdater()),
         new ServerTreeUiRefreshCoordinator(),
         new ServerTreeServerLeafVisibilityCoordinator(),
@@ -238,10 +235,8 @@ final class ServerTreeDockableTestSupport {
         new ServerTreeLayoutCollaboratorsFactory(
             layoutApplier, builtInLayoutCoordinator, rootSiblingOrderCoordinator),
         new ServerTreeStateInteractionCollaboratorsFactory(
-            new ServerTreeEnsureNodeParentResolver(),
-            new ServerTreeEnsureNodeLeafInserter(),
-            new ServerTreeServerRuntimeUiUpdater(),
             new ServerTreeServerStateCleaner(),
+            new ServerTreeTargetSnapshotProvider(),
             new cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator(),
             new ServerTreeTargetRemovalStateCoordinator()),
         new ServerTreeViewInteractionCollaboratorsFactory(
@@ -252,7 +247,8 @@ final class ServerTreeDockableTestSupport {
             new ServerTreeTooltipResolver(),
             new ServerTreeTooltipTextPolicy()),
         new ServerTreeLifecycleSettingsCollaboratorsFactory(serverNodeBuilder),
-        new ServerTreeTargetLifecycleCoordinatorFactory(),
+        new ServerTreeTargetLifecycleCoordinatorFactory(
+            new ServerTreeEnsureNodeParentResolver(), new ServerTreeEnsureNodeLeafInserter()),
         new ServerTreeChannelInteractionCollaboratorsFactory(),
         new ServerTreeTreeInteractionBindingsFactory(nodeActionsFactory));
   }

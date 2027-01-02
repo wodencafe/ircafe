@@ -18,10 +18,10 @@ import cafe.woden.ircclient.ui.servertree.state.ServerTreeBuiltInVisibilitySetti
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeNodeVisibilityApi.BooleanPropertyChangePublisher;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 
 /**
  * Which built-in nodes (server, notifications, log viewer and so on) each server of one tree shows,
@@ -34,6 +34,8 @@ public final class ServerTreeBuiltInNodes {
 
   /**
    * @param visibilityConfig may be null; then visibility is not remembered
+   * @param reloadBelow updates the tree after nodes below the given one were moved, keeping what is
+   *     expanded and selected
    * @param visibilityChanged shows or hides the nodes in the tree to match the new settings
    */
   public ServerTreeBuiltInNodes(
@@ -42,7 +44,7 @@ public final class ServerTreeBuiltInNodes {
       ServerTreeBuiltInVisibilityConfigPort visibilityConfig,
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
-      DefaultTreeModel model,
+      Consumer<DefaultMutableTreeNode> reloadBelow,
       ServerTreeNodeKinds nodeKinds,
       Function<DefaultMutableTreeNode, TargetRef> targetRefForNode,
       Runnable visibilityChanged) {
@@ -65,7 +67,7 @@ public final class ServerTreeBuiltInNodes {
                 leaves::get,
                 this::visibility,
                 this::rootSiblingKindOf,
-                model::nodeStructureChanged));
+                reloadBelow));
     this.context =
         ServerTreeBuiltInLayoutVisibilityFacade.context(
             collaborators.builtInVisibilityCoordinator(),

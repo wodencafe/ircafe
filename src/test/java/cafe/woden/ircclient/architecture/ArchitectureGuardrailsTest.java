@@ -167,7 +167,6 @@ class ArchitectureGuardrailsTest {
           "cafe.woden.ircclient.ui.servertree.resolver.ServerTreeServerParentResolver",
           "cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver",
           "cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelTargetOperations",
-          "cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeRequestApi",
           "cafe.woden.ircclient.ui.servertree.coordinator.ServerTreePrivateMessageOnlineStateCoordinator",
           "cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer",
           "cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeUiLeafVisibilitySynchronizer",

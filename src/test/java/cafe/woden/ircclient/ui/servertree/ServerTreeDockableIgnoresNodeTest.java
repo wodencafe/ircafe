@@ -2,13 +2,16 @@ package cafe.woden.ircclient.ui.servertree;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import cafe.woden.ircclient.config.IrcPropertiesTestFixtures;
 import cafe.woden.ircclient.config.api.ServerEntry;
+import cafe.woden.ircclient.config.servers.ServerCatalog;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.controls.ConnectButton;
 import cafe.woden.ircclient.ui.controls.DisconnectButton;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeServerCatalogSynchronizer;
+import io.reactivex.rxjava3.processors.PublishProcessor;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -25,7 +28,7 @@ class ServerTreeDockableIgnoresNodeTest {
   void serverRootIncludesIgnoresLeafAfterFilters() throws Exception {
     onEdt(() -> {
       try {
-        ServerTreeDockable dockable = newDockable();
+        ServerTreeDockable dockable = newDockable(null);
         invokeAddServerRoot(dockable, "libera");
 
         TargetRef filtersRef = TargetRef.weechatFilters("libera");
@@ -50,26 +53,27 @@ class ServerTreeDockableIgnoresNodeTest {
 
   @Test
   void removingServerWhileIgnoresIsSelectedFallsBackToRemainingServerStatus() throws Exception {
+    PublishProcessor<List<ServerEntry>> updates = PublishProcessor.create();
+    ServerCatalog catalog = mock(ServerCatalog.class);
+    when(catalog.entries()).thenReturn(List.of(serverEntry("libera"), serverEntry("oftc")));
+    when(catalog.updates()).thenReturn(updates.onBackpressureBuffer());
     AtomicReference<ServerTreeDockable> dockableRef = new AtomicReference<>();
 
+    onEdt(() -> dockableRef.set(newDockable(catalog)));
     onEdt(() -> {
       try {
-        ServerTreeDockable dockable = newDockable();
-        dockableRef.set(dockable);
-        invokeAddServerRoot(dockable, "libera");
-        invokeAddServerRoot(dockable, "oftc");
-
+        ServerTreeDockable dockable = dockableRef.get();
         TargetRef selectedIgnores = TargetRef.ignores("libera");
         dockable.selectTarget(selectedIgnores);
         assertEquals(selectedIgnores, selectedTargetRef(dockable));
-
-        invokeSyncServers(dockable, List.of(serverEntry("oftc")));
       } catch (Exception e) {
         throw new RuntimeException(e);
       }
     });
 
-    // Let syncServers()'s invokeLater fallback run.
+    updates.onNext(List.of(serverEntry("oftc")));
+    // The tree handles the list on the EDT, then selects something else in a later event.
+    onEdt(() -> {});
     onEdt(() -> {
       try {
         TargetRef selected = selectedTargetRef(dockableRef.get());
@@ -80,9 +84,9 @@ class ServerTreeDockableIgnoresNodeTest {
     });
   }
 
-  private static ServerTreeDockable newDockable() {
+  private static ServerTreeDockable newDockable(ServerCatalog catalog) {
     return ServerTreeDockableTestSupport.newDockable(
-        null,
+        catalog,
         null,
         null,
         null,
@@ -100,16 +104,6 @@ class ServerTreeDockableIgnoresNodeTest {
     Method m = ServerTreeDockable.class.getDeclaredMethod("addServerRoot", String.class);
     m.setAccessible(true);
     m.invoke(dockable, serverId);
-  }
-
-  private static void invokeSyncServers(ServerTreeDockable dockable, List<ServerEntry> entries)
-      throws Exception {
-    Field contextField =
-        ServerTreeDockable.class.getDeclaredField("serverCatalogSynchronizerContext");
-    contextField.setAccessible(true);
-    ServerTreeServerCatalogSynchronizer.Context context =
-        (ServerTreeServerCatalogSynchronizer.Context) contextField.get(dockable);
-    new ServerTreeServerCatalogSynchronizer().syncServers(context, entries);
   }
 
   private static TargetRef selectedTargetRef(ServerTreeDockable dockable) throws Exception {

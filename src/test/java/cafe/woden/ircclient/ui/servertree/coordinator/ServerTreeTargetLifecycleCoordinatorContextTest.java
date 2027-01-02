@@ -51,7 +51,6 @@ class ServerTreeTargetLifecycleCoordinatorContextTest {
     AtomicReference<DefaultMutableTreeNode> expandedNode = new AtomicReference<>();
     AtomicReference<TargetRef> backendParentRef = new AtomicReference<>();
     AtomicReference<ServerNodes> backendParentServerNodes = new AtomicReference<>();
-    AtomicBoolean reloadRootCalled = new AtomicBoolean(false);
 
     ServerTreeTargetLifecycleCoordinator.Context context =
         ServerTreeTargetLifecycleCoordinator.context(
@@ -98,8 +97,7 @@ class ServerTreeTargetLifecycleCoordinatorContextTest {
             sortedChannelsServer::set,
             emittedManagedChannelsServer::set,
             id -> id == null ? "" : id.trim(),
-            expandedNode::set,
-            () -> reloadRootCalled.set(true));
+            expandedNode::set);
 
     assertTrue(context.applicationRootVisible());
     context.setApplicationRootVisible(false);
@@ -151,8 +149,6 @@ class ServerTreeTargetLifecycleCoordinatorContextTest {
     assertEquals(serverId, context.normalizeServerId(" libera "));
     context.expandPath(nodes.serverNode);
     assertSame(nodes.serverNode, expandedNode.get());
-    context.reloadRoot();
-    assertTrue(reloadRootCalled.get());
   }
 
   private static ServerNodes serverNodes(String serverId) {

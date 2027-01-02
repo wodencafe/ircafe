@@ -10,13 +10,10 @@ import cafe.woden.ircclient.ui.servertree.ServerTreeDockable;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeChannelStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerTreeNodeData;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
-import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
+import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeChannelStateStore;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeRuntimeState;
-import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerRuntimeUiUpdater;
 import cafe.woden.ircclient.ui.servertree.state.ServerTreeServerStateCleaner;
 import cafe.woden.ircclient.ui.servertree.view.ServerTreeServerActionOverlay;
 import java.util.HashMap;
@@ -55,16 +52,12 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
 
     ServerTreeRuntimeState runtimeState = new ServerTreeRuntimeState(16, __ -> {});
     runtimeState.setServerConnectionState("libera", ConnectionState.CONNECTED);
-    ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore =
-        new ServerTreePrivateMessageOnlineStateStore();
     AtomicReference<String> clearedPrivateMessageServer = new AtomicReference<>("");
 
     ServerTreeStateInteractionCollaborators collaborators =
         new ServerTreeStateInteractionCollaboratorsFactory(
-                new ServerTreeEnsureNodeParentResolver(),
-                new ServerTreeEnsureNodeLeafInserter(),
-                new ServerTreeServerRuntimeUiUpdater(),
                 new ServerTreeServerStateCleaner(),
+                new ServerTreeTargetSnapshotProvider(),
                 new ServerTreeTargetNodeRemovalMutator(),
                 new ServerTreeTargetRemovalStateCoordinator())
             .create(
@@ -72,15 +65,11 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     tree,
                     model,
                     null,
-                    null,
                     channelStateStore,
                     null,
                     runtimeState,
-                    new HashMap<>(),
                     leaves,
                     typingActivityNodes,
-                    privateMessageOnlineStateStore,
-                    ref -> false,
                     node -> node != null && node.getUserObject() instanceof String,
                     __ -> {},
                     () -> 12,
@@ -93,16 +82,8 @@ class ServerTreeStateInteractionCollaboratorsFactoryTest {
                     6));
 
     assertNotNull(collaborators.serverActionOverlay());
-    assertNotNull(collaborators.serverRuntimeUiUpdater());
-    assertNotNull(collaborators.serverRuntimeUiUpdaterContext());
     assertNotNull(collaborators.channelStateCoordinator());
-    assertNotNull(collaborators.ensureNodeParentResolver());
-    assertNotNull(collaborators.ensureNodeLeafInserter());
-    assertNotNull(collaborators.ensureNodeLeafInserterContext());
-    assertNotNull(collaborators.targetNodeRemovalMutator());
-    assertNotNull(collaborators.targetNodeRemovalMutatorContext());
-    assertNotNull(collaborators.targetRemovalStateCoordinator());
-    assertNotNull(collaborators.targetRemovalStateCoordinatorContext());
+    assertNotNull(collaborators.targetRemoval());
     assertNotNull(collaborators.detachedWarningClickHandler());
     assertNotNull(collaborators.rowInteractionHandler());
 

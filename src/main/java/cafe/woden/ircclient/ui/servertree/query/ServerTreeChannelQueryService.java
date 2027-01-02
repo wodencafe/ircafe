@@ -21,11 +21,12 @@ public final class ServerTreeChannelQueryService {
   private static final Logger log = LoggerFactory.getLogger(ServerTreeChannelQueryService.class);
 
   @NonNull private final ServerTreeEdtExecutor edtExecutor;
+  @NonNull private final ServerTreeTargetSnapshotProvider targetSnapshotProvider;
 
   public interface Context {
     String normalizeServerId(String serverId);
 
-    List<String> snapshotOpenChannelsForServer(String serverId);
+    ServerTreeTargetSnapshotProvider.Context targets();
 
     List<ServerTreeDockable.ManagedChannelEntry> snapshotManagedChannelsForServer(String serverId);
 
@@ -38,12 +39,10 @@ public final class ServerTreeChannelQueryService {
   }
 
   public static Context context(
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
-      ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext,
+      ServerTreeTargetSnapshotProvider.Context targets,
       ServerTreeChannelStateCoordinator channelStateCoordinator,
       Function<String, String> normalizeServerId) {
-    Objects.requireNonNull(targetSnapshotProvider, "targetSnapshotProvider");
-    Objects.requireNonNull(targetSnapshotProviderContext, "targetSnapshotProviderContext");
+    Objects.requireNonNull(targets, "targets");
     Objects.requireNonNull(channelStateCoordinator, "channelStateCoordinator");
     Objects.requireNonNull(normalizeServerId, "normalizeServerId");
     return new Context() {
@@ -53,9 +52,8 @@ public final class ServerTreeChannelQueryService {
       }
 
       @Override
-      public List<String> snapshotOpenChannelsForServer(String serverId) {
-        return targetSnapshotProvider.snapshotOpenChannelsForServer(
-            targetSnapshotProviderContext, serverId);
+      public ServerTreeTargetSnapshotProvider.Context targets() {
+        return targets;
       }
 
       @Override
@@ -87,7 +85,7 @@ public final class ServerTreeChannelQueryService {
     String sid = normalize(in, serverId);
     if (sid.isEmpty()) return List.of();
     return edtExecutor.read(
-        () -> in.snapshotOpenChannelsForServer(sid),
+        () -> targetSnapshotProvider.snapshotOpenChannelsForServer(in.targets(), sid),
         List.of(),
         ex -> log.debug("[ircafe] open channel snapshot failed for server={}", sid, ex));
   }

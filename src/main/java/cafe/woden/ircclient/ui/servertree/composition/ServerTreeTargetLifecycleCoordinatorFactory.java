@@ -6,14 +6,13 @@ import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeBuil
 import cafe.woden.ircclient.config.api.ServerTreeLayoutConfigPort.ServerTreeRootSiblingOrder;
 import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetLifecycleCoordinator;
-import cafe.woden.ircclient.ui.servertree.coordinator.ServerTreeTargetRemovalStateCoordinator;
 import cafe.woden.ircclient.ui.servertree.model.ServerBuiltInNodesVisibility;
 import cafe.woden.ircclient.ui.servertree.model.ServerNodes;
 import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeEnsureNodeLeafInserter;
-import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetNodeRemovalMutator;
+import cafe.woden.ircclient.ui.servertree.mutation.ServerTreeTargetLeaves;
 import cafe.woden.ircclient.ui.servertree.policy.ServerTreeTargetNodePolicy;
-import cafe.woden.ircclient.ui.servertree.query.ServerTreeTargetSnapshotProvider;
 import cafe.woden.ircclient.ui.servertree.resolver.ServerTreeEnsureNodeParentResolver;
+import cafe.woden.ircclient.ui.servertree.state.ServerTreePrivateMessageOnlineStateStore;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.BiConsumer;
@@ -22,6 +21,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.DefaultTreeModel;
+import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 import org.jmolecules.architecture.layered.InterfaceLayer;
 import org.springframework.stereotype.Component;
 
@@ -30,7 +32,11 @@ import org.springframework.stereotype.Component;
  */
 @InterfaceLayer
 @Component
+@RequiredArgsConstructor
 public final class ServerTreeTargetLifecycleCoordinatorFactory {
+
+  @NonNull private final ServerTreeEnsureNodeParentResolver ensureNodeParentResolver;
+  @NonNull private final ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter;
 
   public ServerTreeTargetLifecycleCoordinator create(Inputs inputs) {
     Inputs in = Objects.requireNonNull(inputs, "inputs");
@@ -38,18 +44,13 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
         Objects.requireNonNull(in.servers(), "servers"),
         Objects.requireNonNull(in.leaves(), "leaves"),
         in.serverCatalog(),
-        Objects.requireNonNull(in.ensureNodeParentResolver(), "ensureNodeParentResolver"),
-        Objects.requireNonNull(in.ensureNodeLeafInserter(), "ensureNodeLeafInserter"),
-        Objects.requireNonNull(in.ensureNodeLeafInserterContext(), "ensureNodeLeafInserterContext"),
-        Objects.requireNonNull(in.targetNodePolicy(), "targetNodePolicy"),
-        Objects.requireNonNull(in.targetSnapshotProvider(), "targetSnapshotProvider"),
-        Objects.requireNonNull(in.targetSnapshotProviderContext(), "targetSnapshotProviderContext"),
-        Objects.requireNonNull(in.targetRemovalStateCoordinator(), "targetRemovalStateCoordinator"),
-        Objects.requireNonNull(
-            in.targetRemovalStateCoordinatorContext(), "targetRemovalStateCoordinatorContext"),
-        Objects.requireNonNull(in.targetNodeRemovalMutator(), "targetNodeRemovalMutator"),
-        Objects.requireNonNull(
-            in.targetNodeRemovalMutatorContext(), "targetNodeRemovalMutatorContext"),
+        ensureNodeParentResolver,
+        new ServerTreeTargetLeaves(
+            ensureNodeLeafInserter,
+            in.targetNodePolicy(),
+            in.leaves(),
+            in.model(),
+            in.privateMessageOnlineStateStore()),
         ServerTreeTargetLifecycleCoordinator.context(
             Objects.requireNonNull(in.applicationRootVisible(), "applicationRootVisible"),
             Objects.requireNonNull(in.setApplicationRootVisible(), "setApplicationRootVisible"),
@@ -81,24 +82,16 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
                 in.sortChannelsUnderChannelList(), "sortChannelsUnderChannelList"),
             Objects.requireNonNull(in.emitManagedChannelsChanged(), "emitManagedChannelsChanged"),
             Objects.requireNonNull(in.normalizeServerId(), "normalizeServerId"),
-            Objects.requireNonNull(in.expandPath(), "expandPath"),
-            Objects.requireNonNull(in.reloadRoot(), "reloadRoot")));
+            Objects.requireNonNull(in.expandPath(), "expandPath")));
   }
 
   public record Inputs(
       Map<String, ServerNodes> servers,
       Map<TargetRef, DefaultMutableTreeNode> leaves,
       ServerCatalogPort serverCatalog,
-      ServerTreeEnsureNodeParentResolver ensureNodeParentResolver,
-      ServerTreeEnsureNodeLeafInserter ensureNodeLeafInserter,
-      ServerTreeEnsureNodeLeafInserter.Context ensureNodeLeafInserterContext,
+      DefaultTreeModel model,
+      ServerTreePrivateMessageOnlineStateStore privateMessageOnlineStateStore,
       ServerTreeTargetNodePolicy targetNodePolicy,
-      ServerTreeTargetSnapshotProvider targetSnapshotProvider,
-      ServerTreeTargetSnapshotProvider.Context targetSnapshotProviderContext,
-      ServerTreeTargetRemovalStateCoordinator targetRemovalStateCoordinator,
-      ServerTreeTargetRemovalStateCoordinator.Context targetRemovalStateCoordinatorContext,
-      ServerTreeTargetNodeRemovalMutator targetNodeRemovalMutator,
-      ServerTreeTargetNodeRemovalMutator.Context targetNodeRemovalMutatorContext,
       Supplier<Boolean> applicationRootVisible,
       Consumer<Boolean> setApplicationRootVisible,
       Function<TargetRef, String> applicationLeafLabel,
@@ -124,6 +117,5 @@ public final class ServerTreeTargetLifecycleCoordinatorFactory {
       Consumer<String> sortChannelsUnderChannelList,
       Consumer<String> emitManagedChannelsChanged,
       Function<String, String> normalizeServerId,
-      Consumer<DefaultMutableTreeNode> expandPath,
-      Runnable reloadRoot) {}
+      Consumer<DefaultMutableTreeNode> expandPath) {}
 }

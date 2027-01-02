@@ -25,14 +25,21 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
+import java.util.function.BiConsumer;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import javax.swing.JTree;
 import javax.swing.SwingUtilities;
 import javax.swing.tree.DefaultMutableTreeNode;
+import javax.swing.tree.TreePath;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 /** Checks in a real tree that the choice and order of built-in nodes are applied and remembered. */
 class ServerTreeDockableBuiltInNodesTest {
@@ -163,6 +170,98 @@ class ServerTreeDockableBuiltInNodesTest {
     });
 
     assertEquals(ignores, onEdt(dockable::selectedTargetForPersistence));
+  }
+
+  @ParameterizedTest
+  @MethodSource("visibilitySettings")
+  void keepsGroupsExpandedAndSelectedWhenNodesAreShownOrHidden(
+      String setting, BiConsumer<ServerTreeDockable, Boolean> setVisible) throws Exception {
+    ServerTreeDockable dockable = openTree();
+    TargetRef channel = new TargetRef("libera", "#java");
+    List<TargetRef> broadcasts = new ArrayList<>();
+    onEdt(() -> {
+      dockable.ensureNode(channel);
+      dockable.ensureNode(new TargetRef("libera", "alice"));
+      dockable.ensureNode(new TargetRef("oftc", "#debian"));
+      JTree tree = findTree(dockable);
+      tree.collapsePath(new TreePath(node(dockable, TargetRef.channelList("oftc")).getPath()));
+      dockable.selectTarget(channel);
+      dockable.selectionStream().subscribe(broadcasts::add);
+      return null;
+    });
+    List<String> expanded = expandedNodes(dockable);
+    assertTrue(expanded.stream().anyMatch(path -> path.endsWith("Channel List")), setting);
+    assertTrue(expanded.stream().anyMatch(path -> path.endsWith("Private messages")), setting);
+    broadcasts.clear();
+
+    for (boolean visible : List.of(false, true, false)) {
+      onEdt(() -> {
+        setVisible.accept(dockable, visible);
+        return null;
+      });
+
+      assertEquals(expanded, expandedNodes(dockable), setting + " " + visible);
+      assertEquals(
+          new TreePath(node(dockable, channel).getPath()),
+          onEdt(() -> findTree(dockable).getSelectionPath()),
+          setting + " " + visible);
+    }
+    assertEquals(List.of(), broadcasts);
+  }
+
+  private static Stream<Arguments> visibilitySettings() {
+    return Stream.of(
+        setting("DCC transfers", ServerTreeDockable::setDccTransfersNodesVisible),
+        setting("server", ServerTreeDockable::setServerNodesVisible),
+        setting("notifications", ServerTreeDockable::setNotificationsNodesVisible),
+        setting("log viewer", ServerTreeDockable::setLogViewerNodesVisible),
+        setting("monitor", ServerTreeDockable::setMonitorNodesVisible),
+        setting("interceptors", ServerTreeDockable::setInterceptorsNodesVisible),
+        setting(
+            "log viewer on one server",
+            (tree, visible) -> tree.setLogViewerNodeVisibleForServer("libera", visible)));
+  }
+
+  private static Arguments setting(
+      String name, BiConsumer<ServerTreeDockable, Boolean> setVisible) {
+    return Arguments.of(name, setVisible);
+  }
+
+  @Test
+  void keepsGroupsExpandedWhenATransferShowsItsNode() throws Exception {
+    ServerTreeDockable dockable = openTree();
+    onEdt(() -> {
+      dockable.ensureNode(new TargetRef("libera", "#java"));
+      dockable.ensureNode(new TargetRef("oftc", "#debian"));
+      return null;
+    });
+    List<String> expanded = expandedNodes(dockable);
+
+    onEdt(() -> {
+      dockable.ensureNode(TargetRef.dccTransfers("libera"));
+      return null;
+    });
+
+    assertTrue(shows(dockable, TargetRef.dccTransfers("libera")));
+    assertEquals(expanded, expandedNodes(dockable));
+  }
+
+  private List<String> expandedNodes(ServerTreeDockable dockable) throws Exception {
+    return onEdt(() -> {
+      JTree tree = findTree(dockable);
+      return IntStream.range(0, tree.getRowCount())
+          .mapToObj(tree::getPathForRow)
+          .filter(tree::isExpanded)
+          .map(path ->
+              Stream.of(path.getPath())
+                  .map(DefaultMutableTreeNode.class::cast)
+                  .map(n ->
+                      n.getUserObject() instanceof ServerTreeNodeData data
+                          ? data.label
+                          : String.valueOf(n.getUserObject()))
+                  .collect(Collectors.joining("/")))
+          .toList();
+    });
   }
 
   private boolean shows(ServerTreeDockable dockable, TargetRef ref) throws Exception {
