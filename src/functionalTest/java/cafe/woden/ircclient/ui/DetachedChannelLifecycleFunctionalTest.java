@@ -3,6 +3,7 @@ package cafe.woden.ircclient.ui;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.nullable;
@@ -231,6 +232,31 @@ class DetachedChannelLifecycleFunctionalTest {
     }
   }
 
+  @Test
+  void onlyServerStaysRemovedWhenItFinishesDisconnecting() throws Exception {
+    Fixture fixture = createFixture(List.of("#removed"));
+    try {
+      TargetRef channel = new TargetRef("libera", "#removed");
+      fixture.markConnected();
+      flushEdt();
+      assertTrue(hasLeaf(fixture.serverTree, channel));
+
+      fixture.serverRegistry.remove("libera");
+      flushEdt();
+      onEdt(() -> {
+        fixture.connectionCoordinator.onServersUpdated(List.of(), null);
+        fixture.connectionCoordinator.handleConnectivityEvent(
+            "libera", new IrcEvent.Disconnected(Instant.now(), "server removed"), null);
+      });
+      flushEdt();
+
+      assertFalse(hasLeaf(fixture.serverTree, channel));
+      assertFalse(hasLeaf(fixture.serverTree, new TargetRef("libera", "status")));
+    } finally {
+      fixture.shutdown();
+    }
+  }
+
   private Fixture createFixture(List<String> startupJoinedChannels) throws Exception {
     IrcProperties props = IrcPropertiesTestFixtures.properties(server("libera"));
     RuntimeConfigStore runtimeConfig =
@@ -248,7 +274,7 @@ class DetachedChannelLifecycleFunctionalTest {
     ServerTreeDockable serverTree =
         onEdtCall(() ->
             FunctionalTestWiringSupport.newServerTreeDockable(
-                null,
+                serverCatalog,
                 null,
                 null,
                 null,
@@ -304,6 +330,8 @@ class DetachedChannelLifecycleFunctionalTest {
     when(lifecycle.disconnect(anyString())).thenReturn(Completable.complete());
     when(lifecycle.disconnect(anyString(), nullable(String.class)))
         .thenReturn(Completable.complete());
+    when(lifecycle.disconnect(anyString(), nullable(String.class), any()))
+        .thenReturn(Completable.complete());
 
     IrcBackendAvailabilityPort backendAvailability = mock(IrcBackendAvailabilityPort.class);
     when(backendAvailability.backendAvailabilityReason(anyString())).thenReturn("");
@@ -353,7 +381,12 @@ class DetachedChannelLifecycleFunctionalTest {
 
     flushEdt();
     return new Fixture(
-        serverTree, targetMembership, connectionCoordinator, targetCoordinator, inputEnabledStates);
+        serverRegistry,
+        serverTree,
+        targetMembership,
+        connectionCoordinator,
+        targetCoordinator,
+        inputEnabledStates);
   }
 
   private static IrcProperties.Server server(String id) {
@@ -472,6 +505,7 @@ class DetachedChannelLifecycleFunctionalTest {
   }
 
   private record Fixture(
+      ServerRegistry serverRegistry,
       ServerTreeDockable serverTree,
       IrcTargetMembershipPort targetMembership,
       ConnectionCoordinator connectionCoordinator,
