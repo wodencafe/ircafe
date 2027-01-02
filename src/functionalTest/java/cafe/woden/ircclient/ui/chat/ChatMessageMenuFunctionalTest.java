@@ -272,11 +272,31 @@ class ChatMessageMenuFunctionalTest {
 
   @ParameterizedTest
   @EnumSource(Dock.class)
-  void doesNotReloadWhereThereIsNoHistory(Dock kind) throws Exception {
+  void cannotReloadWhereThereIsNoHistory(Dock kind) throws Exception {
     open(kind);
 
-    choose("Reload Recent History");
+    onEdt(() -> {
+      JMenuItem reload = item(rightClickMessage(), "Reload Recent History");
+      assertFalse(reload.isEnabled());
+      assertEquals(
+          "Unavailable: there is no saved or server history for this chat.",
+          reload.getToolTipText());
+    });
+  }
 
+  @ParameterizedTest
+  @EnumSource(Dock.class)
+  void keepsTheChatIfHistoryIsLostWhileTheMenuIsOpen(Dock kind) throws Exception {
+    open(kind);
+    when(history.canReloadRecent(CHANNEL)).thenReturn(true);
+
+    onEdt(() -> {
+      JMenuItem reload = item(rightClickMessage(), "Reload Recent History");
+      when(history.canReloadRecent(CHANNEL)).thenReturn(false);
+      reload.doClick(0);
+    });
+
+    verify(transcripts, never()).clearTarget(any());
     verify(history, never()).reloadRecent(any());
   }
 

@@ -220,14 +220,15 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
       if (target == null || target.isUiOnly()) return;
       transcripts.clearTarget(target);
     });
-    // The menu clears the chat first.
-    transcriptMenu.setReloadRecentAction(() -> {
-      TargetRef target = shownTarget.get();
-      if (target == null || target.isUiOnly()) return;
-      if (chatHistoryService != null && chatHistoryService.canReloadRecent(target)) {
-        chatHistoryService.reloadRecent(target);
-      }
-    });
+    transcriptMenu.setReloadRecentAction(
+        () -> {
+          TargetRef target = shownTarget.get();
+          return target != null
+              && !target.isUiOnly()
+              && chatHistoryService != null
+              && chatHistoryService.canReloadRecent(target);
+        },
+        () -> chatHistoryService.reloadRecent(shownTarget.get()));
   }
 
   protected void setTranscriptTranslationContextMenuActions(

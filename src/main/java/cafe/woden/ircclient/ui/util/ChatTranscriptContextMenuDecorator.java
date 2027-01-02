@@ -153,7 +153,8 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   private volatile Point lastPopupPoint;
 
   private volatile Runnable clearAction;
-  private volatile Runnable reloadRecentAction;
+  private volatile Supplier<Boolean> reloadRecentAvailable = () -> false;
+  private volatile Runnable reloadRecentAction = () -> {};
 
   private final JMenuItem openLinkItem =
       new JMenuItem(MESSAGES.text("chatTranscript.context.menu.openLink"));
@@ -313,8 +314,10 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     this.clearAction = clearAction;
   }
 
-  public void setReloadRecentAction(Runnable reloadRecentAction) {
-    this.reloadRecentAction = reloadRecentAction;
+  /** The chat is emptied before it is reloaded, so this is only offered while it is available. */
+  public void setReloadRecentAction(Supplier<Boolean> available, Runnable reloadRecentAction) {
+    this.reloadRecentAvailable = Objects.requireNonNull(available, "available");
+    this.reloadRecentAction = Objects.requireNonNull(reloadRecentAction, "reloadRecentAction");
   }
 
   public void setTranslationActions(
@@ -438,13 +441,14 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     try {
       Document doc = transcript.getDocument();
       boolean hasText = (doc != null && doc.getLength() > 0);
-      boolean canReload = (reloadRecentAction != null);
-      reloadRecentItem.setEnabled(canReload);
       clearItem.setEnabled(hasText);
     } catch (Exception ignored) {
       clearItem.setEnabled(true);
-      reloadRecentItem.setEnabled(reloadRecentAction != null);
     }
+    boolean canReload = isActionVisible(reloadRecentAvailable);
+    reloadRecentItem.setEnabled(canReload);
+    reloadRecentItem.setToolTipText(
+        canReload ? null : MESSAGES.text("chatTranscript.context.unavailable.reloadRecentHistory"));
   }
 
   private void updateTranslationActionState(boolean hasMessageId) {
@@ -776,6 +780,8 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void onReloadRecent(ActionEvent e) {
+    // The connection may have been lost since the menu was opened.
+    if (!isActionVisible(reloadRecentAvailable)) return;
     // Reload recent history is intentionally implemented as: clear buffer first, then reload.
     try {
       clearBufferOnly();
@@ -783,8 +789,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     }
 
     try {
-      Runnable reload = reloadRecentAction;
-      if (reload != null) reload.run();
+      reloadRecentAction.run();
     } catch (Exception ignored) {
     }
   }
