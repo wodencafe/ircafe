@@ -9,7 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-/** Tracks Quassel setup/sync lifecycle state used by {@link ConnectionCoordinator}. */
+/** Tracks Quassel setup/sync lifecycle state used by {@link QuasselSetupCoordinator}. */
 final class QuasselSetupLifecycleState {
 
   record FeatureUpdate(String phase, String detail) {}
