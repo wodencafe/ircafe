@@ -556,8 +556,8 @@ public class ConnectionCoordinator {
       IrcProperties.Server before = configuredServerConfigsById.get(sid);
       IrcProperties.Server after = latestById.get(sid);
       if (before == null || after == null) continue;
-      if (!requiresControlledReconnect(before, after)) continue;
-      applyControlledReconnectForServerConfigChange(sid, before, after);
+      ServerReconnectRules.reconnectReason(before, after, this::renderBackend)
+          .ifPresent(reason -> reconnectAfterSettingsChange(sid, reason));
     }
 
     configuredServerConfigsById.clear();
@@ -782,83 +782,21 @@ public class ConnectionCoordinator {
     statuses.showSummary(ids, quasselSetup.setupPendingCount(ids));
   }
 
-  private void applyControlledReconnectForServerConfigChange(
-      String serverId, IrcProperties.Server previous, IrcProperties.Server next) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return;
+  private void reconnectAfterSettingsChange(String sid, String reason) {
     ConnectionState state = statuses.stateOf(sid);
     boolean desired = statuses.isDesiredOnline(sid);
     if (state == ConnectionState.DISCONNECTED && !desired) return;
 
     TargetRef status = new TargetRef(sid, "status");
     ui.ensureTargetExists(status);
-    String message =
-        "Connection settings changed ("
-            + summarizeReconnectChange(previous, next)
-            + "); reconnecting…";
-    ui.appendStatus(status, "(servers)", message);
+    ui.appendStatus(
+        status, "(servers)", "Connection settings changed (" + reason + "); reconnecting…");
 
     if (state == ConnectionState.DISCONNECTED) {
       requestConnect(sid, false, true);
       return;
     }
     reconnectOne(sid);
-  }
-
-  private static boolean requiresControlledReconnect(
-      IrcProperties.Server previous, IrcProperties.Server next) {
-    if (previous == null || next == null) return false;
-    if (!Objects.equals(previous.backendId(), next.backendId())) return true;
-    if (!sameTrimmed(previous.host(), next.host())) return true;
-    if (previous.port() != next.port()) return true;
-    if (previous.tls() != next.tls()) return true;
-    if (previous.trustAllCertificates() != next.trustAllCertificates()) return true;
-    if (!Objects.equals(previous.proxy(), next.proxy())) return true;
-    if (!Objects.equals(previous.serverPassword(), next.serverPassword())) return true;
-    if (!sameTrimmed(previous.login(), next.login())) return true;
-    if (!sameTrimmed(previous.realName(), next.realName())) return true;
-    return !Objects.equals(previous.sasl(), next.sasl());
-  }
-
-  private String summarizeReconnectChange(
-      IrcProperties.Server previous, IrcProperties.Server next) {
-    if (previous == null || next == null) return "connection profile updated";
-    if (!Objects.equals(previous.backendId(), next.backendId())) {
-      return "backend "
-          + renderBackend(previous.backendId())
-          + " → "
-          + renderBackend(next.backendId());
-    }
-    if (!sameTrimmed(previous.host(), next.host())
-        || previous.port() != next.port()
-        || previous.tls() != next.tls()) {
-      String tlsToken = next.tls() ? "tls" : "plain";
-      return "endpoint "
-          + Objects.toString(next.host(), "")
-          + ":"
-          + next.port()
-          + " ("
-          + tlsToken
-          + ")";
-    }
-    if (previous.trustAllCertificates() != next.trustAllCertificates()) {
-      return next.trustAllCertificates()
-          ? "TLS certificate validation disabled"
-          : "TLS certificate validation enabled";
-    }
-    if (!Objects.equals(previous.proxy(), next.proxy())) return "proxy updated";
-    if (!Objects.equals(previous.serverPassword(), next.serverPassword()))
-      return "server password updated";
-    if (!sameTrimmed(previous.login(), next.login())
-        || !sameTrimmed(previous.realName(), next.realName())
-        || !Objects.equals(previous.sasl(), next.sasl())) {
-      return "authentication profile updated";
-    }
-    return "connection profile updated";
-  }
-
-  private static boolean sameTrimmed(String a, String b) {
-    return Objects.toString(a, "").trim().equals(Objects.toString(b, "").trim());
   }
 
   private String renderBackend(String backendId) {
