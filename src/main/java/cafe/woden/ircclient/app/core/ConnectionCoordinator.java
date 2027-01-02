@@ -19,22 +19,17 @@ import cafe.woden.ircclient.irc.backend.IrcBackendAvailabilityPort;
 import cafe.woden.ircclient.irc.port.IrcConnectionLifecyclePort;
 import cafe.woden.ircclient.irc.quassel.control.QuasselCoreControlPort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.util.RxVirtualSchedulers;
 import io.reactivex.rxjava3.core.Scheduler;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import jakarta.annotation.PreDestroy;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 import javax.swing.SwingUtilities;
 import org.jmolecules.architecture.layered.ApplicationLayer;
 import org.slf4j.Logger;
@@ -52,7 +47,6 @@ public class ConnectionCoordinator {
   private static final BackendDescriptorCatalog BACKEND_DESCRIPTORS =
       BackendDescriptorCatalog.builtIns();
   private static final Scheduler EDT_SCHEDULER = Schedulers.from(SwingUtilities::invokeLater);
-  private static final int TARGET_RESTORE_CHUNK_SIZE = 48;
 
   public enum ConnectivityChange {
     NONE,
@@ -61,7 +55,6 @@ public class ConnectionCoordinator {
 
   private final IrcConnectionLifecyclePort irc;
   private final IrcBackendAvailabilityPort backendAvailability;
-  private final QuasselCoreControlPort quasselControl;
   private final UiPort ui;
   private final ServerRegistryPort serverRegistry;
   private final ServerCatalogPort serverCatalog;
@@ -70,6 +63,8 @@ public class ConnectionCoordinator {
   private final TrayNotificationsPort trayNotificationService;
   private final OutboundBackendCapabilityPolicy backendCapabilityPolicy;
   private final AvailableBackendIdsPort backendMetadata;
+  private final SavedChatRestorer savedChats;
+  private final QuasselSetupCoordinator quasselSetup;
   private final CompositeDisposable disposables = new CompositeDisposable();
 
   /** Per-server connection states (missing => {@link ConnectionState#DISCONNECTED}). */
@@ -84,22 +79,8 @@ public class ConnectionCoordinator {
   /** Next reconnect attempt wall-clock (epoch ms), when scheduled. */
   private final Map<String, Long> nextRetryAtByServer = new HashMap<>();
 
-  private final QuasselSetupLifecycleState quasselSetupLifecycleState =
-      new QuasselSetupLifecycleState();
-
   private final Set<String> configuredServers = new HashSet<>();
   private final Map<String, IrcProperties.Server> configuredServerConfigsById = new HashMap<>();
-  private final Map<String, Long> restoreRunByServer = new HashMap<>();
-  private final AtomicLong restoreRunSequence = new AtomicLong();
-  private final Set<String> suppressStartupQuasselSetupPromptServers = new HashSet<>();
-  private final Set<String> openQuasselNetworkManagerOnSyncReadyServers = new HashSet<>();
-  private final Map<String, Set<String>> observedJoinedChannelKeysByServer =
-      new ConcurrentHashMap<>();
-
-  private record PersistedTargetRestore(List<String> privateTargets, List<String> joinedChannels) {
-    private static final PersistedTargetRestore EMPTY =
-        new PersistedTargetRestore(List.of(), List.of());
-  }
 
   /**
    * Primary constructor used by Spring wiring. Keep the dependency surface narrow so the routing
@@ -120,7 +101,6 @@ public class ConnectionCoordinator {
       AvailableBackendIdsPort backendMetadata) {
     this.irc = Objects.requireNonNull(irc, "irc");
     this.backendAvailability = Objects.requireNonNull(backendAvailability, "backendAvailability");
-    this.quasselControl = Objects.requireNonNull(quasselControl, "quasselControl");
     this.ui = Objects.requireNonNull(ui, "ui");
     this.serverRegistry = Objects.requireNonNull(serverRegistry, "serverRegistry");
     this.serverCatalog = Objects.requireNonNull(serverCatalog, "serverCatalog");
@@ -132,6 +112,30 @@ public class ConnectionCoordinator {
     this.backendMetadata =
         Objects.requireNonNullElseGet(
             backendMetadata, BackendAvailabilityReasonFormatter::builtInsBackendMetadata);
+
+    this.savedChats =
+        new SavedChatRestorer(
+            ui, serverCatalog, runtimeConfig, logProps, this::isQuasselCoreServer);
+    this.quasselSetup =
+        new QuasselSetupCoordinator(
+            quasselControl,
+            ui,
+            serverRegistry,
+            this::supportsQuasselCoreCommands,
+            new QuasselSetupCoordinator.Connections() {
+              @Override
+              public void setupRequired(String serverId, String reason) {
+                setLastError(serverId, reason);
+                setDesiredOnline(serverId, false);
+                setNextRetryAtMs(serverId, null);
+                setState(serverId, ConnectionState.DISCONNECTED);
+              }
+
+              @Override
+              public void connect(String serverId) {
+                connectOne(serverId);
+              }
+            });
 
     configuredServers.addAll(serverRegistry.serverIds());
     List<IrcProperties.Server> initialServers = serverRegistry.servers();
@@ -145,9 +149,7 @@ public class ConnectionCoordinator {
     }
     for (String sid : configuredServers) {
       ui.setServerConnectionState(sid, ConnectionState.DISCONNECTED);
-      if (!isQuasselCoreServer(sid)) {
-        restoreJoinedChannelTargets(sid);
-      }
+      savedChats.showSavedChannels(sid);
     }
 
     updateConnectionUi();
@@ -156,9 +158,8 @@ public class ConnectionCoordinator {
   @PreDestroy
   void shutdown() {
     disposables.dispose();
-    restoreRunByServer.clear();
-    suppressStartupQuasselSetupPromptServers.clear();
-    openQuasselNetworkManagerOnSyncReadyServers.clear();
+    savedChats.shutdown();
+    quasselSetup.shutdown();
   }
 
   public boolean isConnected(String serverId) {
@@ -174,24 +175,11 @@ public class ConnectionCoordinator {
   }
 
   public void noteJoinedChannel(String serverId, String channel) {
-    String sid = Objects.toString(serverId, "").trim();
-    String key = foldChannelKey(channel);
-    if (sid.isEmpty() || key.isEmpty()) return;
-    observedJoinedChannelKeysByServer
-        .computeIfAbsent(sid, __ -> ConcurrentHashMap.newKeySet())
-        .add(key);
+    savedChats.noteJoinedChannel(serverId, channel);
   }
 
   public void clearJoinedChannelObservation(String serverId, String channel) {
-    String sid = Objects.toString(serverId, "").trim();
-    String key = foldChannelKey(channel);
-    if (sid.isEmpty() || key.isEmpty()) return;
-    Set<String> keys = observedJoinedChannelKeysByServer.get(sid);
-    if (keys == null) return;
-    keys.remove(key);
-    if (keys.isEmpty()) {
-      observedJoinedChannelKeysByServer.remove(sid);
-    }
+    savedChats.forgetJoinedChannel(serverId, channel);
   }
 
   public Set<String> connectedServerIdsSnapshot() {
@@ -292,7 +280,7 @@ public class ConnectionCoordinator {
 
     TargetRef status = new TargetRef(sid, "status");
     ui.ensureTargetExists(status);
-    suppressStartupQuasselSetupPromptServers.remove(sid);
+    quasselSetup.suppressPrompt(sid, false);
     setDesiredOnline(sid, true);
     setNextRetryAtMs(sid, null);
 
@@ -332,56 +320,16 @@ public class ConnectionCoordinator {
   }
 
   public void markQuasselSetupSubmitted(String serverId) {
-    quasselSetupLifecycleState.markSetupSubmitted(serverId);
+    quasselSetup.markSetupSubmitted(serverId);
   }
 
   public void queueOpenQuasselNetworkManagerOnSyncReady(String serverId) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return;
-    openQuasselNetworkManagerOnSyncReadyServers.add(sid);
+    quasselSetup.queueNetworkManager(serverId);
   }
 
   public void syncQuasselSetupCredentials(
       String serverId, QuasselCoreControlPort.QuasselCoreSetupRequest request) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty() || request == null) return;
-
-    String login = Objects.toString(request.adminUser(), "").trim();
-    String password = Objects.toString(request.adminPassword(), "");
-    if (login.isEmpty() || password.isBlank()) return;
-
-    Optional<IrcProperties.Server> current;
-    try {
-      current = serverRegistry.find(sid);
-    } catch (Exception ignored) {
-      return;
-    }
-    if (current == null || current.isEmpty()) return;
-    IrcProperties.Server existing = current.orElseThrow();
-    if (!supportsQuasselCoreCommands(existing.backendId())) return;
-
-    String existingLogin = Objects.toString(existing.login(), "").trim();
-    String existingPassword = Objects.toString(existing.serverPassword(), "");
-    if (existingLogin.equals(login) && existingPassword.equals(password)) return;
-
-    IrcProperties.Server updated =
-        new IrcProperties.Server(
-            existing.id(),
-            existing.host(),
-            existing.port(),
-            existing.tls(),
-            password,
-            existing.nick(),
-            login,
-            existing.realName(),
-            existing.sasl(),
-            existing.nickserv(),
-            existing.autoJoin(),
-            existing.perform(),
-            existing.proxy(),
-            existing.backendId(),
-            existing.trustAllCertificates());
-    serverRegistry.upsert(updated);
+    quasselSetup.syncQuasselSetupCredentials(serverId, request);
   }
 
   private boolean isQuasselCoreServer(String serverId) {
@@ -462,11 +410,7 @@ public class ConnectionCoordinator {
     String id = Objects.toString(sid, "").trim();
     if (id.isEmpty()) return;
 
-    if (suppressStartupQuasselSetupPrompt) {
-      suppressStartupQuasselSetupPromptServers.add(id);
-    } else {
-      suppressStartupQuasselSetupPromptServers.remove(id);
-    }
+    quasselSetup.suppressPrompt(id, suppressStartupQuasselSetupPrompt);
 
     TargetRef status = new TargetRef(id, "status");
     ui.ensureTargetExists(status);
@@ -534,7 +478,7 @@ public class ConnectionCoordinator {
     String id = Objects.toString(sid, "").trim();
     if (id.isEmpty()) return;
 
-    suppressStartupQuasselSetupPromptServers.remove(id);
+    quasselSetup.suppressPrompt(id, false);
     TargetRef status = new TargetRef(id, "status");
     ui.ensureTargetExists(status);
     setDesiredOnline(id, false);
@@ -596,10 +540,8 @@ public class ConnectionCoordinator {
       if (sid == null || sid.isBlank()) continue;
       setDesiredOnline(sid, false);
       clearConnectionDiagnostics(sid);
-      restoreRunByServer.remove(sid);
-      suppressStartupQuasselSetupPromptServers.remove(sid);
-      openQuasselNetworkManagerOnSyncReadyServers.remove(sid);
-      quasselSetupLifecycleState.clearServer(sid);
+      savedChats.cancel(sid);
+      quasselSetup.forgetServer(sid);
       if (activeTarget != null && Objects.equals(activeTarget.serverId(), sid)) {
         String fallback = current.stream().findFirst().orElse("default");
         TargetRef status = new TargetRef(fallback, "status");
@@ -626,8 +568,7 @@ public class ConnectionCoordinator {
       ui.ensureTargetExists(new TargetRef(sid, "status"));
       setDesiredOnline(sid, false);
       clearConnectionDiagnostics(sid);
-      openQuasselNetworkManagerOnSyncReadyServers.remove(sid);
-      quasselSetupLifecycleState.clearServer(sid);
+      quasselSetup.forgetServer(sid);
       ui.setServerConnectionState(sid, ConnectionState.DISCONNECTED);
     }
 
@@ -726,7 +667,7 @@ public class ConnectionCoordinator {
         String msg = "Connected as " + ev.nick();
         ui.appendStatus(status, "(conn)", msg);
         ui.setChatCurrentNick(id, ev.nick());
-        restorePersistedTargetsAsync(id);
+        savedChats.restoreAfterConnecting(id);
 
         try {
           trayNotificationService.notifyConnectionState(id, "Connected", msg);
@@ -763,13 +704,17 @@ public class ConnectionCoordinator {
               });
         } catch (Exception ignoredCurrentNick) {
         }
-        restorePersistedTargetsAsync(id);
+        savedChats.restoreAfterConnecting(id);
         updateConnectionUi();
         return ConnectivityChange.CHANGED;
       }
 
       case IrcEvent.ConnectionFeaturesUpdated ev -> {
-        return handleConnectionFeaturesUpdate(id, ev, status, activeTarget);
+        if (!quasselSetup.handleUpdate(id, ev, status, activeTarget)) {
+          return ConnectivityChange.NONE;
+        }
+        updateConnectionUi();
+        return ConnectivityChange.CHANGED;
       }
 
       case IrcEvent.Reconnecting ev -> {
@@ -810,9 +755,7 @@ public class ConnectionCoordinator {
       }
 
       case IrcEvent.Disconnected ev -> {
-        restoreRunByServer.remove(id);
-        observedJoinedChannelKeysByServer.remove(id);
-        quasselSetupLifecycleState.clearFeatureMarker(id);
+        quasselSetup.onDisconnected(id);
         setState(id, ConnectionState.DISCONNECTED);
         String msg = "Disconnected: " + ev.reason();
         ui.appendStatus(status, "(conn)", msg);
@@ -822,7 +765,7 @@ public class ConnectionCoordinator {
           ui.appendStatus(activeTarget, "(conn)", msg);
         }
         ui.setChatCurrentNick(id, "");
-        restoreJoinedChannelTargets(id);
+        savedChats.onDisconnected(id);
 
         try {
           trayNotificationService.notifyConnectionState(id, "Disconnected", ev.reason());
@@ -872,392 +815,6 @@ public class ConnectionCoordinator {
     if (desired) desiredOnline.add(sid);
     else desiredOnline.remove(sid);
     ui.setServerDesiredOnline(sid, desired);
-  }
-
-  private ConnectivityChange handleConnectionFeaturesUpdate(
-      String serverId,
-      IrcEvent.ConnectionFeaturesUpdated event,
-      TargetRef status,
-      TargetRef activeTarget) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty() || event == null) return ConnectivityChange.NONE;
-
-    Optional<QuasselSetupLifecycleState.FeatureUpdate> featureUpdate =
-        quasselSetupLifecycleState.onFeatureMarker(sid, event.source());
-    if (featureUpdate.isEmpty()) return ConnectivityChange.NONE;
-    QuasselSetupLifecycleState.FeatureUpdate update = featureUpdate.orElseThrow();
-    String phase = update.phase();
-    String detail = update.detail();
-
-    ui.ensureTargetExists(status);
-    String message = "";
-    boolean promptQuasselSetup = false;
-    switch (phase) {
-      case "transport-connected" -> message = "Quassel transport connected; negotiating protocol…";
-      case "protocol-negotiated" ->
-          message = "Quassel protocol negotiated; authenticating core session…";
-      case "authenticating" -> message = "Authenticating with Quassel Core…";
-      case "session-established" -> message = "Quassel session established; waiting for sync…";
-      case "sync-ready" -> {
-        message = "Quassel sync complete; connection ready.";
-        quasselSetupLifecycleState.clearSetupPending(sid);
-      }
-      case "setup-required" -> {
-        String reason = detail.isEmpty() ? "Quassel Core setup is required before login." : detail;
-        setLastError(sid, reason);
-        setDesiredOnline(sid, false);
-        setNextRetryAtMs(sid, null);
-        setState(sid, ConnectionState.DISCONNECTED);
-        quasselSetupLifecycleState.markSetupPending(sid);
-        message = "Quassel Core setup is required before this connection can log in.";
-        boolean suppressPrompt = suppressStartupQuasselSetupPromptServers.remove(sid);
-        if (suppressPrompt) {
-          ui.appendStatus(
-              status,
-              "(qsetup)",
-              "Quassel setup required. Run /quasselsetup "
-                  + sid
-                  + " or use Run/Complete Quassel Setup... from the server menu.");
-        } else {
-          String notice =
-              "Quassel setup required for server '"
-                  + sid
-                  + "'. Opening setup dialog now. If you close it, run /quasselsetup "
-                  + sid
-                  + " or use Run/Complete Quassel Setup... from the server menu.";
-          ui.enqueueStatusNotice(notice, status);
-          promptQuasselSetup = true;
-        }
-      }
-      default -> {
-        return ConnectivityChange.NONE;
-      }
-    }
-
-    if (!message.isEmpty()) {
-      ui.appendStatusAt(status, event.at(), "(conn)", message);
-      if (activeTarget != null
-          && Objects.equals(activeTarget.serverId(), sid)
-          && !activeTarget.isStatus()) {
-        ui.appendStatusAt(activeTarget, event.at(), "(conn)", message);
-      }
-    }
-    if (promptQuasselSetup) {
-      maybePromptQuasselSetup(sid, status);
-    }
-    if ("sync-ready".equals(phase)) {
-      syncQuasselNetworksToUi(sid);
-    }
-    maybeOpenQuasselNetworkManagerAfterSyncReady(sid, phase, status);
-
-    updateConnectionUi();
-    return ConnectivityChange.CHANGED;
-  }
-
-  private void syncQuasselNetworksToUi(String serverId) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return;
-    disposables.add(
-        io.reactivex.rxjava3.core.Single.fromCallable(() -> quasselNetworkSnapshot(sid))
-            .subscribeOn(RxVirtualSchedulers.io())
-            .observeOn(EDT_SCHEDULER)
-            .subscribe(
-                safeNetworks -> ui.syncQuasselNetworks(sid, safeNetworks),
-                err ->
-                    log.debug(
-                        "Unable to refresh Quassel network snapshot on sync-ready: serverId={}",
-                        sid,
-                        err)));
-  }
-
-  private void maybePromptQuasselSetup(String serverId, TargetRef status) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return;
-    if (!quasselControl.isQuasselCoreSetupPending(sid)) return;
-
-    QuasselCoreControlPort.QuasselCoreSetupPrompt prompt =
-        quasselControl
-            .quasselCoreSetupPrompt(sid)
-            .orElse(
-                new QuasselCoreControlPort.QuasselCoreSetupPrompt(
-                    sid, "", List.of(), List.of(), Map.of()));
-    Optional<QuasselCoreControlPort.QuasselCoreSetupRequest> maybeRequest =
-        ui.promptQuasselCoreSetup(sid, prompt);
-    if (maybeRequest == null || maybeRequest.isEmpty()) {
-      return;
-    }
-    QuasselCoreControlPort.QuasselCoreSetupRequest request = maybeRequest.orElseThrow();
-
-    disposables.add(
-        quasselControl
-            .submitQuasselCoreSetup(sid, request)
-            .subscribe(
-                () -> {
-                  syncQuasselSetupCredentials(sid, request);
-                  markQuasselSetupSubmitted(sid);
-                  ui.appendStatus(
-                      status, "(qsetup)", "Quassel Core setup submitted. Reconnecting…");
-                  connectOne(sid);
-                },
-                err -> ui.appendError(status, "(qsetup-error)", String.valueOf(err))));
-  }
-
-  private void maybeOpenQuasselNetworkManagerAfterSyncReady(
-      String serverId, String phase, TargetRef status) {
-    if (!"sync-ready".equals(phase)) return;
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return;
-    boolean queuedFromSetup = quasselSetupLifecycleState.consumeOpenNetworkManagerOnSyncReady(sid);
-    boolean queuedFromManager = openQuasselNetworkManagerOnSyncReadyServers.remove(sid);
-    if (!queuedFromSetup && !queuedFromManager) return;
-
-    if (queuedFromManager) {
-      ui.appendStatus(status, "(qnet-ui)", "Connected. Opening Quassel Network Manager…");
-      ui.openQuasselNetworkManager(sid);
-      return;
-    }
-
-    disposables.add(
-        io.reactivex.rxjava3.core.Single.fromCallable(() -> quasselNetworkSnapshot(sid))
-            .subscribeOn(RxVirtualSchedulers.io())
-            .observeOn(EDT_SCHEDULER)
-            .subscribe(
-                networks -> {
-                  if (networks.isEmpty()) {
-                    ui.appendStatus(
-                        status,
-                        "(qsetup)",
-                        "Quassel setup complete. Opening Quassel Network Manager to add your first network…");
-                  } else {
-                    ui.appendStatus(
-                        status,
-                        "(qsetup)",
-                        "Quassel setup complete. Opening Quassel Network Manager…");
-                  }
-                  ui.openQuasselNetworkManager(sid);
-                },
-                err -> {
-                  log.debug(
-                      "Unable to read Quassel network snapshot before opening manager: serverId={}",
-                      sid,
-                      err);
-                  ui.appendStatus(
-                      status,
-                      "(qsetup)",
-                      "Quassel setup complete. Opening Quassel Network Manager…");
-                  ui.openQuasselNetworkManager(sid);
-                }));
-  }
-
-  private List<QuasselCoreControlPort.QuasselCoreNetworkSummary> quasselNetworkSnapshot(
-      String serverId) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty()) return List.of();
-    List<QuasselCoreControlPort.QuasselCoreNetworkSummary> networks =
-        quasselControl.quasselCoreNetworks(sid);
-    return networks == null ? List.of() : List.copyOf(networks);
-  }
-
-  private void restorePrivateMessageTargets(String serverId) {
-    if (runtimeConfig == null
-        || logProps == null
-        || !Boolean.TRUE.equals(logProps.savePrivateMessageList())) {
-      return;
-    }
-    for (String nick : runtimeConfig.readPrivateMessageTargets(serverId)) {
-      String n = Objects.toString(nick, "").trim();
-      if (n.isEmpty()) continue;
-      try {
-        ui.ensureTargetExists(new TargetRef(serverId, n));
-      } catch (Exception ignored) {
-      }
-    }
-  }
-
-  private void restorePersistedTargetsAsync(String serverId) {
-    String sid = Objects.toString(serverId, "").trim();
-    if (sid.isEmpty() || runtimeConfig == null) {
-      return;
-    }
-    long runId = restoreRunSequence.incrementAndGet();
-    restoreRunByServer.put(sid, runId);
-
-    disposables.add(
-        io.reactivex.rxjava3.core.Single.fromCallable(() -> loadPersistedTargetsSnapshot(sid))
-            .subscribeOn(RxVirtualSchedulers.io())
-            .observeOn(EDT_SCHEDULER)
-            .subscribe(
-                snapshot -> applyPersistedTargetsSnapshot(sid, runId, snapshot),
-                err -> {
-                  // Best effort: failure here should not disrupt live connection handling.
-                }));
-  }
-
-  private PersistedTargetRestore loadPersistedTargetsSnapshot(String serverId) {
-    if (runtimeConfig == null) return PersistedTargetRestore.EMPTY;
-
-    List<String> privateTargets = List.of();
-    if (logProps != null && Boolean.TRUE.equals(logProps.savePrivateMessageList())) {
-      try {
-        privateTargets = normalizeUniqueTargets(runtimeConfig.readPrivateMessageTargets(serverId));
-      } catch (Exception ignored) {
-        privateTargets = List.of();
-      }
-    }
-    if (!privateTargets.isEmpty()) {
-      List<String> filtered = new ArrayList<>(privateTargets.size());
-      for (String target : privateTargets) {
-        String normalized = Objects.toString(target, "").trim();
-        if (normalized.isEmpty()) continue;
-        if (shouldRestorePersistedPrivateTarget(normalized)) filtered.add(normalized);
-      }
-      privateTargets = filtered.isEmpty() ? List.of() : List.copyOf(filtered);
-    }
-
-    List<String> joinedChannels = List.of();
-    if (!isQuasselCoreServer(serverId)) {
-      try {
-        joinedChannels = normalizeUniqueTargets(runtimeConfig.readKnownChannels(serverId));
-      } catch (Exception ignored) {
-        joinedChannels = List.of();
-      }
-    }
-    return new PersistedTargetRestore(privateTargets, joinedChannels);
-  }
-
-  private void applyPersistedTargetsSnapshot(
-      String serverId, long runId, PersistedTargetRestore snapshot) {
-    if (!isCurrentRestoreRun(serverId, runId) || !serverCatalog.containsId(serverId)) {
-      return;
-    }
-    PersistedTargetRestore safe = snapshot == null ? PersistedTargetRestore.EMPTY : snapshot;
-    restorePrivateMessageTargetsChunked(serverId, runId, safe.privateTargets(), 0);
-    if (!isQuasselCoreServer(serverId)) {
-      restoreJoinedChannelTargetsChunked(serverId, runId, safe.joinedChannels(), 0);
-    }
-  }
-
-  private boolean isCurrentRestoreRun(String serverId, long runId) {
-    Long active = restoreRunByServer.get(serverId);
-    return active != null && active == runId;
-  }
-
-  private void restorePrivateMessageTargetsChunked(
-      String serverId, long runId, List<String> privateTargets, int startIndex) {
-    if (!isCurrentRestoreRun(serverId, runId)) {
-      return;
-    }
-    if (privateTargets == null || privateTargets.isEmpty() || startIndex >= privateTargets.size()) {
-      return;
-    }
-
-    int end = Math.min(startIndex + TARGET_RESTORE_CHUNK_SIZE, privateTargets.size());
-    for (int i = startIndex; i < end; i++) {
-      String nick = privateTargets.get(i);
-      String n = Objects.toString(nick, "").trim();
-      if (n.isEmpty()) continue;
-      try {
-        ui.ensureTargetExists(new TargetRef(serverId, n));
-      } catch (Exception ignored) {
-      }
-    }
-
-    if (end < privateTargets.size() && isCurrentRestoreRun(serverId, runId)) {
-      int nextIndex = end;
-      SwingUtilities.invokeLater(
-          () -> restorePrivateMessageTargetsChunked(serverId, runId, privateTargets, nextIndex));
-    }
-  }
-
-  private void restoreJoinedChannelTargetsChunked(
-      String serverId, long runId, List<String> channels, int startIndex) {
-    if (isQuasselCoreServer(serverId)) {
-      return;
-    }
-    if (!isCurrentRestoreRun(serverId, runId)) {
-      return;
-    }
-    if (channels == null || channels.isEmpty() || startIndex >= channels.size()) {
-      return;
-    }
-
-    int end = Math.min(startIndex + TARGET_RESTORE_CHUNK_SIZE, channels.size());
-    for (int i = startIndex; i < end; i++) {
-      String channel = channels.get(i);
-      String ch = Objects.toString(channel, "").trim();
-      if (ch.isEmpty()) continue;
-      if (observedChannelJoin(serverId, ch)) continue;
-      try {
-        TargetRef target = new TargetRef(serverId, ch);
-        if (!target.isChannel()) continue;
-        ui.ensureTargetExists(target);
-        ui.setChannelDisconnected(target, true);
-      } catch (Exception ignored) {
-      }
-    }
-
-    if (end < channels.size() && isCurrentRestoreRun(serverId, runId)) {
-      int nextIndex = end;
-      SwingUtilities.invokeLater(
-          () -> restoreJoinedChannelTargetsChunked(serverId, runId, channels, nextIndex));
-    }
-  }
-
-  private static List<String> normalizeUniqueTargets(List<String> raw) {
-    if (raw == null || raw.isEmpty()) {
-      return List.of();
-    }
-    ArrayList<String> out = new ArrayList<>(raw.size());
-    Set<String> seen = new HashSet<>();
-    for (String target : raw) {
-      String t = Objects.toString(target, "").trim();
-      if (t.isEmpty()) continue;
-      String key = t.toLowerCase(Locale.ROOT);
-      if (!seen.add(key)) continue;
-      out.add(t);
-    }
-    return out.isEmpty() ? List.of() : List.copyOf(out);
-  }
-
-  private static boolean shouldRestorePersistedPrivateTarget(String target) {
-    String normalized = Objects.toString(target, "").trim();
-    if (normalized.isEmpty()) return false;
-    // Compatibility cleanup: previous notice-routing bugs could persist "title" as a pseudo PM.
-    if ("title".equalsIgnoreCase(normalized)) return false;
-    return true;
-  }
-
-  private boolean observedChannelJoin(String serverId, String channel) {
-    String sid = Objects.toString(serverId, "").trim();
-    String key = foldChannelKey(channel);
-    if (sid.isEmpty() || key.isEmpty()) return false;
-    Set<String> keys = observedJoinedChannelKeysByServer.get(sid);
-    return keys != null && keys.contains(key);
-  }
-
-  private static String foldChannelKey(String channel) {
-    return Objects.toString(channel, "").trim().toLowerCase(Locale.ROOT);
-  }
-
-  private void restoreJoinedChannelTargets(String serverId) {
-    if (runtimeConfig == null || isQuasselCoreServer(serverId)) {
-      return;
-    }
-    List<String> channels = runtimeConfig.readKnownChannels(serverId);
-    if (channels == null || channels.isEmpty()) {
-      return;
-    }
-    for (String channel : channels) {
-      String ch = Objects.toString(channel, "").trim();
-      if (ch.isEmpty()) continue;
-      try {
-        TargetRef target = new TargetRef(serverId, ch);
-        if (!target.isChannel()) continue;
-        ui.ensureTargetExists(target);
-        ui.setChannelDisconnected(target, true);
-      } catch (Exception ignored) {
-      }
-    }
   }
 
   private void setState(String sid, ConnectionState state) {
@@ -1335,7 +892,7 @@ public class ConnectionCoordinator {
     int reconnecting = 0;
     int disconnecting = 0;
     int desired = 0;
-    int setupPending = quasselSetupLifecycleState.setupPendingCount(ids);
+    int setupPending = quasselSetup.setupPendingCount(ids);
 
     for (String sid : ids) {
       if (isDesiredOnline(sid)) desired++;
