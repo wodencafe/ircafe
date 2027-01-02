@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import cafe.woden.ircclient.ui.chat.ChatStyles;
+import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator.MessageActions;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.List;
@@ -268,6 +269,43 @@ class ChatTranscriptContextMenuDecoratorTest {
       boolean historyVisible,
       boolean replyReactVisible,
       boolean editRedactVisible) {
+    MessageActions actions =
+        new MessageActions() {
+          @Override
+          public boolean loadNewerHistoryContextActionVisible() {
+            return historyVisible;
+          }
+
+          @Override
+          public boolean loadAroundMessageContextActionVisible() {
+            return historyVisible;
+          }
+
+          @Override
+          public boolean replyContextActionVisible() {
+            return replyReactVisible;
+          }
+
+          @Override
+          public boolean reactContextActionVisible() {
+            return replyReactVisible;
+          }
+
+          @Override
+          public boolean unreactContextActionVisible() {
+            return replyReactVisible;
+          }
+
+          @Override
+          public boolean editContextActionVisible() {
+            return editRedactVisible;
+          }
+
+          @Override
+          public boolean redactContextActionVisible() {
+            return editRedactVisible;
+          }
+        };
     return ChatTranscriptContextMenuDecorator.decorate(
         transcript,
         p -> null,
@@ -276,20 +314,7 @@ class ChatTranscriptContextMenuDecoratorTest {
         url -> {},
         () -> {},
         () -> null,
-        () -> historyVisible,
-        () -> historyVisible,
-        () -> {},
-        msgId -> {},
-        () -> replyReactVisible,
-        () -> replyReactVisible,
-        () -> replyReactVisible,
-        msgId -> {},
-        msgId -> {},
-        msgId -> {},
-        () -> editRedactVisible,
-        () -> editRedactVisible,
-        msgId -> {},
-        msgId -> {},
+        () -> actions,
         () -> true,
         msgId -> {});
   }

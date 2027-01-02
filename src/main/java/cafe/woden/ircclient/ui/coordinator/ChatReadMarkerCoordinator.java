@@ -2,7 +2,6 @@ package cafe.woden.ircclient.ui.coordinator;
 
 import cafe.woden.ircclient.app.api.ReadMarkerFeaturePort;
 import cafe.woden.ircclient.model.TargetRef;
-import cafe.woden.ircclient.ui.chat.ChatDockable;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -14,7 +13,7 @@ import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
-/** Owns follow-tail state and read-marker flow coordination for {@link ChatDockable}. */
+/** Owns follow-tail state and read-marker flow coordination for the main chat or a pinned one. */
 public final class ChatReadMarkerCoordinator {
 
   private static final long READ_MARKER_SEND_COOLDOWN_MS = 3000L;

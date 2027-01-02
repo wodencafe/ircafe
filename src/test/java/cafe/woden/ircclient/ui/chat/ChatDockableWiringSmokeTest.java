@@ -63,7 +63,7 @@ import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.reactivex.rxjava3.core.Completable;
-import io.reactivex.rxjava3.core.Flowable;
+import io.reactivex.rxjava3.processors.PublishProcessor;
 import io.reactivex.rxjava3.subjects.CompletableSubject;
 import io.reactivex.rxjava3.subscribers.TestSubscriber;
 import java.awt.Component;
@@ -382,7 +382,8 @@ class ChatDockableWiringSmokeTest {
       throws Exception {
     ChatTranscriptStore transcripts = mock(ChatTranscriptStore.class);
     ServerTreeDockable serverTree = mock(ServerTreeDockable.class);
-    when(serverTree.managedChannelsChangedByServer()).thenReturn(Flowable.never());
+    PublishProcessor<String> channelChanges = PublishProcessor.create();
+    when(serverTree.managedChannelsChangedByServer()).thenReturn(channelChanges);
     when(serverTree.openChannelsForServer(anyString())).thenReturn(List.of());
     when(serverTree.managedChannelsForServer(anyString())).thenReturn(List.of());
     when(serverTree.channelSortModeForServer(anyString()))
@@ -403,7 +404,8 @@ class ChatDockableWiringSmokeTest {
     IgnoreStatusService ignoreStatusService = mock(IgnoreStatusService.class);
     IgnoreListDialog ignoreListDialog = mock(IgnoreListDialog.class);
     MonitorListService monitorListService = mock(MonitorListService.class);
-    when(monitorListService.changes()).thenReturn(Flowable.never());
+    PublishProcessor<MonitorListService.Change> monitorChanges = PublishProcessor.create();
+    when(monitorListService.changes()).thenReturn(monitorChanges);
     when(monitorListService.listNicks(anyString())).thenReturn(List.of());
     UserListStore userListStore = mock(UserListStore.class);
     when(userListStore.get(anyString(), anyString())).thenReturn(List.of());
@@ -414,7 +416,8 @@ class ChatDockableWiringSmokeTest {
     ChannelMetadataPort channelMetadataStore = mock(ChannelMetadataPort.class);
     ChatLogViewerService chatLogViewerService = mock(ChatLogViewerService.class);
     InterceptorStore interceptorStore = mock(InterceptorStore.class);
-    when(interceptorStore.changes()).thenReturn(Flowable.never());
+    PublishProcessor<InterceptorStore.Change> interceptorChanges = PublishProcessor.create();
+    when(interceptorStore.changes()).thenReturn(interceptorChanges);
     DccTransferStore dccTransferStore = new DccTransferStore();
     TerminalDockable terminalDockable = new TerminalDockable(mock(ConsoleTeeService.class));
     UiSettingsBus settingsBus = mock(UiSettingsBus.class);
@@ -438,17 +441,12 @@ class ChatDockableWiringSmokeTest {
                     irc,
                     typingPort,
                     mock(Ircv3ReadMarkerFeatureSupport.class),
-                    modeRoutingState,
-                    serverIsupportState,
                     backendUiProfileProvider,
                     messageActionCapabilityPolicy,
                     activeInputRouter,
                     ignoreListService,
                     ignoreStatusService,
-                    ignoreListDialog,
-                    monitorListService,
                     userListStore,
-                    usersDock,
                     nickContextMenuFactory,
                     proxyResolver,
                     chatHistoryService,
@@ -456,21 +454,36 @@ class ChatDockableWiringSmokeTest {
                     mock(MessageTranslationSettingsBus.class),
                     null,
                     channelMetadataStore,
-                    chatLogViewerService,
                     new NoOpChatRedactionAuditService(),
                     interceptorStore,
-                    dccTransferStore,
-                    terminalDockable,
-                    null,
-                    null,
-                    null,
                     installedPluginsPort,
                     slashCommandPresentationCatalog,
                     settingsBus,
                     spellcheckSettingsBus,
                     commandHistoryStore,
-                    logViewerExecutor,
-                    interceptorRefreshExecutor));
+                    new ChatTargetViewsFactory(
+                        notificationStore,
+                        interceptorStore,
+                        serverTree,
+                        activationBus,
+                        outboundBus,
+                        irc,
+                        modeRoutingState,
+                        serverIsupportState,
+                        backendUiProfileProvider,
+                        userListStore,
+                        usersDock,
+                        ignoreListDialog,
+                        monitorListService,
+                        dccTransferStore,
+                        chatLogViewerService,
+                        terminalDockable,
+                        null,
+                        null,
+                        null,
+                        installedPluginsPort,
+                        logViewerExecutor,
+                        interceptorRefreshExecutor)));
     if (constructOffEdt) {
       when(backendUiProfileProvider.profileForServer(""))
           .thenAnswer(invocation -> {
@@ -495,7 +508,12 @@ class ChatDockableWiringSmokeTest {
         monitorListService,
         messageActionCapabilityPolicy,
         logViewerExecutor,
-        interceptorRefreshExecutor);
+        interceptorRefreshExecutor,
+        notificationStore,
+        dccTransferStore,
+        ignoreListDialog,
+        chatHistoryService,
+        List.of(channelChanges, monitorChanges, interceptorChanges));
   }
 
   private static void onEdt(ThrowingRunnable runnable)
@@ -555,6 +573,16 @@ class ChatDockableWiringSmokeTest {
     return null;
   }
 
+  static <T extends Component> T findByType(Component root, Class<T> type) {
+    if (type.isInstance(root)) return type.cast(root);
+    if (!(root instanceof Container container)) return null;
+    for (Component child : container.getComponents()) {
+      T found = findByType(child, type);
+      if (found != null) return found;
+    }
+    return null;
+  }
+
   private static String statusForNick(JTable table, String nick) {
     String needle = (nick == null) ? "" : nick.trim();
     if (needle.isEmpty()) return "";
@@ -577,11 +605,10 @@ class ChatDockableWiringSmokeTest {
   }
 
   private static void emitMemoServCommand(ChatDockable chat, String command) throws Exception {
-    Field panel = ChatDockable.class.getDeclaredField("memoServPanel");
-    panel.setAccessible(true);
+    MemoServPanel panel = findByType(chat, MemoServPanel.class);
     Method emit = MemoServPanel.class.getDeclaredMethod("emitMemoServCommand", String.class);
     emit.setAccessible(true);
-    emit.invoke(panel.get(chat), command);
+    emit.invoke(panel, command);
   }
 
   @FunctionalInterface
@@ -622,7 +649,12 @@ class ChatDockableWiringSmokeTest {
       MonitorListService monitorListService,
       MessageActionCapabilityPolicy messageActionCapabilityPolicy,
       ExecutorService logViewerExecutor,
-      ExecutorService interceptorRefreshExecutor) {
+      ExecutorService interceptorRefreshExecutor,
+      NotificationStore notificationStore,
+      DccTransferStore dccTransferStore,
+      IgnoreListDialog ignoreListDialog,
+      ChatHistoryService chatHistoryService,
+      List<PublishProcessor<?>> changesElsewhere) {
     void shutdown() throws Exception {
       shutdown(true);
     }

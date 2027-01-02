@@ -15,7 +15,10 @@ import cafe.woden.ircclient.ui.bus.ActiveInputRouter;
 import cafe.woden.ircclient.ui.bus.OutboundLineBus;
 import cafe.woden.ircclient.ui.chat.MessageReactionToggleSupport;
 import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
+import cafe.woden.ircclient.ui.coordinator.ChatHistoryActionCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatReadMarkerCoordinator;
 import cafe.woden.ircclient.ui.coordinator.ChatTranslationCoordinator;
+import cafe.woden.ircclient.ui.coordinator.ChatTypingCoordinator;
 import cafe.woden.ircclient.ui.coordinator.MessageActionCapabilityPolicy;
 import cafe.woden.ircclient.ui.input.CommandHistoryStore;
 import cafe.woden.ircclient.ui.input.MessageInputPanel;
@@ -23,6 +26,7 @@ import cafe.woden.ircclient.ui.localization.UiMessages;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
 import cafe.woden.ircclient.ui.settings.spellcheck.SpellcheckSettingsBus;
 import cafe.woden.ircclient.ui.util.ChatRedactedMessageRevealSupport;
+import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator.MessageActions;
 import io.github.andrewauclair.moderndocking.Dockable;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import java.awt.BorderLayout;
@@ -30,10 +34,8 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -46,8 +48,6 @@ import javax.swing.JPopupMenu;
 import javax.swing.JSplitPane;
 import javax.swing.JTextArea;
 import javax.swing.SwingUtilities;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * A pinned chat view which shares the transcript document with the main chat, but can be
@@ -59,37 +59,26 @@ import org.slf4j.LoggerFactory;
  */
 public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoCloseable {
 
-  private static final Logger log = LoggerFactory.getLogger(PinnedChatDockable.class);
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
-
-  private final java.util.concurrent.atomic.AtomicBoolean typingUnavailableWarned =
-      new java.util.concurrent.atomic.AtomicBoolean(false);
-
-  private static final long READ_MARKER_SEND_COOLDOWN_MS = 3000L;
 
   private final TargetRef target;
   private final ChatTranscriptStore transcripts;
-  private final ChatHistoryService chatHistoryService;
   private final ChatRedactionAuditService redactionAuditService;
   private final InstalledPluginsPort installedPluginsPort;
   private final String persistentId;
 
-  private boolean followTail = true;
-  private int savedScrollValue = 0;
-  private long lastReadMarkerSentAtMs = 0L;
-
   private final Consumer<TargetRef> activate;
   private final OutboundLineBus outboundBus;
-  private final IrcTypingPort typingPort;
-  private final ReadMarkerFeaturePort readMarkerFeatureSupport;
   private final MessageActionCapabilityPolicy messageActionCapabilityPolicy;
-  private final Function<String, String> currentNickLookup;
   private final BiConsumer<TargetRef, String> onDraftChanged;
   private final BiConsumer<TargetRef, String> onClosed;
   private Function<String, JPopupMenu> nickContextMenuProvider;
 
   private final ActiveInputRouter activeInputRouter;
   private final ChatTranslationCoordinator translationCoordinator;
+  private final ChatHistoryActionCoordinator messageActions;
+  private final ChatTypingCoordinator typingCoordinator;
+  private final ChatReadMarkerCoordinator readMarkerCoordinator;
 
   private final MessageInputPanel inputPanel;
   private final CompositeDisposable disposables = new CompositeDisposable();
@@ -129,25 +118,29 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     super(settingsBus);
     this.target = target;
     this.transcripts = transcripts;
-    this.chatHistoryService = chatHistoryService;
     this.redactionAuditService =
         Objects.requireNonNull(redactionAuditService, "redactionAuditService");
     this.installedPluginsPort =
         Objects.requireNonNull(installedPluginsPort, "installedPluginsPort");
     this.activate = activate;
     this.outboundBus = outboundBus;
-    this.typingPort = Objects.requireNonNull(typingPort, "typingPort");
-    this.readMarkerFeatureSupport =
-        Objects.requireNonNull(readMarkerFeatureSupport, "readMarkerFeatureSupport");
     this.messageActionCapabilityPolicy =
         Objects.requireNonNull(messageActionCapabilityPolicy, "messageActionCapabilityPolicy");
-    this.currentNickLookup = Objects.requireNonNullElse(currentNickLookup, serverId -> "");
     this.activeInputRouter = activeInputRouter;
     this.onDraftChanged = onDraftChanged;
     this.onClosed = onClosed;
     // Use a folded key so "##Llamas" and "##llamas" resolve to the same persistent dock id.
     this.persistentId = "chat-pinned:" + b64(target.serverId()) + ":" + b64(target.key());
 
+    // Showing the transcript already asks where it was scrolled to.
+    this.readMarkerCoordinator =
+        new ChatReadMarkerCoordinator(
+            transcripts,
+            readMarkerFeatureSupport,
+            () -> target,
+            this::scrollToTranscriptOffset,
+            this::updateScrollStateFromBar,
+            this::isTranscriptAtBottom);
     setName(getTabText());
     setDocument(transcripts.document(target));
     remove(scroll);
@@ -172,24 +165,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     add(topicSplit, BorderLayout.CENTER);
     hideTopicPanel();
 
-    // Context menu: Clear (buffer only) + Reload recent history (clear + reload from DB/bouncer).
-    setTranscriptContextMenuActions(
-        () -> {
-          try {
-            if (this.target == null || this.target.isUiOnly()) return;
-            transcripts.clearTarget(this.target);
-          } catch (Exception ignored) {
-          }
-        },
-        () -> {
-          try {
-            if (this.target == null || this.target.isUiOnly()) return;
-            if (chatHistoryService != null && chatHistoryService.canReloadRecent(this.target)) {
-              chatHistoryService.reloadRecent(this.target);
-            }
-          } catch (Exception ignored) {
-          }
-        });
+    setTranscriptContextMenuActions(() -> target, transcripts, chatHistoryService);
 
     // Input panel embedded in the pinned view.
     this.inputPanel =
@@ -204,20 +180,9 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
             ? BackendUiProfile.ircOnly(target.serverId())
             : backendUiProfileProvider.apply(target.serverId());
     this.inputPanel.setBackendUiProfile(initialProfile);
-    this.inputPanel.setQuickReactionCommandResolver((ircTarget, messageId, reactionToken) -> {
-      String expectedTarget = Objects.toString(ircTarget, "").trim();
-      if (!expectedTarget.isEmpty() && !Objects.equals(this.target.target(), expectedTarget)) {
-        return "";
-      }
-      return MessageReactionToggleSupport.resolveCommand(
-          this.target,
-          messageId,
-          reactionToken,
-          false,
-          transcripts,
-          this.messageActionCapabilityPolicy,
-          this.currentNickLookup);
-    });
+    this.inputPanel.setQuickReactionCommandResolver(
+        MessageReactionToggleSupport.quickReactions(
+            () -> target, transcripts, this.messageActionCapabilityPolicy, currentNickLookup));
     this.translationCoordinator =
         new ChatTranslationCoordinator(
             "pinned chat",
@@ -225,7 +190,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
             () -> target,
             transcripts::translationSourceById,
             inputPanel,
-            this::activateForDraftTranslation,
+            ignored -> activateThisChat(),
             messageTranslationDispatcher,
             translationSettingsBus,
             outboundMessageTranslationService,
@@ -236,6 +201,25 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
         translationCoordinator::languageChoices,
         translationCoordinator::requestMessageTranslation);
     translationCoordinator.bind();
+    this.messageActions =
+        new ChatHistoryActionCoordinator(
+            this.messageActionCapabilityPolicy,
+            chatHistoryService,
+            () -> target,
+            ignored -> activateThisChat(),
+            () -> {},
+            inputPanel::focusInput,
+            this::armTailPinOnNextAppendIfAtBottom,
+            this::emitOutbound,
+            inputPanel::beginReplyCompose,
+            inputPanel::openQuickReactionPicker,
+            inputPanel::setDraftText,
+            ChatViewPanel::buildChatHistoryLatestCommand,
+            ChatViewPanel::buildChatHistoryAroundByMsgIdCommand,
+            transcripts::messagePreviewById,
+            transcripts::messageOffsetById,
+            () -> setFollowTail(false),
+            this::scrollToTranscriptOffset);
     add(inputPanel, BorderLayout.SOUTH);
 
     // Persist draft text continuously so closing/undocking doesn't lose the latest draft.
@@ -247,7 +231,17 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
       } catch (Exception ignored) {
       }
     });
-    inputPanel.setOnTypingStateChanged(this::onLocalTypingStateChanged);
+    this.typingCoordinator =
+        new ChatTypingCoordinator(
+            inputPanel,
+            typingPort,
+            this.messageActionCapabilityPolicy,
+            () -> target,
+            this::isTranscriptAtBottom,
+            this::armTailPinOnNextAppendIfAtBottom,
+            this::isFollowTail,
+            this::scrollToBottom);
+    inputPanel.setOnTypingStateChanged(typingCoordinator::onLocalTypingStateChanged);
 
     if (this.activeInputRouter != null) {
       inputPanel.setOnActivated(() -> {
@@ -266,15 +260,8 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
             .subscribe(
                 line -> {
                   armTailPinOnNextAppendIfAtBottom();
-                  if (activeInputRouter != null) {
-                    activeInputRouter.activate(inputPanel);
-                  }
-                  if (activate != null) {
-                    activate.accept(target);
-                  }
-                  if (outboundBus != null) {
-                    outboundBus.emit(line);
-                  }
+                  activateThisChat();
+                  emitOutbound(line);
                 },
                 err -> {
                   // Never crash UI because outbound stream had an error.
@@ -354,50 +341,20 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
 
   @Override
   protected void onTranscriptClicked() {
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
+    activateThisChat();
     inputPanel.focusInput();
   }
 
   public void showTypingIndicator(String nick, String state) {
-    if (nick == null || nick.isBlank()) return;
-    boolean atBottomBefore = isTranscriptAtBottom();
-    if (atBottomBefore) {
-      armTailPinOnNextAppendIfAtBottom();
-    }
-    boolean typingBannerVisibilityChanged = inputPanel.showRemoteTypingIndicator(nick, state);
-    repinAfterInputAreaGeometryChange(atBottomBefore, typingBannerVisibilityChanged);
+    typingCoordinator.showTypingIndicator(target, nick, state);
   }
 
   public void clearTypingIndicator() {
-    boolean atBottomBefore = isTranscriptAtBottom();
-    if (atBottomBefore) {
-      armTailPinOnNextAppendIfAtBottom();
-    }
-    boolean typingBannerVisibilityChanged = inputPanel.clearRemoteTypingIndicator();
-    repinAfterInputAreaGeometryChange(atBottomBefore, typingBannerVisibilityChanged);
-  }
-
-  private void repinAfterInputAreaGeometryChange(
-      boolean atBottomBefore, boolean inputAreaChangedHeight) {
-    if (!inputAreaChangedHeight) return;
-    if (!atBottomBefore && !isFollowTail()) return;
-    SwingUtilities.invokeLater(this::scrollToBottom);
+    typingCoordinator.clearTypingIndicator();
   }
 
   public void refreshTypingSignalAvailability() {
-    boolean available = false;
-    if (target != null && !target.isStatus() && !target.isUiOnly()) {
-      try {
-        available = typingPort.isTypingAvailable(target.serverId());
-      } catch (Exception ignored) {
-      }
-    }
-    inputPanel.setTypingSignalAvailable(available);
+    typingCoordinator.refreshTypingSignalAvailabilityForActiveTarget();
   }
 
   public boolean normalizeIrcv3DraftForCapabilities(
@@ -406,48 +363,12 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   }
 
   @Override
-  protected boolean replyContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return messageActionCapabilityPolicy.canReply(target.serverId());
+  protected MessageActions messageActions() {
+    return messageActions;
   }
 
-  @Override
-  protected boolean reactContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return messageActionCapabilityPolicy.canReact(target.serverId());
-  }
-
-  @Override
-  protected boolean unreactContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return messageActionCapabilityPolicy.canUnreact(target.serverId());
-  }
-
-  @Override
-  protected boolean editContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return isMessageEditSupportedForServer(target.serverId());
-  }
-
-  @Override
-  protected boolean redactContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return isMessageRedactionSupportedForServer(target.serverId());
-  }
-
-  @Override
-  protected boolean loadNewerHistoryContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return isLoadNewerHistorySupportedForServer(target.serverId());
-  }
-
-  @Override
-  protected boolean loadAroundMessageContextActionVisible() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return false;
-    return isChatHistorySupportedForServer(target.serverId());
-  }
-
-  private void activateForDraftTranslation(TargetRef target) {
+  /** Makes this chat the one that typing and commands go to. */
+  private void activateThisChat() {
     if (activeInputRouter != null) {
       activeInputRouter.activate(inputPanel);
     }
@@ -456,106 +377,10 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     }
   }
 
-  @Override
-  protected void onLoadNewerHistoryRequested() {
-    if (!loadNewerHistoryContextActionVisible()) return;
-    if (isChatHistorySupportedForServer(target.serverId())) {
-      emitHistoryCommand(buildChatHistoryLatestCommand());
-      return;
+  private void emitOutbound(String line) {
+    if (outboundBus != null) {
+      outboundBus.emit(line);
     }
-    if (chatHistoryService != null && chatHistoryService.canReloadRecent(target)) {
-      chatHistoryService.reloadRecent(target);
-    }
-  }
-
-  @Override
-  protected void onLoadContextAroundMessageRequested(String messageId) {
-    if (!loadAroundMessageContextActionVisible()) return;
-    String line = buildChatHistoryAroundByMsgIdCommand(messageId);
-    if (line.isBlank()) return;
-    emitHistoryCommand(line);
-  }
-
-  @Override
-  protected void onReplyToMessageRequested(String messageId) {
-    if (!replyContextActionVisible()) return;
-    String msgId = Objects.toString(messageId, "").trim();
-    if (msgId.isEmpty()) return;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
-    String preview = transcripts.messagePreviewById(target, msgId);
-    Runnable jumpAction =
-        () -> {
-          int offset = transcripts.messageOffsetById(target, msgId);
-          if (offset >= 0) {
-            setFollowTail(false);
-            scrollToTranscriptOffset(offset);
-            return;
-          }
-          String line = buildChatHistoryAroundByMsgIdCommand(msgId);
-          if (!line.isBlank()) {
-            emitHistoryCommand(line);
-          }
-        };
-    inputPanel.beginReplyCompose(target.target(), msgId, preview, jumpAction);
-    inputPanel.focusInput();
-  }
-
-  @Override
-  protected void onReactToMessageRequested(String messageId) {
-    if (!reactContextActionVisible()) return;
-    String msgId = Objects.toString(messageId, "").trim();
-    if (msgId.isEmpty()) return;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
-    inputPanel.openQuickReactionPicker(target.target(), msgId);
-    inputPanel.focusInput();
-  }
-
-  @Override
-  protected void onUnreactToMessageRequested(String messageId) {
-    if (!unreactContextActionVisible()) return;
-    String msgId = Objects.toString(messageId, "").trim();
-    if (msgId.isEmpty()) return;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
-    inputPanel.setDraftText("/unreact " + msgId + " ");
-    inputPanel.focusInput();
-  }
-
-  @Override
-  protected void onEditMessageRequested(String messageId) {
-    if (!editContextActionVisible()) return;
-    String msgId = Objects.toString(messageId, "").trim();
-    if (msgId.isEmpty()) return;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
-    inputPanel.setDraftText("/edit " + msgId + " ");
-    inputPanel.focusInput();
-  }
-
-  @Override
-  protected void onRedactMessageRequested(String messageId) {
-    if (!redactContextActionVisible()) return;
-    String msgId = Objects.toString(messageId, "").trim();
-    if (msgId.isEmpty()) return;
-    emitHistoryCommand("/redact " + msgId);
   }
 
   @Override
@@ -571,35 +396,9 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
   }
 
   @Override
-  protected boolean isOwnMessageForContextActions(String messageId) {
-    return transcripts != null && transcripts.isOwnMessage(target, messageId);
-  }
-
-  private void emitHistoryCommand(String line) {
-    String cmd = Objects.toString(line, "").trim();
-    if (cmd.isEmpty()) return;
-    if (target == null || target.isStatus() || target.isUiOnly()) return;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
-    armTailPinOnNextAppendIfAtBottom();
-    if (outboundBus != null) {
-      outboundBus.emit(cmd);
-    }
-  }
-
-  @Override
   protected boolean onChannelClicked(String channel) {
     if (channel == null || channel.isBlank()) return false;
-    if (activeInputRouter != null) {
-      activeInputRouter.activate(inputPanel);
-    }
-    if (activate != null) {
-      activate.accept(target);
-    }
+    activateThisChat();
     if (outboundBus != null) {
       outboundBus.emit("/join " + channel.trim());
       return true;
@@ -616,11 +415,7 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
       return true;
     }
 
-    if (!loadAroundMessageContextActionVisible()) return false;
-    String line = buildChatHistoryAroundByMsgIdCommand(messageId);
-    if (line.isBlank()) return false;
-    emitHistoryCommand(line);
-    return true;
+    return messageActions.requestHistoryAroundMessage(messageId);
   }
 
   @Override
@@ -642,26 +437,22 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
 
   @Override
   protected boolean isFollowTail() {
-    return followTail;
+    return readMarkerCoordinator.isFollowTail();
   }
 
   @Override
   protected void setFollowTail(boolean followTail) {
-    boolean was = this.followTail;
-    this.followTail = followTail;
-    if (!was && followTail) {
-      maybeSendReadMarker();
-    }
+    readMarkerCoordinator.setFollowTail(followTail);
   }
 
   @Override
   protected int getSavedScrollValue() {
-    return savedScrollValue;
+    return readMarkerCoordinator.savedScrollValue();
   }
 
   @Override
   protected void setSavedScrollValue(int value) {
-    this.savedScrollValue = value;
+    readMarkerCoordinator.setSavedScrollValue(value);
   }
 
   public TargetRef target() {
@@ -775,101 +566,8 @@ public class PinnedChatDockable extends ChatViewPanel implements Dockable, AutoC
     }
   }
 
-  private void onLocalTypingStateChanged(String state) {
-    if (target == null || target.isStatus() || target.isUiOnly()) return;
-    boolean typingAvailable = false;
-    try {
-      typingAvailable = typingPort.isTypingAvailable(target.serverId());
-    } catch (Exception ignored) {
-    }
-    inputPanel.setTypingSignalAvailable(typingAvailable);
-    if (!typingAvailable) {
-      String s = normalizeTypingState(state);
-      if (!"done".equals(s) && typingUnavailableWarned.compareAndSet(false, true)) {
-        String reason =
-            Objects.toString(typingPort.typingAvailabilityReason(target.serverId()), "").trim();
-        if (reason.isEmpty()) reason = "not negotiated / not allowed";
-        log.info(
-            "[{}] typing indicators are enabled, but unavailable on this server ({})",
-            target.serverId(),
-            reason);
-      }
-      return;
-    }
-    typingUnavailableWarned.set(false);
-    String s = normalizeTypingState(state);
-    if (s.isEmpty()) return;
-    var unused =
-        typingPort
-            .sendTyping(target.serverId(), target.target(), s)
-            .subscribe(
-                () -> inputPanel.onLocalTypingIndicatorSent(s),
-                err -> {
-                  inputPanel.onLocalTypingIndicatorFailed(s);
-                  if (log.isDebugEnabled()) {
-                    log.debug(
-                        "[{}] typing send failed (target={} state={}): {}",
-                        target.serverId(),
-                        target.target(),
-                        s,
-                        err.toString());
-                  }
-                });
-  }
-
-  private static String normalizeTypingState(String state) {
-    String s = Objects.toString(state, "").trim().toLowerCase(Locale.ROOT);
-    if (s.isEmpty()) return "";
-    return switch (s) {
-      case "active", "composing" -> "active";
-      case "paused" -> "paused";
-      case "done", "inactive" -> "done";
-      default -> "";
-    };
-  }
-
-  private boolean isLoadNewerHistorySupportedForServer(String serverId) {
-    return messageActionCapabilityPolicy.canLoadNewerHistory(serverId);
-  }
-
-  private boolean isChatHistorySupportedForServer(String serverId) {
-    return messageActionCapabilityPolicy.canLoadAroundMessage(serverId);
-  }
-
-  private boolean isMessageEditSupportedForServer(String serverId) {
-    return messageActionCapabilityPolicy.canEdit(serverId);
-  }
-
-  private boolean isMessageRedactionSupportedForServer(String serverId) {
-    return messageActionCapabilityPolicy.canRedact(serverId);
-  }
-
   private void applyReadMarkerViewState() {
-    int unreadJumpOffset = transcripts.readMarkerJumpOffset(target);
-    if (unreadJumpOffset >= 0) {
-      setFollowTail(false);
-      scrollToTranscriptOffset(unreadJumpOffset);
-      updateScrollStateFromBar();
-      return;
-    }
-
-    if (isTranscriptAtBottom()) {
-      maybeSendReadMarker();
-    }
-  }
-
-  private void maybeSendReadMarker() {
-    if (target == null || target.isStatus() || target.isUiOnly()) return;
-    if (!readMarkerFeatureSupport.isAvailable(target.serverId())) return;
-
-    long now = System.currentTimeMillis();
-    if ((now - lastReadMarkerSentAtMs) < READ_MARKER_SEND_COOLDOWN_MS) return;
-    lastReadMarkerSentAtMs = now;
-
-    transcripts.updateReadMarker(target, now);
-    var unused =
-        readMarkerFeatureSupport
-            .send(target.serverId(), target.target(), Instant.ofEpochMilli(now))
-            .subscribe(() -> {}, err -> {});
+    readMarkerCoordinator.applyReadMarkerViewState(
+        target, transcripts.readMarkerJumpOffset(target));
   }
 }

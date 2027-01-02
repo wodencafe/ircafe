@@ -52,6 +52,54 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
 
   private static final UiMessages MESSAGES = UiMessages.bundledDefaults();
 
+  /** What the menu can do with a message and with the history of its chat. */
+  public interface MessageActions {
+    /** Offers nothing, so the menu shows every action as unavailable. */
+    MessageActions NONE = new MessageActions() {};
+
+    default boolean replyContextActionVisible() {
+      return false;
+    }
+
+    default boolean reactContextActionVisible() {
+      return false;
+    }
+
+    default boolean unreactContextActionVisible() {
+      return false;
+    }
+
+    default boolean editContextActionVisible() {
+      return false;
+    }
+
+    default boolean redactContextActionVisible() {
+      return false;
+    }
+
+    default boolean loadNewerHistoryContextActionVisible() {
+      return false;
+    }
+
+    default boolean loadAroundMessageContextActionVisible() {
+      return false;
+    }
+
+    default void onReplyToMessageRequested(String messageId) {}
+
+    default void onReactToMessageRequested(String messageId) {}
+
+    default void onUnreactToMessageRequested(String messageId) {}
+
+    default void onEditMessageRequested(String messageId) {}
+
+    default void onRedactMessageRequested(String messageId) {}
+
+    default void onLoadNewerHistoryRequested() {}
+
+    default void onLoadContextAroundMessageRequested(String messageId) {}
+  }
+
   private final JTextComponent transcript;
   private final Runnable openFind;
 
@@ -61,24 +109,9 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   // Optional: allow the caller to provide a per-view proxy plan (e.g., per server).
   // If null, fall back to the global NetProxyContext proxy.
   private final Supplier<ProxyPlan> proxyPlanSupplier;
-  private final Supplier<Boolean> loadNewerActionVisibleSupplier;
-  private final Supplier<Boolean> loadAroundActionVisibleSupplier;
-  private final Runnable onLoadNewerHistory;
-  private final Consumer<String> onLoadContextAroundMessage;
-  private final Supplier<Boolean> replyActionVisibleSupplier;
-  private final Supplier<Boolean> reactActionVisibleSupplier;
-  private final Supplier<Boolean> unreactActionVisibleSupplier;
-  private final Supplier<Boolean> editActionVisibleSupplier;
-  private final Supplier<Boolean> redactActionVisibleSupplier;
+  private final Supplier<MessageActions> messageActions;
   private final Supplier<Boolean> revealRedactedActionVisibleSupplier;
-  private final Consumer<String> onReplyToMessage;
-  private final Consumer<String> onReactToMessage;
-  private final Consumer<String> onUnreactToMessage;
-  private final Consumer<String> onEditMessage;
-  private final Consumer<String> onRedactMessage;
   private final Consumer<String> onRevealRedactedMessage;
-  private final boolean historyActionsConfigured;
-  private final boolean messageActionsConfigured;
 
   private final JPopupMenu menu = new JPopupMenu();
   private final JMenuItem copyItem =
@@ -120,7 +153,8 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   private volatile Point lastPopupPoint;
 
   private volatile Runnable clearAction;
-  private volatile Runnable reloadRecentAction;
+  private volatile Supplier<Boolean> reloadRecentAvailable = () -> false;
+  private volatile Runnable reloadRecentAction = () -> {};
 
   private final JMenuItem openLinkItem =
       new JMenuItem(MESSAGES.text("chatTranscript.context.menu.openLink"));
@@ -154,73 +188,19 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
       Consumer<String> openUrl,
       Runnable openFind,
       Supplier<ProxyPlan> proxyPlanSupplier,
-      Supplier<Boolean> loadNewerActionVisibleSupplier,
-      Supplier<Boolean> loadAroundActionVisibleSupplier,
-      Runnable onLoadNewerHistory,
-      Consumer<String> onLoadContextAroundMessage,
-      Supplier<Boolean> replyActionVisibleSupplier,
-      Supplier<Boolean> reactActionVisibleSupplier,
-      Supplier<Boolean> unreactActionVisibleSupplier,
-      Consumer<String> onReplyToMessage,
-      Consumer<String> onReactToMessage,
-      Consumer<String> onUnreactToMessage,
-      Supplier<Boolean> editActionVisibleSupplier,
-      Supplier<Boolean> redactActionVisibleSupplier,
-      Consumer<String> onEditMessage,
-      Consumer<String> onRedactMessage,
+      Supplier<MessageActions> messageActions,
       Supplier<Boolean> revealRedactedActionVisibleSupplier,
       Consumer<String> onRevealRedactedMessage) {
     this.transcript = Objects.requireNonNull(transcript, "transcript");
-
     this.openUrl = openUrl;
-    this.openFind = (openFind != null) ? openFind : () -> {};
+    this.openFind = Objects.requireNonNull(openFind, "openFind");
     this.proxyPlanSupplier = proxyPlanSupplier;
-    this.historyActionsConfigured =
-        loadNewerActionVisibleSupplier != null
-            || loadAroundActionVisibleSupplier != null
-            || onLoadNewerHistory != null
-            || onLoadContextAroundMessage != null;
-    this.messageActionsConfigured =
-        replyActionVisibleSupplier != null
-            || reactActionVisibleSupplier != null
-            || unreactActionVisibleSupplier != null
-            || editActionVisibleSupplier != null
-            || redactActionVisibleSupplier != null
-            || onReplyToMessage != null
-            || onReactToMessage != null
-            || onUnreactToMessage != null
-            || onEditMessage != null
-            || onRedactMessage != null
-            || revealRedactedActionVisibleSupplier != null
-            || onRevealRedactedMessage != null;
-    this.loadNewerActionVisibleSupplier =
-        (loadNewerActionVisibleSupplier != null) ? loadNewerActionVisibleSupplier : () -> false;
-    this.loadAroundActionVisibleSupplier =
-        (loadAroundActionVisibleSupplier != null) ? loadAroundActionVisibleSupplier : () -> false;
-    this.onLoadNewerHistory = (onLoadNewerHistory != null) ? onLoadNewerHistory : () -> {};
-    this.onLoadContextAroundMessage =
-        (onLoadContextAroundMessage != null) ? onLoadContextAroundMessage : msgId -> {};
-    this.replyActionVisibleSupplier =
-        (replyActionVisibleSupplier != null) ? replyActionVisibleSupplier : () -> false;
-    this.reactActionVisibleSupplier =
-        (reactActionVisibleSupplier != null) ? reactActionVisibleSupplier : () -> false;
-    this.unreactActionVisibleSupplier =
-        (unreactActionVisibleSupplier != null) ? unreactActionVisibleSupplier : () -> false;
-    this.onReplyToMessage = (onReplyToMessage != null) ? onReplyToMessage : msgId -> {};
-    this.onReactToMessage = (onReactToMessage != null) ? onReactToMessage : msgId -> {};
-    this.onUnreactToMessage = (onUnreactToMessage != null) ? onUnreactToMessage : msgId -> {};
-    this.editActionVisibleSupplier =
-        (editActionVisibleSupplier != null) ? editActionVisibleSupplier : () -> false;
-    this.redactActionVisibleSupplier =
-        (redactActionVisibleSupplier != null) ? redactActionVisibleSupplier : () -> false;
+    this.messageActions = Objects.requireNonNull(messageActions, "messageActions");
     this.revealRedactedActionVisibleSupplier =
-        (revealRedactedActionVisibleSupplier != null)
-            ? revealRedactedActionVisibleSupplier
-            : () -> false;
-    this.onEditMessage = (onEditMessage != null) ? onEditMessage : msgId -> {};
-    this.onRedactMessage = (onRedactMessage != null) ? onRedactMessage : msgId -> {};
+        Objects.requireNonNull(
+            revealRedactedActionVisibleSupplier, "revealRedactedActionVisibleSupplier");
     this.onRevealRedactedMessage =
-        (onRevealRedactedMessage != null) ? onRevealRedactedMessage : msgId -> {};
+        Objects.requireNonNull(onRevealRedactedMessage, "onRevealRedactedMessage");
 
     copyItem.addActionListener(this::onCopy);
     selectAllItem.addActionListener(this::onSelectAll);
@@ -307,132 +287,6 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   public static ChatTranscriptContextMenuDecorator decorate(
-      JTextComponent transcript, Runnable openFind) {
-    return new ChatTranscriptContextMenuDecorator(
-        transcript,
-        null,
-        null,
-        null,
-        null,
-        openFind,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
-  }
-
-  public static ChatTranscriptContextMenuDecorator decorate(
-      JTextComponent transcript,
-      Function<Point, String> urlAt,
-      Consumer<String> openUrl,
-      Runnable openFind) {
-    return new ChatTranscriptContextMenuDecorator(
-        transcript,
-        urlAt,
-        null,
-        null,
-        openUrl,
-        openFind,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
-  }
-
-  public static ChatTranscriptContextMenuDecorator decorate(
-      JTextComponent transcript,
-      Function<Point, String> urlAt,
-      Function<Point, String> nickAt,
-      Function<String, JPopupMenu> nickMenuFor,
-      Consumer<String> openUrl,
-      Runnable openFind) {
-    return new ChatTranscriptContextMenuDecorator(
-        transcript,
-        urlAt,
-        nickAt,
-        nickMenuFor,
-        openUrl,
-        openFind,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
-  }
-
-  public static ChatTranscriptContextMenuDecorator decorate(
-      JTextComponent transcript,
-      Function<Point, String> urlAt,
-      Function<Point, String> nickAt,
-      Function<String, JPopupMenu> nickMenuFor,
-      Consumer<String> openUrl,
-      Runnable openFind,
-      Supplier<ProxyPlan> proxyPlanSupplier) {
-    return new ChatTranscriptContextMenuDecorator(
-        transcript,
-        urlAt,
-        nickAt,
-        nickMenuFor,
-        openUrl,
-        openFind,
-        proxyPlanSupplier,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null,
-        null);
-  }
-
-  public static ChatTranscriptContextMenuDecorator decorate(
       JTextComponent transcript,
       Function<Point, String> urlAt,
       Function<Point, String> nickAt,
@@ -440,20 +294,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
       Consumer<String> openUrl,
       Runnable openFind,
       Supplier<ProxyPlan> proxyPlanSupplier,
-      Supplier<Boolean> loadNewerActionVisibleSupplier,
-      Supplier<Boolean> loadAroundActionVisibleSupplier,
-      Runnable onLoadNewerHistory,
-      Consumer<String> onLoadContextAroundMessage,
-      Supplier<Boolean> replyActionVisibleSupplier,
-      Supplier<Boolean> reactActionVisibleSupplier,
-      Supplier<Boolean> unreactActionVisibleSupplier,
-      Consumer<String> onReplyToMessage,
-      Consumer<String> onReactToMessage,
-      Consumer<String> onUnreactToMessage,
-      Supplier<Boolean> editActionVisibleSupplier,
-      Supplier<Boolean> redactActionVisibleSupplier,
-      Consumer<String> onEditMessage,
-      Consumer<String> onRedactMessage,
+      Supplier<MessageActions> messageActions,
       Supplier<Boolean> revealRedactedActionVisibleSupplier,
       Consumer<String> onRevealRedactedMessage) {
     return new ChatTranscriptContextMenuDecorator(
@@ -464,20 +305,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
         openUrl,
         openFind,
         proxyPlanSupplier,
-        loadNewerActionVisibleSupplier,
-        loadAroundActionVisibleSupplier,
-        onLoadNewerHistory,
-        onLoadContextAroundMessage,
-        replyActionVisibleSupplier,
-        reactActionVisibleSupplier,
-        unreactActionVisibleSupplier,
-        onReplyToMessage,
-        onReactToMessage,
-        onUnreactToMessage,
-        editActionVisibleSupplier,
-        redactActionVisibleSupplier,
-        onEditMessage,
-        onRedactMessage,
+        messageActions,
         revealRedactedActionVisibleSupplier,
         onRevealRedactedMessage);
   }
@@ -486,8 +314,10 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     this.clearAction = clearAction;
   }
 
-  public void setReloadRecentAction(Runnable reloadRecentAction) {
-    this.reloadRecentAction = reloadRecentAction;
+  /** The chat is emptied before it is reloaded, so this is only offered while it is available. */
+  public void setReloadRecentAction(Supplier<Boolean> available, Runnable reloadRecentAction) {
+    this.reloadRecentAvailable = Objects.requireNonNull(available, "available");
+    this.reloadRecentAction = Objects.requireNonNull(reloadRecentAction, "reloadRecentAction");
   }
 
   public void setTranslationActions(
@@ -554,14 +384,12 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void maybeAddHistoryActionItems() {
-    if (!historyActionsConfigured) return;
     menu.addSeparator();
     menu.add(loadNewerHistoryItem);
     menu.add(loadAroundMessageItem);
   }
 
   private void maybeAddMessageActionItems() {
-    if (!messageActionsConfigured) return;
     menu.addSeparator();
     menu.add(replyToMessageItem);
     menu.add(reactToMessageItem);
@@ -613,13 +441,14 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     try {
       Document doc = transcript.getDocument();
       boolean hasText = (doc != null && doc.getLength() > 0);
-      boolean canReload = (reloadRecentAction != null);
-      reloadRecentItem.setEnabled(canReload);
       clearItem.setEnabled(hasText);
     } catch (Exception ignored) {
       clearItem.setEnabled(true);
-      reloadRecentItem.setEnabled(reloadRecentAction != null);
     }
+    boolean canReload = isActionVisible(reloadRecentAvailable);
+    reloadRecentItem.setEnabled(canReload);
+    reloadRecentItem.setToolTipText(
+        canReload ? null : MESSAGES.text("chatTranscript.context.unavailable.reloadRecentHistory"));
   }
 
   private void updateTranslationActionState(boolean hasMessageId) {
@@ -646,16 +475,16 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void updateHistoryActionState(boolean hasMessageId) {
-    if (!historyActionsConfigured) return;
-
-    boolean loadNewerAvailable = isActionVisible(loadNewerActionVisibleSupplier);
+    boolean loadNewerAvailable =
+        isActionVisible(() -> actions().loadNewerHistoryContextActionVisible());
     loadNewerHistoryItem.setEnabled(loadNewerAvailable);
     loadNewerHistoryItem.setToolTipText(
         loadNewerAvailable
             ? MESSAGES.text("chatTranscript.context.tooltip.loadNewerHistory.enabled")
             : MESSAGES.text("chatTranscript.context.unavailable.historyPlayback"));
 
-    boolean loadAroundAvailable = isActionVisible(loadAroundActionVisibleSupplier);
+    boolean loadAroundAvailable =
+        isActionVisible(() -> actions().loadAroundMessageContextActionVisible());
     boolean loadAroundEnabled = loadAroundAvailable && hasMessageId;
     loadAroundMessageItem.setEnabled(loadAroundEnabled);
     loadAroundMessageItem.setToolTipText(
@@ -665,9 +494,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void updateMessageActionState(boolean hasMessageId) {
-    if (!messageActionsConfigured) return;
-
-    boolean replyAvailable = isActionVisible(replyActionVisibleSupplier);
+    boolean replyAvailable = isActionVisible(() -> actions().replyContextActionVisible());
     boolean replyEnabled = replyAvailable && hasMessageId;
     replyToMessageItem.setEnabled(replyEnabled);
     replyToMessageItem.setToolTipText(
@@ -675,7 +502,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
             ? MESSAGES.text("chatTranscript.context.tooltip.reply.enabled")
             : messageActionUnavailableReason(hasMessageId, replyAvailable, false, "reply"));
 
-    boolean reactAvailable = isActionVisible(reactActionVisibleSupplier);
+    boolean reactAvailable = isActionVisible(() -> actions().reactContextActionVisible());
     boolean reactEnabled = reactAvailable && hasMessageId;
     reactToMessageItem.setEnabled(reactEnabled);
     reactToMessageItem.setToolTipText(
@@ -683,7 +510,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
             ? MESSAGES.text("chatTranscript.context.tooltip.react.enabled")
             : messageActionUnavailableReason(hasMessageId, reactAvailable, false, "reaction"));
 
-    boolean unreactAvailable = isActionVisible(unreactActionVisibleSupplier);
+    boolean unreactAvailable = isActionVisible(() -> actions().unreactContextActionVisible());
     boolean unreactEnabled = unreactAvailable && hasMessageId;
     unreactToMessageItem.setEnabled(unreactEnabled);
     unreactToMessageItem.setToolTipText(
@@ -692,7 +519,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
             : messageActionUnavailableReason(
                 hasMessageId, unreactAvailable, false, "reaction removal"));
 
-    boolean editAvailable = isActionVisible(editActionVisibleSupplier);
+    boolean editAvailable = isActionVisible(() -> actions().editContextActionVisible());
     boolean editEnabled = editAvailable && hasMessageId && currentPopupOwnMessage;
     editMessageItem.setEnabled(editEnabled);
     editMessageItem.setToolTipText(
@@ -701,7 +528,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
             : messageActionUnavailableReason(
                 hasMessageId, editAvailable, currentPopupOwnMessage, "edit"));
 
-    boolean redactAvailable = isActionVisible(redactActionVisibleSupplier);
+    boolean redactAvailable = isActionVisible(() -> actions().redactContextActionVisible());
     boolean redactEnabled = redactAvailable && hasMessageId && currentPopupOwnMessage;
     redactMessageItem.setEnabled(redactEnabled);
     redactMessageItem.setToolTipText(
@@ -797,71 +624,71 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void onLoadNewerHistory(ActionEvent e) {
-    if (!isActionVisible(loadNewerActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().loadNewerHistoryContextActionVisible())) return;
     try {
-      onLoadNewerHistory.run();
+      actions().onLoadNewerHistoryRequested();
     } catch (Exception ignored) {
     }
   }
 
   private void onLoadContextAroundMessage(ActionEvent e) {
-    if (!isActionVisible(loadAroundActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().loadAroundMessageContextActionVisible())) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onLoadContextAroundMessage.accept(msgId);
+      actions().onLoadContextAroundMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
 
   private void onReplyToMessage(ActionEvent e) {
-    if (!isActionVisible(replyActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().replyContextActionVisible())) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onReplyToMessage.accept(msgId);
+      actions().onReplyToMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
 
   private void onReactToMessage(ActionEvent e) {
-    if (!isActionVisible(reactActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().reactContextActionVisible())) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onReactToMessage.accept(msgId);
+      actions().onReactToMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
 
   private void onUnreactToMessage(ActionEvent e) {
-    if (!isActionVisible(unreactActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().unreactContextActionVisible())) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onUnreactToMessage.accept(msgId);
+      actions().onUnreactToMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
 
   private void onEditMessage(ActionEvent e) {
-    if (!isActionVisible(editActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().editContextActionVisible())) return;
     if (!currentPopupOwnMessage) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onEditMessage.accept(msgId);
+      actions().onEditMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
 
   private void onRedactMessage(ActionEvent e) {
-    if (!isActionVisible(redactActionVisibleSupplier)) return;
+    if (!isActionVisible(() -> actions().redactContextActionVisible())) return;
     if (!currentPopupOwnMessage) return;
     String msgId = currentPopupMessageId;
     if (msgId == null || msgId.isBlank()) return;
     try {
-      onRedactMessage.accept(msgId);
+      actions().onRedactMessageRequested(msgId);
     } catch (Exception ignored) {
     }
   }
@@ -953,6 +780,8 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
   }
 
   private void onReloadRecent(ActionEvent e) {
+    // The connection may have been lost since the menu was opened.
+    if (!isActionVisible(reloadRecentAvailable)) return;
     // Reload recent history is intentionally implemented as: clear buffer first, then reload.
     try {
       clearBufferOnly();
@@ -960,8 +789,7 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     }
 
     try {
-      Runnable reload = reloadRecentAction;
-      if (reload != null) reload.run();
+      reloadRecentAction.run();
     } catch (Exception ignored) {
     }
   }
@@ -995,6 +823,10 @@ public final class ChatTranscriptContextMenuDecorator implements AutoCloseable {
     } catch (Exception ignored) {
       return null;
     }
+  }
+
+  private MessageActions actions() {
+    return Objects.requireNonNullElse(messageActions.get(), MessageActions.NONE);
   }
 
   private static boolean isActionVisible(Supplier<Boolean> visibleSupplier) {

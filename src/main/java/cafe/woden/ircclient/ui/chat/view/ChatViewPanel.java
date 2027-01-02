@@ -2,10 +2,13 @@ package cafe.woden.ircclient.ui.chat.view;
 
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReactionCommandBuilder;
 import cafe.woden.ircclient.irc.ircv3.Ircv3ReplyCommandBuilder;
+import cafe.woden.ircclient.logging.history.ChatHistoryService;
+import cafe.woden.ircclient.model.TargetRef;
 import cafe.woden.ircclient.net.ProxyPlan;
 import cafe.woden.ircclient.ui.browser.ExternalBrowserLauncher;
 import cafe.woden.ircclient.ui.chat.ChatStyles;
 import cafe.woden.ircclient.ui.chat.NickColorService;
+import cafe.woden.ircclient.ui.chat.transcript.ChatTranscriptStore;
 import cafe.woden.ircclient.ui.settings.SettingsRangeSupport;
 import cafe.woden.ircclient.ui.settings.UiSettings;
 import cafe.woden.ircclient.ui.settings.UiSettingsBus;
@@ -14,6 +17,7 @@ import cafe.woden.ircclient.ui.util.ChatAutoLoadOlderScrollDecorator;
 import cafe.woden.ircclient.ui.util.ChatFindBarDecorator;
 import cafe.woden.ircclient.ui.util.ChatSmoothWheelScrollDecorator;
 import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator;
+import cafe.woden.ircclient.ui.util.ChatTranscriptContextMenuDecorator.MessageActions;
 import cafe.woden.ircclient.ui.util.CloseableScope;
 import cafe.woden.ircclient.ui.util.EmojiFontSupport;
 import cafe.woden.ircclient.ui.util.FollowTailScrollDecorator;
@@ -40,6 +44,7 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.AbstractAction;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
@@ -112,20 +117,7 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
                 this::openUrl,
                 this::openFindBar,
                 this::currentProxyPlan,
-                this::loadNewerHistoryContextActionVisible,
-                this::loadAroundMessageContextActionVisible,
-                this::onLoadNewerHistoryRequested,
-                this::onLoadContextAroundMessageRequested,
-                this::replyContextActionVisible,
-                this::reactContextActionVisible,
-                this::unreactContextActionVisible,
-                this::onReplyToMessageRequested,
-                this::onReactToMessageRequested,
-                this::onUnreactToMessageRequested,
-                this::editContextActionVisible,
-                this::redactContextActionVisible,
-                this::onEditMessageRequested,
-                this::onRedactMessageRequested,
+                this::messageActions,
                 this::revealRedactedMessageContextActionVisible,
                 this::onRevealRedactedMessageRequested));
     decorators.add(installTranscriptMouseBehavior());
@@ -218,15 +210,25 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
     findBar.findPrevious();
   }
 
+  /** Sets up the menu items that empty the shown chat and load its recent history again. */
   protected void setTranscriptContextMenuActions(
-      Runnable clearAction, Runnable reloadRecentAction) {
-    try {
-      if (transcriptMenu != null) {
-        transcriptMenu.setClearAction(clearAction);
-        transcriptMenu.setReloadRecentAction(reloadRecentAction);
-      }
-    } catch (Exception ignored) {
-    }
+      Supplier<TargetRef> shownTarget,
+      ChatTranscriptStore transcripts,
+      ChatHistoryService chatHistoryService) {
+    transcriptMenu.setClearAction(() -> {
+      TargetRef target = shownTarget.get();
+      if (target == null || target.isUiOnly()) return;
+      transcripts.clearTarget(target);
+    });
+    transcriptMenu.setReloadRecentAction(
+        () -> {
+          TargetRef target = shownTarget.get();
+          return target != null
+              && !target.isUiOnly()
+              && chatHistoryService != null
+              && chatHistoryService.canReloadRecent(target);
+        },
+        () -> chatHistoryService.reloadRecent(shownTarget.get()));
   }
 
   protected void setTranscriptTranslationContextMenuActions(
@@ -408,29 +410,9 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
     return null;
   }
 
-  /** Whether the transcript context menu should show "Reply to Message…". */
-  protected boolean replyContextActionVisible() {
-    return false;
-  }
-
-  /** Whether the transcript context menu should show "React to Message…". */
-  protected boolean reactContextActionVisible() {
-    return false;
-  }
-
-  /** Whether the transcript context menu should show "Remove Reaction…". */
-  protected boolean unreactContextActionVisible() {
-    return false;
-  }
-
-  /** Whether the transcript context menu should show "Edit Message…". */
-  protected boolean editContextActionVisible() {
-    return false;
-  }
-
-  /** Whether the transcript context menu should show "Redact Message…". */
-  protected boolean redactContextActionVisible() {
-    return false;
+  /** What the transcript context menu can do with a message and with the chat history. */
+  protected MessageActions messageActions() {
+    return MessageActions.NONE;
   }
 
   /** Whether the transcript context menu should show "Reveal Redacted Message…". */
@@ -438,59 +420,9 @@ public abstract class ChatViewPanel extends JPanel implements Scrollable {
     return false;
   }
 
-  /** Whether the transcript context menu should show "Load Newer History". */
-  protected boolean loadNewerHistoryContextActionVisible() {
-    return false;
-  }
-
-  /** Whether the transcript context menu should show "Load Context Around Message…". */
-  protected boolean loadAroundMessageContextActionVisible() {
-    return false;
-  }
-
-  /** Called by transcript context menu action "Load Newer History". */
-  protected void onLoadNewerHistoryRequested() {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Load Context Around Message…". */
-  protected void onLoadContextAroundMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Reply to Message…". */
-  protected void onReplyToMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "React to Message…". */
-  protected void onReactToMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Remove Reaction…". */
-  protected void onUnreactToMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Edit Message…". */
-  protected void onEditMessageRequested(String messageId) {
-    // default: no-op
-  }
-
-  /** Called by transcript context menu action "Redact Message…". */
-  protected void onRedactMessageRequested(String messageId) {
-    // default: no-op
-  }
-
   /** Called by transcript context menu action "Reveal Redacted Message…". */
   protected void onRevealRedactedMessageRequested(String messageId) {
     // default: no-op
-  }
-
-  /** Whether this message id belongs to the local user and is eligible for edit/redact actions. */
-  protected boolean isOwnMessageForContextActions(String messageId) {
-    return false;
   }
 
   /**
